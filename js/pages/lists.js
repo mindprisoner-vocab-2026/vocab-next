@@ -10,6 +10,7 @@ import { isOnline } from '../../services/network.js';
 import { listenMode } from '../../components/practice.js';
 import { buildAnkiDeck } from '../../services/features.js';
 import { shareListLink } from './importlist.js';
+import { publishListById } from './community.js';
 import { downloadText, todayKey } from '../utils.js';
 
 export async function render(host) {
@@ -23,7 +24,7 @@ export async function render(host) {
     for (const l of perList) list.append(h('div', { class: 'card list-card' },
       h('h3', {}, h('a', { href: '#/list/' + l.id }, l.name)), h('p', { class: 'muted' }, `${l.count} words · ${l.learning} Learning · ${l.learned} Learned`), h('p', { class: 'due-line' + (l.due ? ' has-due' : '') }, `${l.due} due today · ${l.fresh} new`),
       h('div', { class: 'row gap wrap' }, h('a', { class: 'btn', href: '#/list/' + l.id }, 'Open'), h('a', { class: 'btn primary', href: '#/quiz?list=' + l.id }, [icon('quiz'), 'Practice']),
-        moreMenu([['Share link', 'share', () => shareListLink(l.id)], ['Rename', 'edit', async () => { const n = await promptDialog('Rename list', 'List name', l.name); if (n) { await renameList(l.id, n); draw(); } }],
+        moreMenu([['Share link', 'share', () => shareListLink(l.id)], ['انشر لأصحابك', 'users', () => publishListById(l.id)], ['Rename', 'edit', async () => { const n = await promptDialog('Rename list', 'List name', l.name); if (n) { await renameList(l.id, n); draw(); } }],
           ['Delete', 'trash', async () => { if (await confirmDialog('Delete list?', `Delete “${l.name}”? The words stay cached, but leave this list.`, 'Delete', true)) { await deleteList(l.id); draw(); } }, true]]))));
   }
   draw();
@@ -46,7 +47,7 @@ export async function renderDetail(host, { arg }) {
     head.append(h('h1', {}, cur.name), h('p', { class: 'muted' }, `${cur.terms.length} words · ${cur.terms.length - learned} Learning · ${learned} Learned`), h('p', { class: 'due-line' + (dueN ? ' has-due' : '') }, `${dueN} due today · ${newN} new`),
       h('div', { class: 'row gap wrap' }, h('a', { class: 'btn primary', href: '#/quiz?list=' + cur.id }, [icon('quiz'), 'Practice']),
         h('button', { class: 'btn', onclick: () => { if (!cur.terms.length) return toast('This list is empty.', 'error'); listenHost.replaceChildren(listenMode(cur.terms, (t) => getWord(t), 'us')); } }, [icon('volume'), 'Listen mode']),
-        moreMenu([['Share link', 'share', () => shareListLink(cur.id)], ['Export to Anki', 'download', () => exportAnki([cur.id])], ['Rename', 'edit', async () => { const n = await promptDialog('Rename list', 'List name', cur.name); if (n) { await renameList(cur.id, n); draw(); } }],
+        moreMenu([['Share link', 'share', () => shareListLink(cur.id)], ['انشر لأصحابك', 'users', () => publishListById(cur.id)], ['Export to Anki', 'download', () => exportAnki([cur.id])], ['Rename', 'edit', async () => { const n = await promptDialog('Rename list', 'List name', cur.name); if (n) { await renameList(cur.id, n); draw(); } }],
           ['Delete list', 'trash', async () => { if (await confirmDialog('Delete list?', `Delete “${cur.name}”? The words stay cached, but leave this list.`, 'Delete', true)) { await deleteList(cur.id); location.hash = '#/lists'; } }, true]])));
     if (!cur.terms.length) body.append(h('div', { class: 'card empty' }, 'This list is empty. Add words above or from a search result.'));
     for (const [i, t] of cur.terms.entries()) {
