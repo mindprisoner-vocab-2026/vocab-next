@@ -52,10 +52,20 @@ export function sentenceCheck(entry, accent = 'us') {
   return h('div', { class: 'practice-box' }, h('div', { class: 'lbl' }, 'Write a sentence'), ta, h('div', { class: 'row gap' }, btn), out);
 }
 
+// Approximate pronunciation score from speech recognition: a rough guide, not a judgement.
+function lev(a, b) { const m = a.length, n = b.length; const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]); for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
+export function scoreHeard(target, heard) {
+  const t = String(target).toLowerCase().trim(); if (!heard || !heard.length) return null; let best = 0; let text = heard[0].t;
+  for (const a of heard) { const x = String(a.t).toLowerCase().trim(); let sc;
+    if (x === t) sc = 70 + Math.round((a.c || 0.6) * 30); else { const sim = 1 - lev(x, t) / Math.max(x.length, t.length, 1); sc = Math.round(Math.max(0, sim) * 60); }
+    if (sc > best) { best = sc; text = a.t; } }
+  return { score: Math.min(100, best), text };
+}
 export function pronunciationCompare(entry, accent = 'us') {
   const out = h('div', { class: 'check-out', role: 'status', 'aria-live': 'polite' });
   const canvas = h('canvas', { width: 300, height: 56, class: 'wave', 'aria-label': 'Waveform of your recording', hidden: true });
-  let mine = null; let rec = null; let stream = null; let t0 = 0; let stopTimer;
+  let mine = null; let rec = null; let stream = null; let t0 = 0; let stopTimer; let sr = null; let heard = null; let srEnd = Promise.resolve();
   const recBtn = h('button', { class: 'btn primary', type: 'button' }, [icon('mic'), 'Record yourself']);
   const dictBtn = h('button', { class: 'btn', type: 'button', onclick: () => speak(entry.term, accent, entry.audio || {}) }, [icon('volume'), 'Dictionary']);
   const myBtn = h('button', { class: 'btn', type: 'button', hidden: true }, [icon('volume'), 'My voice']);
@@ -71,7 +81,7 @@ export function pronunciationCompare(entry, accent = 'us') {
   myBtn.addEventListener('click', playMine);
   bothBtn.addEventListener('click', async () => { speak(entry.term, accent, entry.audio || {}); await new Promise((r) => setTimeout(r, 1800)); await playMine(); });
   function finish() {
-    clearTimeout(stopTimer); stream?.getTracks().forEach((t) => t.stop()); label('Record again'); recBtn.classList.add('primary'); recBtn.dataset.state = '';
+    clearTimeout(stopTimer); try { sr?.stop(); } catch { /* ignore */ } stream?.getTracks().forEach((t) => t.stop()); label('Record again'); recBtn.classList.add('primary'); recBtn.dataset.state = '';
   }
   recBtn.addEventListener('click', async () => {
     if (recBtn.dataset.state === 'rec') { try { rec.stop(); } catch { finish(); } return; }
@@ -87,9 +97,13 @@ export function pronunciationCompare(entry, accent = 'us') {
       const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); if (blob.size < 500) { out.append(h('p', { class: 'notice error' }, 'Nothing was recorded. Speak after pressing Record.')); return; }
       if (mine?.url) URL.revokeObjectURL(mine.url); mine = { url: URL.createObjectURL(blob) };
       myBtn.hidden = false; bothBtn.hidden = false; out.append(h('p', { class: 'muted small' }, `Recorded ${secs}s. Listen to the dictionary, then to yourself, and match the stress and rhythm.`));
+      const sc = h('p', { class: 'pron-score muted small' }); out.append(sc);
+      if (sr || heard) Promise.race([srEnd, new Promise((r) => setTimeout(r, 1800))]).then(() => { const r = scoreHeard(entry.term, heard); clear(sc); if (r) sc.append(h('strong', {}, `Approximate score: ${r.score}/100`), ` · I heard “${r.text}”. This is a rough guide only.`); else sc.append('No score this time. I could not hear a clear word.'); });
       try { const AC = window.AudioContext || window.webkitAudioContext; const ctx = new AC(); drawWave(await ctx.decodeAudioData(await blob.arrayBuffer())); ctx.close(); } catch { /* waveform is optional */ }
       playMine();
     };
+    heard = null; sr = null; srEnd = Promise.resolve(); const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SRC) { try { sr = new SRC(); sr.lang = accent === 'uk' ? 'en-GB' : 'en-US'; sr.maxAlternatives = 5; sr.interimResults = false; srEnd = new Promise((res) => { sr.onresult = (e) => { heard = [...e.results[0]].map((x) => ({ t: x.transcript, c: x.confidence })); }; sr.onend = res; sr.onerror = res; }); sr.start(); } catch { sr = null; } }
     t0 = Date.now(); rec.start(); recBtn.dataset.state = 'rec'; recBtn.classList.remove('primary'); label('Stop'); stopTimer = setTimeout(() => { try { rec.stop(); } catch { /* ignore */ } }, 6000);
   });
   return h('div', { class: 'practice-box' }, h('div', { class: 'lbl' }, 'Pronunciation'), h('p', { class: 'muted small' }, 'Say the word, then compare it with the dictionary. Your recording stays on your phone.'),
