@@ -289,3 +289,10 @@ body{padding-bottom:96px}
 .wotd{background:linear-gradient(135deg,rgba(47,91,216,.12),rgba(34,160,107,.08))}
 .badge.big{box-shadow:var(--shadow);background:var(--surface)}
 .more-menu .menu{border-radius:14px}
+
+/* جلسات صوتية: غرفة Jitsi وكارت الجلسة */
+.room-overlay{position:fixed;inset:0;z-index:9999;background:#0b1020;display:flex;flex-direction:column}
+.room-head{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem;color:#fff;background:#111a2e}
+.room-head .btn{background:rgba(255,255,255,.14);color:#fff;border:0}
+.session-card{display:flex;flex-direction:column;gap:.35rem}
+.session-card details summary{cursor:pointer;color:var(--primary)}
