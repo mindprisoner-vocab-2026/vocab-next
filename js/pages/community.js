@@ -60,7 +60,8 @@ function mainView(root, me, host) {
   const body = h('div', {}); let tab = 'feed';
   const tabs = h('div', { class: 'k-tabs', role: 'tablist' }); const names = { feed: 'النشاط', people: 'الناس', lists: 'قوايم', docs: 'نصوص', chat: 'شات' };
   const draw = () => { clear(tabs); for (const k of Object.keys(names)) tabs.append(h('button', { class: 'k-tab', role: 'tab', 'aria-selected': k === tab, onclick: () => { tab = k; draw(); } }, names[k])); clear(body); ({ feed: feedTab, people: peopleTab, lists: listsTab, docs: docsTab, chat: chatTab })[tab](body, me, draw); };
-  const head = h('div', { class: 'card k-me' }, av(me, true), h('div', { class: 'grow' }, h('div', { class: 'k-name' }, nm(me)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + me.username)),
+  const cnt = h('div', { class: 'muted small' }); C.followCounts([me.id]).then((m) => { const c = m[me.id]; if (c) cnt.textContent = `${c.followers} متابِع · بيتابع ${c.following}`; }).catch(() => {});
+  const head = h('div', { class: 'card k-me' }, av(me, true), h('div', { class: 'grow' }, h('div', { class: 'k-name' }, nm(me)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + me.username), cnt),
     h('button', { class: 'icon-btn', 'aria-label': 'نسخ لينك الدعوة', onclick: () => copy(inviteLink(me.username), 'لينك الدعوة اتنسخ. ابعته لصاحبك.') }, icon('share')),
     h('button', { class: 'icon-btn', 'aria-label': 'تعديل الملف', onclick: () => editProfile(me, host) }, icon('edit')),
     h('button', { class: 'icon-btn', 'aria-label': 'خروج', onclick: async () => { if (await confirmDialog('خروج؟', 'تقدر تدخل تاني في أي وقت.', 'خروج', false)) { C.signOut(); location.reload(); } } }, icon('x')));
@@ -103,17 +104,17 @@ async function peopleTab(box, me, redraw) {
     h('p', { class: 'muted small' }, 'مفيش بحث عن غرباء. تلاقي صاحبك بيوزرنيمه أو بلينك الدعوة.'));
   const list = h('div', {}, spinner('بحمّل…')); box.append(list);
   try {
-    const [fo, fl] = await Promise.all([C.following(), C.followers()]); clear(list); const mineIds = new Set(fo.map((x) => x.followee));
-    list.append(h('h3', {}, `بتتابعهم (${fo.length})`), fo.length ? fo.map((x) => personRow(x.profile, redraw, true)) : h('p', { class: 'muted' }, 'لسه مش بتتابع حد.'),
-      h('h3', {}, `بيتابعوك (${fl.length})`), fl.length ? fl.map((x) => personRow(x.profile, redraw, false, mineIds.has(x.follower))) : h('p', { class: 'muted' }, 'لسه محدش.'));
+    const [fo, fl] = await Promise.all([C.following(), C.followers()]); clear(list); const mineIds = new Set(fo.map((x) => x.followee)); const cm = await C.followCounts([...new Set([...fo.map((x) => x.followee), ...fl.map((x) => x.follower)])]).catch(() => ({}));
+    list.append(h('h3', {}, `بتتابعهم (${fo.length})`), fo.length ? fo.map((x) => personRow(x.profile, redraw, true, false, cm[x.followee])) : h('p', { class: 'muted' }, 'لسه مش بتتابع حد.'),
+      h('h3', {}, `بيتابعوك (${fl.length})`), fl.length ? fl.map((x) => personRow(x.profile, redraw, false, mineIds.has(x.follower), cm[x.follower])) : h('p', { class: 'muted' }, 'لسه محدش.'));
   } catch (e) { clear(list); list.append(notice(msg(e), 'error')); }
 }
-function personRow(p, redraw, isFollowing, alreadyFollow) {
+function personRow(p, redraw, isFollowing, alreadyFollow, c) {
   const act = isFollowing ? h('button', { class: 'btn', onclick: async () => { await C.unfollow(p.id); redraw(); } }, 'إلغاء المتابعة') : (alreadyFollow ? h('span', { class: 'badge' }, 'بتتابعه') : h('button', { class: 'btn primary', onclick: async () => { try { await C.follow(p.id); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'تابعه'));
   const menu = h('details', { class: 'more-menu' }, h('summary', { class: 'btn', 'aria-label': 'المزيد' }, icon('more')), h('div', { class: 'menu' },
     h('button', { type: 'button', onclick: async () => { const r = await promptDialog('بلاغ', 'ليه بتبلغ عن @' + p.username + '؟'); if (r) { await C.report(p.username, r).then(() => toast('اتبعت البلاغ. شكرا.', 'success')).catch((e) => toast(msg(e), 'error')); } } }, 'بلاغ'),
     h('button', { type: 'button', class: 'danger', onclick: async () => { if (await confirmDialog('حظر', `تحظر @${p.username}؟ مش هيقدر يتابعك.`, 'حظر', true)) { await C.block(p.id); redraw(); } } }, 'حظر')));
-  return h('div', { class: 'card k-row' }, av(p), h('div', { class: 'grow' }, h('div', {}, nm(p)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + p.username)), act, menu);
+  return h('div', { class: 'card k-row' }, av(p), h('div', { class: 'grow' }, h('div', {}, nm(p)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + p.username), c ? h('div', { class: 'muted small' }, `${c.followers} متابِع · بيتابع ${c.following}`) : null), act, menu);
 }
 async function listsTab(box, me) {
   box.append(h('p', { class: 'muted small' }, 'علشان تشارك قايمة: من «قوايمي»، قايمة، ⋯، «انشر لأصحابك».'), h('a', { class: 'btn', href: '#/lists' }, 'قوايمي'));
@@ -169,9 +170,21 @@ async function chatTab(box, me, redraw) {
 function openChat(box, me, p, redraw) {
   clear(box); let last = 0; const log = h('div', { class: 'k-chat', role: 'log' }); const input = h('input', { class: 'input grow', placeholder: 'اكتب رسالة…', maxlength: 1000, 'aria-label': 'رسالة' });
   const back = h('button', { class: 'btn', onclick: () => { clearInterval(chatTimer); redraw(); } }, 'رجوع');
-  const add = (m) => { last = Math.max(last, m.id); log.append(h('div', { class: 'k-msg' + (m.sender === me.id ? ' me' : ''), dir: 'auto' }, m.body)); };
+  const add = (m) => { last = Math.max(last, m.id); const bub = h('div', { class: 'k-msg' + (m.sender === me.id ? ' me' : ''), dir: 'auto' }, m.body || '');
+    if (m.media_path) { bub.append(h('span', { class: 'muted small' }, '…')); C.mediaUrl(m.media_path).then((u) => { clear(bub); bub.append(m.media_kind === 'image' ? h('img', { src: u, alt: 'صورة', style: 'max-width:100%;border-radius:10px;display:block' }) : h('audio', { src: u, controls: true, style: 'max-width:100%' })); log.scrollTop = log.scrollHeight; }).catch(() => { clear(bub); bub.append('تعذر تحميل الملف'); }); }
+    log.append(bub); };
   const pull = async () => { try { const ms = await C.chatHistory(p.id, last); const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 60; ms.forEach(add); if (ms.length) { if (atEnd || last === ms[ms.length - 1].id) log.scrollTop = log.scrollHeight; if (ms.some((m) => m.sender !== me.id)) C.markRead(p.id).catch(() => {}); } } catch (e) { if (!log.querySelector('.notice')) log.append(notice('الشات مقفول. لازم الاتنين يتابعوا بعض.', 'warn')); clearInterval(chatTimer); } };
   const send = async (e) => { e.preventDefault(); const t = input.value.trim(); if (!t) return; input.value = ''; try { await C.sendChat(p.id, t); await pull(); } catch (err) { input.value = t; toast('معرفتش أبعت. الشات ممكن يكون اتقفل.', 'error'); } };
-  box.append(h('div', { class: 'card k-row' }, back, av(p), h('div', { class: 'k-name grow' }, nm(p))), log, h('form', { class: 'row gap k-send', onsubmit: send }, input, h('button', { class: 'btn primary', type: 'submit' }, 'ابعت')));
+  const pic = h('input', { type: 'file', accept: 'image/*', hidden: true }); pic.addEventListener('change', async () => { const f = pic.files[0]; pic.value = ''; if (!f) return; try { toast('برفع الصورة…', 'info', 1500); await C.sendMedia(p.id, await C.shrinkImage(f), 'image', 'jpg'); await pull(); } catch { toast('معرفتش أبعت الصورة.', 'error'); } });
+  let rec = null, chunks = [];
+  const mic = h('button', { class: 'btn', type: 'button', 'aria-label': 'تسجيل صوت' }, icon('mic') || '🎤');
+  mic.addEventListener('click', async () => {
+    if (rec) { rec.stop(); return; }
+    try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); rec = new MediaRecorder(st); chunks = []; rec.ondataavailable = (e) => chunks.push(e.data); mic.classList.add('primary'); toast('بسجل… اضغط تاني للإرسال', 'info', 2000);
+      rec.onstop = async () => { st.getTracks().forEach((t) => t.stop()); mic.classList.remove('primary'); const type = rec.mimeType || 'audio/webm'; rec = null; const blob = new Blob(chunks, { type }); if (blob.size > 3.5e6) { toast('التسجيل كبير. خليه أقصر.', 'error'); return; } try { await C.sendMedia(p.id, blob, 'audio', type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm'); await pull(); } catch { toast('معرفتش أبعت التسجيل.', 'error'); } };
+    } catch { toast('لازم تسمح للميكروفون.', 'error'); }
+  });
+  const picBtn = h('button', { class: 'btn', type: 'button', 'aria-label': 'صورة', onclick: () => pic.click() }, icon('image'));
+  box.append(h('div', { class: 'card k-row' }, back, av(p), h('div', { class: 'k-name grow' }, nm(p))), log, h('form', { class: 'row gap k-send', onsubmit: send }, picBtn, mic, pic, input, h('button', { class: 'btn primary', type: 'submit' }, 'ابعت')));
   pull(); chatTimer = setInterval(() => { if (!document.body.contains(log)) { clearInterval(chatTimer); return; } pull(); }, 4000);
 }
