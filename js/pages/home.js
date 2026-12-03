@@ -54,6 +54,7 @@ export async function render(host) {
     h('span', { class: 'badge big' }, `Streak: ${stats.streak} day${stats.streak === 1 ? '' : 's'}`), h('a', { class: 'badge big due-badge', href: '#/quiz' }, `Due today: ${stats.due}`)),
     h('div', { class: 'row gap wrap', style: 'margin-top:.7rem' },
       stats.learning + stats.learned ? h('a', { class: 'btn primary', href: '#/quiz' }, [icon('quiz'), 'Start practice']) : null,
+      h('a', { class: 'btn', href: '#/coach' }, [icon('sparkles'), 'مساعد كلمتك']),
       h('a', { class: 'btn', href: '#/challenge' }, [icon('sparkles'), 'Daily challenge']),
       todayN ? h('a', { class: 'btn', href: '#/quiz?mode=today' }, [icon('moon'), 'Bedtime review']) : null));
   host.append(
