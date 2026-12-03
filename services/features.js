@@ -29,8 +29,8 @@ export async function buildAnkiDeck(listIds = null) {
 export async function wordOfTheDay() {
   const day = todayKey(); const saved = await kvGet('wotd'); if (saved?.day === day && saved.term) return saved.term;
   const all = await termsOfLists(null); if (!all.length) return null;
-  const open = []; for (const t of all) { const st = await getState(t); if (st?.status !== 'learned') open.push(t); }
-  const pool = (open.length ? open : all).sort(); let n = 0; for (const c of day) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+  const open = []; const weak = {}; for (const t of all) { const st = await getState(t); if (st?.status !== 'learned') { open.push(t); weak[t] = (st?.lapses || 0) * 3 + (st?.wrong || 0) - (st?.right || 0) * 0.4; } }
+  const pool = (open.length ? open : all).sort((a, b) => (weak[b] || 0) - (weak[a] || 0) || (a < b ? -1 : 1)).slice(0, 8); // weakest words first let n = 0; for (const c of day) n = (n * 31 + c.charCodeAt(0)) >>> 0;
   let term = pool[n % pool.length]; if (saved?.term === term && pool.length > 1) term = pool[(n + 1) % pool.length];
   await kvSet('wotd', { day, term }); return term;
 }
