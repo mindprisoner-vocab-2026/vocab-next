@@ -86,6 +86,7 @@ export const leaveDoc = (id) => rest('DELETE', `doc_members?doc_id=eq.${id}&user
 
 // Chat: server only allows messages between two accounts that follow each other (and neither blocked the other).
 export const purgeChat = () => rpc('purge_old_chat');
+export const testPush = () => rpc('push_test');
 export async function purgeOwnMedia() {
   const me = load().user_id; const cut = Date.now() - 30 * 864e5;
   const H = async () => ({ apikey: KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' });
