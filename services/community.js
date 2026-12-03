@@ -85,6 +85,11 @@ export const deleteDoc = (id) => rest('DELETE', `docs?id=eq.${id}`);
 export const leaveDoc = (id) => rest('DELETE', `doc_members?doc_id=eq.${id}&user_id=eq.${load().user_id}`);
 
 // Chat: server only allows messages between two accounts that follow each other (and neither blocked the other).
+export const askList = () => rest('GET', `asks?select=id,user_id,word,body,created_at,profile:profiles!asks_user_id_fkey(id,${PROF})&order=created_at.desc&limit=50`).then((r) => r.map((x) => ({ ...x, mine: x.user_id === load().user_id })));
+export const askPost = (v) => rest('POST', 'asks', { user_id: load().user_id, word: v.word, body: v.body }, 'return=minimal');
+export const askDelete = (id) => rest('DELETE', `asks?id=eq.${id}`);
+export const answerList = (id) => rest('GET', `answers?ask_id=eq.${id}&select=id,user_id,body,created_at,profile:profiles!answers_user_id_fkey(id,${PROF})&order=created_at.asc&limit=100`);
+export const answerPost = (id, body) => rest('POST', 'answers', { ask_id: id, user_id: load().user_id, body: String(body).slice(0, 800) }, 'return=minimal');
 export const sessionList = () => rpc('session_list');
 export const createSession = async (v) => (await rest('POST', 'sessions', { title: v.title, topic: v.topic || null, rules: v.rules || null, starts_at: v.starts_at, minutes: v.minutes || 30, listen_only: !!v.listen_only, is_public: v.is_public !== false, room: 'k' + Math.random().toString(36).slice(2, 12) }, 'return=representation'))[0];
 export const updateSession = (id, v) => rest('PATCH', `sessions?id=eq.${id}`, { title: v.title, topic: v.topic || null, rules: v.rules || null, starts_at: v.starts_at, minutes: v.minutes || 30, listen_only: !!v.listen_only, is_public: v.is_public !== false }, 'return=minimal');
