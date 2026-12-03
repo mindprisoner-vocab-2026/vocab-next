@@ -79,3 +79,9 @@ export const shareDocWith = (docId, userId) => rest('POST', 'doc_members', { doc
 export const myDocs = () => rest('GET', `docs?select=id,title,owner,created_at,profile:profiles!docs_owner_fkey(${PROF})&order=created_at.desc&limit=60`);
 export const deleteDoc = (id) => rest('DELETE', `docs?id=eq.${id}`);
 export const leaveDoc = (id) => rest('DELETE', `doc_members?doc_id=eq.${id}&user_id=eq.${load().user_id}`);
+
+// Chat: server only allows messages between two accounts that follow each other (and neither blocked the other).
+export const chatHistory = (otherId, afterId = 0) => { const me = load().user_id; return rest('GET', `messages?select=id,sender,recipient,body,created_at&or=(and(sender.eq.${me},recipient.eq.${otherId}),and(sender.eq.${otherId},recipient.eq.${me}))&id=gt.${afterId}&order=id.asc&limit=200`); };
+export const sendChat = (otherId, body) => rest('POST', 'messages', { sender: load().user_id, recipient: otherId, body: String(body).slice(0, 1000) }, 'return=minimal');
+export const markRead = (otherId) => rpc('mark_read', { p_from: otherId });
+export const unreadCounts = async () => { const r = await rpc('unread_counts'); const m = {}; for (const x of r || []) m[x.sender] = Number(x.n); return m; };
