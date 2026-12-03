@@ -1,6 +1,6 @@
 import { icon } from '../../components/icons.js';
 import { h } from '../dom.js';
-import { kvGet, getStats } from '../store.js';
+import { kvGet, getStats, getLists } from '../store.js';
 import { todayTerms } from './review.js';
 import { parseTerms } from '../utils.js';
 import { wordOfTheDay } from '../../services/features.js';
@@ -44,6 +44,9 @@ export async function render(host) {
       h('a', { class: 'word-link wotd-term', href: '#/word/' + encodeURIComponent(t) }, t), h('button', { class: 'icon-btn', 'aria-label': 'Listen to ' + t, onclick: () => speak(t, 'us', w?.audio || {}) }, icon('volume'))),
       m ? h('p', { class: 'muted' }, m.short_ar ? [h('span', { dir: 'rtl', lang: 'ar', class: 'ar' }, m.short_ar), ' · '] : '', (m.def_en || '').slice(0, 110)) : h('p', { class: 'muted small' }, 'Open it to download its meaning.'));
   }).catch(() => {});
+  const migHost = h('section', { class: 'card', dir: 'rtl', hidden: true });
+  (async () => { if ((await getLists()).length) return; const M = await import('../../services/migrate.js'); const sum = await M.readOldSummary().catch(() => null); if (!sum || !(sum.words || sum.lists)) return; migHost.hidden = false;
+    migHost.append(h('strong', {}, 'لقيت كلماتك في الموقع القديم'), h('p', { class: 'muted small' }, `${sum.lists} قايمة و${sum.words} كلمة. انقلهم بضغطة (نسخ بس، القديم مش بيتلمس).`), h('a', { class: 'btn primary', href: '#/settings' }, 'روح للنقل')); })().catch(() => {});
   const tipsHost = h('section', { class: 'card quick-start', hidden: true });
   kvGet('tipsSeen').then((seen) => { if (seen) return; tipsHost.hidden = false;
     tipsHost.append(h('h2', {}, 'Quick start'), h('ol', {}, h('li', {}, 'Search any word above to see its photo, meaning and Arabic.'), h('li', {}, 'Tap Add to List on a word to keep it.'), h('li', {}, 'Open Document, paste a text, and tap any word to hear and translate it.'), h('li', {}, 'Press Practice every day. The app shows each word when it is time.')),
@@ -60,5 +63,5 @@ export async function render(host) {
   host.append(
     h('section', { class: 'hero' }, searchForm()),
     recent.length ? h('div', { class: 'row gap wrap', style: 'margin:.2rem 0 .8rem' }, recent.slice(0, 8).map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))) : null,
-    tipsHost, wotdHost, todayHost);
+    migHost, tipsHost, wotdHost, todayHost);
 }
