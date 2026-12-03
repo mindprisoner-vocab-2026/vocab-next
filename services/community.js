@@ -81,7 +81,23 @@ export const deleteDoc = (id) => rest('DELETE', `docs?id=eq.${id}`);
 export const leaveDoc = (id) => rest('DELETE', `doc_members?doc_id=eq.${id}&user_id=eq.${load().user_id}`);
 
 // Chat: server only allows messages between two accounts that follow each other (and neither blocked the other).
-export const chatHistory = (otherId, afterId = 0) => { const me = load().user_id; return rest('GET', `messages?select=id,sender,recipient,body,created_at&or=(and(sender.eq.${me},recipient.eq.${otherId}),and(sender.eq.${otherId},recipient.eq.${me}))&id=gt.${afterId}&order=id.asc&limit=200`); };
+export const chatHistory = (otherId, afterId = 0) => { const me = load().user_id; return rest('GET', `messages?select=id,sender,recipient,body,media_path,media_kind,created_at&or=(and(sender.eq.${me},recipient.eq.${otherId}),and(sender.eq.${otherId},recipient.eq.${me}))&id=gt.${afterId}&order=id.asc&limit=200`); };
 export const sendChat = (otherId, body) => rest('POST', 'messages', { sender: load().user_id, recipient: otherId, body: String(body).slice(0, 1000) }, 'return=minimal');
 export const markRead = (otherId) => rpc('mark_read', { p_from: otherId });
 export const unreadCounts = async () => { const r = await rpc('unread_counts'); const m = {}; for (const x of r || []) m[x.sender] = Number(x.n); return m; };
+
+export const followCounts = async (ids) => { if (!ids.length) return {}; const r = await rpc('follow_counts', { p_ids: ids }); const m = {}; for (const x of r || []) m[x.id] = { followers: Number(x.followers), following: Number(x.following) }; return m; };
+export async function sendMedia(otherId, blob, kind, ext) {
+  const me = load().user_id; const path = `${me}/${otherId}/${crypto.randomUUID()}.${ext}`;
+  const res = await fetch(`${URL_}/storage/v1/object/chat/${path}`, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': 'false' }, body: blob });
+  if (!res.ok) { const e = new Error('upload failed'); e.status = res.status; throw e; }
+  await rest('POST', 'messages', { sender: me, recipient: otherId, body: '', media_path: path, media_kind: kind }, 'return=minimal');
+}
+export async function mediaUrl(path) {
+  const res = await fetch(`${URL_}/storage/v1/object/authenticated/chat/${path}`, { headers: { apikey: KEY, Authorization: 'Bearer ' + await token() } });
+  if (!res.ok) throw new Error('media ' + res.status); return URL.createObjectURL(await res.blob());
+}
+export async function shrinkImage(file, max = 1280) {
+  const bmp = await createImageBitmap(file); const k = Math.min(1, max / Math.max(bmp.width, bmp.height)); const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.8));
+}
