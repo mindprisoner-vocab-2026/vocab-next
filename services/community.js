@@ -72,6 +72,9 @@ export const deleteSharedList = (id) => rest('DELETE', `shared_lists?id=eq.${id}
 
 export async function createDoc(title, body) { const r = await rest('POST', 'docs', { owner: load().user_id, title: String(title).slice(0, 80) || 'نص', body: String(body).slice(0, 30000) }, 'return=representation'); return r[0]; }
 export const openDoc = async (id) => { const r = await rpc('join_doc', { p_id: id }); return r && r.id ? r : null; };
+export const setDocEdit = (id, on) => rpc('set_doc_edit', { p_id: id, p_on: !!on });
+export const saveDocBody = (id, body) => rpc('update_doc_body', { p_id: id, p_body: String(body).slice(0, 30000) });
+export const myId = () => load().user_id;
 export const shareDocWith = (docId, userId) => rest('POST', 'doc_members', { doc_id: docId, user_id: userId }, 'return=minimal,resolution=ignore-duplicates').catch((e) => { if (e.status !== 409) throw e; });
 export const myDocs = () => rest('GET', `docs?select=id,title,owner,created_at,profile:profiles!docs_owner_fkey(${PROF})&order=created_at.desc&limit=60`);
 export const deleteDoc = (id) => rest('DELETE', `docs?id=eq.${id}`);
