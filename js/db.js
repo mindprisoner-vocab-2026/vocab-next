@@ -1,5 +1,5 @@
 // IndexedDB wrapper. All user data lives here, on the device.
-const DB_NAME = 'vocab-app';
+const DB_NAME = 'kalima-app';
 const DB_VERSION = 1;
 const STORES = {
   words: { keyPath: 'term' },       // cached dictionary entries
