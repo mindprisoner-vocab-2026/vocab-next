@@ -4,26 +4,32 @@ import { getLists, termsOfLists, getAllStates, getSettings, saveSettings, dueQue
 import { buildQuestions, pickReviewTerms, REVIEW_KINDS } from '../quizEngine.js';
 import { runSession } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
-import { uid } from '../utils.js';
+import { uid, todayKey } from '../utils.js';
 
+export async function todayTerms() {
+  const inLists = new Set(await termsOfLists(null)); const t = todayKey(); const day = (ts) => ts && todayKey(new Date(ts)) === t;
+  return (await getAllStates()).filter((s) => inLists.has(s.term) && (day(s.addedAt) || day(s.lastReviewed))).map((s) => s.term);
+}
 export async function sourceTerms(source, listIds) {
+  if (source === 'today') return todayTerms();
+  if (source === 'custom') return (listIds || []).slice();
   const inLists = new Set(await termsOfLists(null)); const states = await getAllStates();
   if (source === 'learning') return [...inLists].filter((t) => states.find((s) => s.term === t)?.status !== 'learned');
   if (source === 'learned') return states.filter((s) => inLists.has(s.term) && s.status === 'learned').map((s) => s.term);
   return termsOfLists(listIds);
 }
-export async function startReview(host, { count, minutes, source, listIds, onExit }) {
+export async function startReview(host, { count, minutes, source, listIds, onExit, kinds }) {
   clear(host); host.append(spinner('Preparing your review...'));
   let pool;
   if (source === 'due') pool = (await dueQueue(listIds, Math.max(1, count))).queue; else pool = await sourceTerms(source, listIds);
   if (source === 'due' && !pool.length) { clear(host); host.append(notice('Nothing is due today. Come back tomorrow, or choose another source to practise anyway.', 'info'), h('a', { class: 'btn', href: '#/quiz' }, 'Back')); return; }
   if (!pool.length) { clear(host); host.append(notice('There are no words in this source yet. Add words to a list first.', 'warn'), h('a', { class: 'btn', href: '#/quiz' }, 'Back')); return; }
   const terms = source === 'due' ? pool : await pickReviewTerms(pool, Math.max(1, count));   // due queue keeps its order: due first, then new
-  const qs = (await buildQuestions({ terms, kinds: REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() })).slice(0, count);
+  const qs = (await buildQuestions({ terms, kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() })).slice(0, count);
   clear(host);
   if (!qs.length) { host.append(notice('These words are not saved on this device yet. Search them once while online, then review.', 'warn')); return; }
   const sub = h('div', {}); host.append(h('p', { class: 'muted' }, minutes ? `Practice: ${qs.length} words · up to ${minutes} min` : `Practice: ${qs.length} words`), sub);
-  runSession(sub, qs, { kind: 'review', title: 'Practice', timeLimitSec: minutes ? minutes * 60 : 0, listIds, onExit: onExit || (() => { location.hash = '#/progress'; }) });
+  runSession(sub, qs, { kind: 'review', title: 'Practice', timeLimitSec: minutes ? minutes * 60 : 0, listIds: source === 'custom' ? [] : listIds, onExit: onExit || (() => { location.hash = '#/progress'; }) });
 }
 
 export async function render(host, { params }) {
