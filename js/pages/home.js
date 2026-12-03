@@ -44,13 +44,25 @@ export async function render(host) {
       h('a', { class: 'word-link wotd-term', href: '#/word/' + encodeURIComponent(t) }, t), h('button', { class: 'icon-btn', 'aria-label': 'Listen to ' + t, onclick: () => speak(t, 'us', w?.audio || {}) }, icon('volume'))),
       m ? h('p', { class: 'muted' }, m.short_ar ? [h('span', { dir: 'rtl', lang: 'ar', class: 'ar' }, m.short_ar), ' · '] : '', (m.def_en || '').slice(0, 110)) : h('p', { class: 'muted small' }, 'Open it to download its meaning.'));
   }).catch(() => {});
+  const socialHost = h('section', { class: 'card social-card', dir: 'rtl' });
+  (async () => { const C = await import('../../services/community.js'); const { icon: ic } = await import('../../components/icons.js');
+    const av = (p) => h('span', { class: 'k-av' }, p?.avatar_img ? h('img', { src: p.avatar_img, alt: '', style: 'width:100%;height:100%;border-radius:50%;object-fit:cover' }) : (p?.avatar || '🙂'));
+    if (!C.signedIn()) { socialHost.append(h('strong', {}, 'أصحابك في كلمة'), h('p', { class: 'muted small' }, 'اعمل حساب، تابع أصحابك، وشاركوا نصوص وقوايم وتحدوا بعض. اختياري تماما.'), h('a', { class: 'btn primary', href: '#/friends' }, 'ابدأ')); return; }
+    const [fo, ev] = await Promise.all([C.following(), C.feed()]); const strip = h('div', { class: 'social-strip' }, h('a', { class: 'add', href: '#/friends' }, h('span', { class: 'k-av' }, '+'), 'ضيف'));
+    for (const x of fo.slice(0, 12)) strip.append(h('a', { href: '#/friends' }, av(x.profile), (x.profile.display_name || x.profile.username).slice(0, 10)));
+    socialHost.append(h('div', { class: 'row between' }, h('strong', {}, 'النشاط'), h('a', { class: 'small', href: '#/friends' }, 'الكل')), strip);
+    const txt = (e) => e.kind === 'challenge' ? `جاب ${e.payload.score}/${e.payload.total || 5} في التحدي` : e.kind === 'learned' ? `اتعلم ${e.payload.n} كلمة` : e.kind === 'list' ? 'نشر قايمة' : 'شارك نص';
+    for (const e of ev.filter((e) => e.profile).slice(0, 3)) socialHost.append(h('div', { class: 'evl' }, av(e.profile), h('div', { class: 'grow small' }, h('strong', {}, e.profile.display_name || e.profile.username), ' ', txt(e))));
+    if (!fo.length && !ev.length) socialHost.append(h('p', { class: 'muted small' }, 'لسه مفيش نشاط. تابع صاحبك بيوزرنيمه أو بلينك الدعوة.'));
+  })().catch(() => { socialHost.hidden = true; });
   const migHost = h('section', { class: 'card', dir: 'rtl', hidden: true });
   (async () => { if ((await getLists()).length) return; const M = await import('../../services/migrate.js'); const sum = await M.readOldSummary().catch(() => null); if (!sum || !(sum.words || sum.lists)) return; migHost.hidden = false;
     migHost.append(h('strong', {}, 'لقيت كلماتك في الموقع القديم'), h('p', { class: 'muted small' }, `${sum.lists} قايمة و${sum.words} كلمة. انقلهم بضغطة (نسخ بس، القديم مش بيتلمس).`), h('a', { class: 'btn primary', href: '#/settings' }, 'روح للنقل')); })().catch(() => {});
-  const tipsHost = h('section', { class: 'card quick-start', hidden: true });
+  const tipsHost = h('section', { class: 'card quick-start', hidden: true, dir: 'rtl' });
   kvGet('tipsSeen').then((seen) => { if (seen) return; tipsHost.hidden = false;
-    tipsHost.append(h('h2', {}, 'Quick start'), h('ol', {}, h('li', {}, 'Search any word above to see its photo, meaning and Arabic.'), h('li', {}, 'Tap Add to List on a word to keep it.'), h('li', {}, 'Open Document, paste a text, and tap any word to hear and translate it.'), h('li', {}, 'Press Practice every day. The app shows each word when it is time.')),
-      h('button', { class: 'btn primary', onclick: async () => { const { kvSet } = await import('../store.js'); await kvSet('tipsSeen', true); tipsHost.hidden = true; } }, 'Got it')); });
+    tipsHost.append(h('h2', {}, 'ابدأ من هنا'), h('ol', {}, h('li', {}, 'اكتب أي كلمة في الخانة فوق، وهتشوف صورتها ومعناها بالعربي.'), h('li', {}, 'دوس "أضف لقايمة" على الكلمة علشان تحفظها.'), h('li', {}, 'افتح "نص" والصق أي نص، ودوس على أي كلمة تسمعها وتترجمها.'), h('li', {}, 'اتمرن كل يوم. البرنامج بيعرض لك كل كلمة في وقتها.')),
+      h('button', { class: 'btn primary', onclick: async () => { const { kvSet } = await import('../store.js'); await kvSet('tipsSeen', true); tipsHost.hidden = true; } }, 'تمام'));
+  });
   const todayHost = h('section', { class: 'card' });
   const todayN = (await todayTerms()).length;
   todayHost.append(h('h2', {}, [icon('flame'), 'Today']), h('div', { class: 'row gap wrap' },
@@ -63,5 +75,5 @@ export async function render(host) {
   host.append(
     h('section', { class: 'hero' }, searchForm()),
     recent.length ? h('div', { class: 'row gap wrap', style: 'margin:.2rem 0 .8rem' }, recent.slice(0, 8).map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))) : null,
-    migHost, tipsHost, wotdHost, todayHost);
+    socialHost, migHost, tipsHost, wotdHost, todayHost);
 }
