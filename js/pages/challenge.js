@@ -61,6 +61,7 @@ export async function render(host, { params }) {
       if (over) return; over = true; clearInterval(timer); const sec = Math.min(SECONDS, Math.round((Date.now() - t0) / 1000)); const total = order.length;
       try { await saveResult({ kind: 'challenge', total: Math.min(total, i + (0)), correct: score, durationSec: sec, wrongTerms: wrong, listIds: [] }); } catch { /* ignore */ }
       const l = ((await kvGet('challengeLog')) || []).slice(-60); l.push({ day: today, score, total, sec, friend: !!friend }); await kvSet('challengeLog', l);
+      import('../../services/community.js').then((c) => c.signedIn() && !friend && c.postEvent('challenge', { score, total, sec })).catch(() => {});
       const link = location.origin + location.pathname + '#/challenge?p=' + enc({ w: set.words.map((x) => [x.en, x.ar]), d: set.distract.map((x) => [x.en, x.ar]) }) + '&s=' + score + '&t=' + sec;
       let verdict = null; if (friend) { const fs = Number(params.s) || 0, ft = Number(params.t) || 0; verdict = score > fs || (score === fs && sec < ft) ? 'You beat your friend!' : score === fs && sec === ft ? 'A tie!' : 'Your friend won this round.'; }
       clear(area); area.append(h('div', { class: 'card results' }, h('h2', {}, verdict || (score >= 4 ? 'Great!' : 'Done')), h('div', { class: 'stats-grid' }, h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, `${score}/${total}`), h('div', { class: 'muted' }, 'Score')), h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, sec + 's'), h('div', { class: 'muted' }, 'Time'))),
