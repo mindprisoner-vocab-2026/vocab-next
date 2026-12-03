@@ -90,8 +90,8 @@ function card(s, me, host, params) {
     !isHost ? h('button', { class: 'btn', onclick: async () => { if (!(await confirmDialog('بلاغ', 'هتبلغ عن الجلسة دي؟', 'بلّغ', true))) return; try { await C.report(s.host_username, 'بلاغ عن جلسة: ' + s.title + ' - ' + new Date(s.starts_at).toISOString()); toast('اتبلغنا. شكرًا.', 'success'); } catch (e) { toast(msg(e), 'error'); } } }, 'بلّغ') : null);
   return h('section', { class: 'card session-card' },
     h('div', { class: 'row between wrap' }, h('strong', {}, s.title), cd),
-    h('div', { class: 'muted small', style: 'margin:.3rem 0' }, `${s.host_name || s.host_username} · ${new Date(s.starts_at).toLocaleString('ar-EG', { weekday: 'short', dateStyle: 'short', timeStyle: 'short' })} · ${s.minutes} دقيقة · ${s.listen_only ? 'سمع بس' : 'كلام'}${s.is_public ? '' : ' · بالدعوة'}`),
+    h('div', { class: 'muted small', style: 'margin:.3rem 0' }, `${s.host_name || s.host_username} · ${new Date(s.starts_at).toLocaleString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${s.minutes} دقيقة · ${s.listen_only ? 'سمع بس' : 'كلام'}${s.is_public ? '' : ' · بالدعوة'}`),
     s.topic ? h('p', {}, s.topic) : null,
     h('details', { class: 'muted small' }, h('summary', {}, 'قواعد الجلسة'), h('div', { style: 'white-space:pre-line' }, s.rules || DEF_RULES.join('\n'))),
     actions);
-                                                                   }
+}
