@@ -85,6 +85,10 @@ export const deleteDoc = (id) => rest('DELETE', `docs?id=eq.${id}`);
 export const leaveDoc = (id) => rest('DELETE', `doc_members?doc_id=eq.${id}&user_id=eq.${load().user_id}`);
 
 // Chat: server only allows messages between two accounts that follow each other (and neither blocked the other).
+export const sessionList = () => rpc('session_list');
+export const createSession = async (v) => (await rest('POST', 'sessions', { title: v.title, topic: v.topic || null, rules: v.rules || null, starts_at: v.starts_at, minutes: v.minutes || 30, listen_only: !!v.listen_only, is_public: v.is_public !== false, room: 'k' + Math.random().toString(36).slice(2, 12) }, 'return=representation'))[0];
+export const updateSession = (id, v) => rest('PATCH', `sessions?id=eq.${id}`, { title: v.title, topic: v.topic || null, rules: v.rules || null, starts_at: v.starts_at, minutes: v.minutes || 30, listen_only: !!v.listen_only, is_public: v.is_public !== false }, 'return=minimal');
+export const deleteSession = (id) => rest('DELETE', `sessions?id=eq.${id}`);
 export const chatHistory = (otherId, afterId = 0) => { const me = load().user_id; return rest('GET', `messages?select=id,sender,recipient,body,media_path,media_kind,created_at&or=(and(sender.eq.${me},recipient.eq.${otherId}),and(sender.eq.${otherId},recipient.eq.${me}))&id=gt.${afterId}&order=id.asc&limit=200`); };
 export const sendChat = (otherId, body) => rest('POST', 'messages', { sender: load().user_id, recipient: otherId, body: String(body).slice(0, 1000) }, 'return=minimal');
 export const markRead = (otherId) => rpc('mark_read', { p_from: otherId });
