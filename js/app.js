@@ -19,6 +19,9 @@ const routes = {
   practice: () => import('./pages/practice.js').then((m) => m.render),
   review: () => import('./pages/practice.js').then((m) => m.render),
   progress: () => import('./pages/progress.js').then((m) => m.render),
+  import: () => import('./pages/importlist.js').then((m) => m.render),
+  dictionary: () => import('./pages/dictionary.js').then((m) => m.render),
+  challenge: () => import('./pages/challenge.js').then((m) => m.render),
   settings: () => import('./pages/settings.js').then((m) => m.render),
 };
 const main = () => document.getElementById('app');
@@ -35,7 +38,7 @@ async function route() {
   try {
     const render = await loader(); if (token !== renderToken) return; clear(host);
     await render(host, { arg, params });
-    if (token === renderToken) { window.scrollTo(0, 0); document.title = 'Vocabulary · ' + (name || 'Home'); host.focus({ preventScroll: true }); }
+    if (token === renderToken) { window.scrollTo(0, 0); document.title = 'كلمة · ' + (name || 'Home'); host.focus({ preventScroll: true }); }
   } catch (e) { console.error(e); if (token === renderToken) { clear(host); host.append(notice('Something went wrong loading this page. ' + (e.message || ''), 'error')); } }
 }
 export async function applyTheme() { const { theme } = await getSettings(); document.documentElement.dataset.theme = theme === 'auto' ? '' : theme; const { palette } = await getSettings(); document.documentElement.dataset.palette = palette && palette !== 'blue' ? palette : ''; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#2f5bd8'; }
