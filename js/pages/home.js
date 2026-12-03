@@ -34,6 +34,30 @@ export function searchForm(initial = '') {
     input, voiceButton(input, () => form.requestSubmit()), h('button', { class: 'btn primary big', type: 'submit' }, [icon('search'), 'Search']));
   return form;
 }
+
+async function shareWordCard(t, m) {
+  try {
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 1080, 1350); g.addColorStop(0, '#2f5bd8'); g.addColorStop(1, '#1f8a5b'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
+    x.fillStyle = 'rgba(255,255,255,.10)'; x.fillRect(70, 70, 940, 1210);
+    x.textAlign = 'center'; x.fillStyle = '#ffffff';
+    x.font = 'bold 34px system-ui, sans-serif'; x.fillText('كلمة اليوم', 540, 260);
+    x.font = 'bold 110px system-ui, sans-serif'; x.fillText(String(t).slice(0, 18), 540, 560);
+    x.font = '54px system-ui, sans-serif'; x.fillText(String(m.short_ar || '').slice(0, 22), 540, 700);
+    x.font = '36px system-ui, sans-serif';
+    const words = String(m.def_en || '').split(' '); const lines = []; let line = '';
+    for (const w2 of words) { if ((line + ' ' + w2).trim().length > 34) { lines.push(line.trim()); line = w2; } else line += ' ' + w2; }
+    if (line.trim()) lines.push(line.trim());
+    lines.slice(0, 3).forEach((l, i) => x.fillText(l, 540, 810 + i * 52));
+    x.font = 'bold 34px system-ui, sans-serif'; x.fillText('كلمة · تعلّم إنجليزي كل يوم', 540, 1180);
+    x.font = '26px system-ui, sans-serif'; x.fillText(location.host + location.pathname, 540, 1235);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'kalima-' + t + '.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch { /* cancelled */ } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'kalima-' + t + '.png'; a.click();
+  } catch (e) { console.warn(e); }
+}
+
 export async function render(host) {
   const recent = (await kvGet('recent')) || []; const stats = await getStats();
   const nav = (href, label) => h('a', { class: 'btn big nav-btn', href }, label);
@@ -42,7 +66,7 @@ export async function render(host) {
     if (!t) return; const w = await getWord(t); const m = w?.meanings?.[0]; wotdHost.hidden = false;
     wotdHost.append(h('div', { class: 'lbl' }, [icon('bell'), 'Word of the day']), h('div', { class: 'row between wrap' },
       h('a', { class: 'word-link wotd-term', href: '#/word/' + encodeURIComponent(t) }, t), h('button', { class: 'icon-btn', 'aria-label': 'Listen to ' + t, onclick: () => speak(t, 'us', w?.audio || {}) }, icon('volume'))),
-      m ? h('p', { class: 'muted' }, m.short_ar ? [h('span', { dir: 'rtl', lang: 'ar', class: 'ar' }, m.short_ar), ' · '] : '', (m.def_en || '').slice(0, 110)) : h('p', { class: 'muted small' }, 'Open it to download its meaning.'));
+      h('button', { class: 'btn', onclick: () => shareWordCard(t, m) }, 'شارك كارت'), m ? h('p', { class: 'muted' }, m.short_ar ? [h('span', { dir: 'rtl', lang: 'ar', class: 'ar' }, m.short_ar), ' · '] : '', (m.def_en || '').slice(0, 110)) : h('p', { class: 'muted small' }, 'Open it to download its meaning.'));
   }).catch(() => {});
   const socialHost = h('section', { class: 'card social-card', dir: 'rtl' });
   (async () => { const C = await import('../../services/community.js'); const { icon: ic } = await import('../../components/icons.js');
@@ -50,7 +74,7 @@ export async function render(host) {
     if (!C.signedIn()) { socialHost.append(h('strong', {}, 'أصحابك في كلمة'), h('p', { class: 'muted small' }, 'اعمل حساب، تابع أصحابك، وشاركوا نصوص وقوايم وتحدوا بعض. اختياري تماما.'), h('a', { class: 'btn primary', href: '#/friends' }, 'ابدأ')); return; }
     const [fo, ev] = await Promise.all([C.following(), C.feed()]); const strip = h('div', { class: 'social-strip' }, h('a', { class: 'add', href: '#/friends' }, h('span', { class: 'k-av' }, '+'), 'ضيف'));
     for (const x of fo.slice(0, 12)) strip.append(h('a', { href: '#/friends' }, av(x.profile), (x.profile.display_name || x.profile.username).slice(0, 10)));
-    socialHost.append(h('div', { class: 'row between' }, h('strong', {}, 'النشاط'), h('a', { class: 'small', href: '#/friends' }, 'الكل')), strip, h('div', { class: 'row gap wrap', style: 'margin:.6rem 0 .2rem' }, h('a', { class: 'btn', href: '#/sessions' }, '🎧 جلسات صوتية')));
+    socialHost.append(h('div', { class: 'row between' }, h('strong', {}, 'النشاط'), h('a', { class: 'small', href: '#/friends' }, 'الكل')), strip, h('div', { class: 'row gap wrap', style: 'margin:.6rem 0 .2rem' }, h('a', { class: 'btn', href: '#/sessions' }, '🎧 جلسات صوتية'), h('a', { class: 'btn', href: '#/ask' }, '❓ اسأل عن الكلمة')));
     const txt = (e) => e.kind === 'challenge' ? `جاب ${e.payload.score}/${e.payload.total || 5} في التحدي` : e.kind === 'learned' ? `اتعلم ${e.payload.n} كلمة` : e.kind === 'list' ? 'نشر قايمة' : 'شارك نص';
     for (const e of ev.filter((e) => e.profile).slice(0, 3)) socialHost.append(h('div', { class: 'evl' }, av(e.profile), h('div', { class: 'grow small' }, h('strong', {}, e.profile.display_name || e.profile.username), ' ', txt(e))));
     if (!fo.length && !ev.length) socialHost.append(h('p', { class: 'muted small' }, 'لسه مفيش نشاط. تابع صاحبك بيوزرنيمه أو بلينك الدعوة.'));
