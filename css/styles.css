@@ -296,3 +296,6 @@ body{padding-bottom:96px}
 .room-head .btn{background:rgba(255,255,255,.14);color:#fff;border:0}
 .session-card{display:flex;flex-direction:column;gap:.35rem}
 .session-card details summary{cursor:pointer;color:var(--primary)}
+.word-tap-pop{position:fixed;z-index:120;background:var(--card,#141b29);border:1px solid var(--border);border-radius:12px;padding:8px 10px;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:280px}
+.word-tap-pop .wt-word{font-weight:600;margin-bottom:6px}
+.word-tap-pop .wt-tr{margin-top:6px}
