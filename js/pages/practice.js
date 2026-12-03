@@ -1,8 +1,9 @@
 // One practice page: quiz + spaced-repetition review in a single, simple flow.
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
+import { sample } from '../utils.js';
 import { getLists, dueCounts, termsOfLists } from '../store.js';
-import { buildQuestions, REVIEW_KINDS } from '../quizEngine.js';
+import { buildQuestions, REVIEW_KINDS, QUIZ_KINDS } from '../quizEngine.js';
 import { runSession } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
 import { startReview, sourceTerms } from './review.js';
@@ -13,6 +14,16 @@ export async function render(host, { params }) {
   if (params.auto) {
     const { getSettings } = await import('../store.js'); const sc = (await getSettings()).reviewSchedules.find((s) => s.id === params.auto);
     if (sc) return startReview(area, { count: sc.count, minutes: sc.minutes, source: 'due', listIds: sc.listIds.length ? sc.listIds : null });
+  }
+  if (params.mode === 'today') return startReview(area, { count: 20, minutes: 3, source: 'today' });
+  if (params.terms) return startReview(area, { count: 30, minutes: 0, source: 'custom', listIds: params.terms.split('|').filter(Boolean).slice(0, 60) });
+  if (params.mode === 'type') return startReview(area, { count: 10, minutes: 0, source: 'learning', kinds: ['recall'] });
+  if (params.mode === 'exam') {
+    area.append(spinner('Preparing the exam…')); const pool = await termsOfLists(null);
+    const qs = await buildQuestions({ terms: sample(pool, 10), count: 10, kinds: QUIZ_KINDS, oneEach: true, hasAudio: speechSupported() }); clear(area);
+    if (qs.length < 3) { area.append(notice('You need at least 3 saved words to take an exam.', 'warn')); return; }
+    area.append(h('p', { class: 'muted' }, `Exam: ${qs.length} questions · 5 minutes`)); const sub = h('div', {}); area.append(sub);
+    return runSession(sub, qs, { kind: 'quiz', title: 'Exam', timeLimitSec: 300, listIds: [], onExit: () => { location.hash = '#/progress'; } });
   }
   if (params.term) { // "Quiz this word": a few different questions about one word
     area.append(spinner('Preparing…'));
@@ -43,6 +54,7 @@ export async function render(host, { params }) {
   area.append(h('div', { class: 'card practice-start' },
     h('p', { class: 'practice-sum' }, dc.due + dc.fresh ? [h('strong', {}, dc.due), ' due today · ', h('strong', {}, dc.fresh), ' new'] : 'Nothing is due today. You can still practise your words.'),
     h('button', { class: 'btn primary wide big', onclick: () => go({ source: defSource, count: startN }) }, [icon('play'), `Start practice (${startN} word${startN === 1 ? '' : 's'})`]), err),
+    h('div', { class: 'row gap wrap', style: 'margin:.2rem 0 .8rem' }, h('a', { class: 'btn', href: '#/challenge' }, [icon('sparkles'), 'Daily challenge']), h('a', { class: 'btn', href: '#/quiz?mode=type' }, 'Type the word'), h('a', { class: 'btn', href: '#/quiz?mode=exam' }, 'Exam: 10 questions, 5 min'), h('a', { class: 'btn', href: '#/quiz?mode=today' }, [icon('moon'), 'Bedtime review'])),
     h('details', { class: 'card' }, h('summary', {}, 'Customize'), h('label', {}, 'Which words', sourceSel), listChecks, h('label', {}, 'How many', countSel), h('label', {}, 'Time limit', timeSel),
       h('button', { class: 'btn wide', onclick: () => go() }, 'Start with these settings')),
     h('p', { class: 'muted small' }, 'Questions mix meanings, sentences, pictures, listening and typing. Your answers update the spaced-repetition schedule, so each word comes back at the right time.'));
