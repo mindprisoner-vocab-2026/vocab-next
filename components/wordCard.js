@@ -6,7 +6,7 @@ import { fillArabic, saveEntry } from '../services/dictionaryService.js';
 import { findMainImage, searchPhotos, meaningHint, saveImageLocally, saveBlobLocally, getMainImageUrl, getSavedImageBlobUrl, placeholderImage } from '../services/imageService.js';
 import { generateAiImage, buildAiPrompt, aiSeed } from '../services/aiImageService.js';
 import { isOnline } from '../services/network.js';
-import { getSettings, saveSettings, getNote, saveNote, getContexts, removeContext, listsContaining, getState, setStatus, bus, fmtDue } from '../js/store.js';
+import { getSettings, saveSettings, getNote, saveNote, getContexts, removeContext, listsContaining, getState, setStatus, bus, fmtDue, kvGet, kvSet } from '../js/store.js';
 import { dbAll } from '../js/db.js';
 import { openAddToList } from './addToList.js';
 import { openModal } from './modal.js';
@@ -15,11 +15,12 @@ import { practiceBlock } from './practice.js';
 
 export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const root = h('article', { class: 'card word-card', 'aria-label': 'Word card: ' + entry.term });
-  let showAll = false; let accent = 'us'; let imgUrl = null; let translated = false; let practiceEl = null;
+  let showAll = false; let accent = 'us'; let imgUrl = null; let translated = false; let practiceEl = null; let myPhoto = null;
   getSettings().then((s) => { accent = s.accent; draw(); prewarm(entry.term, accent, entry.audio || {}); });
   const onSet = () => { if (!root.isConnected) return bus.removeEventListener('change', onSet); getSettings().then((s) => { if (s.accent !== accent) { accent = s.accent; draw(); } }); }; bus.addEventListener('change', onSet);
 
   async function ensureImage() {
+    const mp = await kvGet('photo:' + entry.term); myPhoto = mp || null; if (mp) { imgUrl = mp; draw(); return; }
     const stale = entry.mainImage && !entry.mainImage.chosen && entry.mainImage.v !== 2; // picked by the older, less accurate search
     if ((!entry.mainImage || stale) && isOnline() && (entry.imageV !== 2 || (!entry.mainImage && (!entry.aiFailedAt || Date.now() - entry.aiFailedAt > 600000)))) {
       entry.imageV = 2;
@@ -37,6 +38,19 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     imgUrl = (await getMainImageUrl(entry)) || null; draw();
   }
 
+  function pickMyPhoto() {
+    const inp = h('input', { type: 'file', accept: 'image/*', style: 'display:none' }); document.body.append(inp);
+    inp.addEventListener('change', async () => {
+      const f = inp.files?.[0]; inp.remove(); if (!f) return;
+      try {
+        const url = URL.createObjectURL(f); const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+        const k = Math.min(1, 600 / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        await kvSet('photo:' + entry.term, c.toDataURL('image/jpeg', 0.82)); toast('Your photo is saved for this word.', 'success'); ensureImage();
+      } catch { toast('Could not use that picture. Try another one.', 'error'); }
+    });
+    inp.click();
+  }
   function listenButtons() {
     const set = async (a) => { accent = a; await saveSettings({ accent: a }); speak(entry.term, a, entry.audio); draw(); };
     return h('div', { class: 'row gap wrap', role: 'group', 'aria-label': 'Pronunciation' },
@@ -53,7 +67,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       isFirst ? null : (m.short_ar ? h('div', { class: 'short-ar' }, ar(m.short_ar)) : h('div', { class: 'muted small' }, entry.arV === 2 ? 'No reliable Arabic for this meaning.' : 'Arabic meaning not available yet.')),
       isFirst ? null : h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, 'English'), m.def_en),
       m.def_ar ? h('p', { class: 'ar-def' }, h('span', { class: 'lbl' }, 'العربية'), ar(m.def_ar)) : null,
-      m.examples.length ? h('div', { class: 'examples' }, h('div', { class: 'lbl' }, 'Examples'), m.examples.map((ex) => h('div', { class: 'example' },
+      m.examples.length ? h('details', { class: 'examples fold' }, h('summary', {}, `Examples (${m.examples.length})`), m.examples.map((ex) => h('div', { class: 'example' },
         h('button', { class: 'icon-btn', 'aria-label': 'Listen to example', onclick: () => speak(ex.en, accent, {}) }, icon('volume')),
         h('div', {}, h('div', { class: 'ex-en' }, ex.en), ex.ar ? h('div', { class: 'ex-ar' }, ar(ex.ar)) : null)))) : h('p', { class: 'muted small' }, 'No example available for this meaning.'),
       (() => { const syn = (m.synonyms || []).filter((x) => !CRUDE.test(x)); return syn.length ? h('p', { class: 'muted small' }, 'Similar: ' + syn.join(', ')) : null; })());
@@ -74,8 +88,10 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       h('figure', { class: 'hero-img' }, h('img', { src: imgUrl || placeholderImage(entry.term), alt: 'Picture for ' + entry.term, class: imgUrl ? 'zoomable' : '', title: imgUrl ? 'Tap to enlarge' : '', onclick: imgUrl ? () => openLightbox(imgUrl, entry.term, entry.mainImage?.credit) : null }),
         h('figcaption', { class: 'muted small' }, imgUrl && entry.mainImage ? 'Photo: ' + (entry.mainImage.credit || entry.mainImage.source || '') : (isOnline() ? 'No photo found for this word yet.' : 'Offline: photos need a connection.'))),
       (() => { const d = h('details', { class: 'more-menu pic-menu' }, h('summary', { class: 'link-btn' }, [icon('camera'), 'Change picture']),
-        h('div', { class: 'menu' }, h('button', { type: 'button', onclick: () => { d.open = false; openGallery(entry, () => { imgUrl = null; ensureImage(); }); } }, [icon('camera'), 'More photos']),
-          h('button', { type: 'button', onclick: () => { d.open = false; openAi(entry, () => { imgUrl = null; ensureImage(); }); } }, [icon('sparkles'), 'AI image']))); return d; })(),
+        h('div', { class: 'menu' }, h('button', { type: 'button', onclick: () => { d.open = false; pickMyPhoto(); } }, [icon('image'), 'My photo']),
+          myPhoto ? h('button', { type: 'button', onclick: async () => { d.open = false; await kvSet('photo:' + entry.term, null); imgUrl = null; ensureImage(); } }, [icon('trash'), 'Remove my photo']) : null,
+          h('button', { type: 'button', onclick: () => { d.open = false; openGallery(entry, async () => { await kvSet('photo:' + entry.term, null); imgUrl = null; ensureImage(); }); } }, [icon('camera'), 'More photos']),
+          h('button', { type: 'button', onclick: () => { d.open = false; openAi(entry, async () => { await kvSet('photo:' + entry.term, null); imgUrl = null; ensureImage(); }); } }, [icon('sparkles'), 'AI image']))); return d; })(),
       first ? h('div', { class: 'summary' },
         first.short_ar ? h('div', { class: 'short-ar big' }, ar(first.short_ar)) : null,
         h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, 'English Explanation'), first.def_en),
@@ -107,10 +123,10 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       h('a', { class: 'btn', href: '#/quiz?term=' + encodeURIComponent(entry.term) }, [icon('quiz'), 'Quiz this word']), statusHost];
   }
   function contextBlock() {
-    const host = h('section', { class: 'card ctx-card', hidden: true, 'aria-label': 'From your texts' });
+    const host = h('details', { class: 'card ctx-card fold', hidden: true, 'aria-label': 'From your texts' });
     async function draw() {
       const list = await getContexts(entry.term); clear(host); host.hidden = !list.length; if (!list.length) return;
-      host.append(h('div', { class: 'lbl' }, 'From your texts'));
+      host.append(h('summary', {}, `My sentences (${list.length})`));
       for (const c of list) {
         const i = c.s.toLowerCase().indexOf(String(c.w).toLowerCase()); const line = i < 0 ? [c.s] : [c.s.slice(0, i), h('mark', {}, c.s.slice(i, i + c.w.length)), c.s.slice(i + c.w.length)];
         host.append(h('div', { class: 'example' }, h('button', { class: 'icon-btn', 'aria-label': 'Listen to sentence', onclick: () => speak(c.s, accent, {}) }, icon('volume')), h('div', { class: 'ex-en grow' }, line),
