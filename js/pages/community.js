@@ -181,7 +181,7 @@ export { C };
 let chatTimer;
 async function chatTab(box, me, redraw) {
   clearInterval(chatTimer);
-  kvGet('lastPurge').then((t) => { if (t && Date.now() - t < 864e5) return; kvSet('lastPurge', Date.now()); C.purgeChat().catch(() => {}); });
+  kvGet('lastPurge').then((t) => { if (t && Date.now() - t < 864e5) return; kvSet('lastPurge', Date.now()); C.purgeChat().catch(() => {}); C.purgeOwnMedia().catch(() => {}); });
   const list = h('div', {}, spinner('بحمّل…')); box.append(h('p', { class: 'muted small' }, 'الشات بين الأصحاب بس: لازم الاتنين يتابعوا بعض.'), list);
   try {
     const [fo, fl, un] = await Promise.all([C.following(), C.followers(), C.unreadCounts().catch(() => ({}))]);
