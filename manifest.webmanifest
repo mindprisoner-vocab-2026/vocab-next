@@ -1,6 +1,6 @@
 {
-  "name": "Vocabulary Learning App",
-  "short_name": "Vocab",
+  "name": "كلمة",
+  "short_name": "كلمة",
   "description": "Learn, practise, review and remember English vocabulary. Works offline.",
   "start_url": "./index.html",
   "scope": "./",
