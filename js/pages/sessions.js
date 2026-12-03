@@ -22,7 +22,7 @@ function left(ms) {
 }
 function jitsi(room, listen, name) {
   const p = new URLSearchParams({ 'config.startWithAudioMuted': listen ? 'true' : 'false', 'config.startWithVideoMuted': 'true', 'config.prejoinPageEnabled': 'false', 'config.disableDeepLinking': 'true', 'userInfo.displayName': name || 'ضيف' });
-  return `https://meet.jit.si/${encodeURIComponent(room)}#${p.toString()}`;
+  return `https://meet.ffmuc.net/${encodeURIComponent(room)}#${p.toString()}`;
 }
 function openRoom(s, me, listen) {
   const box = h('div', { class: 'room-overlay' },
