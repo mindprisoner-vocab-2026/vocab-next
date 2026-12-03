@@ -4,6 +4,7 @@ import { h, clear, notice, spinner } from '../dom.js';
 import * as C from '../../services/community.js';
 import { toast } from '../../components/toast.js';
 import { openModal, confirmDialog } from '../../components/modal.js';
+import { attachWordTools } from '../../components/wordTap.js';
 
 const msg = (e) => {
   const m = (e && e.message) || '';
@@ -36,7 +37,7 @@ function askCard(a, me, host, params) {
   btn.onclick = async () => {
     if (!loaded) {
       btn.disabled = true;
-      try { const list = await C.answerList(a.id); loaded = true; answersBox.replaceChildren(...(list.length ? list.map((x) => h('div', { class: 'evl' }, av(x.profile), h('div', { class: 'grow small' }, h('strong', {}, nm(x.profile)), ' ', x.body))) : [h('p', { class: 'muted small' }, 'لسه مفيش ردود.')])); }
+      try { const list = await C.answerList(a.id); loaded = true; answersBox.replaceChildren(...(list.length ? list.map((x) => h('div', { class: 'evl' }, av(x.profile), attachWordTools(h('div', { class: 'grow small' }, h('strong', {}, nm(x.profile)), ' ', x.body)) || null)) : [h('p', { class: 'muted small' }, 'لسه مفيش ردود.')])); }
       catch (e) { answersBox.replaceChildren(notice(msg(e), 'error')); }
       btn.disabled = false;
     }
@@ -52,7 +53,7 @@ function askCard(a, me, host, params) {
   };
   return h('section', { class: 'card ask-card' },
     h('div', { class: 'row between wrap' }, h('div', { class: 'row gap' }, av(a.profile), h('div', {}, h('strong', {}, nm(a.profile)), h('div', { class: 'muted small' }, ago(a.created_at)))), h('span', { class: 'badge link', dir: 'ltr' }, a.word)),
-    h('p', { style: 'margin:.4rem 0' }, a.body),
+    attachWordTools(h('p', { style: 'margin:.4rem 0' }, a.body)),
     h('div', { class: 'row gap wrap' }, btn, a.mine ? h('button', { class: 'btn danger', onclick: async () => { if (!(await confirmDialog('حذف السؤال', 'هيتشال هو وردوده. متأكد؟', 'احذف', true))) return; await C.askDelete(a.id); toast('اتحذف.', 'success'); render(clear(host), { params }); } }, 'احذف') : null),
     h('div', { class: 'row gap', style: 'margin-top:.5rem' }, input, send),
     answersBox);
