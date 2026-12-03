@@ -85,6 +85,7 @@ export const deleteDoc = (id) => rest('DELETE', `docs?id=eq.${id}`);
 export const leaveDoc = (id) => rest('DELETE', `doc_members?doc_id=eq.${id}&user_id=eq.${load().user_id}`);
 
 // Chat: server only allows messages between two accounts that follow each other (and neither blocked the other).
+export const purgeChat = () => rpc('purge_old_chat');
 export const askList = () => rest('GET', `asks?select=id,user_id,word,body,created_at,profile:profiles!asks_user_id_fkey(id,${PROF})&order=created_at.desc&limit=50`).then((r) => r.map((x) => ({ ...x, mine: x.user_id === load().user_id })));
 export const askPost = (v) => rest('POST', 'asks', { user_id: load().user_id, word: v.word, body: v.body }, 'return=minimal');
 export const askDelete = (id) => rest('DELETE', `asks?id=eq.${id}`);
