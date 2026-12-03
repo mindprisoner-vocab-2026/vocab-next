@@ -249,3 +249,6 @@ main:focus,main:focus-visible{outline:none}
 
 .pic-menu{margin:.2rem 0 .6rem}.pic-menu .menu{left:0;right:auto}.link-btn{display:inline-flex;align-items:center;gap:.35rem;color:var(--primary);font-size:.9rem;cursor:pointer;padding:.2rem 0}.link-btn svg{width:16px;height:16px}
 .expand-btn{text-transform:none!important;font-weight:700!important}
+
+.dict-letter{margin:.9rem 0 .2rem;color:var(--primary)}.dict-ctx{margin:.3rem 0 0;padding-left:1.1rem;color:var(--muted);font-size:.9rem}
+.fold{margin:.5rem 0}.fold>summary{cursor:pointer;font-weight:700;padding:.5rem 0;min-height:40px;display:flex;align-items:center;gap:.4rem}details.ctx-card.fold>summary{padding:0}
