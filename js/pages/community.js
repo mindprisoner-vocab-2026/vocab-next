@@ -2,7 +2,7 @@
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
 import * as C from '../../services/community.js';
-import { createList, addTermsToList, getLists, getAllStates, kvGet, kvSet } from '../store.js';
+import { createList, addTermsToList, getLists, getAllStates, getStats, kvGet, kvSet } from '../store.js';
 import { toast } from '../../components/toast.js';
 import { promptDialog, confirmDialog } from '../../components/modal.js';
 
@@ -11,7 +11,7 @@ const msg = (e) => ERR[e.message] || (e.status === 429 ? 'محاولات كتي�
 const inviteLink = (u) => location.origin + location.pathname + '#/friends?add=' + u;
 async function copy(t, ok = 'اتنسخ.') { try { await navigator.clipboard.writeText(t); toast(ok, 'success'); } catch { prompt('انسخ:', t); } }
 const ago = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'دلوقتي' : m < 60 ? `من ${m} دقيقة` : m < 1440 ? `من ${Math.round(m / 60)} ساعة` : `من ${Math.round(m / 1440)} يوم`; };
-const av = (p, big) => h('span', { class: 'k-av' + (big ? ' big' : '') }, p?.avatar || '🙂');
+const av = (p, big) => h('span', { class: 'k-av' + (big ? ' big' : '') }, p?.avatar_img ? h('img', { src: p.avatar_img, alt: '', style: 'width:100%;height:100%;border-radius:50%;object-fit:cover' }) : (p?.avatar || '🙂'));
 const nm = (p) => p?.display_name || p?.username || '؟';
 
 export async function render(host, { params }) {
@@ -63,16 +63,36 @@ function mainView(root, me, host) {
   const cnt = h('div', { class: 'muted small' }); C.followCounts([me.id]).then((m) => { const c = m[me.id]; if (c) cnt.textContent = `${c.followers} متابِع · بيتابع ${c.following}`; }).catch(() => {});
   const head = h('div', { class: 'card k-me' }, av(me, true), h('div', { class: 'grow' }, h('div', { class: 'k-name' }, nm(me)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + me.username), cnt),
     h('button', { class: 'icon-btn', 'aria-label': 'نسخ لينك الدعوة', onclick: () => copy(inviteLink(me.username), 'لينك الدعوة اتنسخ. ابعته لصاحبك.') }, icon('share')),
+    ...photoBtn(me),
     h('button', { class: 'icon-btn', 'aria-label': 'تعديل الملف', onclick: () => editProfile(me, host) }, icon('edit')),
+    h('button', { class: 'icon-btn', 'aria-label': 'حسابي', onclick: () => accountDialog(me) }, icon('settings')),
     h('button', { class: 'icon-btn', 'aria-label': 'خروج', onclick: async () => { if (await confirmDialog('خروج؟', 'تقدر تدخل تاني في أي وقت.', 'خروج', false)) { C.signOut(); location.reload(); } } }, icon('x')));
-  root.append(head, tabs, body); draw();
+  root.append(head, tabs, body); draw(); syncStats(me);
   const kd = sessionStorage.getItem('kDoc'); if (kd) { sessionStorage.removeItem('kDoc'); location.hash = '#/doc/' + kd; return; }
   const pending = sessionStorage.getItem('kAdd'); if (pending && pending !== me.username) { sessionStorage.removeItem('kAdd'); addByName(pending, () => { tab = 'people'; draw(); }); } else sessionStorage.removeItem('kAdd');
 }
 async function editProfile(me, host) {
   const name = await promptDialog('اسمك', 'الاسم اللي يظهر لأصحابك', me.display_name || ''); if (name === null || name === undefined) return;
-  const emoji = await promptDialog('صورتك', 'إيموجي واحد (مثلا 😎)', me.avatar || '🙂'); const stats = await confirmDialog('نشاطك', 'تخلي أصحابك يشوفوا نتايجك في النشاط؟', 'أيوه', false);
-  try { await C.updateProfile({ display_name: (name || me.username).slice(0, 40), avatar: [...(emoji || '🙂')].slice(0, 2).join(''), show_stats: stats }); location.reload(); } catch (e) { toast(msg(e), 'error'); }
+  const bio = await promptDialog('نبذة عنك', 'جملة قصيرة (اختياري، 160 حرف)', me.bio || ''); if (bio === null || bio === undefined) return;
+  const emoji = await promptDialog('إيموجي', 'إيموجي واحد (بيظهر لو مفيش صورة)', me.avatar || '🙂'); const stats = await confirmDialog('نشاطك', 'تخلي أصحابك يشوفوا نتايجك وعدد كلماتك؟', 'أيوه', false);
+  const patch = { display_name: (name || me.username).slice(0, 40), bio: (bio || '').slice(0, 160) || null, avatar: [...(emoji || '🙂')].slice(0, 2).join(''), show_stats: stats };
+  if (me.avatar_img && await confirmDialog('الصورة', 'تشيل صورتك؟', 'شيلها', true)) patch.avatar_img = null;
+  try { await C.updateProfile(patch); location.reload(); } catch (e) { toast(msg(e), 'error'); }
+}
+function photoBtn(me) {
+  const f = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  f.addEventListener('change', async () => { const file = f.files[0]; f.value = ''; if (!file) return; try { await C.updateProfile({ avatar_img: await C.avatarFromFile(file) }); location.reload(); } catch (e) { toast(msg(e), 'error'); } });
+  return [h('button', { class: 'icon-btn', 'aria-label': 'صورة الملف', onclick: () => f.click() }, icon('image')), f];
+}
+async function syncStats(me) { try { if (!me.show_stats) return; const st = await getStats(); const words = (st.learning || 0) + (st.learned || 0); if (me.stat_words !== words || me.stat_streak !== st.streak) await C.updateProfile({ stat_words: words, stat_streak: st.streak }); } catch { /* optional */ } }
+async function showProfile(p) {
+  const dlg = h('dialog', { class: 'card', dir: 'rtl', style: 'max-width:360px;width:92%;border:1px solid var(--border);border-radius:16px' }); document.body.append(dlg); dlg.addEventListener('close', () => dlg.remove());
+  dlg.append(spinner('بحمّل…')); dlg.showModal();
+  try { const [f, cm] = await Promise.all([C.profileOf(p.id), C.followCounts([p.id])]); const c = cm[p.id]; clear(dlg);
+    dlg.append(h('div', { style: 'text-align:center' }, av(f, true), h('div', { class: 'k-name' }, nm(f)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + f.username), f.bio ? h('p', {}, f.bio) : null,
+      c ? h('p', { class: 'muted small' }, `${c.followers} متابِع · بيتابع ${c.following}`) : null,
+      f.show_stats ? h('p', {}, `📚 ${f.stat_words || 0} كلمة · 🔥 ${f.stat_streak || 0} يوم متتالي`) : null), h('button', { class: 'btn', style: 'width:100%', onclick: () => dlg.close() }, 'قفل'));
+  } catch (e) { clear(dlg); dlg.append(notice(msg(e), 'error'), h('button', { class: 'btn', onclick: () => dlg.close() }, 'قفل')); }
 }
 async function addByName(u, done) {
   try { const p = await C.findUser(u); if (!p) { toast('مفيش حد بالاسم ده.', 'error'); return; }
@@ -114,7 +134,7 @@ function personRow(p, redraw, isFollowing, alreadyFollow, c) {
   const menu = h('details', { class: 'more-menu' }, h('summary', { class: 'btn', 'aria-label': 'المزيد' }, icon('more')), h('div', { class: 'menu' },
     h('button', { type: 'button', onclick: async () => { const r = await promptDialog('بلاغ', 'ليه بتبلغ عن @' + p.username + '؟'); if (r) { await C.report(p.username, r).then(() => toast('اتبعت البلاغ. شكرا.', 'success')).catch((e) => toast(msg(e), 'error')); } } }, 'بلاغ'),
     h('button', { type: 'button', class: 'danger', onclick: async () => { if (await confirmDialog('حظر', `تحظر @${p.username}؟ مش هيقدر يتابعك.`, 'حظر', true)) { await C.block(p.id); redraw(); } } }, 'حظر')));
-  return h('div', { class: 'card k-row' }, av(p), h('div', { class: 'grow' }, h('div', {}, nm(p)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + p.username), c ? h('div', { class: 'muted small' }, `${c.followers} متابِع · بيتابع ${c.following}`) : null), act, menu);
+  return h('div', { class: 'card k-row' }, h('span', { style: 'cursor:pointer', onclick: () => showProfile(p) }, av(p)), h('div', { class: 'grow', style: 'cursor:pointer', onclick: () => showProfile(p) }, h('div', {}, nm(p)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + p.username), c ? h('div', { class: 'muted small' }, `${c.followers} متابِع · بيتابع ${c.following}`) : null), act, menu);
 }
 async function listsTab(box, me) {
   box.append(h('p', { class: 'muted small' }, 'علشان تشارك قايمة: من «قوايمي»، قايمة، ⋯، «انشر لأصحابك».'), h('a', { class: 'btn', href: '#/lists' }, 'قوايمي'));
@@ -187,4 +207,16 @@ function openChat(box, me, p, redraw) {
   const picBtn = h('button', { class: 'btn', type: 'button', 'aria-label': 'صورة', onclick: () => pic.click() }, icon('image'));
   box.append(h('div', { class: 'card k-row' }, back, av(p), h('div', { class: 'k-name grow' }, nm(p))), log, h('form', { class: 'row gap k-send', onsubmit: send }, picBtn, mic, pic, input, h('button', { class: 'btn primary', type: 'submit' }, 'ابعت')));
   pull(); chatTimer = setInterval(() => { if (!document.body.contains(log)) { clearInterval(chatTimer); return; } pull(); }, 4000);
+}
+
+function accountDialog(me) {
+  const dlg = h('dialog', { class: 'card', dir: 'rtl', style: 'max-width:380px;width:92%;border:1px solid var(--border);border-radius:16px' }); document.body.append(dlg); dlg.addEventListener('close', () => dlg.remove());
+  const out = h('div', {});
+  const row = (label, help, fn, cls = 'btn') => h('div', { style: 'margin:.7rem 0' }, h('button', { class: cls, style: 'width:100%', onclick: fn }, label), help ? h('p', { class: 'muted small' }, help) : null);
+  dlg.append(h('h2', {}, 'حسابي'),
+    row('كود استرجاع جديد', 'لو ضاع منك الكود القديم. الكود القديم بيبطل. ده الطريق الوحيد لاسترجاع الحساب لو نسيت الباسورد.', async () => { if (!(await confirmDialog('كود جديد', 'الكود القديم هيبطل. تكمّل؟', 'كمّل', false))) return; try { const code = await C.newRecoveryCode(); clear(out); out.append(h('div', { class: 'k-code', dir: 'ltr' }, code), h('button', { class: 'btn', onclick: () => copy(code, 'الكود اتنسخ.') }, 'انسخ'), h('p', { class: 'muted small' }, 'احفظه دلوقتي، مش هيظهر تاني.')); } catch (e) { toast(msg(e), 'error'); } }),
+    row('تغيير الباسورد', '8 حروف على الأقل.', async () => { const pw = await promptDialog('باسورد جديد', '8 حروف على الأقل', ''); if (!pw) return; try { await C.changePassword(pw); toast('الباسورد اتغير.', 'success'); } catch (e) { toast(msg(e), 'error'); } }),
+    row('مسح حسابي وبياناتي', 'بيمسح حسابك ومتابعاتك ونشاطك ورسايلك ونصوصك المشتركة من السيرفر نهائيا. كلماتك على جهازك مش بتتمسح.', async () => { const t = await promptDialog('تأكيد المسح', 'اكتب يوزرنيمك (' + me.username + ') للتأكيد', ''); if (t !== me.username) { if (t) toast('اليوزرنيم مش مطابق.', 'error'); return; } try { await C.deleteAccount(); location.reload(); } catch (e) { toast(msg(e), 'error'); } }, 'btn danger-outline'),
+    out, h('button', { class: 'btn', style: 'width:100%;margin-top:.5rem', onclick: () => dlg.close() }, 'قفل'));
+  dlg.showModal();
 }
