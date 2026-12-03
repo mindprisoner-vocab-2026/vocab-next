@@ -1,11 +1,11 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-mx7w7kpw';
+const VERSION = 'next-mx7wc5g9';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './css/styles.css', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './js/app.js', './js/dom.js', './js/utils.js', './js/db.js', './js/store.js', './js/quizEngine.js',
   './js/pages/home.js', './js/pages/search.js', './js/pages/lists.js', './js/pages/scan.js', './js/pages/quiz.js', './js/pages/review.js', './js/pages/progress.js', './js/pages/settings.js',
   './services/config.js', './services/network.js', './services/phraseClassifier.js', './services/translationService.js', './services/dictionaryService.js', './services/speechService.js', './services/imageService.js', './services/aiImageService.js', './services/ocrService.js', './services/exampleService.js',
   './components/toast.js', './components/modal.js', './components/counterBar.js', './components/addToList.js', './components/wordCard.js', './components/quizRunner.js', './components/charts.js',
-  './services/lemma.js', './services/features.js', './components/themePicker.js', './components/themeChooser.js', './js/pages/practice.js', './js/pages/challenge.js', './js/pages/community.js', './js/pages/coach.js', './services/community.js', './js/pages/importlist.js', './js/pages/dictionary.js', './components/practice.js', './components/icons.js', './data/photoMap.js', './data/phrases.json', './data/distractors.json'];
+  './services/lemma.js', './services/features.js', './components/themePicker.js', './components/themeChooser.js', './js/pages/practice.js', './js/pages/challenge.js', './js/pages/community.js', './js/pages/coach.js', './services/migrate.js', './services/community.js', './js/pages/importlist.js', './js/pages/dictionary.js', './components/practice.js', './components/icons.js', './data/photoMap.js', './data/phrases.json', './data/distractors.json'];
 const OCR_HOSTS = ['cdn.jsdelivr.net', 'tessdata.projectnaptha.com', 'unpkg.com'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('next-') && k !== VERSION && k !== VERSION + '-ocr').map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
