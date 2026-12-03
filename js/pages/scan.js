@@ -75,7 +75,7 @@ export async function render(host, ctx = {}) {
   }
   document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest?.('.tok')) hidePop(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hidePop(); });
-  window.addEventListener('hashchange', () => { pop.remove(); }, { once: true });
+  window.addEventListener('hashchange', () => { pop.remove(); if (ra) raStop(false); }, { once: true });
   const shortDef = (d) => { let t = String(d || '').trim(); const m = t.match(/^\([^)]*\)\s*(.+)$/); if (m && m[1].length > 8) t = m[1]; return t.length > 64 ? t.slice(0, 61).replace(/\s+\S*$/, '') + '…' : t; };
   async function readWord(tok) {
     const w = tok.dataset.w; const sentence = sentenceFor(tok); let baseTerm = w; activeTok?.classList.remove('active'); activeTok = tok; tok.classList.add('active'); closeSheet();
@@ -122,6 +122,7 @@ export async function render(host, ctx = {}) {
     } catch { /* marking is optional */ }
   }
   function showText(text, opts = {}) {
+    if (ra) raStop(false);
     sentMode = false;
     readMode = !!opts.read; activeTok = null; textHost.classList.toggle('read-mode', readMode); textHost.setAttribute('aria-label', readMode ? 'Your text. Tap a word to hear it and see its translation.' : 'Recognised text. Tap words to select them.');
     clear(textHost); selected.clear(); update(); clear(status); closeSheet(); hidePop();
@@ -144,10 +145,68 @@ export async function render(host, ctx = {}) {
 
   // ---- Sentence mode: tap whole sentences (several at once) to listen, translate or save them ----
   let view = 'words', lastText = '', sentMode = false, player = null; const sentSel = new Set(); let sentences = [];
+  const raBtn = h('button', { type: 'button', class: 'btn pill', id: 'read-aloud', onclick: () => { if (ra?.active) raStop(true); else raStart(); } }, [icon('mic'), 'اقرأ بصوتك']);
   const modeBar = h('div', { class: 'row gap bar mode-bar', hidden: true, role: 'group', 'aria-label': 'Tap mode' },
     h('button', { type: 'button', class: 'btn pill', id: 'mode-words', 'aria-pressed': 'true', onclick: () => setView('words') }, 'Words'),
     h('button', { type: 'button', class: 'btn pill', id: 'mode-sent', 'aria-pressed': 'false', onclick: () => setView('sentences') }, 'Sentences'),
-    h('button', { type: 'button', class: 'btn pill', id: 'copy-all', onclick: () => copyText(lastText) }, 'Copy text'));
+    h('button', { type: 'button', class: 'btn pill', id: 'copy-all', onclick: () => copyText(lastText) }, 'Copy text'),
+    raBtn);
+  // ---- Read-aloud practice: the learner reads the text out loud; the browser's speech recognition follows along and marks each word. ----
+  const raOut = h('div', { class: 'ra-out', dir: 'rtl', hidden: true });
+  let ra = null; // { rec, toks, ptr, resIdx, ok, bad, active }
+  function raNorm(w) { return String(w || '').toLowerCase().replace(/[^a-z']/g, ''); }
+  function raMatch(a, b) { return a === b || a + 's' === b || a === b + 's' || a + 'es' === b || a === b + 'es' || (a.length > 3 && b.length > 3 && (a.startsWith(b) || b.startsWith(a))); }
+  function raDrawBtn() { clear(raBtn); raBtn.append(icon(ra?.active ? 'x' : 'mic'), ra?.active ? 'وقّف التسجيل' : 'اقرأ بصوتك'); raBtn.classList.toggle('primary', !!ra?.active); }
+  function raMark(tok, cls) { tok.classList.remove('ra-ok', 'ra-bad', 'ra-cur'); if (cls) tok.classList.add(cls); }
+  function raStop(finish) {
+    if (!ra) return; const st = ra; ra = null; st.active = false; try { st.rec.onresult = st.rec.onend = st.rec.onerror = null; st.rec.stop(); } catch { /* ignore */ }
+    raDrawBtn();
+    if (!finish) { st.toks.forEach((t) => raMark(t, null)); raOut.hidden = true; return; }
+    st.toks.forEach((t) => t.classList.remove('ra-cur'));
+    const done = st.ok + st.bad;
+    clear(raOut);
+    if (!done) { raOut.hidden = false; raOut.append(notice('مسمعتش كلام واضح. اتكلم أعلى شوية وجرب تاني.', 'warn')); return; }
+    const pct = Math.round((st.ok / done) * 100);
+    raOut.hidden = false;
+    raOut.append(h('div', { class: 'card ra-result' },
+      h('strong', {}, `نسبة الصحة: ${pct}%`),
+      h('span', { class: 'muted small' }, ` (${st.ok} صح من ${done}${st.ptr < st.toks.length ? '، وقفت قبل آخر النص' : ''})`),
+      h('p', { class: 'muted small' }, 'دوس على أي كلمة حمرا تسمعها صح، ومن النافذة الصغيرة تقدر تحفظها في قايمتك.')));
+  }
+  function raStart() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { raOut.hidden = false; clear(raOut); raOut.append(notice('الخاصية دي محتاجة متصفح فيه تعرف على الكلام (زي Chrome على أندرويد). المتصفح ده مش بيدعمها.', 'warn')); return; }
+    if (view !== 'words') setView('words');
+    const toks = [...textHost.querySelectorAll('.tok')];
+    if (!toks.length) { toast('حمّل نص الأول.', 'info'); return; }
+    toks.forEach((t) => raMark(t, null)); clear(raOut); raOut.hidden = true;
+    const rec = new SR(); rec.lang = accentNow === 'uk' ? 'en-GB' : 'en-US'; rec.continuous = true; rec.interimResults = false; rec.maxAlternatives = 1;
+    ra = { rec, toks, ptr: 0, resIdx: 0, ok: 0, bad: 0, active: true }; raDrawBtn();
+    raMark(toks[0], 'ra-cur');
+    rec.onresult = (e) => {
+      const st = ra; if (!st) return;
+      for (let i = st.resIdx; i < e.results.length; i++) {
+        if (!e.results[i].isFinal) continue; st.resIdx = i + 1;
+        for (const raw of e.results[i][0].transcript.split(/\s+/)) {
+          const w = raNorm(raw); if (!w || !ra || st.ptr >= st.toks.length) continue;
+          let hit = -1;
+          for (let k = st.ptr; k < Math.min(st.ptr + 4, st.toks.length); k++) if (raMatch(w, raNorm(st.toks[k].dataset.w))) { hit = k; break; }
+          if (hit < 0) continue; // stutter or noise: wait for a clearer word
+          for (let k = st.ptr; k < hit; k++) { raMark(st.toks[k], 'ra-bad'); st.bad++; }
+          raMark(st.toks[hit], 'ra-ok'); st.ok++; st.ptr = hit + 1;
+          if (st.ptr < st.toks.length) raMark(st.toks[st.ptr], 'ra-cur');
+        }
+        if (st.ptr >= st.toks.length) { raStop(true); toast('خلصت النص كله!', 'success'); return; }
+      }
+    };
+    rec.onerror = (ev) => {
+      if (!ra) return;
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { raStop(false); raOut.hidden = false; clear(raOut); raOut.append(notice('لازم تسمح للميكروفون من إعدادات المتصفح وبعدين جرب تاني.', 'error')); }
+    };
+    rec.onend = () => { const st = ra; if (st?.active) { try { st.resIdx = 0; st.rec.start(); } catch { /* retry on next end */ } } };
+    try { rec.start(); toast('اقرأ النص بصوت عالي. الكلمات هتلّوّن وهي بتتقرأ.', 'info', 2500); }
+    catch { ra = null; raDrawBtn(); toast('مقدرتش أشغّل الميكروفون.', 'error'); }
+  }
   const sentCount = h('strong', {}, '0'); const sentOut = h('div', { class: 'sent-out' });
   let autoRead = true; kvGet('sentAutoRead').then((v) => { if (v === false) { autoRead = false; autoChk.checked = false; } });
   const autoChk = h('input', { type: 'checkbox', checked: true, onchange: (e) => { autoRead = e.target.checked; kvSet('sentAutoRead', autoRead); } });
@@ -161,7 +220,7 @@ export async function render(host, ctx = {}) {
       h('button', { class: 'btn', onclick: () => copyText([...sentSel].sort((a, b) => a - b).map((i) => sentences[i]).join(' ')) }, 'Copy'),
       h('button', { class: 'btn primary', onclick: () => { const ts = [...sentSel].sort((a, b) => a - b).map((i) => sentences[i]); if (ts.length) openAddToList(ts); } }, [icon('plus'), 'Add to list'])));
   function load(text) { lastText = text; kvSet('docDraft', { text, at: Date.now() }); modeBar.hidden = false; if (view === 'sentences') showSentences(text); else showWords(text); }
-  function setView(v) { view = v; stopPlayer(); modeBar.querySelector('#mode-words').setAttribute('aria-pressed', v === 'words'); modeBar.querySelector('#mode-sent').setAttribute('aria-pressed', v === 'sentences'); if (lastText) load(lastText); }
+  function setView(v) { view = v; stopPlayer(); if (ra) raStop(false); modeBar.querySelector('#mode-words').setAttribute('aria-pressed', v === 'words'); modeBar.querySelector('#mode-sent').setAttribute('aria-pressed', v === 'sentences'); if (lastText) load(lastText); }
   function stopPlayer() { player?.stop(); player = null; }
   const splitSentences = (text) => { const out = []; for (const para of text.split(/\r?\n+/)) { const t = para.replace(/\s+/g, ' ').trim(); if (!t) continue; const m = t.match(/[^.!?؟…]+(?:[.!?؟…]+["'”’)\]]*|$)/g) || [t]; for (const x of m) { const y = x.trim(); if (/\p{L}/u.test(y)) out.push(y); } } return out; };
   function showSentences(text) {
@@ -257,7 +316,7 @@ export async function render(host, ctx = {}) {
   host.append(h('h1', {}, [icon('doc'), 'Document']), h('p', { class: 'muted' }, 'Take a photo of a page, choose an image, or paste text. Then tap any word to hear it and see its translation.'),
     h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), 'Open Camera']), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), 'Choose Image']), camera, gallery),
     pasteCard, linkCard,
-    !isOnline() ? notice('Text recognition needs to download its engine once. Connect to the internet first, or paste text below.', 'warn') : null, status, preview, modeBar, tools, chips, hint, textHost, pickBar, sentOut, sentBar, sheet);
+    !isOnline() ? notice('Text recognition needs to download its engine once. Connect to the internet first, or paste text below.', 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, textHost, pickBar, sentOut, sentBar, sheet);
   const runPaste = () => { if (!paste.value.trim()) { clear(status); status.append(notice('Paste or type some text first.', 'warn')); paste.focus(); return; } load(paste.value); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) load(paste.value); }, 50));
   let draftTimer; paste.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => kvSet('docDraft', { text: paste.value, at: Date.now() }), 500); });
