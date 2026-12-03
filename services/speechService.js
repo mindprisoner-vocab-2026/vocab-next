@@ -104,3 +104,45 @@ export function speakSequence(texts, _accent, onStep) {
   setTimeout(() => items.forEach((t, i) => { const u = new SpeechSynthesisUtterance(t); u.lang = lang; const v = pickVoice(lang); if (v) u.voice = v; u.rate = 0.92; u.onstart = () => { if (!stopped) onStep?.(i); }; u.onend = () => { if (i === items.length - 1) onStep?.(-1); }; if (!stopped) speechSynthesis.speak(u); }), 30);
   return { stop() { stopped = true; speechSynthesis.cancel(); onStep?.(-1); }, supported: true };
 }
+
+// --- Pronunciation check: listen to the learner and score how close they were to the target word. ---
+export const listenSupported = () => typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+// One short listening session. Resolves with [{transcript, confidence}], rejects with Error('no_sr' | 'not-allowed' | 'no-speech' | 'sr_error').
+export function listenOnce(lang = 'en-US', timeoutMs = 9000) {
+  return new Promise((resolve, reject) => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return reject(new Error('no_sr'));
+    const rec = new SR(); rec.lang = lang; rec.interimResults = false; rec.maxAlternatives = 5;
+    let settled = false;
+    const t = setTimeout(() => { if (!settled) { settled = true; try { rec.stop(); } catch { /* ignore */ } reject(new Error('no-speech')); } }, timeoutMs);
+    rec.onresult = (e) => { if (settled) return; settled = true; clearTimeout(t);
+      const alts = []; for (const r of e.results) for (const a of r) alts.push({ transcript: a.transcript, confidence: typeof a.confidence === 'number' ? a.confidence : 0.8 });
+      resolve(alts); };
+    rec.onerror = (e) => { if (settled) return; settled = true; clearTimeout(t); reject(new Error(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'not-allowed' : (e.error || 'sr_error'))); };
+    rec.onend = () => { if (!settled) { settled = true; clearTimeout(t); reject(new Error('no-speech')); } };
+    try { rec.start(); } catch { clearTimeout(t); reject(new Error('sr_error')); }
+  });
+}
+function levDist(a, b) {
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, i) => i);
+  for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return prev[n];
+}
+const normSpoken = (s) => String(s || '').toLowerCase().replace(/[^a-z'\s]/g, ' ').replace(/\s+/g, ' ').trim();
+// Score 0-100: how close the best heard alternative is to the target.
+export function pronScore(target, alts) {
+  const t = normSpoken(target); if (!t || !alts?.length) return 0;
+  const tWords = t.split(' ');
+  let best = 0;
+  for (const a of alts) {
+    const s = normSpoken(a.transcript); if (!s) continue;
+    const sim = 1 - levDist(t, s) / Math.max(t.length, s.length);
+    let sc = sim;
+    if (s === t) sc = 1;
+    else if (s.split(' ').some((w) => w === t)) sc = Math.max(sc, 0.92);
+    else if (tWords.length === 1 && s.includes(t)) sc = Math.max(sc, 0.85);
+    best = Math.max(best, sc * (0.7 + 0.3 * (a.confidence ?? 0.8)));
+  }
+  return Math.round(Math.max(0, Math.min(1, best)) * 100);
+}
