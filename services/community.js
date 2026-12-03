@@ -47,8 +47,8 @@ export async function signIn(username, password) {
 export const signOut = () => save(null);
 export async function recover(username, code, newpw) { return rpc('recover_account', { uname: username, p_hash: await sha(String(code).toUpperCase().replace(/[^A-Z0-9]/g, '')), newpw }, true); }
 
-const PROF = 'username,display_name,avatar';
-export async function myProfile() { const s = load(); if (!s) return null; const r = await rest('GET', `profiles?id=eq.${s.user_id}&select=id,username,display_name,avatar,bio,show_stats`); return r[0] || null; }
+const PROF = 'username,display_name,avatar,avatar_img';
+export async function myProfile() { const s = load(); if (!s) return null; const r = await rest('GET', `profiles?id=eq.${s.user_id}&select=id,username,display_name,avatar,avatar_img,bio,show_stats,stat_words,stat_streak`); return r[0] || null; }
 export const updateProfile = (patch) => rest('PATCH', `profiles?id=eq.${load().user_id}`, patch);
 export async function findUser(u) { const r = await rpc('find_user', { uname: String(u).toLowerCase().trim() }); return r[0] || null; }
 export const follow = (id) => rest('POST', 'follows', { follower: load().user_id, followee: id }, 'return=minimal');
@@ -101,3 +101,13 @@ export async function shrinkImage(file, max = 1280) {
   const bmp = await createImageBitmap(file); const k = Math.min(1, max / Math.max(bmp.width, bmp.height)); const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.8));
 }
+
+export async function avatarFromFile(file, size = 192) {
+  const bmp = await createImageBitmap(file); const k = Math.max(size / bmp.width, size / bmp.height); const c = document.createElement('canvas'); c.width = c.height = size;
+  const w = bmp.width * k, hh = bmp.height * k; c.getContext('2d').drawImage(bmp, (size - w) / 2, (size - hh) / 2, w, hh); return c.toDataURL('image/jpeg', 0.72);
+}
+export const profileOf = async (id) => { const r = await rest('GET', `profiles?id=eq.${id}&select=id,username,display_name,avatar,avatar_img,bio,show_stats,stat_words,stat_streak`); return r[0] || null; };
+
+export async function newRecoveryCode() { const code = newCode(); await rpc('save_recovery', { p_hash: await sha(code.replace(/-/g, '')) }); return code; }
+export async function changePassword(pw) { if (String(pw).length < 8) throw new Error('الباسورد 8 حروف على الأقل'); return raw('/auth/v1/user', { method: 'PUT', token: await token(), body: { password: pw } }); }
+export async function deleteAccount() { await rpc('delete_account'); save(null); }
