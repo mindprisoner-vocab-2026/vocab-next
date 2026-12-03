@@ -58,8 +58,8 @@ function recoverView(root) {
 
 function mainView(root, me, host) {
   const body = h('div', {}); let tab = 'feed';
-  const tabs = h('div', { class: 'k-tabs', role: 'tablist' }); const names = { feed: 'النشاط', people: 'الناس', lists: 'قوايم', docs: 'نصوص' };
-  const draw = () => { clear(tabs); for (const k of Object.keys(names)) tabs.append(h('button', { class: 'k-tab', role: 'tab', 'aria-selected': k === tab, onclick: () => { tab = k; draw(); } }, names[k])); clear(body); ({ feed: feedTab, people: peopleTab, lists: listsTab, docs: docsTab })[tab](body, me, draw); };
+  const tabs = h('div', { class: 'k-tabs', role: 'tablist' }); const names = { feed: 'النشاط', people: 'الناس', lists: 'قوايم', docs: 'نصوص', chat: 'شات' };
+  const draw = () => { clear(tabs); for (const k of Object.keys(names)) tabs.append(h('button', { class: 'k-tab', role: 'tab', 'aria-selected': k === tab, onclick: () => { tab = k; draw(); } }, names[k])); clear(body); ({ feed: feedTab, people: peopleTab, lists: listsTab, docs: docsTab, chat: chatTab })[tab](body, me, draw); };
   const head = h('div', { class: 'card k-me' }, av(me, true), h('div', { class: 'grow' }, h('div', { class: 'k-name' }, nm(me)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + me.username)),
     h('button', { class: 'icon-btn', 'aria-label': 'نسخ لينك الدعوة', onclick: () => copy(inviteLink(me.username), 'لينك الدعوة اتنسخ. ابعته لصاحبك.') }, icon('share')),
     h('button', { class: 'icon-btn', 'aria-label': 'تعديل الملف', onclick: () => editProfile(me, host) }, icon('edit')),
@@ -153,3 +153,25 @@ export async function publishListById(id) {
   try { await C.publishList(l.name, l.terms); toast('القايمة اتنشرت لأصحابك.', 'success'); } catch (e) { toast(msg(e), 'error'); }
 }
 export { C };
+
+let chatTimer;
+async function chatTab(box, me, redraw) {
+  clearInterval(chatTimer);
+  const list = h('div', {}, spinner('بحمّل…')); box.append(h('p', { class: 'muted small' }, 'الشات بين الأصحاب بس: لازم الاتنين يتابعوا بعض.'), list);
+  try {
+    const [fo, fl, un] = await Promise.all([C.following(), C.followers(), C.unreadCounts().catch(() => ({}))]);
+    const flIds = new Set(fl.map((x) => x.follower)); const mutual = fo.filter((x) => flIds.has(x.followee)).map((x) => x.profile);
+    clear(list);
+    if (!mutual.length) { list.append(h('p', { class: 'muted' }, 'لسه مفيش أصحاب متبادلين. لما صاحبك يتابعك وانت تتابعه، الشات يفتح.')); return; }
+    for (const p of mutual) list.append(h('button', { class: 'card k-row', style: 'width:100%;text-align:inherit;cursor:pointer', onclick: () => openChat(box, me, p, redraw) }, av(p), h('div', { class: 'grow' }, h('div', {}, nm(p)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + p.username)), un[p.id] ? h('span', { class: 'badge' }, String(un[p.id])) : null));
+  } catch (e) { clear(list); list.append(notice(msg(e), 'error')); }
+}
+function openChat(box, me, p, redraw) {
+  clear(box); let last = 0; const log = h('div', { class: 'k-chat', role: 'log' }); const input = h('input', { class: 'input grow', placeholder: 'اكتب رسالة…', maxlength: 1000, 'aria-label': 'رسالة' });
+  const back = h('button', { class: 'btn', onclick: () => { clearInterval(chatTimer); redraw(); } }, 'رجوع');
+  const add = (m) => { last = Math.max(last, m.id); log.append(h('div', { class: 'k-msg' + (m.sender === me.id ? ' me' : ''), dir: 'auto' }, m.body)); };
+  const pull = async () => { try { const ms = await C.chatHistory(p.id, last); const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 60; ms.forEach(add); if (ms.length) { if (atEnd || last === ms[ms.length - 1].id) log.scrollTop = log.scrollHeight; if (ms.some((m) => m.sender !== me.id)) C.markRead(p.id).catch(() => {}); } } catch (e) { if (!log.querySelector('.notice')) log.append(notice('الشات مقفول. لازم الاتنين يتابعوا بعض.', 'warn')); clearInterval(chatTimer); } };
+  const send = async (e) => { e.preventDefault(); const t = input.value.trim(); if (!t) return; input.value = ''; try { await C.sendChat(p.id, t); await pull(); } catch (err) { input.value = t; toast('معرفتش أبعت. الشات ممكن يكون اتقفل.', 'error'); } };
+  box.append(h('div', { class: 'card k-row' }, back, av(p), h('div', { class: 'k-name grow' }, nm(p))), log, h('form', { class: 'row gap k-send', onsubmit: send }, input, h('button', { class: 'btn primary', type: 'submit' }, 'ابعت')));
+  pull(); chatTimer = setInterval(() => { if (!document.body.contains(log)) { clearInterval(chatTimer); return; } pull(); }, 4000);
+}
