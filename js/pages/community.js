@@ -6,7 +6,7 @@ import { createList, addTermsToList, getLists, getAllStates, getStats, kvGet, kv
 import { toast } from '../../components/toast.js';
 import { promptDialog, confirmDialog } from '../../components/modal.js';
 
-const ERR = { bad_username: 'اليوزرنيم 3 إلى 20 حرف إنجليزي صغير أو أرقام أو _', 'User already registered': 'اليوزرنيم ده مأخوذ. جرب غيره.', 'Invalid login credentials': 'اليوزرنيم أو الباسورد غلط.', 'too many lookups': 'دوّرت على يوزرنيمات كتير. استنى شوية وجرب تاني.' };
+const ERR = { bad_username: 'اليوزرنيم 3 إلى 20 حرف إنجليزي صغير أو أرقام أو _', 'User already registered': 'اليوزرنيم ده مأخوذ. جرب غيره.', 'Invalid login credentials': 'اليوزرنيم أو الباسورد غلط.', 'too many lookups': 'دوّرت على يوزرنيمات كتير. استنى شوية وجرب تاني.', 'Password should be at least 8 characters.': 'الباسورد لازم 8 حروف على الأقل.' };
 const msg = (e) => ERR[e.message] || (e.status === 429 ? 'محاولات كتير. استنى شوية وجرب تاني.' : (navigator.onLine === false ? 'مفيش إنترنت.' : 'حصلت مشكلة: ' + (e.message || '').slice(0, 80)));
 const inviteLink = (u) => location.origin + location.pathname + '#/friends?add=' + u;
 async function copy(t, ok = 'اتنسخ.') { try { await navigator.clipboard.writeText(t); toast(ok, 'success'); } catch { prompt('انسخ:', t); } }
@@ -28,15 +28,15 @@ function authView(root) {
   let mode = 'up'; const box = h('div', {});
   const draw = () => {
     clear(box); const u = h('input', { class: 'input', placeholder: 'اليوزرنيم (إنجليزي)', autocapitalize: 'none', autocomplete: 'username', 'aria-label': 'اليوزرنيم', dir: 'ltr' });
-    const p = h('input', { class: 'input', type: 'password', placeholder: 'الباسورد (6 حروف على الأقل)', autocomplete: mode === 'up' ? 'new-password' : 'current-password', 'aria-label': 'الباسورد', dir: 'ltr' });
+    const p = h('input', { class: 'input', type: 'password', placeholder: 'الباسورد (8 حروف على الأقل)', autocomplete: mode === 'up' ? 'new-password' : 'current-password', 'aria-label': 'الباسورد', dir: 'ltr' });
     const d = h('input', { class: 'input', placeholder: 'اسمك اللي يظهر لأصحابك', maxlength: 40, 'aria-label': 'الاسم' });
     const err = h('div', {}); const go = h('button', { class: 'btn primary wide big', type: 'submit' }, mode === 'up' ? 'اعمل حساب' : 'دخول');
     const form = h('form', { onsubmit: async (e) => {
       e.preventDefault(); clear(err); go.disabled = true;
       try {
-        if (mode === 'up') { if (p.value.length < 6) throw new Error('الباسورد قصير'); const code = await C.signUp(u.value, p.value, d.value); return codeView(root, code); }
+        if (mode === 'up') { if (p.value.length < 8) throw new Error('الباسورد قصير'); const code = await C.signUp(u.value, p.value, d.value); return codeView(root, code); }
         await C.signIn(u.value, p.value); location.reload();
-      } catch (x) { err.append(notice(x.message === 'الباسورد قصير' ? 'الباسورد لازم 6 حروف على الأقل.' : msg(x), 'error')); go.disabled = false; }
+      } catch (x) { err.append(notice(x.message === 'الباسورد قصير' ? 'الباسورد لازم 8 حروف على الأقل.' : msg(x), 'error')); go.disabled = false; }
     } }, u, mode === 'up' ? d : null, p, go, err);
     box.append(form, h('p', { class: 'center' }, h('button', { class: 'link-btn', type: 'button', onclick: () => { mode = mode === 'up' ? 'in' : 'up'; draw(); } }, mode === 'up' ? 'عندي حساب. دخول' : 'معنديش حساب. اعمل واحد'),
       mode === 'in' ? [' · ', h('button', { class: 'link-btn', type: 'button', onclick: () => recoverView(root) }, 'نسيت الباسورد')] : null));
@@ -51,7 +51,7 @@ function codeView(root, code) {
     h('div', { class: 'k-code', dir: 'ltr' }, code), h('div', { class: 'row gap wrap' }, h('button', { class: 'btn', onclick: () => copy(code, 'الكود اتنسخ.') }, 'انسخ الكود'), h('button', { class: 'btn primary', onclick: () => location.reload() }, 'حفظته، كمّل'))));
 }
 function recoverView(root) {
-  clear(root); const u = h('input', { class: 'input', placeholder: 'اليوزرنيم', dir: 'ltr', autocapitalize: 'none' }); const c = h('input', { class: 'input', placeholder: 'كود الاسترجاع', dir: 'ltr' }); const p = h('input', { class: 'input', type: 'password', placeholder: 'باسورد جديد (6 حروف)', dir: 'ltr' }); const out = h('div', {});
+  clear(root); const u = h('input', { class: 'input', placeholder: 'اليوزرنيم', dir: 'ltr', autocapitalize: 'none' }); const c = h('input', { class: 'input', placeholder: 'كود الاسترجاع', dir: 'ltr' }); const p = h('input', { class: 'input', type: 'password', placeholder: 'باسورد جديد (8 حروف)', dir: 'ltr' }); const out = h('div', {});
   root.append(h('div', { class: 'card' }, h('h2', {}, 'استرجاع الحساب'), u, c, p, h('button', { class: 'btn primary wide', onclick: async () => {
     clear(out); try { const ok = await C.recover(u.value.toLowerCase().trim(), c.value, p.value); if (!ok) throw new Error('الكود أو اليوزرنيم غلط'); await C.signIn(u.value, p.value); location.reload(); } catch (e) { out.append(notice(e.message === 'الكود أو اليوزرنيم غلط' ? e.message : msg(e), 'error')); } } }, 'غيّر الباسورد'), out, h('button', { class: 'link-btn', onclick: () => location.reload() }, 'رجوع')));
 }
@@ -219,8 +219,8 @@ function accountDialog(me) {
   dlg.append(h('h2', {}, 'حسابي'),
     row('كود استرجاع جديد', 'لو ضاع منك الكود القديم. الكود القديم بيبطل. ده الطريق الوحيد لاسترجاع الحساب لو نسيت الباسورد.', async () => { if (!(await confirmDialog('كود جديد', 'الكود القديم هيبطل. تكمّل؟', 'كمّل', false))) return; try { const code = await C.newRecoveryCode(); clear(out); out.append(h('div', { class: 'k-code', dir: 'ltr' }, code), h('button', { class: 'btn', onclick: () => copy(code, 'الكود اتنسخ.') }, 'انسخ'), h('p', { class: 'muted small' }, 'احفظه دلوقتي، مش هيظهر تاني.')); } catch (e) { toast(msg(e), 'error'); } }),
     row(me.is_private === false ? 'حسابي عام (أي حد يتابعني على طول). اضغط يبقى خاص' : 'حسابي خاص (بوافق على كل متابع). اضغط يبقى عام', 'في الخاص: اللي يتابعك بيستنى موافقتك، ومحدش بيشوف بروفايلك ونشاطك قبلها. لو بقى عام، كل الطلبات المعلقة بتتقبل.', async () => { const to = me.is_private === false; if (!to && !(await confirmDialog('حساب عام', 'أي حد يعرف يوزرنيمك هيتابعك ويشوف نشاطك. وكل الطلبات المعلقة هتتقبل. تكمّل؟', 'كمّل', true))) return; try { await C.setPrivate(to); toast(to ? 'حسابك بقى خاص.' : 'حسابك بقى عام.', 'success'); setTimeout(() => location.reload(), 600); } catch (e) { toast(msg(e), 'error'); } }),
-    row('تغيير الباسورد', '6 حروف على الأقل.', async () => { const pw = await promptDialog('باسورد جديد', '6 حروف على الأقل', ''); if (!pw) return; try { await C.changePassword(pw); toast('الباسورد اتغير.', 'success'); } catch (e) { toast(msg(e), 'error'); } }),
+    row('تغيير الباسورد', '8 حروف على الأقل.', async () => { const pw = await promptDialog('باسورد جديد', '8 حروف على الأقل', ''); if (!pw) return; try { await C.changePassword(pw); toast('الباسورد اتغير.', 'success'); } catch (e) { toast(msg(e), 'error'); } }),
     row('مسح حسابي وبياناتي', 'بيمسح حسابك ومتابعاتك ونشاطك ورسايلك ونصوصك المشتركة من السيرفر نهائيا. كلماتك على جهازك مش بتتمسح.', async () => { const t = await promptDialog('تأكيد المسح', 'اكتب يوزرنيمك (' + me.username + ') للتأكيد', ''); if (t !== me.username) { if (t) toast('اليوزرنيم مش مطابق.', 'error'); return; } try { await C.deleteAccount(); location.reload(); } catch (e) { toast(msg(e), 'error'); } }, 'btn danger-outline'),
     out, h('button', { class: 'btn', style: 'width:100%;margin-top:.5rem', onclick: () => dlg.close() }, 'قفل'));
   dlg.showModal();
-                                                                                                                                                                                                                                                                                                                                                                                                                                                  }
+      }
