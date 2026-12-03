@@ -18,7 +18,7 @@ export function pickVoice(lang) {
   return pool.sort((a, b) => score(b) - score(a))[0];
 }
 const audioCache = new Map(); let current = null; let token = 0;
-const LS = 'aud1:';
+const LS = 'kaud1:';
 function stored(w) { try { const v = localStorage.getItem(LS + w); return v ? JSON.parse(v) : undefined; } catch { return undefined; } }
 function store(w, out) { try { if (out) localStorage.setItem(LS + w, JSON.stringify(out)); } catch { /* storage full */ } }
 // Tiny helper: resolves audio links for a word (memory, then saved on this phone, then dictionaryapi.dev with a short timeout).
