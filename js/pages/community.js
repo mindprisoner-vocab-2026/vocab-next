@@ -6,6 +6,7 @@ import * as P from '../../services/push.js';
 import { createList, addTermsToList, getLists, getAllStates, getStats, kvGet, kvSet } from '../store.js';
 import { toast } from '../../components/toast.js';
 import { promptDialog, confirmDialog } from '../../components/modal.js';
+import { attachWordTools } from '../../components/wordTap.js';
 
 const ERR = { bad_username: 'اليوزرنيم 3 إلى 20 حرف إنجليزي صغير أو أرقام أو _', 'User already registered': 'اليوزرنيم ده مأخوذ. جرب غيره.', 'Invalid login credentials': 'اليوزرنيم أو الباسورد غلط.', 'too many lookups': 'دوّرت على يوزرنيمات كتير. استنى شوية وجرب تاني.', 'Password should be at least 8 characters.': 'الباسورد لازم 8 حروف على الأقل.' };
 const msg = (e) => ERR[e.message] || (e.status === 429 ? 'محاولات كتير. استنى شوية وجرب تاني.' : (navigator.onLine === false ? 'مفيش إنترنت.' : 'حصلت مشكلة: ' + (e.message || '').slice(0, 80)));
@@ -196,6 +197,7 @@ function openChat(box, me, p, redraw) {
   clear(box); let last = 0; const log = h('div', { class: 'k-chat', role: 'log' }); const input = h('input', { class: 'input grow', placeholder: 'اكتب رسالة…', maxlength: 1000, 'aria-label': 'رسالة' });
   const back = h('button', { class: 'btn', onclick: () => { clearInterval(chatTimer); redraw(); } }, 'رجوع');
   const add = (m) => { last = Math.max(last, m.id); const bub = h('div', { class: 'k-msg' + (m.sender === me.id ? ' me' : ''), dir: 'auto' }, m.body || '');
+    if (!m.media_path) attachWordTools(bub);
     if (m.media_path) { bub.append(h('span', { class: 'muted small' }, '…')); C.mediaUrl(m.media_path).then((u) => { clear(bub); bub.append(m.media_kind === 'image' ? h('img', { src: u, alt: 'صورة', style: 'max-width:100%;border-radius:10px;display:block' }) : h('audio', { src: u, controls: true, style: 'max-width:100%' })); log.scrollTop = log.scrollHeight; }).catch(() => { clear(bub); bub.append('تعذر تحميل الملف'); }); }
     log.append(bub); };
   const pull = async () => { try { const ms = await C.chatHistory(p.id, last); const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 60; ms.forEach(add); if (ms.length) { if (atEnd || last === ms[ms.length - 1].id) log.scrollTop = log.scrollHeight; if (ms.some((m) => m.sender !== me.id)) C.markRead(p.id).catch(() => {}); } } catch (e) { if (!log.querySelector('.notice')) log.append(notice('الشات مقفول. لازم الاتنين يتابعوا بعض.', 'warn')); clearInterval(chatTimer); } };
