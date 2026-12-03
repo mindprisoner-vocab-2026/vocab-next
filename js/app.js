@@ -23,6 +23,7 @@ const routes = {
   dictionary: () => import('./pages/dictionary.js').then((m) => m.render),
   friends: () => import('./pages/community.js').then((m) => m.render),
   sessions: () => import('./pages/sessions.js').then((m) => m.render),
+  ask: () => import('./pages/ask.js').then((m) => m.render),
   doc: () => import('./pages/scan.js').then((m) => (host, ctx) => m.render(host, { ...ctx, doc: ctx.arg })),
   coach: () => import('./pages/coach.js').then((m) => m.render),
   challenge: () => import('./pages/challenge.js').then((m) => m.render),
