@@ -25,7 +25,8 @@ export async function openAddToList(terms, { onDone } = {}) {
     h('button', { class: 'btn primary', onclick: async () => {
       if (newName.value.trim()) { try { selected.add((await createList(newName.value)).id); } catch (e) { toast(e.message, 'error'); return; } }
       if (!selected.size) { toast('Choose at least one list, or type a new list name.', 'error'); return; }
+      const all = await getLists(); const names = [...selected].map((id) => all.find((l) => l.id === id)?.name).filter(Boolean);
       let n = 0; for (const id of selected) n += await addTermsToList(id, terms);
-      m.close(); toast(`Saved to ${selected.size} list${selected.size > 1 ? 's' : ''}.`, 'success'); onDone?.([...selected]);
+      m.close(); toast(`Saved to ${names.map((x) => `“${x}”`).join(' + ') || 'your list'}.`, 'success'); onDone?.([...selected]);
     } }, 'Add')] });
 }
