@@ -86,6 +86,18 @@ export const leaveDoc = (id) => rest('DELETE', `doc_members?doc_id=eq.${id}&user
 
 // Chat: server only allows messages between two accounts that follow each other (and neither blocked the other).
 export const purgeChat = () => rpc('purge_old_chat');
+export async function purgeOwnMedia() {
+  const me = load().user_id; const cut = Date.now() - 30 * 864e5;
+  const H = async () => ({ apikey: KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' });
+  const ls = async (prefix) => { const r = await fetch(`${URL_}/storage/v1/object/list/chat`, { method: 'POST', headers: await H(), body: JSON.stringify({ prefix, limit: 1000 }) }); return r.ok ? r.json() : []; };
+  const heads = await ls(me + '/');
+  for (const d of heads || []) {
+    if (!d.name || d.id) continue;
+    for (const f of await ls(me + '/' + d.name + '/')) {
+      if (f.id && Date.parse(f.created_at) < cut) await fetch(`${URL_}/storage/v1/object/chat/${me}/${d.name}/${f.name}`, { method: 'DELETE', headers: await H() });
+    }
+  }
+}
 export const askList = () => rest('GET', `asks?select=id,user_id,word,body,created_at,profile:profiles!asks_user_id_fkey(id,${PROF})&order=created_at.desc&limit=50`).then((r) => r.map((x) => ({ ...x, mine: x.user_id === load().user_id })));
 export const askPost = (v) => rest('POST', 'asks', { user_id: load().user_id, word: v.word, body: v.body }, 'return=minimal');
 export const askDelete = (id) => rest('DELETE', `asks?id=eq.${id}`);
