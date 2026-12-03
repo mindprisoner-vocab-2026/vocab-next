@@ -2,7 +2,7 @@ import { icon, dot } from '../../components/icons.js';
 import { h, ar, clear, notice } from '../dom.js';
 import { getLists, createList, renameList, deleteList, getCounts, getState, setStatus, removeTermFromList, addTermsToList, getWord, bus, isDueState, isNewState, fmtDue } from '../store.js';
 import { lookupWord } from '../../services/dictionaryService.js';
-import { promptDialog, confirmDialog } from '../../components/modal.js';
+import { openModal, promptDialog, confirmDialog } from '../../components/modal.js';
 import { toast } from '../../components/toast.js';
 import { parseTerms } from '../utils.js';
 import { speak } from '../../services/speechService.js';
@@ -43,6 +43,14 @@ export async function renderDetail(host, { arg }) {
     } }, input, h('button', { class: 'btn primary', type: 'submit' }, 'Add')), body);
   async function draw() {
     const cur = (await getLists()).find((x) => x.id === l.id); if (!cur) return; clear(body); clear(head);
+    const moveWord = async (t) => {
+      const others = (await getLists()).filter((x) => x.id !== cur.id);
+      if (!others.length) { toast('There is no other list to move it to yet.', 'info'); return; }
+      const box = h('div', { class: 'list-picker' });
+      let mm;
+      for (const ol of others) box.append(h('button', { class: 'btn wide', onclick: async () => { mm.close(); await addTermsToList(ol.id, [t]); await removeTermFromList(cur.id, t); toast(`Moved “${t}” to “${ol.name}”.`, 'success'); draw(); } }, [h('span', { dir: 'auto' }, ol.name), h('span', { class: 'muted', dir: 'ltr' }, ` ${ol.terms.length} words`)]));
+      mm = openModal({ title: `Move “${t}” to…`, body: box, actions: [h('button', { class: 'btn', onclick: () => mm.close() }, 'Cancel')] });
+    };
     const states = await Promise.all(cur.terms.map(getState)); const dueN = states.filter((x) => isDueState(x)).length, newN = states.filter((x) => isNewState(x)).length; const learned = states.filter((s) => s?.status === 'learned').length;
     head.append(h('h1', {}, cur.name), h('p', { class: 'muted' }, `${cur.terms.length} words · ${cur.terms.length - learned} Learning · ${learned} Learned`), h('p', { class: 'due-line' + (dueN ? ' has-due' : '') }, `${dueN} due today · ${newN} new`),
       h('div', { class: 'row gap wrap' }, h('a', { class: 'btn primary', href: '#/quiz?list=' + cur.id }, [icon('quiz'), 'Practice']),
@@ -56,6 +64,7 @@ export async function renderDetail(host, { arg }) {
         h('div', { class: 'grow' }, h('a', { class: 'word-link', href: '#/word/' + encodeURIComponent(t) }, t), w?.meanings?.[0]?.short_ar ? h('span', {}, ' · ', ar(w.meanings[0].short_ar)) : null,
           !w ? h('div', { class: 'muted small' }, 'Not downloaded yet. It will load when you are online.') : h('div', { class: 'muted small' }, w.meanings[0]?.def_en.slice(0, 80)), h('div', { class: 'muted small due-txt' }, fmtDue(st))),
         h('div', { class: 'row gap wrap' }, h('button', { class: 'icon-btn', 'aria-label': 'Listen to ' + t, onclick: () => speak(t, 'us', w?.audio || {}) }, icon('volume')),
+          h('button', { class: 'icon-btn', 'aria-label': 'Move ' + t + ' to another list', title: 'Move to another list', onclick: () => moveWord(t) }, icon('list')),
           h('button', { class: 'btn pill status ' + (isLearned ? 'learned' : 'learning'), 'aria-label': `Status of ${t}: ${isLearned ? 'Learned' : 'Learning'}. Tap to change`, onclick: async () => { await setStatus(t, isLearned ? 'learning' : 'learned'); draw(); } }, isLearned ? [dot('learned'), 'Learned'] : [dot('learning'), 'Learning']),
           h('button', { class: 'icon-btn', 'aria-label': 'Remove ' + t + ' from list', onclick: async () => { if (await confirmDialog('Remove word?', `Remove “${t}” from this list?`, 'Remove', true)) { await removeTermFromList(cur.id, t); draw(); } } }, icon('x')))));
     }
