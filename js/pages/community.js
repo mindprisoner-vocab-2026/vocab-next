@@ -181,6 +181,7 @@ export { C };
 let chatTimer;
 async function chatTab(box, me, redraw) {
   clearInterval(chatTimer);
+  kvGet('lastPurge').then((t) => { if (t && Date.now() - t < 864e5) return; kvSet('lastPurge', Date.now()); C.purgeChat().catch(() => {}); });
   const list = h('div', {}, spinner('بحمّل…')); box.append(h('p', { class: 'muted small' }, 'الشات بين الأصحاب بس: لازم الاتنين يتابعوا بعض.'), list);
   try {
     const [fo, fl, un] = await Promise.all([C.following(), C.followers(), C.unreadCounts().catch(() => ({}))]);
@@ -223,4 +224,4 @@ function accountDialog(me) {
     row('مسح حسابي وبياناتي', 'بيمسح حسابك ومتابعاتك ونشاطك ورسايلك ونصوصك المشتركة من السيرفر نهائيا. كلماتك على جهازك مش بتتمسح.', async () => { const t = await promptDialog('تأكيد المسح', 'اكتب يوزرنيمك (' + me.username + ') للتأكيد', ''); if (t !== me.username) { if (t) toast('اليوزرنيم مش مطابق.', 'error'); return; } try { await C.deleteAccount(); location.reload(); } catch (e) { toast(msg(e), 'error'); } }, 'btn danger-outline'),
     out, h('button', { class: 'btn', style: 'width:100%;margin-top:.5rem', onclick: () => dlg.close() }, 'قفل'));
   dlg.showModal();
-      }
+}
