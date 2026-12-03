@@ -225,9 +225,37 @@ export async function render(host) {
   camera.addEventListener('change', () => handleFile(camera.files[0])); gallery.addEventListener('change', () => handleFile(gallery.files[0]));
   const pasteCard = h('section', { class: 'card paste-card' }, h('h2', {}, [icon('keyboard'), 'Paste or type your own text']), h('p', { class: 'muted small' }, 'Paste a whole article, however long. Tap any word to hear it and see its Arabic translation.'), paste,
       h('div', { class: 'row gap wrap bar' }, h('button', { class: 'btn primary', onclick: () => runPaste() }, [icon('search'), 'Show words']), h('button', { class: 'btn', onclick: () => { paste.value = ''; kvSet('docDraft', null); paste.focus(); } }, 'Clear text')));
+  // Article by link: read the page text through a free reader service, then optionally pick the hard words.
+  const linkIn = h('input', { class: 'input', type: 'url', placeholder: 'https://… link to an article', 'aria-label': 'Article link', inputmode: 'url' }); const linkOut = h('div', {});
+  const stripMd = (t) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/[*_`>|]+/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  async function fetchArticle(url) {
+    const tries = [() => fetch('https://r.jina.ai/' + url).then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => stripMd(t.replace(/^Title:.*\n|^URL Source:.*\n|^Markdown Content:\n/gm, ''))),
+      () => fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(url)).then((r) => (r.ok ? r.text() : Promise.reject())).then((html) => { const d = new DOMParser().parseFromString(html, 'text/html'); d.querySelectorAll('script,style,nav,footer,header,aside,form').forEach((n) => n.remove()); return [...d.querySelectorAll('article p, main p, p')].map((p) => p.textContent.trim()).filter((x) => x.length > 40).join('\n\n'); })];
+    for (const t of tries) { try { const txt = await t(); if (txt && txt.length > 200) return txt.slice(0, 20000); } catch { /* try next */ } } return '';
+  }
+  const loadLink = async () => {
+    const u = linkIn.value.trim(); clear(linkOut);
+    if (!/^https?:\/\//i.test(u)) { linkOut.append(notice('Paste a full link that starts with http.', 'warn')); return; }
+    if (!isOnline()) { linkOut.append(notice('You are offline. Connect to the internet to read a link.', 'warn')); return; }
+    linkOut.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), 'Reading the article…')); const text = await fetchArticle(u); clear(linkOut);
+    if (!text) { linkOut.append(notice('I could not read that page. Some sites block this. Copy the text and paste it above instead.', 'warn')); return; }
+    paste.value = text; load(text); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const hardBtn = h('button', { class: 'btn', type: 'button', onclick: async (e) => {
+    if (!lastText) { toast('Load a text first.', 'info'); return; } if (view !== 'words') setView('words'); const b = e.currentTarget; b.disabled = true; clear(linkOut);
+    try {
+      const toks = [...textHost.querySelectorAll('.tok:not(.known)')]; const seen = new Map(); for (const t of toks) { const w = t.dataset.w; if (/^[a-z]{6,}$/.test(w) && !seen.has(w)) seen.set(w, t); }
+      let cands = [...seen.keys()].sort((a, c) => c.length - a.length).slice(0, 36); const freq = new Map();
+      let idx = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (idx < cands.length) { const w = cands[idx++]; try { const r = await (await fetch('https://api.datamuse.com/words?sp=' + encodeURIComponent(w) + '&md=f&max=1')).json(); const f = (r[0]?.tags || []).find((x) => x.startsWith('f:')); if (r[0]?.word === w && f) freq.set(w, parseFloat(f.slice(2))); } catch { /* skip */ } } }));
+      const ranked = freq.size ? cands.filter((w) => freq.has(w)).sort((a, c) => freq.get(a) - freq.get(c)) : cands; const pick = ranked.slice(0, 15);
+      clearSel(); for (const w of pick) toggle(seen.get(w), true);
+      linkOut.append(notice(pick.length ? `I picked ${pick.length} hard words. Remove any you know, then tap Add to list.` : 'I did not find hard words in this text.', 'info'));
+    } catch { linkOut.append(notice('Could not pick hard words right now.', 'warn')); } b.disabled = false;
+  } }, [icon('sparkles'), 'Pick hard words']);
+  const linkCard = h('section', { class: 'card' }, h('h2', {}, [icon('share'), 'From a link']), h('div', { class: 'row gap bar' }, linkIn, h('button', { class: 'btn primary', type: 'button', onclick: loadLink }, 'Load')), hardBtn, linkOut);
   host.append(h('h1', {}, [icon('doc'), 'Document']), h('p', { class: 'muted' }, 'Take a photo of a page, choose an image, or paste text. Then tap any word to hear it and see its translation.'),
     h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), 'Open Camera']), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), 'Choose Image']), camera, gallery),
-    pasteCard,
+    pasteCard, linkCard,
     !isOnline() ? notice('Text recognition needs to download its engine once. Connect to the internet first, or paste text below.', 'warn') : null, status, preview, modeBar, tools, chips, hint, textHost, pickBar, sentOut, sentBar, sheet);
   const runPaste = () => { if (!paste.value.trim()) { clear(status); status.append(notice('Paste or type some text first.', 'warn')); paste.focus(); return; } load(paste.value); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) load(paste.value); }, 50));
