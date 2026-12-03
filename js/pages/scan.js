@@ -265,8 +265,14 @@ export async function render(host, ctx = {}) {
     pasteCard.hidden = true; linkCard.hidden = true; host.querySelector('h1+p').hidden = true; host.querySelector('.row.gap.wrap').hidden = true; host.prepend(h('div', { class: 'card', dir: 'rtl' }, h('strong', {}, 'نص مشترك'), h('p', { class: 'muted small' }, 'اضغط على أي كلمة تسمعها وتترجمها. اضغط مطولا علشان تختار كلمات وتضيفها لقايمتك.')));
     status.append(h('div', { class: 'loading' }, h('span', { class: 'spin' }), 'بفتح النص…'));
     import('../../services/community.js').then(async (C) => { if (!C.signedIn()) { clear(status); status.append(notice('لازم تدخل بحسابك علشان تفتح النص ده.', 'warn'), h('a', { class: 'btn primary', href: '#/friends' }, 'دخول')); sessionStorage.setItem('kDoc', ctx.doc); return; }
-      try { const d = await C.openDoc(ctx.doc); clear(status); if (!d) { status.append(notice('النص ده مش موجود أو اتشال.', 'error')); return; } host.querySelector('h1').textContent = d.title; load(d.body); } catch (e) { clear(status); status.append(notice('معرفتش أفتح النص. جرب تاني.', 'error')); } });
+      try { const d = await C.openDoc(ctx.doc); clear(status); if (!d) { status.append(notice('النص ده مش موجود أو اتشال.', 'error')); return; } host.querySelector('h1').textContent = d.title; load(d.body);
+        const mine = d.owner === C.myId(); let canEdit = mine || d.allow_edit; const bar = h('div', { class: 'row gap wrap', dir: 'rtl' }); host.querySelector('h1').after(bar);
+        const draw = () => { clear(bar);
+          if (mine) { const t = h('button', { class: 'btn', type: 'button' }, d.allow_edit ? 'التعديل مسموح لصاحبك (اضغط تقفله)' : 'التعديل مقفول (اضغط تسمح لصاحبك)'); t.addEventListener('click', async () => { try { await C.setDocEdit(d.id, !d.allow_edit); d.allow_edit = !d.allow_edit; toast(d.allow_edit ? 'صاحبك يقدر يعدّل دلوقتي' : 'التعديل اتقفل، صاحبك يقرأ بس', 'info', 2200); draw(); } catch { toast('معرفتش أغيّر. جرب تاني.', 'error'); } }); bar.append(t); }
+          else if (!d.allow_edit) bar.append(h('p', { class: 'muted small' }, 'صاحب النص مش مسمح بالتعديل. تقدر تقرأ وتحفظ كلمات بس.'));
+          if (mine || d.allow_edit) { const e = h('button', { class: 'btn primary', type: 'button' }, 'عدّل النص'); e.addEventListener('click', () => { const ta = h('textarea', { rows: 10, dir: 'auto', style: 'width:100%' }); ta.value = d.body; const sv = h('button', { class: 'btn primary', type: 'button' }, 'احفظ'); const cn = h('button', { class: 'btn', type: 'button' }, 'إلغاء'); const box = h('div', { class: 'card' }, [ta, h('div', { class: 'row gap' }, [sv, cn])]); bar.after(box); cn.addEventListener('click', () => box.remove()); sv.addEventListener('click', async () => { try { const r = await C.saveDocBody(d.id, ta.value); d.body = ta.value; box.remove(); load(d.body); toast('اتحفظ', 'info', 1500); } catch { toast('مش مسموح لك تعدّل دلوقتي.', 'error'); } }); }); bar.append(e); } };
+        draw(); } catch (e) { clear(status); status.append(notice('معرفتش أفتح النص. جرب تاني.', 'error')); } });
     return;
   }
   kvGet('docDraft').then((d) => { if (d?.text && !lastText && !paste.value) { paste.value = d.text; load(d.text); toast('Your last text is back.', 'info', 1800); } });
-    }
+}
