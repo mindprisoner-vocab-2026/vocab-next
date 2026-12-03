@@ -1,0 +1,78 @@
+// Community backend (Supabase free plan) through plain REST. Optional: the app works fully without an account.
+// The key below is the PUBLISHABLE key, which is meant to be public. Row-level security in the database protects the data.
+const URL_ = 'https://ihuspujnudlrtiafxbyd.supabase.co';
+const KEY = 'sb_publishable_mwgesyWBawvxouUwUVCOqw_ksCQ4iHT';
+const SKEY = 'kalima:session';
+const DOMAIN = '@users.kalima.app';
+export const emailOf = (u) => String(u).toLowerCase() + DOMAIN;
+export const validUsername = (u) => /^[a-z0-9_]{3,20}$/.test(u);
+
+const load = () => { try { return JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch { return null; } };
+const save = (s) => { if (s) localStorage.setItem(SKEY, JSON.stringify(s)); else localStorage.removeItem(SKEY); };
+export const session = () => load();
+export const signedIn = () => !!load()?.access_token;
+
+async function raw(path, { method = 'GET', body, token, headers = {} } = {}) {
+  const res = await fetch(URL_ + path, { method, headers: { apikey: KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + (token || KEY), ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await res.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) { const e = new Error((data && (data.msg || data.message || data.error_description || data.error)) || ('HTTP ' + res.status)); e.status = res.status; e.code = data && data.code; e.data = data; throw e; }
+  return data;
+}
+const store = (d) => { const s = { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000, user_id: d.user?.id || load()?.user_id, username: load()?.username || '' }; save(s); return s; };
+async function token() {
+  let s = load(); if (!s) throw Object.assign(new Error('not signed in'), { status: 401 });
+  if (s.expires_at - Date.now() < 60000) { try { s = store(await raw('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token } })); } catch (e) { if (e.status === 400 || e.status === 401) save(null); throw e; } }
+  return s.access_token;
+}
+export async function rest(method, path, body, prefer) { return raw('/rest/v1/' + path, { method, body, token: await token(), headers: prefer ? { Prefer: prefer } : {} }); }
+export async function rpc(name, args = {}, anon = false) { return raw('/rest/v1/rpc/' + name, { method: 'POST', body: args, token: anon ? undefined : await token() }); }
+
+const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const newCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint8Array(16)); return [...r].map((x) => A[x % A.length]).join('').replace(/(.{4})/g, '$1-').slice(0, 19); };
+
+export async function signUp(username, password, display) {
+  username = String(username).toLowerCase().trim(); if (!validUsername(username)) throw new Error('bad_username');
+  const d = await raw('/auth/v1/signup', { method: 'POST', body: { email: emailOf(username), password } });
+  if (!d.access_token) throw new Error('no_session');
+  save({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000, user_id: d.user.id, username });
+  await rest('POST', 'profiles', { id: d.user.id, username, display_name: (display || username).slice(0, 40) });
+  const code = newCode(); await rpc('save_recovery', { p_hash: await sha(code.replace(/-/g, '')) });
+  return code;
+}
+export async function signIn(username, password) {
+  username = String(username).toLowerCase().trim();
+  const d = await raw('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: emailOf(username), password } });
+  save({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000, user_id: d.user.id, username });
+}
+export const signOut = () => save(null);
+export async function recover(username, code, newpw) { return rpc('recover_account', { uname: username, p_hash: await sha(String(code).toUpperCase().replace(/[^A-Z0-9]/g, '')), newpw }, true); }
+
+const PROF = 'username,display_name,avatar';
+export async function myProfile() { const s = load(); if (!s) return null; const r = await rest('GET', `profiles?id=eq.${s.user_id}&select=id,username,display_name,avatar,bio,show_stats`); return r[0] || null; }
+export const updateProfile = (patch) => rest('PATCH', `profiles?id=eq.${load().user_id}`, patch);
+export async function findUser(u) { const r = await rpc('find_user', { uname: String(u).toLowerCase().trim() }); return r[0] || null; }
+export const follow = (id) => rest('POST', 'follows', { follower: load().user_id, followee: id }, 'return=minimal');
+export const unfollow = (id) => rest('DELETE', `follows?follower=eq.${load().user_id}&followee=eq.${id}`);
+export const following = () => rest('GET', `follows?follower=eq.${load().user_id}&select=followee,profile:profiles!follows_followee_fkey(id,${PROF})`);
+export const followers = () => rest('GET', `follows?followee=eq.${load().user_id}&select=follower,profile:profiles!follows_follower_fkey(id,${PROF})`);
+export const block = async (id) => { await rest('POST', 'blocks', { blocker: load().user_id, blocked: id }, 'return=minimal').catch(() => {}); await rest('DELETE', `follows?follower=eq.${id}&followee=eq.${load().user_id}`).catch(() => {}); await rest('DELETE', `follows?follower=eq.${load().user_id}&followee=eq.${id}`).catch(() => {}); };
+export const report = (username, reason) => rest('POST', 'reports', { reporter: load().user_id, target_username: username, reason: String(reason).slice(0, 500) }, 'return=minimal');
+
+export const feed = () => rest('GET', `events?select=id,kind,payload,created_at,user_id,profile:profiles!events_user_id_fkey(${PROF}),cheers(user_id)&order=created_at.desc&limit=40`);
+export async function postEvent(kind, payload) {
+  if (!signedIn()) return false;
+  try { const me = (await rest('GET', `profiles?id=eq.${load().user_id}&select=show_stats`))[0]; if (!me || (!me.show_stats && kind !== 'list')) return false; await rest('POST', 'events', { user_id: load().user_id, kind, payload }, 'return=minimal'); return true; } catch { return false; }
+}
+export const cheer = (id) => rest('POST', 'cheers', { event_id: id, user_id: load().user_id }, 'return=minimal');
+export const uncheer = (id) => rest('DELETE', `cheers?event_id=eq.${id}&user_id=eq.${load().user_id}`);
+
+export async function publishList(name, terms) { const r = await rest('POST', 'shared_lists', { owner: load().user_id, name: String(name).slice(0, 60), terms: terms.slice(0, 300) }, 'return=representation'); await postEvent('list', { name: String(name).slice(0, 60), n: terms.length }); return r[0]; }
+export const friendLists = () => rest('GET', `shared_lists?select=id,name,terms,created_at,owner,profile:profiles!shared_lists_owner_fkey(${PROF})&order=created_at.desc&limit=60`);
+export const deleteSharedList = (id) => rest('DELETE', `shared_lists?id=eq.${id}`);
+
+export async function createDoc(title, body) { const r = await rest('POST', 'docs', { owner: load().user_id, title: String(title).slice(0, 80) || 'نص', body: String(body).slice(0, 30000) }, 'return=representation'); return r[0]; }
+export const openDoc = async (id) => { const r = await rpc('join_doc', { p_id: id }); return r && r.id ? r : null; };
+export const shareDocWith = (docId, userId) => rest('POST', 'doc_members', { doc_id: docId, user_id: userId }, 'return=minimal,resolution=ignore-duplicates').catch((e) => { if (e.status !== 409) throw e; });
+export const myDocs = () => rest('GET', `docs?select=id,title,owner,created_at,profile:profiles!docs_owner_fkey(${PROF})&order=created_at.desc&limit=60`);
+export const deleteDoc = (id) => rest('DELETE', `docs?id=eq.${id}`);
+export const leaveDoc = (id) => rest('DELETE', `doc_members?doc_id=eq.${id}&user_id=eq.${load().user_id}`);
