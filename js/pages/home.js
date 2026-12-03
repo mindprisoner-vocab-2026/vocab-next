@@ -1,6 +1,7 @@
 import { icon } from '../../components/icons.js';
 import { h } from '../dom.js';
 import { kvGet, getStats } from '../store.js';
+import { todayTerms } from './review.js';
 import { parseTerms } from '../utils.js';
 import { wordOfTheDay } from '../../services/features.js';
 import { getWord } from '../store.js';
@@ -33,7 +34,6 @@ export function searchForm(initial = '') {
     input, voiceButton(input, () => form.requestSubmit()), h('button', { class: 'btn primary big', type: 'submit' }, [icon('search'), 'Search']));
   return form;
 }
-const SUGGESTIONS = ['look after', 'take care of', 'make a decision', 'break the ice', 'give up', 'resilient', 'journey', 'borrow, lend, owe'];
 export async function render(host) {
   const recent = (await kvGet('recent')) || []; const stats = await getStats();
   const nav = (href, label) => h('a', { class: 'btn big nav-btn', href }, label);
@@ -48,13 +48,16 @@ export async function render(host) {
   kvGet('tipsSeen').then((seen) => { if (seen) return; tipsHost.hidden = false;
     tipsHost.append(h('h2', {}, 'Quick start'), h('ol', {}, h('li', {}, 'Search any word above to see its photo, meaning and Arabic.'), h('li', {}, 'Tap Add to List on a word to keep it.'), h('li', {}, 'Open Document, paste a text, and tap any word to hear and translate it.'), h('li', {}, 'Press Practice every day. The app shows each word when it is time.')),
       h('button', { class: 'btn primary', onclick: async () => { const { kvSet } = await import('../store.js'); await kvSet('tipsSeen', true); tipsHost.hidden = true; } }, 'Got it')); });
+  const todayHost = h('section', { class: 'card' });
+  const todayN = (await todayTerms()).length;
+  todayHost.append(h('h2', {}, [icon('flame'), 'Today']), h('div', { class: 'row gap wrap' },
+    h('span', { class: 'badge big' }, `Streak: ${stats.streak} day${stats.streak === 1 ? '' : 's'}`), h('a', { class: 'badge big due-badge', href: '#/quiz' }, `Due today: ${stats.due}`)),
+    h('div', { class: 'row gap wrap', style: 'margin-top:.7rem' },
+      stats.learning + stats.learned ? h('a', { class: 'btn primary', href: '#/quiz' }, [icon('quiz'), 'Start practice']) : null,
+      h('a', { class: 'btn', href: '#/challenge' }, [icon('sparkles'), 'Daily challenge']),
+      todayN ? h('a', { class: 'btn', href: '#/quiz?mode=today' }, [icon('moon'), 'Bedtime review']) : null));
   host.append(
-    h('section', { class: 'hero' }, h('h1', {}, 'Learn. Practice. Review. Remember.'),
-      h('p', { class: 'muted' }, 'Search one word, several words separated by commas, or a phrase like “look after”. You can also type an Arabic word.'), searchForm()),
-    tipsHost, wotdHost,
-    h('section', { class: 'card' }, h('h2', {}, [icon('flame'), 'Today']), h('div', { class: 'row gap wrap' },
-      h('span', { class: 'badge big' }, `Streak: ${stats.streak} day${stats.streak === 1 ? '' : 's'}`), h('a', { class: 'badge big due-badge', href: '#/quiz' }, `Due today: ${stats.due}`), h('span', { class: 'badge big' }, `Learning: ${stats.learning}`), h('span', { class: 'badge big' }, `Learned: ${stats.learned}`)), stats.learning + stats.learned ? h('a', { class: 'btn primary wide', href: '#/quiz', style: 'margin-top:.7rem' }, [icon('quiz'), 'Start practice']) : null),
-    recent.length ? h('section', { class: 'card' }, h('h2', {}, 'Recent searches'), h('div', { class: 'row gap wrap' }, recent.slice(0, 10).map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t)))) : null,
-    h('section', { class: 'card' }, h('h2', {}, 'Try these'), h('div', { class: 'row gap wrap' }, SUGGESTIONS.map((t) => h('a', { class: 'badge link', href: '#/search/' + encodeURIComponent(t) }, t)))),
-    h('p', { class: 'muted small center' }, 'Tip: press “/” anywhere to jump to search.'));
+    h('section', { class: 'hero' }, searchForm()),
+    recent.length ? h('div', { class: 'row gap wrap', style: 'margin:.2rem 0 .8rem' }, recent.slice(0, 8).map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))) : null,
+    tipsHost, wotdHost, todayHost);
 }
