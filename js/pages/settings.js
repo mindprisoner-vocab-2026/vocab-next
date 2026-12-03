@@ -35,7 +35,11 @@ export async function render(host) {
   } });
   const wotdRow = h('div', {}, h('label', { class: 'row gap' }, wOn, ' Notify me every day at ', wTime), wmsg);
   const reminders = h('div', {}); (async () => { const { scheduleCard } = await import('./review.js'); const { getLists } = await import('../store.js'); reminders.append(await scheduleCard(await getLists(), await getSettings())); })();
-  host.append(h('h1', {}, [icon('settings'), 'Settings & Backup']),
+  const mig = h('section', { class: 'card', dir: 'rtl', hidden: true });
+  import('../../services/migrate.js').then(async (M) => { const sum = await M.readOldSummary().catch(() => null); if (!sum || !(sum.words || sum.lists)) return; mig.hidden = false;
+    mig.append(h('h2', {}, 'انقل كلماتك من الموقع القديم'), h('p', { class: 'muted' }, `لقيت في الموقع القديم على الجهاز ده: ${sum.lists} قايمة و${sum.words} كلمة. النقل نسخ بس: القديم مش بيتغير ولا بيتمسح، واللي عندك هنا مش بيتبدل.`),
+      h('button', { class: 'btn primary', onclick: async (e) => { e.target.disabled = true; try { const n = await M.copyFromOld(); toast(n ? 'اتنقل. افتح قوايمك.' : 'مفيش حاجة جديدة تتنقل.', 'success'); } catch { toast('معرفتش أنقل. جرب تاني.', 'error'); } e.target.disabled = false; } }, 'انقل دلوقتي')); }).catch(() => {});
+  host.append(h('h1', {}, [icon('settings'), 'Settings & Backup']), mig,
     h('section', { class: 'card' }, h('h2', {}, 'Sound & colours'), h('label', {}, 'Pronunciation accent', accentSel),
       h('p', { class: 'muted small' }, 'Colour themes and dark mode: tap the moon icon at the top left, any time.'), h('button', { class: 'btn', type: 'button', onclick: () => document.getElementById('theme-btn')?.click() }, [icon('moon'), 'Change colours'])),
     h('section', { class: 'card' }, h('h2', {}, [icon('bell'), 'Word of the day']), h('p', { class: 'muted' }, 'One word from your lists every day, on the home page. You can also get a notification (it appears when the app is open or running in the background on your phone).'), wotdRow),
