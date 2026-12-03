@@ -12,7 +12,7 @@ import { speak, speakSequence } from '../../services/speechService.js';
 import { getSettings, addContext, kvGet, kvSet, getAllStates, termsOfLists } from '../store.js';
 
 const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'is', 'it', 'on', 'at', 'for', 'be', 'as', 'by']);
-export async function render(host) {
+export async function render(host, ctx = {}) {
   const selected = new Set(); const textHost = h('div', { class: 'ocr-text', 'aria-label': 'Recognised text. Tap words to select them.' }); const status = h('div', {});
   const counter = h('strong', {}, '0'); let hideShort = false;
   const camera = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'visually-hidden', id: 'cam-input' });
@@ -252,7 +252,8 @@ export async function render(host) {
       linkOut.append(notice(pick.length ? `I picked ${pick.length} hard words. Remove any you know, then tap Add to list.` : 'I did not find hard words in this text.', 'info'));
     } catch { linkOut.append(notice('Could not pick hard words right now.', 'warn')); } b.disabled = false;
   } }, [icon('sparkles'), 'Pick hard words']);
-  const linkCard = h('section', { class: 'card' }, h('h2', {}, [icon('share'), 'From a link']), h('div', { class: 'row gap bar' }, linkIn, h('button', { class: 'btn primary', type: 'button', onclick: loadLink }, 'Load')), hardBtn, linkOut);
+  const shareBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { const { shareText } = await import('./community.js'); shareText(lastText || paste.value); } }, [icon('users'), 'شارك النص']);
+  const linkCard = h('section', { class: 'card' }, h('h2', {}, [icon('share'), 'From a link']), h('div', { class: 'row gap bar' }, linkIn, h('button', { class: 'btn primary', type: 'button', onclick: loadLink }, 'Load')), hardBtn, shareBtn, linkOut);
   host.append(h('h1', {}, [icon('doc'), 'Document']), h('p', { class: 'muted' }, 'Take a photo of a page, choose an image, or paste text. Then tap any word to hear it and see its translation.'),
     h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), 'Open Camera']), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), 'Choose Image']), camera, gallery),
     pasteCard, linkCard,
@@ -260,5 +261,12 @@ export async function render(host) {
   const runPaste = () => { if (!paste.value.trim()) { clear(status); status.append(notice('Paste or type some text first.', 'warn')); paste.focus(); return; } load(paste.value); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) load(paste.value); }, 50));
   let draftTimer; paste.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => kvSet('docDraft', { text: paste.value, at: Date.now() }), 500); });
+  if (ctx.doc) {
+    pasteCard.hidden = true; linkCard.hidden = true; host.querySelector('h1+p').hidden = true; host.querySelector('.row.gap.wrap').hidden = true; host.prepend(h('div', { class: 'card', dir: 'rtl' }, h('strong', {}, 'نص مشترك'), h('p', { class: 'muted small' }, 'اضغط على أي كلمة تسمعها وتترجمها. اضغط مطولا علشان تختار كلمات وتضيفها لقايمتك.')));
+    status.append(h('div', { class: 'loading' }, h('span', { class: 'spin' }), 'بفتح النص…'));
+    import('../../services/community.js').then(async (C) => { if (!C.signedIn()) { clear(status); status.append(notice('لازم تدخل بحسابك علشان تفتح النص ده.', 'warn'), h('a', { class: 'btn primary', href: '#/friends' }, 'دخول')); sessionStorage.setItem('kDoc', ctx.doc); return; }
+      try { const d = await C.openDoc(ctx.doc); clear(status); if (!d) { status.append(notice('النص ده مش موجود أو اتشال.', 'error')); return; } host.querySelector('h1').textContent = d.title; load(d.body); } catch (e) { clear(status); status.append(notice('معرفتش أفتح النص. جرب تاني.', 'error')); } });
+    return;
+  }
   kvGet('docDraft').then((d) => { if (d?.text && !lastText && !paste.value) { paste.value = d.text; load(d.text); toast('Your last text is back.', 'info', 1800); } });
-}
+    }
