@@ -34,7 +34,7 @@ export async function renderDetail(host, { arg }) {
   const lists = await getLists(); const l = lists.find((x) => x.id === arg);
   if (!l) { host.append(notice('List not found.', 'error'), h('a', { class: 'btn', href: '#/lists' }, 'Back to My Lists')); return; }
   const body = h('div', {}); const head = h('div', {}); const listenHost = h('div', {});
-  const input = h('input', { class: 'input', placeholder: 'Add words (comma separated)', 'aria-label': 'Add words to this list' });
+  const input = h('input', { class: 'input', placeholder: 'Add words…', 'aria-label': 'Add words to this list' });
   host.append(h('a', { href: '#/lists', class: 'muted' }, '‹ My Lists'), head, listenHost,
     h('form', { class: 'row gap bar', onsubmit: async (e) => {
       e.preventDefault(); const terms = parseTerms(input.value); if (!terms.length) return; input.value = '';
