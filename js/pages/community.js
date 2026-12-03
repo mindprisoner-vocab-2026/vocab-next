@@ -97,7 +97,7 @@ async function showProfile(p) {
 async function addByName(u, done) {
   try { const p = await C.findUser(u); if (!p) { toast('مفيش حد بالاسم ده.', 'error'); return; }
     if (!(await confirmDialog('متابعة', `تتابع ${p.display_name || p.username} (@${p.username})؟`, 'تابع', false))) return;
-    await C.follow(p.id); toast('بقيت بتتابعه.', 'success'); done?.(); } catch (e) { toast(e.status === 409 ? 'انت بتتابعه أصلا.' : msg(e), 'error'); }
+    const st = await C.follow(p.id); toast(st === 'pending' ? 'اتبعت طلب المتابعة. مستني موافقته.' : 'بقيت بتتابعه.', 'success'); done?.(); } catch (e) { toast(e.status === 409 ? 'انت بتتابعه أصلا.' : msg(e), 'error'); }
 }
 
 async function feedTab(box, me) {
@@ -124,7 +124,10 @@ async function peopleTab(box, me, redraw) {
     h('p', { class: 'muted small' }, 'مفيش بحث عن غرباء. تلاقي صاحبك بيوزرنيمه أو بلينك الدعوة.'));
   const list = h('div', {}, spinner('بحمّل…')); box.append(list);
   try {
-    const [fo, fl] = await Promise.all([C.following(), C.followers()]); clear(list); const mineIds = new Set(fo.map((x) => x.followee)); const cm = await C.followCounts([...new Set([...fo.map((x) => x.followee), ...fl.map((x) => x.follower)])]).catch(() => ({}));
+    const [fo, fl, pin, pout] = await Promise.all([C.following(), C.followers(), C.pendingIn(), C.pendingOut()]); clear(list); const mineIds = new Set(fo.map((x) => x.followee)); const cm = await C.followCounts([...new Set([...fo.map((x) => x.followee), ...fl.map((x) => x.follower)])]).catch(() => ({}));
+    if (pin.length) list.append(h('h3', {}, `طلبات متابعة (${pin.length})`), pin.map((x) => h('div', { class: 'card k-row' }, av(x.profile), h('div', { class: 'grow' }, h('div', {}, nm(x.profile)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + x.profile.username)),
+      h('button', { class: 'btn primary', onclick: async () => { try { await C.respondFollow(x.follower, true); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'قبول'), h('button', { class: 'btn', onclick: async () => { try { await C.respondFollow(x.follower, false); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'رفض'))));
+    if (pout.length) list.append(h('h3', {}, `بانتظار موافقتهم (${pout.length})`), pout.map((x) => h('div', { class: 'card k-row' }, av(x.profile), h('div', { class: 'grow' }, h('div', {}, nm(x.profile)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + x.profile.username)), h('button', { class: 'btn', onclick: async () => { await C.unfollow(x.followee); redraw(); } }, 'إلغاء الطلب'))));
     list.append(h('h3', {}, `بتتابعهم (${fo.length})`), fo.length ? fo.map((x) => personRow(x.profile, redraw, true, false, cm[x.followee])) : h('p', { class: 'muted' }, 'لسه مش بتتابع حد.'),
       h('h3', {}, `بيتابعوك (${fl.length})`), fl.length ? fl.map((x) => personRow(x.profile, redraw, false, mineIds.has(x.follower), cm[x.follower])) : h('p', { class: 'muted' }, 'لسه محدش.'));
   } catch (e) { clear(list); list.append(notice(msg(e), 'error')); }
@@ -215,6 +218,7 @@ function accountDialog(me) {
   const row = (label, help, fn, cls = 'btn') => h('div', { style: 'margin:.7rem 0' }, h('button', { class: cls, style: 'width:100%', onclick: fn }, label), help ? h('p', { class: 'muted small' }, help) : null);
   dlg.append(h('h2', {}, 'حسابي'),
     row('كود استرجاع جديد', 'لو ضاع منك الكود القديم. الكود القديم بيبطل. ده الطريق الوحيد لاسترجاع الحساب لو نسيت الباسورد.', async () => { if (!(await confirmDialog('كود جديد', 'الكود القديم هيبطل. تكمّل؟', 'كمّل', false))) return; try { const code = await C.newRecoveryCode(); clear(out); out.append(h('div', { class: 'k-code', dir: 'ltr' }, code), h('button', { class: 'btn', onclick: () => copy(code, 'الكود اتنسخ.') }, 'انسخ'), h('p', { class: 'muted small' }, 'احفظه دلوقتي، مش هيظهر تاني.')); } catch (e) { toast(msg(e), 'error'); } }),
+    row(me.is_private === false ? 'حسابي عام (أي حد يتابعني على طول). اضغط يبقى خاص' : 'حسابي خاص (بوافق على كل متابع). اضغط يبقى عام', 'في الخاص: اللي يتابعك بيستنى موافقتك، ومحدش بيشوف بروفايلك ونشاطك قبلها. لو بقى عام، كل الطلبات المعلقة بتتقبل.', async () => { const to = me.is_private === false; if (!to && !(await confirmDialog('حساب عام', 'أي حد يعرف يوزرنيمك هيتابعك ويشوف نشاطك. وكل الطلبات المعلقة هتتقبل. تكمّل؟', 'كمّل', true))) return; try { await C.setPrivate(to); toast(to ? 'حسابك بقى خاص.' : 'حسابك بقى عام.', 'success'); setTimeout(() => location.reload(), 600); } catch (e) { toast(msg(e), 'error'); } }),
     row('تغيير الباسورد', '8 حروف على الأقل.', async () => { const pw = await promptDialog('باسورد جديد', '8 حروف على الأقل', ''); if (!pw) return; try { await C.changePassword(pw); toast('الباسورد اتغير.', 'success'); } catch (e) { toast(msg(e), 'error'); } }),
     row('مسح حسابي وبياناتي', 'بيمسح حسابك ومتابعاتك ونشاطك ورسايلك ونصوصك المشتركة من السيرفر نهائيا. كلماتك على جهازك مش بتتمسح.', async () => { const t = await promptDialog('تأكيد المسح', 'اكتب يوزرنيمك (' + me.username + ') للتأكيد', ''); if (t !== me.username) { if (t) toast('اليوزرنيم مش مطابق.', 'error'); return; } try { await C.deleteAccount(); location.reload(); } catch (e) { toast(msg(e), 'error'); } }, 'btn danger-outline'),
     out, h('button', { class: 'btn', style: 'width:100%;margin-top:.5rem', onclick: () => dlg.close() }, 'قفل'));
