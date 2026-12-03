@@ -2,6 +2,7 @@
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
 import * as C from '../../services/community.js';
+import * as P from '../../services/push.js';
 import { createList, addTermsToList, getLists, getAllStates, getStats, kvGet, kvSet } from '../store.js';
 import { toast } from '../../components/toast.js';
 import { promptDialog, confirmDialog } from '../../components/modal.js';
@@ -213,13 +214,15 @@ function openChat(box, me, p, redraw) {
   pull(); chatTimer = setInterval(() => { if (!document.body.contains(log)) { clearInterval(chatTimer); return; } pull(); }, 4000);
 }
 
-function accountDialog(me) {
+async function accountDialog(me) {
+  const pushOn = P.pushSupported() ? await P.pushEnabled() : null;
   const dlg = h('dialog', { class: 'card', dir: 'rtl', style: 'max-width:380px;width:92%;border:1px solid var(--border);border-radius:16px' }); document.body.append(dlg); dlg.addEventListener('close', () => dlg.remove());
   const out = h('div', {});
   const row = (label, help, fn, cls = 'btn') => h('div', { style: 'margin:.7rem 0' }, h('button', { class: cls, style: 'width:100%', onclick: fn }, label), help ? h('p', { class: 'muted small' }, help) : null);
   dlg.append(h('h2', {}, 'حسابي'),
     row('كود استرجاع جديد', 'لو ضاع منك الكود القديم. الكود القديم بيبطل. ده الطريق الوحيد لاسترجاع الحساب لو نسيت الباسورد.', async () => { if (!(await confirmDialog('كود جديد', 'الكود القديم هيبطل. تكمّل؟', 'كمّل', false))) return; try { const code = await C.newRecoveryCode(); clear(out); out.append(h('div', { class: 'k-code', dir: 'ltr' }, code), h('button', { class: 'btn', onclick: () => copy(code, 'الكود اتنسخ.') }, 'انسخ'), h('p', { class: 'muted small' }, 'احفظه دلوقتي، مش هيظهر تاني.')); } catch (e) { toast(msg(e), 'error'); } }),
     row(me.is_private === false ? 'حسابي عام (أي حد يتابعني على طول). اضغط يبقى خاص' : 'حسابي خاص (بوافق على كل متابع). اضغط يبقى عام', 'في الخاص: اللي يتابعك بيستنى موافقتك، ومحدش بيشوف بروفايلك ونشاطك قبلها. لو بقى عام، كل الطلبات المعلقة بتتقبل.', async () => { const to = me.is_private === false; if (!to && !(await confirmDialog('حساب عام', 'أي حد يعرف يوزرنيمك هيتابعك ويشوف نشاطك. وكل الطلبات المعلقة هتتقبل. تكمّل؟', 'كمّل', true))) return; try { await C.setPrivate(to); toast(to ? 'حسابك بقى خاص.' : 'حسابك بقى عام.', 'success'); setTimeout(() => location.reload(), 600); } catch (e) { toast(msg(e), 'error'); } }),
+    row(pushOn === null ? 'الإشعارات مش مدعومة في المتصفح ده' : pushOn ? 'الإشعارات شغالة 🔔. اضغط توقفها' : 'الإشعارات مقفولة 🔕. اضغط تشغّلها', 'توصلك رسالة لما صاحبك يبعتلك في الشات أو يطلب متابعتك، وكلمة اليوم كل يوم الساعة 6 مساء. بتشتغل والتطبيق مقفول.', async () => { if (pushOn === null) return; try { if (pushOn) { await P.disablePush(); toast('الإشعارات اتقفلت.', 'success'); } else { await P.enablePush(); toast('الإشعارات اتشغلت.', 'success'); } setTimeout(() => location.reload(), 600); } catch (e) { toast(e.message === 'denied' ? 'المتصفح رفض إذن الإشعارات. فعّله من إعدادات المتصفح.' : e.message === 'no_push' ? 'المتصفح ده مش بيدعم إشعارات.' : msg(e), 'error'); } }),
     row('تغيير الباسورد', '8 حروف على الأقل.', async () => { const pw = await promptDialog('باسورد جديد', '8 حروف على الأقل', ''); if (!pw) return; try { await C.changePassword(pw); toast('الباسورد اتغير.', 'success'); } catch (e) { toast(msg(e), 'error'); } }),
     row('مسح حسابي وبياناتي', 'بيمسح حسابك ومتابعاتك ونشاطك ورسايلك ونصوصك المشتركة من السيرفر نهائيا. كلماتك على جهازك مش بتتمسح.', async () => { const t = await promptDialog('تأكيد المسح', 'اكتب يوزرنيمك (' + me.username + ') للتأكيد', ''); if (t !== me.username) { if (t) toast('اليوزرنيم مش مطابق.', 'error'); return; } try { await C.deleteAccount(); location.reload(); } catch (e) { toast(msg(e), 'error'); } }, 'btn danger-outline'),
     out, h('button', { class: 'btn', style: 'width:100%;margin-top:.5rem', onclick: () => dlg.close() }, 'قفل'));
