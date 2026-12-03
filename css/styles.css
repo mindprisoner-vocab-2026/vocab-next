@@ -252,3 +252,12 @@ main:focus,main:focus-visible{outline:none}
 
 .dict-letter{margin:.9rem 0 .2rem;color:var(--primary)}.dict-ctx{margin:.3rem 0 0;padding-left:1.1rem;color:var(--muted);font-size:.9rem}
 .fold{margin:.5rem 0}.fold>summary{cursor:pointer;font-weight:700;padding:.5rem 0;min-height:40px;display:flex;align-items:center;gap:.4rem}details.ctx-card.fold>summary{padding:0}
+
+/* community */
+.community{padding-bottom:1rem}.k-hero{text-align:center;padding:1.4rem 1rem}.k-hero-ico{width:64px;height:64px;margin:0 auto .6rem;border-radius:50%;background:rgba(59,100,232,.12);color:var(--primary);display:flex;align-items:center;justify-content:center}.k-hero-ico .ico{width:32px;height:32px}
+.k-hero form{display:grid;gap:.6rem;margin:.8rem 0}.k-av{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:rgba(59,100,232,.12);font-size:1.4rem;flex:none}.k-av.big{width:56px;height:56px;font-size:1.9rem}
+.k-me,.k-row,.k-ev{display:flex;align-items:center;gap:.7rem}.k-name{font-weight:800;font-size:1.1rem}.k-row{padding:.4rem 0}.card.k-row,.card.k-ev,.card.k-me{padding:.7rem .9rem}
+.k-tabs{display:flex;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:4px;margin:.6rem 0;position:sticky;top:4px;z-index:5}.k-tab{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-weight:700;padding:9px 4px;border-radius:99px;cursor:pointer;min-height:40px}.k-tab[aria-selected=true]{background:var(--primary);color:#fff}
+.k-cheer{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);background:none;color:var(--muted);border-radius:99px;padding:6px 12px;cursor:pointer;font:inherit;min-height:40px}.k-cheer[aria-pressed=true]{color:#d6336c;border-color:#d6336c;background:rgba(214,51,108,.08)}.k-cheer[aria-pressed=true] svg{fill:#d6336c}
+.k-rank{width:24px;text-align:center;font-weight:800;color:var(--primary)}.k-code{font-family:ui-monospace,monospace;font-size:1.4rem;letter-spacing:.08em;background:rgba(59,100,232,.08);padding:.8rem;border-radius:12px;text-align:center;margin:.8rem 0;user-select:all}
+.community h3{margin:1rem 0 .4rem}.community .menu{left:0;right:auto}
