@@ -20,7 +20,7 @@ export async function render(host) {
     } catch (e) { msg.append(notice(e.message?.startsWith('This file') || e.message?.startsWith('Backup') ? e.message : 'Could not read this file. Choose a JSON backup exported from this app.', 'error')); }
     file.value = '';
   });
-  const accentSel = h('select', { class: 'input', 'aria-label': 'Pronunciation accent', onchange: async (e) => { await saveSettings({ accent: e.target.value }); speak('hello', e.target.value, {}); } }, [['us', 'American'], ['uk', 'British']].map(([v, l]) => h('option', { value: v, selected: (s.accent || 'us') === v }, l)));
+  const accentSel = h('select', { class: 'input', 'aria-label': 'Pronunciation accent', onchange: async (e) => { await saveSettings({ accent: e.target.value }); speak('hello', e.target.value, {}); } }, [['us', 'American'], ['uk', 'British'], ['au', 'Australian'], ['in', 'Indian']].map(([v, l]) => h('option', { value: v, selected: (s.accent || 'us') === v }, l)));
   const thr = h('input', { class: 'input', type: 'number', min: 1, max: 10, value: s.learnThreshold, 'aria-label': 'Correct answers in a row to mark Learned', onchange: (e) => saveSettings({ learnThreshold: Math.max(1, +e.target.value || 3) }) });
   const wc = s.wotd || { on: false, time: '09:00' }; const wmsg = h('p', { class: 'muted small', role: 'status' });
   const wTime = h('input', { class: 'input', type: 'time', value: wc.time || '09:00', 'aria-label': 'Notification time', onchange: async (e) => { const cur = (await getSettings()).wotd || {}; await saveSettings({ wotd: { ...cur, time: e.target.value || '09:00', lastFired: '' } }); } });
