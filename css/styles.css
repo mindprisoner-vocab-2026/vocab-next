@@ -983,3 +983,8 @@ body.atom-lock { overflow: hidden; }
 .boot-ring { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 3px solid rgba(120,130,150,.25); border-top-color: var(--accent, #3b82f6); animation: bootSpin .9s linear infinite; }
 @keyframes bootSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .boot-ring { animation: none; } }
+
+.img-src-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.img-src-row { display: flex; gap: .7rem; align-items: center; }
+.img-src-row img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; flex: none; background: rgba(120,130,150,.15); }
+.img-sources summary { cursor: pointer; font-weight: 700; }
