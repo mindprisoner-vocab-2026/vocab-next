@@ -603,7 +603,7 @@ export default {
   "search.long_progress": "Traduction… {done} sur {total}",
   "search.long_empty": "Colle d’abord du texte.",
   "search.long_offline": "La traduction nécessite une connexion.",
-  "search.long_fail": "Je n’ai pas pu traduire ce texte. Réessaie.",
+  "search.long_fail": "La traduction n'est pas prête pour le moment (le traducteur est occupé). Réessaie dans un instant.",
   "search.long_orig": "Original",
   "search.long_result": "Traduction",
   "search.long_copy": "Copier la traduction",
