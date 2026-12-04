@@ -38,7 +38,19 @@ const P = {
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
   heart: '<path d="M12 20s-7-4.6-9-9.2C1.6 7.4 4 4 7.2 4c2 0 3.6 1.1 4.8 3 1.2-1.9 2.8-3 4.8-3C20 4 22.4 7.4 21 10.8 19 15.4 12 20 12 20z"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/>',
-  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>'
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
+  up: '<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',
+  down: '<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>',
+  sort: '<path d="M4 6h9M4 12h6M4 18h4"/><path d="M18 5v14"/><path d="M15 16l3 3 3-3"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.8 0-1.6-1.4-1.7-1.4-2.9 0-.9.7-1.5 1.7-1.5H16a5 5 0 0 0 5-5c0-3.9-4-6.8-9-6.8z"/><circle cx="8" cy="10" r="1.1"/><circle cx="12" cy="7.5" r="1.1"/><circle cx="16" cy="10" r="1.1"/>',
+  type: '<path d="M4 6h16"/><path d="M12 6v14"/><path d="M9 20h6"/>',
+  sliders: '<path d="M4 7h9M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 17h3M11 17h9"/><circle cx="9" cy="17" r="2"/>',
+  chevron: '<path d="M9 6l6 6-6 6"/>',
+  note: '<path d="M5 4h11l3 3v13H5z"/><path d="M9 10h7M9 14h5"/>',
+  move: '<path d="M7 8h10l-3-3"/><path d="M17 16H7l3 3"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'
 };
 const NS = 'http://www.w3.org/2000/svg';
 export function icon(name, cls = '') {
