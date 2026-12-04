@@ -5,29 +5,30 @@ import { icon } from './icons.js';
 import { getSettings, saveSettings } from '../js/store.js';
 import { themeChooser, PALETTES, paletteById, isDarkNow, contrast, readableOn, mixHex } from './themeChooser.js';
 import { speak } from '../services/speechService.js';
+import { t as tr, num } from '../js/i18n.js';
 
-const FONTS = [['system', 'الافتراضي'], ['serif', 'مشطوف'], ['rounded', 'مدور'], ['naskh', 'نسخ'], ['mono', 'ثابت']];
-const AR_FONTS = [['system', 'الافتراضي'], ['naskh', 'نسخ'], ['classic', 'كلاسيكي'], ['sans', 'حديث']];
-const RADII = [['square', 'مربع'], ['soft', 'ناعم'], ['balanced', 'متوازن'], ['round', 'مدور']];
-const DENSITY = [['compact', 'مضغوط'], ['cozy', 'مريح'], ['roomy', 'واسع']];
+const FONTS = [['system', 'font.system'], ['serif', 'font.serif'], ['rounded', 'font.rounded'], ['naskh', 'font.naskh'], ['mono', 'font.mono']];
+const AR_FONTS = [['system', 'fontAr.system'], ['naskh', 'fontAr.naskh'], ['classic', 'fontAr.classic'], ['sans', 'fontAr.sans']];
+const RADII = [['square', 'radius.square'], ['soft', 'radius.soft'], ['balanced', 'radius.balanced'], ['round', 'radius.round']];
+const DENSITY = [['compact', 'density.compact'], ['cozy', 'density.cozy'], ['roomy', 'density.roomy']];
 const ACCENTS = ['#2f5bd8', '#0e7490', '#0f766e', '#2f7d4f', '#6d28d9', '#86198f', '#be185d', '#c2410c', '#b45309', '#374151'];
 
 export function mountThemePicker(applyTheme) {
   const bar = document.querySelector('.topbar'); const anchor = bar?.querySelector('a[href="#/settings"]');
   if (!bar || !anchor || document.getElementById('theme-btn')) return;
-  const btn = h('button', { id: 'theme-btn', type: 'button', class: 'icon-btn', 'aria-label': 'المظهر: ثيمات وألوان وخط', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, icon('palette'));
+  const btn = h('button', { id: 'theme-btn', type: 'button', class: 'icon-btn', 'aria-label': tr('ap.btn_aria'), 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, icon('palette'));
   const body = h('div', { class: 'ap-body' });
-  const tabs = h('div', { class: 'ap-tabs', role: 'tablist', 'aria-label': 'أقسام المظهر' });
-  const title = h('h2', { class: 'ap-title' }, [icon('palette'), 'المظهر']);
-  const panel = h('div', { class: 'ap-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'المظهر' },
+  const tabs = h('div', { class: 'ap-tabs', role: 'tablist', 'aria-label': tr('ap.tabs_aria') });
+  const title = h('h2', { class: 'ap-title' }, [icon('palette'), tr('ap.title')]);
+  const panel = h('div', { class: 'ap-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('ap.title') },
     h('div', { class: 'ap-head' }, title, h('div', { class: 'row gap' },
-      h('button', { type: 'button', class: 'btn small', onclick: () => resetAll(), title: 'رجّع الشكل الافتراضي' }, 'رجّع'),
-      h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'اقفل المظهر', onclick: () => close() }, icon('x')))),
+      h('button', { type: 'button', class: 'btn small', onclick: () => resetAll(), title: tr('ap.reset_aria') }, tr('ap.reset')),
+      h('button', { type: 'button', class: 'icon-btn', 'aria-label': tr('ap.close_aria'), onclick: () => close() }, icon('x')))),
     tabs, body);
   const overlay = h('div', { class: 'ap-overlay', hidden: true, onclick: (e) => { if (e.target === overlay) close(); } }, panel);
 
   let tab = 'theme';
-  const TABS = [['theme', 'الثيمات', 'palette'], ['colors', 'ألواني', 'sliders'], ['text', 'الخط والإحساس', 'type']];
+  const TABS = [['theme', 'ap.tab.theme', 'palette'], ['colors', 'ap.tab.colors', 'sliders'], ['text', 'ap.tab.text', 'type']];
 
   async function resetAll() {
     await saveSettings({ palette: 'blue', theme: 'auto', font: 'system', fontAr: 'system', fs: 100, radius: 'balanced', density: 'cozy', motion: 'on', custom: null });
@@ -39,26 +40,26 @@ export function mountThemePicker(applyTheme) {
     clear(tabs);
     for (const [id, label, ic] of TABS) tabs.append(h('button', {
       type: 'button', class: 'ap-tab', role: 'tab', 'aria-selected': tab === id, onclick: async () => { tab = id; await draw(); }
-    }, [icon(ic), h('span', {}, label)]));
+    }, [icon(ic), h('span', {}, tr(label))]));
     clear(body);
     if (tab === 'theme') drawTheme(s); else if (tab === 'colors') drawColors(s); else drawText(s);
   }
 
   /* ----- themes ----- */
   function drawTheme(s) {
-    const modeSeg = h('div', { class: 'ap-seg', role: 'group', 'aria-label': 'فاتح ولا غامق' },
-      [['auto', 'تلقائي', 'clock'], ['light', 'فاتح', 'sun'], ['dark', 'غامق', 'moon']].map(([v, l, ic]) => h('button', {
+    const modeSeg = h('div', { class: 'ap-seg', role: 'group', 'aria-label': tr('ap.mode_aria') },
+      [['auto', 'mode.auto', 'clock'], ['light', 'mode.light', 'sun'], ['dark', 'mode.dark', 'moon']].map(([v, l, ic]) => h('button', {
         type: 'button', class: 'ap-opt', 'aria-pressed': (s.theme || 'auto') === v,
         onclick: async () => { await saveSettings({ theme: v }); await applyTheme(); await draw(); }
-      }, [icon(ic), h('span', {}, l)])));
+      }, [icon(ic), h('span', {}, tr(l))])));
     const chooser = themeChooser({
       get: () => ({ palette: s.palette || 'blue', mode: s.theme }),
       onPick: async (id) => { await saveSettings({ palette: id }); await applyTheme(); }
     });
     body.append(
-      h('p', { class: 'ap-lead' }, 'اختار شكل التطبيق كله. كل ثيم ليه نسخة فاتحة ونسخة غامقة.'),
-      h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, 'الوضع'), modeSeg),
-      h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, 'الثيم · ' + PALETTES.length + ' ثيم'), chooser));
+      h('p', { class: 'ap-lead' }, tr('ap.theme_lead')),
+      h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, tr('ap.mode')), modeSeg),
+      h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, tr('ap.theme_count', { n: PALETTES.length })), chooser));
   }
 
   /* ----- custom colours ----- */
@@ -73,15 +74,15 @@ export function mountThemePicker(applyTheme) {
     const paint = () => {
       preview.setAttribute('style', `--pv-bg:${c.bg};--pv-p:${c.p};--pv-text:${c.text};--pv-on:${readableOn(c.p)}`);
       preview.replaceChildren(
-        h('div', { class: 'ap-pv-bar' }, h('span', { class: 'ap-pv-logo' }, 'كلمة'), h('span', { class: 'ap-pv-pill' }, 'جديد')),
-        h('div', { class: 'ap-pv-card' }, h('strong', {}, 'Improve'), h('span', { class: 'ap-pv-ar' }, 'يُحسِّن'), h('span', { class: 'ap-pv-line' }), h('span', { class: 'ap-pv-line short' })),
-        h('div', { class: 'ap-pv-btn' }, 'ابدأ التمرين'));
+        h('div', { class: 'ap-pv-bar' }, h('span', { class: 'ap-pv-logo' }, tr('app.name')), h('span', { class: 'ap-pv-pill' }, tr('common.new'))),
+        h('div', { class: 'ap-pv-card' }, h('strong', {}, 'Improve'), h('span', { class: 'ap-pv-ar' }, tr('ap.pv_word')), h('span', { class: 'ap-pv-line' }), h('span', { class: 'ap-pv-line short' })),
+        h('div', { class: 'ap-pv-btn' }, tr('ap.pv_start')));
       const ct = contrast(c.text, c.bg), ca = contrast(c.p, c.bg);
-      const word = (v) => (v >= 7 ? 'excellent' : v >= 4.5 ? 'good' : v >= 3 ? 'low' : 'too low');
+      const word = (v) => tr(v >= 7 ? 'ap.ct.excellent' : v >= 4.5 ? 'ap.ct.good' : v >= 3 ? 'ap.ct.low' : 'ap.ct.toolow');
       clear(meter);
       meter.append(
-        h('span', { class: 'ap-meter-item ' + (ct >= 4.5 ? 'ok' : 'warn') }, `Text on background ${ct}:1 · ${word(ct)}`),
-        h('span', { class: 'ap-meter-item ' + (ca >= 3 ? 'ok' : 'warn') }, `Accent on background ${ca}:1 · ${word(ca)}`));
+        h('span', { class: 'ap-meter-item ' + (ct >= 4.5 ? 'ok' : 'warn') }, tr('ap.meter_text', { r: num(ct), w: word(ct) })),
+        h('span', { class: 'ap-meter-item ' + (ca >= 3 ? 'ok' : 'warn') }, tr('ap.meter_accent', { r: num(ca), w: word(ca) })));
     };
     const setKey = async (k, v) => {
       c[k] = v;
@@ -89,23 +90,23 @@ export function mountThemePicker(applyTheme) {
       await applyTheme(); paint();
     };
     const picker = (key, label) => h('label', { class: 'ap-color' },
-      h('input', { type: 'color', value: c[key], 'aria-label': label + ' colour', oninput: (e) => setKey(key, e.target.value) }),
+      h('input', { type: 'color', value: c[key], 'aria-label': tr('ap.color_aria', { name: label }), oninput: (e) => setKey(key, e.target.value) }),
       h('span', { class: 'ap-color-txt' }, h('b', {}, label), h('span', { class: 'muted small' }, c[key].toUpperCase())));
     const sw = h('div', { class: 'ap-swatches' }, ACCENTS.map((col) => h('button', {
-      type: 'button', class: 'ap-swatch', style: `background:${col}`, 'aria-label': 'لون ' + col,
+      type: 'button', class: 'ap-swatch', style: `background:${col}`, 'aria-label': tr('ap.swatch_aria', { c: col }),
       onclick: async () => { c.p = col; await setKey('p', col); await draw(); }
     })));
     body.append(
-      h('p', { class: 'ap-lead' }, 'استخدم تلات ألوان من عندك بدل ثيم جاهز. التطبيق بيطلع منهم الباقي (الكروت والحدود والنص الباهت).'),
+      h('p', { class: 'ap-lead' }, tr('ap.colors_lead')),
       h('div', { class: 'ap-field' },
         h('button', { type: 'button', class: 'ap-toggle' + (on ? ' on' : ''), 'aria-pressed': on, onclick: async () => {
           if (on) { await saveSettings({ palette: 'blue' }); } else { await saveSettings({ palette: 'custom', custom: { p: c.p, bg: c.bg, text: c.text } }); }
           await applyTheme(); await draw();
-        } }, [h('span', { class: 'ap-switch', 'aria-hidden': 'true' }), h('span', {}, on ? 'بستخدم ألواني' : 'استخدم ألواني')])),
+        } }, [h('span', { class: 'ap-switch', 'aria-hidden': 'true' }), h('span', {}, tr(on ? 'ap.custom_on' : 'ap.custom_off'))])),
       preview, meter,
-      h('div', { class: 'ap-colors' }, picker('p', 'اللون الأساسي'), picker('bg', 'الخلفية'), picker('text', 'النص')),
-      h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, 'ألوان سريعة'), sw),
-      h('p', { class: 'muted small' }, 'نصيحة: خلي النص غامق على خلفية فاتحة، أو فاتح على خلفية غامقة. القراية فوق بتقولك لو سهل يتقري.'));
+      h('div', { class: 'ap-colors' }, picker('p', tr('ap.color_p')), picker('bg', tr('ap.color_bg')), picker('text', tr('ap.color_text'))),
+      h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, tr('ap.quick')), sw),
+      h('p', { class: 'muted small' }, tr('ap.colors_hint')));
     paint();
   }
 
@@ -115,28 +116,28 @@ export function mountThemePicker(applyTheme) {
       h('div', { class: 'ap-seg wrap', role: 'group', 'aria-label': label }, items.map(([v, l]) => h('button', {
         type: 'button', class: 'ap-opt', 'aria-pressed': String(s[key] ?? items[0][0]) === String(v),
         onclick: async () => { await saveSettings({ [key]: v }); await applyTheme(); await draw(); }
-      }, l))));
-    const sizeLabel = h('b', {}, (+s.fs || 100) + '%');
-    const slider = h('input', { type: 'range', min: 85, max: 140, step: 5, value: +s.fs || 100, class: 'ap-range', 'aria-label': 'حجم الخط' });
-    slider.addEventListener('input', async () => { sizeLabel.textContent = slider.value + '%'; await saveSettings({ fs: +slider.value }); await applyTheme(); });
-    const sample = h('div', { class: 'ap-sample' }, h('span', { class: 'lbl' }, 'معاينة'), h('p', { class: 'ap-sample-word' }, 'Improve · يُحسِّن'), h('p', { class: 'muted' }, 'She worked hard to improve her English.'));
+      }, tr(l)))));
+    const sizeLabel = h('b', {}, num(+s.fs || 100) + '%');
+    const slider = h('input', { type: 'range', min: 85, max: 140, step: 5, value: +s.fs || 100, class: 'ap-range', 'aria-label': tr('ap.size') });
+    slider.addEventListener('input', async () => { sizeLabel.textContent = num(slider.value) + '%'; await saveSettings({ fs: +slider.value }); await applyTheme(); });
+    const sample = h('div', { class: 'ap-sample' }, h('span', { class: 'lbl' }, tr('ap.sample')), h('p', { class: 'ap-sample-word' }, 'Improve · ' + tr('ap.pv_word')), h('p', { class: 'muted' }, 'She worked hard to improve her English.'));
     body.append(
-      h('p', { class: 'ap-lead' }, 'الخط والمسافات والحركة. كلها بتتطبق على التطبيق كله.'),
-      seg('font', FONTS, 'الخط'),
-      seg('fontAr', AR_FONTS, 'الخط العربي'),
-      h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, 'حجم الخط'), h('div', { class: 'ap-size' }, slider, sizeLabel)),
-      seg('radius', RADII, 'الزوايا'),
-      seg('density', DENSITY, 'المسافات'),
-      h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, 'الحركة'),
-        h('div', { class: 'ap-seg', role: 'group', 'aria-label': 'الحركة' }, [['on', 'تشغيل'], ['off', 'إيقاف']].map(([v, l]) => h('button', {
+      h('p', { class: 'ap-lead' }, tr('ap.text_lead')),
+      seg('font', FONTS, tr('ap.font')),
+      seg('fontAr', AR_FONTS, tr('ap.font_ar')),
+      h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, tr('ap.size')), h('div', { class: 'ap-size' }, slider, sizeLabel)),
+      seg('radius', RADII, tr('ap.radius')),
+      seg('density', DENSITY, tr('ap.density')),
+      h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, tr('ap.motion')),
+        h('div', { class: 'ap-seg', role: 'group', 'aria-label': tr('ap.motion') }, [['on', 'motion.on'], ['off', 'motion.off']].map(([v, l]) => h('button', {
           type: 'button', class: 'ap-opt', 'aria-pressed': (s.motion || 'on') === v,
           onclick: async () => { await saveSettings({ motion: v }); await applyTheme(); await draw(); }
-        }, l)))),
-      h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, 'صوت النطق'), h('div', { class: 'ap-seg wrap', role: 'group', 'aria-label': 'اللهجة' },
-        [['us', 'أمريكي'], ['uk', 'بريطاني'], ['au', 'أسترالي']].map(([v, l]) => h('button', {
+        }, tr(l))))),
+      h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, tr('ap.voice')), h('div', { class: 'ap-seg wrap', role: 'group', 'aria-label': tr('ap.accent_aria') },
+        [['us', 'accent.us'], ['uk', 'accent.uk'], ['au', 'accent.au']].map(([v, l]) => h('button', {
           type: 'button', class: 'ap-opt', 'aria-pressed': (s.accent || 'us') === v,
           onclick: async () => { await saveSettings({ accent: v }); speak('hello', v, {}); await draw(); }
-        }, l)))),
+        }, tr(l))))),
       sample);
   }
 
