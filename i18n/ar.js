@@ -603,7 +603,7 @@ export default {
   "search.long_progress": "بترجم… {done} من {total}",
   "search.long_empty": "الصق نص الأول.",
   "search.long_offline": "الترجمة محتاجة نت.",
-  "search.long_fail": "معرفتش أترجم النص ده. جرب تاني.",
+  "search.long_fail": "الترجمة مش جاهزة دلوقتي (المترجم مشغول). جرب تاني بعد لحظات.",
   "search.long_orig": "النص الأصلي",
   "search.long_result": "الترجمة",
   "search.long_copy": "انسخ الترجمة",
