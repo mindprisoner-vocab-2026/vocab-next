@@ -44,7 +44,7 @@ async function route() {
   document.querySelectorAll('nav.tabs a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href').slice(2).split('/')[0] === (name === 'list' ? 'lists' : name === 'word' ? '' : name === 'review' ? 'quiz' : name)));
   document.body.classList.remove('k-chat-open');
   clear(host); const loader = routes[name]; if (!loader) { host.append(notice('الصفحة دي مش موجودة.', 'error'), h('a', { class: 'btn', href: '#/' }, 'الرئيسية')); return; }
-  host.append(spinner('Loading...'));
+  host.append(spinner('ثواني، بنحضّر الصفحة…'));
   try {
     const render = await loader(); if (token !== renderToken) return; clear(host);
     await render(host, { arg, params });
