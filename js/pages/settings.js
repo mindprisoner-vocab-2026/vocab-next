@@ -108,7 +108,7 @@ function imageSources() {
       h('div', {}, h('b', { dir: 'ltr' }, e.word), h('div', { class: 'muted small', dir: 'ltr' }, (e.author_clean || '') + ' · ' + (e.license || '')),
         h('div', { class: 'small' }, e.license_url ? h('a', { href: e.license_url, target: '_blank', rel: 'noopener noreferrer' }, 'الترخيص') : null, ' ', h('a', { href: e.source_page, target: '_blank', rel: 'noopener noreferrer' }, 'صفحة الصورة'))));
     const fresh = IMAGE_MANIFEST.filter((e) => e.set === 'new'), old = IMAGE_MANIFEST.filter((e) => e.set !== 'new');
-    d.append(h('p', { class: 'muted small' }, 'كل صور الكلمات محفوظة جوه التطبيق من ويكيميديا كومنز (وفي حالة البطارية رسم CC0). مفيش أي صورة بتتحمل من النت. ' + IMAGE_MANIFEST.length + ' صورة.'),
+    d.append(h('p', { class: 'muted small' }, 'كل صور الكلمات محفوظة جوه التطبيق من ويكيميديا كومنز. مفيش أي صورة بتتحمل من النت. ' + IMAGE_MANIFEST.length + ' صورة.'),
       h('h3', {}, 'الصور الجديدة (' + fresh.length + ')'), h('ul', { class: 'img-src-list' }, fresh.map(row)),
       h('h3', {}, 'باقي الصور (' + old.length + ')'), h('ul', { class: 'img-src-list' }, old.map(row)));
   });
