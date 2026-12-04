@@ -1,4 +1,4 @@
-import { arNum, arDays } from '../utils.js';
+import { arNum, arDays, arWords } from '../utils.js';
 // Friends: accounts, follow, feed, shared lists, shared texts. Arabic-first. Optional: the rest of the app never needs it.
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
@@ -149,7 +149,7 @@ async function showProfile(p, redraw) {
     dlg.append(
       h('div', { style: 'text-align:center' }, av(f, true), h('div', { class: 'k-name' }, nm(f)),
         h('div', { class: 'muted small', dir: 'ltr' }, '@' + f.username), f.bio ? h('p', {}, f.bio) : null,
-        c ? h('p', { class: 'muted small' }, `${c.followers} متابِع · بيتابع ${c.following}`) : null,
+        c ? h('p', { class: 'muted small' }, `${arNum(c.followers)} متابِع · بيتابع ${arNum(c.following)}`) : null,
         f.show_stats ? h('p', {}, `📚 ${f.stat_words || 0} كلمة · 🔥 ${f.stat_streak || 0} يوم متتالي`) : null),
       act,
       h('div', { class: 'row gap wrap', style: 'justify-content:center' },
@@ -180,7 +180,7 @@ async function feedTab(box, me) {
   if (best.size > 1) box.append(h('div', { class: 'card' }, h('h3', {}, '🏆 ترتيب التحدي الأسبوع ده'), [...best.values()].sort((a, b) => b.s - a.s).slice(0, 5).map((x, i) => h('div', { class: 'k-row' }, h('span', { class: 'k-rank' }, i + 1), av(x.p), h('span', { class: 'grow' }, nm(x.p)), h('strong', {}, x.s + '/5')))));
   if (!fr.length && !ev.length) { box.append(h('div', { class: 'card empty' }, h('h3', {}, 'لسه مفيش نشاط'), h('p', { class: 'muted' }, 'تابع أصحابك علشان تشوف نشاطهم هنا. ابعتلهم لينك الدعوة بتاعك.'), h('button', { class: 'btn primary', onclick: () => copy(inviteLink(me.username), 'لينك الدعوة اتنسخ.') }, [icon('share'), 'انسخ لينك الدعوة']))); return; }
   for (const e of ev) {
-    const t = e.kind === 'challenge' ? `جاب ${e.payload.score}/${e.payload.total || 5} في تحدي الكلمات (${e.payload.sec} ثانية)` : e.kind === 'learned' ? `اتعلم ${e.payload.n} كلمة الأسبوع ده` : e.kind === 'list' ? `شارك قايمة «${String(e.payload.name || '').slice(0, 60)}» (${e.payload.n} كلمة)` : 'نشاط جديد';
+    const t = e.kind === 'challenge' ? `جاب ${arNum(e.payload.score)}/${arNum(e.payload.total || 5)} في تحدي الكلمات (${arNum(e.payload.sec)} ثانية)` : e.kind === 'learned' ? `اتعلم ${arWords(e.payload.n)} الأسبوع ده` : e.kind === 'list' ? `شارك قايمة «${String(e.payload.name || '').slice(0, 60)}» (${arWords(e.payload.n)})` : 'نشاط جديد';
     const mine = (e.cheers || []).some((c) => c.user_id === me.id); let n = (e.cheers || []).length; let on = mine; const cnt = h('span', {}, n || '');
     const btn = h('button', { class: 'k-cheer', 'aria-pressed': on, 'aria-label': 'إعجاب', onclick: async () => { try { on ? await C.uncheer(e.id) : await C.cheer(e.id); on = !on; n += on ? 1 : -1; btn.setAttribute('aria-pressed', on); cnt.textContent = n || ''; } catch (x) { toast(msg(x), 'error'); } } }, icon('heart'), cnt);
     box.append(h('div', { class: 'card k-ev' }, av(e.profile), h('div', { class: 'grow' }, h('div', {}, h('strong', {}, e.user_id === me.id ? 'انت' : nm(e.profile)), ' ', t), h('div', { class: 'muted small' }, ago(e.created_at))), btn));
@@ -197,7 +197,7 @@ async function peopleTab(box, me, redraw) {
   try {
     const [fo, fl, pin, pout] = await Promise.all([C.following(), C.followers(), C.pendingIn(), C.pendingOut()]); clear(list); const mineIds = new Set(fo.map((x) => x.followee)); const poutIds = new Set(pout.map((x) => x.followee)); const cm = await C.followCounts([...new Set([...fo.map((x) => x.followee), ...fl.map((x) => x.follower)])]).catch(() => ({}));
     if (pin.length) list.append(h('h3', {}, `طلبات متابعة (${pin.length})`), pin.map((x) => h('div', { class: 'card k-row' }, av(x.profile), h('div', { class: 'grow', style: 'cursor:pointer', onclick: () => showProfile(x.profile, redraw) }, h('div', { class: 'person-name' }, nm(x.profile)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + x.profile.username)),
-      h('button', { class: 'btn primary', onclick: async () => { try { await C.respondFollow(x.follower, true); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'قبول'), h('button', { class: 'btn', onclick: async () => { try { await C.respondFollow(x.follower, false); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'رفض'))));
+      h('button', { class: 'btn primary', onclick: async () => { try { await C.respondFollow(x.follower, true); await refreshMeCounts(); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'قبول'), h('button', { class: 'btn', onclick: async () => { try { await C.respondFollow(x.follower, false); await refreshMeCounts(); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'رفض'))));
     if (pout.length) list.append(h('h3', {}, `بانتظار موافقتهم (${pout.length})`), pout.map((x) => h('div', { class: 'card k-row' }, av(x.profile), h('div', { class: 'grow' }, h('div', {}, nm(x.profile)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + x.profile.username)), h('button', { class: 'btn', onclick: async () => { await C.unfollow(x.followee); redraw(); } }, 'إلغاء الطلب'))));
     const bl = await C.blockedList().catch(() => []);
     if (bl.length) {
@@ -221,7 +221,7 @@ function personRow(p, redraw, isFollowing, alreadyFollow, c, pendingOut = false)
     h('button', { type: 'button', onclick: async () => { const r = await promptDialog('بلاغ', 'ليه بتبلغ عن @' + p.username + '؟'); if (r) { await C.report(p.username, r).then(() => toast('اتبعت البلاغ. شكرا.', 'success')).catch((e) => toast(msg(e), 'error')); } } }, 'بلاغ'),
     h('button', { type: 'button', class: 'danger', onclick: async () => { if (await confirmDialog('حظر', `تحظر @${p.username}؟ مش هيقدر يتابعك.`, 'حظر', true)) { await C.block(p.id); await rememberBlocked(p); redraw(); } } }, 'حظر')));
   return h('div', { class: 'card k-row' }, h('span', { style: 'cursor:pointer', onclick: () => showProfile(p, redraw) }, av(p)),
-    h('div', { class: 'grow', style: 'cursor:pointer', onclick: () => showProfile(p, redraw) }, h('div', { class: 'person-name' }, nm(p)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + p.username), c ? h('div', { class: 'muted small' }, `${c.followers} متابِع · بيتابع ${c.following}`) : null),
+    h('div', { class: 'grow', style: 'cursor:pointer', onclick: () => showProfile(p, redraw) }, h('div', { class: 'person-name' }, nm(p)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + p.username), c ? h('div', { class: 'muted small' }, `${arNum(c.followers)} متابِع · بيتابع ${arNum(c.following)}`) : null),
     h('button', { class: 'icon-btn', 'aria-label': 'الملف الشخصي', onclick: () => showProfile(p, redraw) }, icon('user')), act, menu);
 }
 async function listsTab(box, me) {
@@ -297,6 +297,8 @@ function openChat(box, me, p, redraw) {
     } catch { toast('لازم تسمح للميكروفون.', 'error'); }
   });
   const picBtn = h('button', { class: 'btn', type: 'button', 'aria-label': 'صورة', onclick: () => pic.click() }, icon('image'));
+  // The chat owns the screen: the tab chips above it would sit on top of its header, so they hide while it is open.
+  document.body.classList.add('k-chat-open');
   box.append(h('div', { class: 'k-chatpage' }, h('div', { class: 'card k-row' }, back, av(p), h('div', { class: 'k-name grow' }, nm(p))), log, h('form', { class: 'row gap k-send', onsubmit: send }, picBtn, mic, pic, input, h('button', { class: 'btn primary', type: 'submit' }, 'ابعت'))));
   pull(); chatTimer = setInterval(() => { if (!document.body.contains(log)) { clearInterval(chatTimer); return; } pull(); }, 4000);
 }
@@ -332,4 +334,4 @@ export async function renderAccount(host) {
       h('p', {}, 'كل حاجة عن حسابك: كود الاسترجاع، الخصوصية، الإشعارات، الباسورد، ومسح الحساب.'),
       h('button', { class: 'btn primary wide', type: 'button', onclick: async () => { try { await accountDialog(me); } catch (e) { toast('مش قادر أفتح إعدادات الحساب: ' + (e.message || ''), 'error'); } } }, [icon('settings'), ' افتح إعدادات الحساب'])),
     h('a', { class: 'btn', href: '#/settings', style: 'margin-top:.6rem' }, 'إعدادات التطبيق'));
-}
+                                                                  }
