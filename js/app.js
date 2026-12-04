@@ -138,6 +138,7 @@ async function installErrorSurface() {
 async function boot() {
   installErrorSurface();
   await getSettings(); await applyTheme(); mountCounterBar(document.getElementById('counter')); mountNetworkIndicator(); startScheduler(); import('../components/themePicker.js').then((m) => m.mountThemePicker(applyTheme)).catch(() => {});
+  if (/[?&](code|error)=/.test(location.search)) { try { const C = await import('../services/community.js'); const r = await C.googleFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast('معرفتش أدخلك بجوجل. جرب تاني.', 'error'); } } catch { /* ignore */ } }
   window.addEventListener('hashchange', route); route(); setTimeout(() => import('../services/cloudBackup.js').then((m) => m.autoBackupIfDue()).catch(() => {}), 8000);
   document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = document.getElementById('search-input'); if (i) { e.preventDefault(); i.focus(); } else location.hash = '#/'; } });
   if ('serviceWorker' in navigator) {
