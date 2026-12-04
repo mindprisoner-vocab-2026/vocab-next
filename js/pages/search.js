@@ -9,6 +9,7 @@ import { kvGet, kvSet } from '../store.js';
 import { openAddToList } from '../../components/addToList.js';
 import { lemmaCandidates } from '../../services/lemma.js';
 import { isArabic, translateToEnglish } from '../../services/translationService.js';
+import { translateSentence } from '../../services/sentenceTranslate.js';
 import { t as tr } from '../i18n.js';
 
 export async function render(host, { arg }) {
@@ -28,11 +29,22 @@ export async function render(host, { arg }) {
     const t2 = setTimeout(() => (label.textContent = tr('search.slow')), 6000);
     try {
       let word = t, banner = null;
+      // An Arabic phrase or sentence: translate it whole first, the word-level lookup is for single words.
+      if (isArabic(t) && /\s/.test(t.trim())) {
+        const whole = await translateSentence(t, 'en').catch(() => '');
+        if (whole) {
+          const card = h('div', { class: 'card' },
+            h('div', { class: 'ar-banner', role: 'status' },
+              h('div', { class: 'big', dir: 'rtl', lang: 'ar' }, t),
+              h('div', { class: 'ar', dir: 'ltr', lang: 'en', style: 'margin-top:6px' }, whole)));
+          slot.replaceWith(card); slots[i] = card; clearTimeout(t1); clearTimeout(t2); return;
+        }
+      }
       if (isArabic(t)) {
         label.textContent = tr('search.looking_en');
-        const tr = await translateToEnglish(t); word = pick || tr.words[0];
+        const en = await translateToEnglish(t); word = pick || en.words[0];
         banner = h('div', { class: 'ar-banner', role: 'status' }, h('div', {}, h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t), ' \u2192 ', h('strong', {}, word)),
-          tr.words.length > 1 ? h('div', { class: 'row gap wrap' }, h('span', { class: 'muted small' }, tr('search.did_you_mean')), tr.words.filter((w) => w !== word).slice(0, 4).map((w) => h('button', { class: 'badge link', type: 'button', onclick: () => searchOne(t, i, w) }, w))) : null);
+          en.words.length > 1 ? h('div', { class: 'row gap wrap' }, h('span', { class: 'muted small' }, tr('search.did_you_mean')), en.words.filter((w) => w !== word).slice(0, 4).map((w) => h('button', { class: 'badge link', type: 'button', onclick: () => searchOne(t, i, w) }, w))) : null);
       }
       let normalised = null; let looked = null;
       if (!isArabic(t) && !pick && !/\s/.test(word)) { // inflected form: show the base word (searches -> search), with a way back
@@ -56,6 +68,18 @@ export async function render(host, { arg }) {
       if (banner) { const wrap = h('div', { class: 'ar-wrap' }, banner, card); slot.replaceWith(wrap); slots[i] = wrap; } else { slot.replaceWith(card); slots[i] = grid.children[i]; }
     } catch (e) {
       clearTimeout(t1); clearTimeout(t2); console.error('[search]', t, e); clear(slot);
+      // A phrase or a whole sentence has no dictionary entry: translate it whole instead of failing.
+      if (/\s/.test(t.trim())) {
+        const whole = await translateSentence(t, isArabic(t) ? 'en' : 'ar').catch(() => '');
+        if (whole) {
+          const srcDir = isArabic(t) ? 'rtl' : 'ltr', dstDir = isArabic(t) ? 'ltr' : 'rtl';
+          const card = h('div', { class: 'card' },
+            h('div', { class: 'ar-banner', role: 'status' },
+              h('div', { class: 'big', dir: srcDir, lang: isArabic(t) ? 'ar' : 'en' }, t),
+              h('div', { class: 'ar', dir: dstDir, lang: isArabic(t) ? 'en' : 'ar', style: 'margin-top:6px' }, whole)));
+          slot.replaceWith(card); slots[i] = card; return;
+        }
+      }
       const kind = e instanceof OfflineError ? 'warn' : (e instanceof NotFoundError ? 'info' : 'error');
       slot.append(h('h3', {}, isArabic(t) ? h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t) : t), notice(e.message || tr('search.error'), kind));
       if (e instanceof NotFoundError) slot.append(h('p', { class: 'muted small' }, tr('search.spelling')));
