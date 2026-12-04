@@ -5,7 +5,7 @@ import { lookupWord } from '../../services/dictionaryService.js';
 import { openAddToList } from '../../components/addToList.js';
 import { toast } from '../../components/toast.js';
 import { isOnline } from '../../services/network.js';
-import { normalizeTerm } from '../utils.js';
+import { normalizeTerm, arNum } from '../utils.js';
 import { translateToArabic } from '../../services/translationService.js';
 import { lemmaCandidates } from '../../services/lemma.js';
 import { speak, speakSequence, stopSpeaking, accentFold, egSkel, langFor } from '../../services/speechService.js';
@@ -395,7 +395,7 @@ export async function render(host, ctx = {}) {
     } catch { preview.src = URL.createObjectURL(file); }
     preview.hidden = false; clear(status);
     const msg = h('span', {}, 'بقرا النص من الصورة…'); status.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), msg));
-    try { const text = await recognizeImage(file, (s, p) => { msg.textContent = `Reading text… ${Math.round(p * 100)}%`; }); clear(status); if (!text.trim()) status.append(notice('مفيش نص في الصورة. جرب صورة أوضح وإضاءتها أحسن.', 'warn')); else { lastText = ''; load(text); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+    try { const text = await recognizeImage(file, (s, p) => { msg.textContent = `بقرا النص… ${arNum(Math.round(p * 100))}٪`; }); clear(status); if (!text.trim()) status.append(notice('مفيش نص في الصورة. جرب صورة أوضح وإضاءتها أحسن.', 'warn')); else { lastText = ''; load(text); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
     catch (e) { clear(status); status.append(notice(e.message, 'error')); }
   }
   // The same picture must be scannable twice in a row: clear the picker once it is read, otherwise the
@@ -436,7 +436,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   host.append(h('h1', {}, [icon('doc'), 'نص']), h('p', { class: 'muted' }, 'صوّر صفحة، أو اختار صورة، أو الصق نص. وبعدين دوس على أي كلمة تسمعها وتشوف ترجمتها.'),
     h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), 'افتح الكاميرا']), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), 'اختار صورة']), camera, gallery),
     pasteCard, linkCard,
-    !isOnline() ? notice('Text recognition needs to download its engine once. Connect to the internet first, or paste text below.', 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, textHost, pickBar, sentOut, sentBar, sheet);
+    !isOnline() ? notice('التعرف على النص محتاج ينزّل محركه مرة واحدة. اتصل بالنت الأول، أو الزق النص تحت.', 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, textHost, pickBar, sentOut, sentBar, sheet);
   const runPaste = () => { const t = (paste.value || '').trim() ? paste.value : (lastText || ''); if (!t.trim()) { clear(status); status.append(notice('الصق أو اكتب نص الأول.', 'warn')); paste.focus(); return; } load(t); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) load(paste.value); }, 50));
   let draftTimer; paste.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => kvSet('docDraft', { text: paste.value, at: Date.now() }), 500); });
