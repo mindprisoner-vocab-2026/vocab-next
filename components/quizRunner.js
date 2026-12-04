@@ -26,6 +26,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
       recordAnswer(q.term, ok);
       feedback.className = 'feedback ' + (ok ? 'ok' : 'bad');
       clear(feedback); feedback.append(...(ok ? [icon('check'), ' Correct!'] : [icon('x'), ' Not quite. Answer: ' + q.answerText + (q.reveal ? ` (“${q.reveal}”)` : '')]));
+      if (q.example) feedback.append(h('div', { class: 'q-example', dir: 'ltr', lang: 'en' }, q.example));
       next.append(h('button', { class: 'btn primary wide', id: 'next-btn', onclick: () => { idx++; idx >= questions.length ? finish(false) : show(); } }, idx + 1 >= questions.length ? 'Finish' : 'Next ›'));
       if (!q.free) host.querySelector('#next-btn')?.focus();
     };
