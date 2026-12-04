@@ -42,14 +42,14 @@ export async function render(host, { params }) {
     let i = 0, score = 0; const wrong = []; const t0 = Date.now(); let over = false; let timer;
     const pool = set.words.concat(set.distract); const order = shuffle(set.words);
     const timerEl = h('span', { class: 'timer', role: 'timer' });
-    const tick = () => { const left = Math.max(0, SECONDS - (Date.now() - t0) / 1000); clear(timerEl); timerEl.append(icon('clock'), ' ' + Math.ceil(left) + 's'); if (left <= 0) finish(); };
+    const tick = () => { const left = Math.max(0, SECONDS - (Date.now() - t0) / 1000); clear(timerEl); timerEl.append(icon('clock'), ' ' + arNum(Math.ceil(left)) + 'ث'); if (left <= 0) finish(); };
     timer = setInterval(tick, 250); tick();
     function show() {
       if (over) return; clear(area); const q = order[i];
       const opts = shuffle([q, ...sample(pool.filter((x) => x.en !== q.en), 3)]);
       area.append(h('div', { class: 'quiz-top' }, h('span', { class: 'muted' }, `السؤال ${arNum(i + 1)} من ${arNum(order.length)}`), timerEl),
         h('div', { class: 'progress-bar' }, h('div', { style: `width:${(i / order.length) * 100}%` })),
-        h('div', { class: 'card q-card' }, h('div', { class: 'short-ar big' }, ar(q.ar)), h('div', { class: 'options' }, opts.map((o, k) => h('button', { class: 'option', onclick: (e) => pick(q, o, e.currentTarget) }, h('span', { class: 'num' }, k + 1), h('span', {}, o.en))))));
+        h('div', { class: 'card q-card' }, h('div', { class: 'short-ar big' }, ar(q.ar)), h('div', { class: 'options' }, opts.map((o, k) => h('button', { class: 'option', onclick: (e) => pick(q, o, e.currentTarget) }, h('span', { class: 'num' }, arNum(k + 1)), h('span', {}, o.en))))));
     }
     function pick(q, o, btn) {
       if (over) return; const ok = o.en === q.en; if (ok) score++; else wrong.push(q.en);
@@ -64,7 +64,7 @@ export async function render(host, { params }) {
       import('../../services/community.js').then((c) => c.signedIn() && !friend && c.postEvent('challenge', { score, total, sec })).catch(() => {});
       const link = location.origin + location.pathname + '#/challenge?p=' + enc({ w: set.words.map((x) => [x.en, x.ar]), d: set.distract.map((x) => [x.en, x.ar]) }) + '&s=' + score + '&t=' + sec;
       let verdict = null; if (friend) { const fs = Number(params.s) || 0, ft = Number(params.t) || 0; verdict = score > fs || (score === fs && sec < ft) ? 'كسبت صاحبك!' : score === fs && sec === ft ? 'تعادل!' : 'صاحبك كسب الجولة دي.'; }
-      clear(area); area.append(h('div', { class: 'card results' }, h('h2', {}, verdict || (score >= 4 ? 'تحفة!' : 'تم')), h('div', { class: 'stats-grid' }, h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, `${score}/${total}`), h('div', { class: 'muted' }, 'النتيجة')), h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, sec + 's'), h('div', { class: 'muted' }, 'الوقت'))),
+      clear(area); area.append(h('div', { class: 'card results' }, h('h2', {}, verdict || (score >= 4 ? 'تحفة!' : 'تم')), h('div', { class: 'stats-grid' }, h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, `${arNum(score)}/${arNum(total)}`), h('div', { class: 'muted' }, 'النتيجة')), h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, arNum(sec) + 'ث'), h('div', { class: 'muted' }, 'الوقت'))),
         wrong.length ? h('p', { class: 'muted' }, 'للمراجعة: ' + [...new Set(wrong)].join(', ')) : null,
         h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: async () => {
           const text = `I scored ${score}/5 in ${sec}s on today's word challenge. Can you beat me?`;
