@@ -6,6 +6,7 @@ import { h, notice } from '../dom.js';
 import { getSettings, saveSettings, exportAll, importAll, validateBackup, resetAll, getLists, termsOfLists, getWord, kvGet, kvSet } from '../store.js';
 import { downloadText, todayKey } from '../utils.js';
 import { confirmDialog } from '../../components/modal.js';
+import { busyCount } from '../../services/busyCount.js';
 import { toast } from '../../components/toast.js';
 import { applyTheme } from '../app.js';
 import { WHATS_NEW } from '../../services/features.js';
@@ -17,6 +18,14 @@ function lastLine() {
   const days = Math.floor((Date.now() - lastAt) / 864e5);
   return days <= 0 ? t('st.last_today') : days === 1 ? t('st.last_yesterday') : t('st.last_days', { n: arNum(days) });
 }
+// Bare number: how many times the app had to say the translator was busy. No text, nothing identifying.
+function busyRow() {
+  const v = h('strong', {}, '');
+  const p = h('p', { class: 'muted small', style: 'margin-top:.6rem' }, t('st.busy_label') + ' ', v, ' · ' + t('st.busy_note'));
+  busyCount().then((n) => { v.textContent = arNum(n); console.log('[busy-count]', n); }).catch(() => { v.textContent = arNum(0); });
+  return p;
+}
+
 export async function render(host) {
   try { lastAt = (await kvGet('lastBackup')) || null; } catch { lastAt = null; }
   const s = await getSettings(); const msg = h('div', {});
@@ -92,7 +101,7 @@ export async function render(host) {
     reminders, cloudCard(),
     h('section', { class: 'card' }, h('h2', {}, [icon('sparkles'), t('st.tips_title')]), h('p', { class: 'muted small' }, t('st.tips_lead')), h('label', { class: 'row gap' }, tipsOn, ' ' + t('st.tips_aria'))),
     whatsNew(),
-    h('details', { class: 'card' }, h('summary', {}, t('st.advanced')), h('label', {}, t('st.thr_label'), thr)),
+    h('details', { class: 'card' }, h('summary', {}, t('st.advanced')), h('label', {}, t('st.thr_label'), thr), busyRow()),
     h('section', { class: 'card' }, h('h2', {}, [icon('image'), t('st.gallery_title')]), h('p', { class: 'muted small' }, t('st.gallery_lead')), h('a', { class: 'btn primary', href: '#/gallery' }, t('st.open_gallery'))),
     imageSources(),
     h('section', { class: 'card' }, h('h2', {}, t('settings.language')), h('div', { class: 'row gap wrap', role: 'radiogroup', 'aria-label': t('settings.language') }, LANGS.map((l) => h('button', { class: 'btn' + (l.id === getLang() ? ' primary' : ''), type: 'button', role: 'radio', 'aria-checked': String(l.id === getLang()), lang: l.id, dir: l.dir, onclick: () => setLang(l.id) }, l.name))), h('p', { class: 'muted small' }, t('settings.language.note'))),
