@@ -25,6 +25,7 @@ export async function render(host, ctx = {}) {
   const hint = h('p', { class: 'muted small', hidden: true }, 'Tap a word to hear and translate it. Press and hold to select words, then add them to a list. Underlined words are already in your lists.');
   const pickCount = h('strong', {}, '0');
   const clearSel = () => { selected.clear(); textHost.querySelectorAll('.tok.sel').forEach((t) => { t.classList.remove('sel'); t.setAttribute('aria-pressed', 'false'); }); update(); };
+  const POS_AR = { noun: 'اسم', verb: 'فعل', adjective: 'صفة', adverb: 'ظرف', pronoun: 'ضمير', preposition: 'حرف جر', conjunction: 'حرف ربط', interjection: 'تعجب', determiner: 'أداة', numeral: 'عدد', phrase: 'عبارة', idiom: 'تعبير', word: 'كلمة' };
   async function copyText(t) { try { await navigator.clipboard.writeText(t); } catch { const ta = h('textarea', { style: 'position:fixed;opacity:0' }); ta.value = t; document.body.append(ta); ta.select(); try { document.execCommand('copy'); } catch { /* ignore */ } ta.remove(); } toast('اتنسخ.', 'success', 1500); }
   const pickBar = h('div', { class: 'pick-bar', hidden: true, role: 'region', 'aria-label': 'الكلمات المختارة' },
     h('span', { class: 'pick-count' }, pickCount, ' selected'),
@@ -93,7 +94,7 @@ export async function render(host, ctx = {}) {
     if (!ms.length) { arEl.textContent = ''; enEl.textContent = 'مفيش ترجمة.'; placePop(tok); return; }
     let ar = ms.find((m) => m.short_ar)?.short_ar || ''; if (!ar) { try { ar = await translateToArabic(e.term || w); } catch { /* none */ } if (activeTok !== tok) return; }
     arEl.textContent = /[\u0600-\u06FF]/.test(ar) ? ar : ''; const m0 = ms[0];
-    enEl.textContent = (m0.pos ? m0.pos + ' · ' : '') + shortDef(m0.def_en) + (e.term && e.term !== w ? `  (${e.term})` : '');
+    enEl.textContent = (m0.pos ? POS_AR[String(m0.pos).toLowerCase()] || m0.pos : '') + (m0.pos ? ' · ' : '') + shortDef(m0.def_en) + (e.term && e.term !== w ? `  (${e.term})` : '');
     placePop(tok);
   }
   // Small action sheet for the last tapped word. It does not block more taps, so multi-select works as before.
@@ -443,4 +444,4 @@ export async function render(host, ctx = {}) {
     return;
   }
   kvGet('docDraft').then((d) => { if (d?.text && !lastText && !paste.value) { paste.value = d.text; load(d.text); toast('آخر نص رجع تاني.', 'info', 1800); } });
-}
+      }
