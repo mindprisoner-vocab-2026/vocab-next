@@ -1,5 +1,5 @@
 import { icon } from '../../components/icons.js';
-import { t as tr, num } from '../i18n.js';
+import { t as tr, num, getLang } from '../i18n.js';
 import { h, clear, spinner, notice } from '../dom.js';
 import { recognizeImage } from '../../services/ocrService.js';
 import { lookupWord } from '../../services/dictionaryService.js';
@@ -96,13 +96,16 @@ export async function render(host, ctx = {}) {
     if (tok.dataset.heard && (tok.classList.contains('ra-bad') || tok.classList.contains('ra-unsure'))) pop.append(h('div', { class: 'wp-heard', dir: 'rtl' }, tr('scan.heard_line', { w: tok.dataset.heard }), h('span', { class: 'muted small' }, tr('scan.heard_note'))));
     placePop(tok);
     if (!isOnline()) { arEl.textContent = ''; enEl.textContent = tr('scan.needs_net_tr'); placePop(tok); return; }
-    let r = null; for (const c of [...lemmaCandidates(w), w]) { try { r = await lookupWord(c); if (r) break; } catch { /* try next */ } }
+    let r = null; for (const c of [w, ...lemmaCandidates(w)]) { try { r = await lookupWord(c); if (r) break; } catch { /* try next */ } }
     if (activeTok !== tok) return;
     const e = r && (r.entry || r); const ms = e?.meanings || []; if (e?.term) baseTerm = e.term;
     if (!ms.length) { arEl.textContent = ''; enEl.textContent = tr('scan.no_translation'); placePop(tok); return; }
     let ar = ms.find((m) => m.short_ar)?.short_ar || ''; if (!ar) { try { ar = await translateToArabic(e.term || w); } catch { /* none */ } if (activeTok !== tok) return; }
     arEl.textContent = /[\u0600-\u06FF]/.test(ar) ? ar : ''; const m0 = ms[0];
-    enEl.textContent = (m0.pos ? posLabel(m0.pos) : '') + (m0.pos ? ' · ' : '') + (m0.short_ar || m0.def_ar || shortDef(m0.def_en)) + (e.term && e.term !== w ? `  (${e.term})` : '');
+    // The Arabic UI never shows an English definition: Arabic meaning or nothing.
+    const arUI = getLang() === 'ar';
+    const defTxt = m0.short_ar || m0.def_ar || (arUI ? '' : shortDef(m0.def_en));
+    enEl.textContent = [m0.pos ? posLabel(m0.pos) : '', defTxt].filter(Boolean).join(' · ') + (e.term && e.term !== w && !arUI ? `  (${e.term})` : '');
     placePop(tok);
   }
   // Small action sheet for the last tapped word. It does not block more taps, so multi-select works as before.
@@ -117,7 +120,7 @@ export async function render(host, ctx = {}) {
         h('button', { class: 'btn', onclick: async () => {
           if (!isOnline()) { info.textContent = tr('scan.dict_needs_net'); return; }
           info.textContent = tr('scan.searching_dict');
-          try { const r = await lookupWord(w); const e = r.entry || r; const m = e.meanings?.[0]; info.textContent = ''; info.append(h('div', {}, (m?.pos ? posLabel(m.pos) + ': ' : '') + (m?.short_ar || m?.def_ar || m?.def_en || tr('scan.no_def'))));
+          try { const r = await lookupWord(w); const e = r.entry || r; const m = e.meanings?.[0]; info.textContent = ''; info.append(h('div', {}, (m?.pos ? posLabel(m.pos) + ': ' : '') + (m?.short_ar || m?.def_ar || (getLang() === 'ar' ? '' : m?.def_en) || tr('scan.no_def'))));
             if (m?.short_ar) info.append(h('div', { class: 'short-ar', dir: 'rtl', lang: 'ar' }, m.short_ar));
             info.append(h('a', { href: '#/word/' + encodeURIComponent(w) }, tr('scan.open_full_card'))); } catch { info.textContent = tr('scan.word_not_found'); }
         } }, tr('scan.search_dict')),
