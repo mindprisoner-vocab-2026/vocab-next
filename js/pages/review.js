@@ -19,46 +19,46 @@ export async function sourceTerms(source, listIds) {
   return termsOfLists(listIds);
 }
 export async function startReview(host, { count, minutes, source, listIds, onExit, kinds }) {
-  clear(host); host.append(spinner('Preparing your review...'));
+  clear(host); host.append(spinner('بنجهز المراجعة…'));
   let pool;
   if (source === 'due') pool = (await dueQueue(listIds, Math.max(1, count))).queue; else pool = await sourceTerms(source, listIds);
-  if (source === 'due' && !pool.length) { clear(host); host.append(notice('Nothing is due today. Come back tomorrow, or choose another source to practise anyway.', 'info'), h('a', { class: 'btn', href: '#/quiz' }, 'Back')); return; }
-  if (!pool.length) { clear(host); host.append(notice('There are no words in this source yet. Add words to a list first.', 'warn'), h('a', { class: 'btn', href: '#/quiz' }, 'Back')); return; }
+  if (source === 'due' && !pool.length) { clear(host); host.append(notice('مفيش حاجة مستحقة النهاردة. ارجع بكرة، أو اختار مصدر تاني تتمن عليه.', 'info'), h('a', { class: 'btn', href: '#/quiz' }, 'رجوع')); return; }
+  if (!pool.length) { clear(host); host.append(notice('مفيش كلمات في المصدر ده لسه. ضيف كلمات لقايمة الأول.', 'warn'), h('a', { class: 'btn', href: '#/quiz' }, 'رجوع')); return; }
   const terms = source === 'due' ? pool : await pickReviewTerms(pool, Math.max(1, count));   // due queue keeps its order: due first, then new
   const qs = (await buildQuestions({ terms, kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() })).slice(0, count);
   clear(host);
-  if (!qs.length) { host.append(notice('These words are not saved on this device yet. Search them once while online, then review.', 'warn')); return; }
-  const sub = h('div', {}); host.append(h('p', { class: 'muted' }, minutes ? `Practice: ${qs.length} words · up to ${minutes} min` : `Practice: ${qs.length} words`), sub);
-  runSession(sub, qs, { kind: 'review', title: 'Practice', timeLimitSec: minutes ? minutes * 60 : 0, listIds: source === 'custom' ? [] : listIds, onExit: onExit || (() => { location.hash = '#/progress'; }) });
+  if (!qs.length) { host.append(notice('الكلمات دي مش محفوظة على الجهاز لسه. دوّر عليها مرة وانت متصل وبعدين راجع.', 'warn')); return; }
+  const sub = h('div', {}); host.append(h('p', { class: 'muted' }, minutes ? `تمرين: ${qs.length} كلمة · لحد ${minutes} دقيقة` : `تمرين: ${qs.length} كلمة`), sub);
+  runSession(sub, qs, { kind: 'review', title: 'تمرين', timeLimitSec: minutes ? minutes * 60 : 0, listIds: source === 'custom' ? [] : listIds, onExit: onExit || (() => { location.hash = '#/progress'; }) });
 }
 
 export async function render(host, { params }) {
   const lists = await getLists(); const settings = await getSettings(); const area = h('div', {});
-  host.append(h('h1', {}, [icon('refresh'), 'Review']), area);
+  host.append(h('h1', {}, [icon('refresh'), 'مراجعة']), area);
   if (params.auto) {
     const sc = settings.reviewSchedules.find((s) => s.id === params.auto);
     if (sc) return startReview(area, { count: sc.count, minutes: sc.minutes, source: 'due', listIds: sc.listIds.length ? sc.listIds : null });
   }
-  const countSel = h('select', { class: 'input', 'aria-label': 'Number of words' }, [10, 15, 20, 25, 30, 35].map((n) => h('option', { value: n }, n + ' words')), h('option', { value: 'custom' }, 'More (type a number)…'));
-  const countCustom = h('input', { class: 'input', type: 'number', min: 1, max: 500, value: 40, hidden: true, 'aria-label': 'Custom number of words' });
+  const countSel = h('select', { class: 'input', 'aria-label': 'عدد الكلمات' }, [10, 15, 20, 25, 30, 35].map((n) => h('option', { value: n }, n + ' كلمة')), h('option', { value: 'custom' }, 'أكتر (اكتب رقم)…'));
+  const countCustom = h('input', { class: 'input', type: 'number', min: 1, max: 500, value: 40, hidden: true, 'aria-label': 'عدد كلمات مخصص' });
   countSel.addEventListener('change', () => (countCustom.hidden = countSel.value !== 'custom'));
-  const minutes = h('input', { class: 'input', type: 'number', min: 1, max: 120, value: 10, 'aria-label': 'Review duration in minutes' });
-  const sourceSel = h('select', { class: 'input', 'aria-label': 'Review source' }, h('option', { value: 'due' }, 'Due today (spaced repetition)'), h('option', { value: 'learning' }, 'All Learning Words'), h('option', { value: 'learned' }, 'All Previously Learned Words'), h('option', { value: 'lists' }, 'Specific Lists…'));
-  const listChecks = h('div', { class: 'checks', hidden: true }, lists.length ? lists.map((l) => h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', value: l.id }), h('span', { class: 'dueLbl', 'data-id': l.id }, `${l.name} (${l.terms.length})`))) : h('span', { class: 'muted' }, 'No lists yet.'));
+  const minutes = h('input', { class: 'input', type: 'number', min: 1, max: 120, value: 10, 'aria-label': 'مدة المراجعة بالدقايق' });
+  const sourceSel = h('select', { class: 'input', 'aria-label': 'مصدر المراجعة' }, h('option', { value: 'due' }, 'المستحق النهاردة (مراجعة متباعدة)'), h('option', { value: 'learning' }, 'كل الكلمات اللي بتتعلمها'), h('option', { value: 'learned' }, 'كل الكلمات اللي اتعلمتها'), h('option', { value: 'lists' }, 'قوايم معينة…'));
+  const listChecks = h('div', { class: 'checks', hidden: true }, lists.length ? lists.map((l) => h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', value: l.id }), h('span', { class: 'dueLbl', 'data-id': l.id }, `${l.name} (${l.terms.length})`))) : h('span', { class: 'muted' }, 'لسه مفيش قوايم.'));
   sourceSel.addEventListener('change', () => (listChecks.hidden = !['lists', 'due'].includes(sourceSel.value)));
-  listChecks.prepend(h('p', { class: 'muted small' }, 'Tick the lists you want. None ticked = all your lists.'));
-  (async () => { for (const l of lists) { const c = await dueCounts([l.id]); const e = listChecks.querySelector(`.dueLbl[data-id="${l.id}"]`); if (e) e.textContent = `${l.name} (${l.terms.length}) · ${c.due} due · ${c.fresh} new`; } })();
+  listChecks.prepend(h('p', { class: 'muted small' }, 'علّم على القوايم اللي عايزها. من غير تعليم = كل قوايمك.'));
+  (async () => { for (const l of lists) { const c = await dueCounts([l.id]); const e = listChecks.querySelector(`.dueLbl[data-id="${l.id}"]`); if (e) e.textContent = `${l.name} (${l.terms.length}) · ${c.due} مستحقة · ${c.fresh} جديدة`; } })();
   sourceSel.value = 'due'; listChecks.hidden = false;
   if (params.list) { sourceSel.value = 'due'; listChecks.hidden = false; listChecks.querySelectorAll('input').forEach((i) => (i.checked = i.value === params.list)); }
   const err = h('div', {});
   const getCount = () => Math.max(1, Math.min(500, +(countSel.value === 'custom' ? countCustom.value : countSel.value) || 10));
   const chosen = () => [...listChecks.querySelectorAll('input:checked')].map((i) => i.value);
-  const setup = h('div', { class: 'card' }, h('h2', {}, 'Start a review'), h('label', {}, 'Number of words', countSel, countCustom), h('label', {}, 'Duration (minutes)', minutes),
-    h('label', {}, 'Review source', sourceSel), listChecks,
+  const setup = h('div', { class: 'card' }, h('h2', {}, 'ابدأ مراجعة'), h('label', {}, 'Number of words', countSel, countCustom), h('label', {}, 'المدة (دقايق)', minutes),
+    h('label', {}, 'مصدر المراجعة', sourceSel), listChecks,
     h('button', { class: 'btn primary wide big', onclick: () => {
-      clear(err); if (sourceSel.value === 'lists' && !chosen().length) { err.append(notice('Choose at least one list.', 'warn')); return; }
+      clear(err); if (sourceSel.value === 'lists' && !chosen().length) { err.append(notice('اختار قايمة واحدة على الأقل.', 'warn')); return; }
       startReview(area, { count: getCount(), minutes: Math.max(1, +minutes.value || 10), source: sourceSel.value, listIds: ['lists', 'due'].includes(sourceSel.value) && chosen().length ? chosen() : null });
-    } }, 'Start Review'), err, h('p', { class: 'muted small' }, 'The session ends when the word count or the time is reached, whichever comes first. “Due today” shows the words your schedule says it is time to see, then new words. Quiz answers update the same schedule.'));
+    } }, 'ابدأ المراجعة'), err, h('p', { class: 'muted small' }, 'الجلسة بتخلص لما توصل لعدد الكلمات أو الوقت، أيهم أسرع. «المستحق النهاردة» بيوريك الكلمات اللي ميعادها جه، وبعدها الجديدة. إجابات الأسئلة بتحدّث نفس المواعيد.'));
   area.append(setup, await scheduleCard(lists, settings));
   if (params.list) { /* preselected list: user taps Start */ }
 }
