@@ -889,3 +889,41 @@ body.k-chat-open .k-chatpage{top:var(--topbar-h,56px)}
 [hidden] { display: none !important; }
 .home-recent .recent-clear { font: inherit; cursor: pointer; opacity: .75; border-style: dashed; }
 .home-recent .badge, .wed-row { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+/* عالم الذرات: دخول كامل الشاشة + تاب الكلمة */
+body.atom-lock { overflow: hidden; }
+.atom-wrap.immersive { position: fixed; inset: 0; z-index: 90; border-radius: 0; border: 0; height: 100dvh; width: 100vw;
+  background: radial-gradient(120% 90% at 50% 8%, rgba(70,120,230,.34) 0%, rgba(70,120,230,0) 60%), radial-gradient(90% 70% at 15% 105%, rgba(140,98,240,.24) 0%, rgba(140,98,240,0) 62%), linear-gradient(180deg, #091122 0%, #050912 60%, #02030a 100%); }
+.atom-wrap.immersive .atom-hint { inset-block-start: 3.4rem; }
+.atom-wrap.immersive .atom-enter { display: none; }
+.atom-wrap.immersive .atom-legend { inset-block-end: max(.7rem, env(safe-area-inset-bottom)); }
+.atom-wrap.immersive .atom-reset { inset-block-start: max(.7rem, env(safe-area-inset-top)); }
+.atom-wrap.is-diving::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle at 50% 52%, rgba(190,215,255,.55) 0%, rgba(120,160,255,.18) 38%, rgba(0,0,0,0) 70%); animation: atom-dive .9s cubic-bezier(.2,.7,.2,1) forwards; }
+@keyframes atom-dive { from { opacity: 1; transform: scale(.35); } to { opacity: 0; transform: scale(2.4); } }
+.atom-wrap.is-surfacing { opacity: 0; transition: opacity .3s ease; }
+.atom-exit { position: absolute; z-index: 6; display: none; inset-block-start: max(.7rem, env(safe-area-inset-top)); inset-inline-start: .7rem; font: inherit; font-size: .78rem; font-weight: 600;
+  padding: .4rem .85rem; border-radius: 999px; color: #eaf1ff; cursor: pointer; background: rgba(12,20,36,.6); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(10px); }
+.atom-wrap.immersive .atom-exit { display: block; }
+.atom-enter { position: absolute; z-index: 4; inset-inline: 0; inset-block-end: 3.1rem; margin-inline: auto; width: max-content; display: flex; align-items: center; gap: .55rem;
+  font: inherit; font-weight: 700; font-size: .9rem; letter-spacing: .2px; color: #fff; cursor: pointer; padding: .6rem 1.25rem; border-radius: 999px;
+  background: linear-gradient(135deg, rgba(110,160,255,.38), rgba(150,110,255,.34)); border: 1px solid rgba(255,255,255,.22);
+  box-shadow: 0 10px 32px -10px rgba(90,130,255,.7), inset 0 1px 0 rgba(255,255,255,.25); backdrop-filter: blur(12px); transition: transform .2s ease; }
+.atom-enter:active { transform: scale(.96); }
+.atom-enter-ring { width: .7rem; height: .7rem; border-radius: 50%; background: #9cc6ff; box-shadow: 0 0 0 0 rgba(156,198,255,.7); animation: atom-pulse 2s ease-out infinite; }
+@keyframes atom-pulse { 0% { box-shadow: 0 0 0 0 rgba(156,198,255,.65); } 100% { box-shadow: 0 0 0 .9rem rgba(156,198,255,0); } }
+.atom-sheet { position: absolute; z-index: 7; inset-inline: .7rem; inset-block-end: max(.7rem, env(safe-area-inset-bottom)); max-width: 460px; margin-inline: auto; padding: .5rem 1rem 1rem;
+  border-radius: 22px; color: #eef3ff; background: linear-gradient(180deg, rgba(20,30,52,.88), rgba(10,16,30,.92)); border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 -18px 50px -20px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.1); backdrop-filter: blur(16px);
+  transform: translateY(24px) scale(.97); opacity: 0; pointer-events: none; transition: transform .32s cubic-bezier(.2,.9,.2,1), opacity .24s ease; }
+.atom-sheet.on { transform: none; opacity: 1; pointer-events: auto; }
+.atom-sheet-grip { width: 36px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.25); margin: .15rem auto .5rem; }
+.atom-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.atom-sheet-word { font: inherit; font-size: 1.55rem; font-weight: 800; letter-spacing: .3px; color: #fff; background: none; border: 0; padding: 0; cursor: pointer; direction: ltr; text-align: start; }
+.atom-sheet-x { font: inherit; font-size: 1.3rem; line-height: 1; width: 2rem; height: 2rem; border-radius: 50%; color: #dfe8f7; background: rgba(255,255,255,.09); border: 0; cursor: pointer; }
+.atom-sheet-pos { font-size: .72rem; color: #9fb8e6; letter-spacing: .3px; }
+.atom-sheet-ar { margin: .25rem 0 0; font-size: 1.12rem; font-weight: 700; color: #ffd98a; }
+.atom-sheet-def { margin: .2rem 0 0; font-size: .86rem; line-height: 1.5; color: #c6d3ea; direction: ltr; text-align: start; max-height: 4.6rem; overflow: auto; }
+.atom-sheet-acts { display: flex; gap: .5rem; margin-top: .75rem; }
+.atom-sheet-btn { flex: 1; font: inherit; font-weight: 700; font-size: .85rem; padding: .55rem .6rem; border-radius: 14px; cursor: pointer; color: #0a1224; background: linear-gradient(135deg, #a9ccff, #c9b6ff); border: 0; }
+.atom-sheet-btn.ghost { color: #e6eeff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); }
+@media (prefers-reduced-motion: reduce) { .atom-wrap.is-diving::after { animation: none; opacity: 0; } .atom-enter-ring { animation: none; } .atom-sheet { transition-duration: .01ms; } }
