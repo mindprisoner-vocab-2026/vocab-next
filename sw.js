@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-380138';
+const VERSION = 'next-380333';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './css/styles.css', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './js/app.js', './js/dom.js', './js/utils.js', './js/db.js', './js/store.js', './js/quizEngine.js',
   './js/pages/home.js', './js/pages/search.js', './js/pages/lists.js', './js/pages/scan.js', './js/pages/quiz.js', './js/pages/review.js', './js/pages/progress.js', './js/pages/settings.js',
@@ -13,6 +13,7 @@ self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WA
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('next-') && k !== VERSION && k !== VERSION + '-ocr').map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const req = e.request; if (req.method !== 'GET') return; const url = new URL(req.url);
+  if (!/^https?:$/.test(url.protocol)) return; // blob:/data: مش بتاعتنا — لو دخلت هنا الصورة بتتكسر
   if (url.origin === location.origin) {
     if (req.mode === 'navigate') {
       // Pages: always try the network first so a returning device never boots an old shell.
