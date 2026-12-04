@@ -110,7 +110,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       listenButtons(),
       // مفيش صورة = مفيش صندوق خالص (الصندوق الرمادي الفاضي كان بيبان كأنه صورة مكسورة).
       blockedImg ? h('p', { class: 'muted small no-img' }, 'مفيش صور للكلمة دي.') : imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: 'صورة ' + entry.term, class: 'zoomable', title: 'دوس تكبّرها', onclick: () => openLightbox(imgUrl, entry.term, credit) }),
-        h('figcaption', { class: 'muted small' }, 'صورة: ' + credit)) : null,
+        h('figcaption', { class: 'muted small img-credit', title: credit }, 'صورة: ' + credit)) : null,
       first ? h('div', { class: 'summary' },
         first.short_ar ? h('div', { class: 'short-ar big' }, ar(first.short_ar)) : null,
         first.def_en ? h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, 'الشرح بالإنجليزي'), first.def_en) : null,
