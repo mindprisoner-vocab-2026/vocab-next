@@ -32,9 +32,11 @@ function longBox(initial, autoRun) {
     const to = isArabic(text) ? 'en' : 'ar';
     status.hidden = false; status.textContent = tr('search.long_translating'); btn.disabled = true;
     try {
-      const res = await translateLong(text, to, (done, total) => { status.textContent = tr('search.long_progress', { done: num(done), total: num(total) }); });
+      const r = await translateLong(text, to, (done, total) => { status.textContent = tr('search.long_progress', { done: num(done), total: num(total) }); });
       status.hidden = true;
+      const res = r.text || '';
       if (!res) { out.append(notice(tr('search.long_fail'), 'warn')); return; }
+      if (r.done < r.total) out.append(notice(tr('search.long_partial', { done: num(r.done), total: num(r.total) }), 'warn'));
       const srcDir = to === 'en' ? 'rtl' : 'ltr';
       out.append(h('div', { class: 'ar-banner' },
         h('div', { class: 'muted small' }, tr('search.long_orig')),
@@ -58,7 +60,8 @@ export async function render(host, { arg }) {
   let stored = null; try { stored = localStorage.getItem(MODE_KEY); } catch { /* ignore */ }
   // A long paste goes straight to the long mode the first time; after that the chosen mode sticks.
   const autoLong = !stored && (terms.length > 4 || raw.length > 80);
-  const mode = autoLong ? 'long' : (stored === 'long' ? 'long' : 'words');
+  // A word or phrase search always opens in word mode; the long mode is for pasted text or an empty box.
+  const mode = autoLong ? 'long' : (stored === 'long' && !raw ? 'long' : 'words');
   const setMode = (m) => { try { localStorage.setItem(MODE_KEY, m); } catch { /* ignore */ } clear(host); render(host, { arg: raw }); };
   host.append(h('div', { class: 'tb mode-toggle', role: 'toolbar', 'aria-label': tr('search.mode_aria') },
     h('div', { class: 'tb-seg', role: 'group' },
