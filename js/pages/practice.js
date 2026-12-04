@@ -10,7 +10,7 @@ import { startReview, sourceTerms } from './review.js';
 
 export async function render(host, { params }) {
   const lists = await getLists(); const area = h('div', {});
-  host.append(h('h1', {}, [icon('quiz'), 'Practice']), area);
+  host.append(h('div', { class: 'page-head' }, h('div', { class: 'grow' }, h('h1', {}, [icon('quiz'), 'Practice']), h('p', { class: 'muted' }, 'A few minutes a day is enough.'))), area);
   if (params.auto) {
     const { getSettings } = await import('../store.js'); const sc = (await getSettings()).reviewSchedules.find((s) => s.id === params.auto);
     if (sc) return startReview(area, { count: sc.count, minutes: sc.minutes, source: 'due', listIds: sc.listIds.length ? sc.listIds : null });
@@ -32,8 +32,14 @@ export async function render(host, { params }) {
     const sub = h('div', {}); area.append(sub); return runSession(sub, qs, { kind: 'quiz', title: params.term, listIds: [], onExit: () => { location.hash = '#/progress'; } });
   }
   const all = await termsOfLists(null);
-  if (!all.length) { area.append(h('div', { class: 'card empty' }, h('h3', {}, 'No words to practise yet'), h('p', { class: 'muted' }, 'Search a word and add it to a list, or paste a text in Document and add words from it.'),
-    h('div', { class: 'row gap wrap' }, h('a', { class: 'btn primary', href: '#/' }, 'Search a word'), h('a', { class: 'btn', href: '#/scan' }, 'Open Document')))); return; }
+  if (!all.length) {
+    area.append(h('div', { class: 'card empty-state' },
+      h('div', { class: 'empty-ico' }, icon('quiz')),
+      h('h3', {}, 'No words to practise yet'),
+      h('p', { class: 'muted' }, 'Search a word and add it to a list, or paste a text in Document and save the words you want.'),
+      h('div', { class: 'row gap wrap center-row' }, h('a', { class: 'btn primary', href: '#/' }, [icon('search'), 'Search a word']), h('a', { class: 'btn', href: '#/scan' }, [icon('doc'), 'Open Document']))));
+    return;
+  }
   const dc = await dueCounts(null); const learning = (await sourceTerms('learning', null)).length;
   const defSource = dc.due + dc.fresh > 0 ? 'due' : (learning ? 'learning' : 'all');
   const avail = defSource === 'due' ? dc.due + dc.fresh : defSource === 'learning' ? learning : all.length;
@@ -51,12 +57,25 @@ export async function render(host, { params }) {
     startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: source === 'lists' ? chosen : (over.listIds || null) });
   };
   const startN = Math.min(10, Math.max(1, avail));
-  area.append(h('div', { class: 'card practice-start' },
-    h('p', { class: 'practice-sum' }, dc.due + dc.fresh ? [h('strong', {}, dc.due), ' due today · ', h('strong', {}, dc.fresh), ' new'] : 'Nothing is due today. You can still practise your words.'),
-    h('button', { class: 'btn primary wide big', onclick: () => go({ source: defSource, count: startN }) }, [icon('play'), `Start practice (${startN} word${startN === 1 ? '' : 's'})`]), err),
-    h('div', { class: 'row gap wrap', style: 'margin:.2rem 0 .8rem' }, h('a', { class: 'btn', href: '#/challenge' }, [icon('sparkles'), 'Daily challenge']), h('a', { class: 'btn', href: '#/quiz?mode=type' }, 'Type the word'), h('a', { class: 'btn', href: '#/quiz?mode=exam' }, 'Exam: 10 questions, 5 min'), h('a', { class: 'btn', href: '#/quiz?mode=today' }, [icon('moon'), 'Bedtime review'])),
-    h('details', { class: 'card' }, h('summary', {}, 'Customize'), h('label', {}, 'Which words', sourceSel), listChecks, h('label', {}, 'How many', countSel), h('label', {}, 'Time limit', timeSel),
+  const waiting = dc.due + dc.fresh;
+  const modeTile = (href, ic, title, sub) => h('a', { class: 'mode-tile', href }, h('span', { class: 'q-ico' }, icon(ic)), h('span', { class: 'mt-t' }, title), h('small', { class: 'muted' }, sub));
+
+  area.append(
+    h('section', { class: 'card practice-hero' },
+      h('div', { class: 'ph-top' },
+        h('div', { class: 'ph-num' }, String(waiting)),
+        h('div', { class: 'ph-txt' }, h('strong', {}, waiting ? 'words waiting for you' : 'nothing is due right now'),
+          h('span', { class: 'muted small' }, `${dc.due} due · ${dc.fresh} new · ${learning} still learning`))),
+      h('button', { class: 'btn primary wide big', onclick: () => go({ source: defSource, count: startN }) }, [icon('play'), `Start practice · ${startN} word${startN === 1 ? '' : 's'}`]),
+      err),
+    h('div', { class: 'mode-grid' },
+      modeTile('#/challenge', 'sparkles', 'Daily challenge', '5 quick questions'),
+      modeTile('#/quiz?mode=type', 'keyboard', 'Type the word', 'Recall it from memory'),
+      modeTile('#/quiz?mode=exam', 'clock', 'Exam', '10 questions · 5 min'),
+      modeTile('#/quiz?mode=today', 'moon', 'Bedtime review', "Today's words")),
+    h('details', { class: 'card' }, h('summary', {}, [icon('sliders'), 'Customise this session']),
+      h('label', {}, 'Which words', sourceSel), listChecks, h('label', {}, 'How many', countSel), h('label', {}, 'Time limit', timeSel),
       h('button', { class: 'btn wide', onclick: () => go() }, 'Start with these settings')),
-    h('p', { class: 'muted small' }, 'Questions mix meanings, sentences, pictures, listening and typing. Your answers update the spaced-repetition schedule, so each word comes back at the right time.'));
+    h('p', { class: 'muted small center' }, 'Questions mix meanings, sentences, pictures, listening and typing. Every answer updates the review schedule, so each word comes back at the right time.'));
   if (params.list) { sourceSel.value = 'lists'; listChecks.hidden = false; listChecks.querySelectorAll('input').forEach((i) => (i.checked = i.value === params.list)); go(); }
 }
