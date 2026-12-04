@@ -48,7 +48,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
       }));
     }
     host.append(
-      h('div', { class: 'quiz-top' }, h('span', { class: 'muted' }, `${title ? title + ' · ' : ''}السؤال ${idx + 1} من ${questions.length}`), timeLimitSec ? timerEl : null),
+      h('div', { class: 'quiz-top' }, h('span', { class: 'muted' }, `${title ? title + ' · ' : ''}السؤال ${arNum(idx + 1)} من ${arNum(questions.length)}`), timeLimitSec ? timerEl : null),
       h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': questions.length, 'aria-valuenow': idx }, h('div', { style: `width:${(idx / questions.length) * 100}%` })),
       h('div', { class: 'card q-card' }, h('span', { class: 'badge' }, q.label), h('h2', { class: 'q-prompt' }, q.prompt),
         q.arabic ? h('div', { class: 'short-ar big' }, ar(q.arabic)) : null, q.sentence ? h('p', { class: 'q-sentence' }, q.sentence) : null,
