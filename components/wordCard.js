@@ -1,6 +1,6 @@
 import { icon, dot } from './icons.js';
 import { h, ar, clear, spinner, notice } from '../js/dom.js';
-import { speak, prewarm, listenSupported, listenOnce, pronScore } from '../services/speechService.js';
+import { speak, prewarm, listenSupported, listenOnce, pronScore, langFor } from '../services/speechService.js';
 import { TYPE_LABELS } from '../services/phraseClassifier.js';
 import { fillArabic, saveEntry } from '../services/dictionaryService.js';
 import { findMainImage, searchPhotos, meaningHint, saveImageLocally, saveBlobLocally, getMainImageUrl, getSavedImageBlobUrl, placeholderImage } from '../services/imageService.js';
@@ -57,7 +57,9 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       h('button', { class: 'btn primary', 'aria-label': 'Listen to pronunciation', onclick: () => { if (!speak(entry.term, accent, entry.audio)) toast('Speech is not supported in this browser.', 'error'); } }, [icon('volume'), 'Listen']),
       sayItButton(),
       h('button', { class: 'btn pill', 'aria-pressed': accent === 'us', onclick: () => set('us') }, 'American'),
-      h('button', { class: 'btn pill', 'aria-pressed': accent === 'uk', onclick: () => set('uk') }, 'British'));
+      h('button', { class: 'btn pill', 'aria-pressed': accent === 'uk', onclick: () => set('uk') }, 'British'),
+      h('button', { class: 'btn pill', 'aria-pressed': accent === 'au', onclick: () => set('au') }, 'Australian'),
+      h('button', { class: 'btn pill', 'aria-pressed': accent === 'in', onclick: () => set('in') }, 'Indian'));
   }
 
   function sayItButton() {
@@ -66,11 +68,12 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     return h('button', { class: 'btn', 'aria-label': 'Say the word and get a pronunciation score', onclick: async (e) => {
       if (busy) return; busy = true; const btn = e.currentTarget; const old = btn.textContent; btn.textContent = 'Listening…'; btn.disabled = true;
       try {
-        const alts = await listenOnce(accent === 'uk' ? 'en-GB' : 'en-US');
+        const alts = await listenOnce(langFor(accent));
         const score = pronScore(entry.term, alts);
         const heard = alts[0]?.transcript ? ` (heard: "${alts[0].transcript}")` : '';
         if (score >= 85) toast(`Excellent pronunciation! ${score}%${heard}`, 'success');
         else if (score >= 60) toast(`Good, keep going! ${score}%${heard}`, 'success');
+        else if (score >= 40) toast(`Close! ${score}%${heard}. The recognizer was not fully sure, try once more.`, 'warn');
         else toast(`${score}%${heard}. Listen to it and try again.`, 'warn');
       } catch (err) {
         if (err.message === 'not-allowed') toast('The microphone is blocked. Allow it in the browser settings and try again.', 'error');
