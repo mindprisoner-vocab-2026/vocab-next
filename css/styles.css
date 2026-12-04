@@ -755,6 +755,9 @@ dialog p.muted.small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .k-me-actions{flex:1 1 100%;justify-content:flex-end;border-top:1px solid var(--border);padding-top:.45rem;margin-inline-start:0}
 }
 
-/* Chat page: its own header sticks below the app header instead of sliding under the chips */
-.k-chatpage{display:flex;flex-direction:column;gap:8px}
-.k-chatpage > .card.k-row{position:sticky;top:var(--hdr-h,96px);z-index:8;background:var(--surface);margin:0}
+/* Chat page: the header sits above the message area in its own fixed layout, so nothing floats over
+   the messages and the header never slides under the chips */
+.k-chatpage{display:flex;flex-direction:column;gap:8px;height:calc(100dvh - var(--hdr-h,96px) - 96px);min-height:320px}
+.k-chatpage > .card.k-row{position:relative;z-index:8;background:var(--surface);margin:0;flex:0 0 auto}
+.k-chatpage .k-chat{flex:1 1 auto;max-height:none;min-height:0;overflow:auto}
+.k-chatpage .k-send{position:static;flex:0 0 auto}
