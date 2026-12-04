@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-12042006';
+const VERSION = 'next-12042013';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './css/styles.css', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './js/app.js', './js/dom.js', './js/utils.js', './js/db.js', './js/store.js', './js/quizEngine.js',
   './js/pages/home.js', './js/pages/search.js', './js/pages/lists.js', './js/pages/scan.js', './js/pages/quiz.js', './js/pages/review.js', './js/pages/progress.js', './js/pages/settings.js',
@@ -17,7 +17,7 @@ async function warmImages() {
   for (const r of await c.keys()) { if (!keep.has(new URL(r.url).pathname)) await c.delete(r); } // صور اتشالت من المكتبة تتمسح من الجهاز
   const have = new Set((await c.keys()).map((r) => new URL(r.url).pathname));
   const todo = IMAGES.filter((u) => !have.has(new URL(u, self.registration.scope).pathname)); let i = 0, ok = 0;
-  await Promise.all(Array.from({ length: 5 }, async () => { while (i < todo.length) { const u = todo[i++]; try { const r = await fetch(u); if (r.ok) { await c.put(u, r); ok++; } } catch { /* هنكمل المرة الجاية */ } } }));
+  await Promise.all(Array.from({ length: 2 }, async () => { while (i < todo.length) { const u = todo[i++]; try { const r = await fetch(u); if (r.ok) { await c.put(u, r); ok++; } } catch { /* هنكمل المرة الجاية */ } } }));
   const total = IMAGES.length, now = (await c.keys()).length;
   (await self.clients.matchAll()).forEach((cl) => cl.postMessage({ type: 'IMAGES_STATUS', have: now, total, added: ok }));
 }
