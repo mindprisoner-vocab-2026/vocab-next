@@ -1,9 +1,9 @@
 import { icon } from '../../components/icons.js';
 import { h } from '../dom.js';
-import { kvGet, getStats, getLists } from '../store.js';
+import { kvGet, getStats, getLists, saveSettings } from '../store.js';
 import { todayTerms } from './review.js';
 import { parseTerms, arNum } from '../utils.js';
-import { wordOfTheDay } from '../../services/features.js';
+import { wordOfTheDay, dailyTip } from '../../services/features.js';
 import { getWord } from '../store.js';
 import { speak } from '../../services/speechService.js';
 
@@ -77,6 +77,15 @@ export async function render(host) {
       h('p', { class: 'muted home-sub' }, 'ابحث عن أي كلمة، احفظها في قايمة، وراجعها في وقتها.')),
     searchForm(),
     recent.length ? h('div', { class: 'home-recent' }, h('span', { class: 'lbl' }, 'آخر اللي بحثت عنه'), recent.slice(0, 8).map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))) : null);
+  // نصيحة واحدة في اليوم (واحد بالكتير، ومعه زر إيقاف)
+  const tip = await dailyTip().catch(() => null);
+  if (tip) {
+    const strip = h('div', { class: 'home-tip', role: 'note' },
+      h('span', { class: 'home-tip-txt' }, tip.text),
+      h('a', { class: 'home-tip-go', href: '#/' + tip.i }, 'وريني'),
+      h('button', { class: 'icon-btn home-tip-x', type: 'button', 'aria-label': 'مش عايز نصايح تاني', title: 'مش عايز نصايح تاني', onclick: async () => { strip.remove(); await saveSettings({ tips: false }); } }, '✕'));
+    hero.append(strip);
+  }
 
   // ---- today ----
   const todayN = (await todayTerms()).length;
