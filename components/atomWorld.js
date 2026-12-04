@@ -18,11 +18,17 @@ void main(){
   vColor = aColor;
   vFade = clamp(1.5 - p.w * 0.055, 0.3, 1.0);
 }`;
-const FS_POINT = `precision mediump float; varying vec3 vColor; varying float vFade; uniform float uAlpha;
+const FS_POINT = `precision mediump float; varying vec3 vColor; varying float vFade; uniform float uAlpha; uniform float uHalo;
 void main(){
-  vec2 d = gl_PointCoord - vec2(0.5); float r = length(d); if (r > 0.5) discard;
-  float a = smoothstep(0.5, 0.08, r);
-  gl_FragColor = vec4(vColor, a * uAlpha * vFade);
+  vec2 d = (gl_PointCoord - vec2(0.5)) * 2.0; float r2 = dot(d, d); if (r2 > 1.0) discard;
+  if (uHalo > 0.5) { gl_FragColor = vec4(vColor, smoothstep(1.0, 0.0, sqrt(r2)) * uAlpha * vFade); return; }
+  float z = sqrt(1.0 - r2); vec3 n = vec3(d.x, -d.y, z);
+  vec3 l = normalize(vec3(-0.45, 0.55, 0.7));
+  float diff = max(dot(n, l), 0.0);
+  vec3 hv = normalize(l + vec3(0.0, 0.0, 1.0)); float spec = pow(max(dot(n, hv), 0.0), 38.0);
+  float rim = pow(1.0 - z, 2.4);
+  vec3 col = vColor * (0.34 + 0.78 * diff) + vec3(1.0) * spec * 0.75 + mix(vColor, vec3(1.0), 0.35) * rim * 0.55;
+  gl_FragColor = vec4(col, smoothstep(1.0, 0.9, sqrt(r2)) * uAlpha * vFade);
 }`;
 const VS_LINE = `attribute vec3 aPos; uniform mat4 uMVP; void main(){ gl_Position = uMVP * vec4(aPos, 1.0); }`;
 const FS_LINE = `precision mediump float; uniform vec3 uColor; uniform float uAlpha; void main(){ gl_FragColor = vec4(uColor, uAlpha); }`;
@@ -81,10 +87,17 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   const { atoms, centers, links, shown, total } = build(groups);
   const label = h('div', { class: 'atom-label' },
     h('span', { class: 'atom-label-word' }, ''),
-    h('span', { class: 'atom-label-hint' }, 'دوس عليه يفتح الكارت'));
+    h('span', { class: 'atom-label-hint' }, 'دوس يفتح التفسير'));
   const reset = h('button', { class: 'atom-reset', type: 'button', 'aria-label': 'رجّع الكاميرا' }, 'رجّع الكاميرا');
   const hint = h('div', { class: 'atom-hint' }, 'اسحب للف · اعصر بإصبعين للتقريب · اسحب بإصبعين للتحريك');
-  wrap.append(label, reset, hint);
+  const enterBtn = h('button', { class: 'atom-enter', type: 'button' }, [h('span', { class: 'atom-enter-ring', 'aria-hidden': 'true' }), 'ادخل العالم']);
+  const exitBtn = h('button', { class: 'atom-exit', type: 'button', 'aria-label': 'اطلع من العالم' }, 'خروج');
+  const sWord = h('button', { class: 'atom-sheet-word', type: 'button', title: 'دوس تسمعها' }, '');
+  const sPos = h('span', { class: 'atom-sheet-pos' }, ''); const sAr = h('p', { class: 'atom-sheet-ar' }, ''); const sDef = h('p', { class: 'atom-sheet-def' }, '');
+  const sRead = h('button', { class: 'atom-sheet-btn', type: 'button' }, 'اقرأها 🔊'); const sOpen = h('button', { class: 'atom-sheet-btn ghost', type: 'button' }, 'افتح في الرئيسية');
+  const sClose = h('button', { class: 'atom-sheet-x', type: 'button', 'aria-label': 'اقفل' }, '×');
+  const sheet = h('div', { class: 'atom-sheet', role: 'dialog', 'aria-label': 'تفسير الكلمة' }, h('div', { class: 'atom-sheet-grip' }), h('div', { class: 'atom-sheet-head' }, sWord, sClose), sPos, sAr, sDef, h('div', { class: 'atom-sheet-acts' }, sRead, sOpen));
+  wrap.append(label, reset, hint, enterBtn, exitBtn, sheet);
   wrap.append(h('div', { class: 'atom-legend' },
     h('span', {}, h('i', { class: 'dot learned' }), ' متعلمة ', arNum(groups.reduce((a, g) => a + g.terms.filter((t) => t.learned).length, 0))),
     h('span', {}, h('i', { class: 'dot learning' }), ' بتتعلمها ', arNum(groups.reduce((a, g) => a + g.terms.filter((t) => !t.learned).length, 0))),
@@ -97,7 +110,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   const progP = program(gl, VS_POINT, FS_POINT), progL = program(gl, VS_LINE, FS_LINE);
   const aPosP = gl.getAttribLocation(progP, 'aPos'), aColP = gl.getAttribLocation(progP, 'aColor'), aSizeP = gl.getAttribLocation(progP, 'aSize');
   const uMVPP = gl.getUniformLocation(progP, 'uMVP'), uScaleP = gl.getUniformLocation(progP, 'uScale');
-  const uSizeMulP = gl.getUniformLocation(progP, 'uSizeMul'), uAlphaP = gl.getUniformLocation(progP, 'uAlpha');
+  const uSizeMulP = gl.getUniformLocation(progP, 'uSizeMul'), uAlphaP = gl.getUniformLocation(progP, 'uAlpha'), uHaloP = gl.getUniformLocation(progP, 'uHalo');
   const aPosL = gl.getAttribLocation(progL, 'aPos'), uMVPL = gl.getUniformLocation(progL, 'uMVP'), uColorL = gl.getUniformLocation(progL, 'uColor'), uAlphaL = gl.getUniformLocation(progL, 'uAlpha');
 
   const posBuf = gl.createBuffer(), colBuf = gl.createBuffer(), sizeBuf = gl.createBuffer(), lineBuf = gl.createBuffer();
@@ -110,7 +123,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let raf = 0, t0 = performance.now(), last = t0, running = false, visible = true, fpsFrames = 0, fpsAt = performance.now();
-  let mvp = null, proj = null, cssW = 320, rect = null, hoverIdx = -1, labelOn = false, tapTimer = 0, idleUntil = 0;
+  let immersive = false, mvp = null, proj = null, cssW = 320, rect = null, hoverIdx = -1, labelOn = false, tapTimer = 0, idleUntil = 0;
 
   const cam = { ...HOME };
   const tgt = { ...HOME };
@@ -119,7 +132,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
 
   function resize() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = wrap.clientWidth || 320, hgt = height;
+    const w = wrap.clientWidth || 320, hgt = immersive ? (wrap.clientHeight || height) : height;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(hgt * dpr);
     canvas.style.width = w + 'px'; canvas.style.height = hgt + 'px';
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -185,10 +198,10 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
 
     // هالة ناعمة حوالين كل ذرة (additive) بعدين النواة
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
-    gl.uniform1f(uSizeMulP, 3.2); gl.uniform1f(uAlphaP, 0.26);
+    gl.uniform1f(uHaloP, 1.0); gl.uniform1f(uSizeMulP, 3.2); gl.uniform1f(uAlphaP, 0.26);
     gl.drawArrays(gl.POINTS, 0, atoms.length);
     gl.depthMask(true); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.uniform1f(uSizeMulP, 1.0); gl.uniform1f(uAlphaP, 1.0);
+    gl.uniform1f(uHaloP, 0.0); gl.uniform1f(uSizeMulP, 1.0); gl.uniform1f(uAlphaP, 1.0);
     gl.drawArrays(gl.POINTS, 0, atoms.length);
 
     // الكلمة اللي بتظهر عند الإشارة بتتحرك مع الذرة
@@ -240,6 +253,16 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
 
   /* ---------- لمس/ماوس: لف + تقريب + تحريك ---------- */
   const pointers = new Map();
+  const TY = Math.tan(Math.PI / 8);
+  // تقريب حوالين النقطة اللي بتشاور عليها (مش من نص الشاشة): بنحرّك الكاميرا جنب بمقدار يخلّي النقطة تحت الإصبع ثابتة.
+  function zoomAt(newDist, cx, cy) {
+    const r = rect || canvas.getBoundingClientRect(); const aspect = (r.width || 1) / (r.height || 1);
+    const ax = ((cx - r.left) / (r.width || 1)) * 2 - 1, ay = 1 - ((cy - r.top) / (r.height || 1)) * 2;
+    const nd = clamp(newDist, 3.2, 14);
+    tgt.panX = clamp(tgt.panX + ax * TY * aspect * (nd - tgt.dist), -6, 6);
+    tgt.panY = clamp(tgt.panY + ay * TY * (nd - tgt.dist), -4.5, 4.5);
+    tgt.dist = nd;
+  }
   let mode = null, startPt = null, startCam = null, pinch = null, moved = 0;
   const nowMs = () => performance.now();
   const hintOff = () => { hint.classList.add('off'); };
@@ -255,7 +278,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
       startCam = { yaw: tgt.yaw, pitch: tgt.pitch, panX: tgt.panX, panY: tgt.panY };
     } else if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
-      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, dist: tgt.dist, panX: tgt.panX, panY: tgt.panY };
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, lx: (a.x + b.x) / 2, ly: (a.y + b.y) / 2, dist: tgt.dist };
       mode = 'pinch'; hideLabel();
     }
   });
@@ -271,16 +294,19 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     } else if (mode === 'pan' && startPt && pointers.size === 1) {
       const dx = e.clientX - startPt.x, dy = e.clientY - startPt.y;
       moved = Math.max(moved, Math.hypot(dx, dy));
-      tgt.panX = clamp(startCam.panX + (dx / (rect.width || 1)) * 4.2, -2.6, 2.6);
-      tgt.panY = clamp(startCam.panY - (dy / (rect.height || 1)) * 3.2, -2.0, 2.0);
+      const asp0 = (rect.width || 1) / (rect.height || 1);
+      tgt.panX = clamp(startCam.panX + (dx / (rect.width || 1)) * 2 * tgt.dist * TY * asp0, -6, 6);
+      tgt.panY = clamp(startCam.panY - (dy / (rect.height || 1)) * 2 * tgt.dist * TY, -4.5, 4.5);
       idleUntil = nowMs() + 5000;
     } else if (mode === 'pinch' && pointers.size === 2 && pinch) {
       const [a, b] = [...pointers.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-      tgt.dist = clamp(pinch.dist * (pinch.d / d), 3.2, 14);
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      tgt.panX = clamp(pinch.panX + ((mx - pinch.mx) / (rect.width || 1)) * 4.2, -2.6, 2.6);
-      tgt.panY = clamp(pinch.panY - ((my - pinch.my) / (rect.height || 1)) * 3.2, -2.0, 2.0);
+      zoomAt(pinch.dist * (pinch.d / d), mx, my);
+      const asp = (rect.width || 1) / (rect.height || 1);
+      tgt.panX = clamp(tgt.panX + ((mx - pinch.lx) / (rect.width || 1)) * 2 * tgt.dist * TY * asp, -6, 6);
+      tgt.panY = clamp(tgt.panY - ((my - pinch.ly) / (rect.height || 1)) * 2 * tgt.dist * TY, -4.5, 4.5);
+      pinch.lx = mx; pinch.ly = my;
       moved = 99; idleUntil = nowMs() + 5000;
     } else if (e.pointerType === 'mouse' && e.buttons === 0) {
       setHover(pickAt(e.clientX, e.clientY, 16));
@@ -291,10 +317,12 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     const wasSingle = pointers.size === 1;
     pointers.delete(e.pointerId);
     if (wasSingle && moved < 8 && mode !== 'pinch') {
-      const i = pickAt(e.clientX, e.clientY, 30);
-      if (i < 0) setHover(-1);
-      else if (hoverIdx === i && labelOn) openCard(i);
-      else { setHover(i); clearTimeout(tapTimer); tapTimer = setTimeout(() => setHover(-1), 3400); }
+      if (!immersive) { enterWorld(); }
+      else {
+        const i = pickAt(e.clientX, e.clientY, 30);
+        if (i < 0) { setHover(-1); closeSheet(); }
+        else { setHover(i); openSheet(i); clearTimeout(tapTimer); tapTimer = setTimeout(() => setHover(-1), 3400); }
+      }
     }
     if (pointers.size < 2) pinch = null;
     if (!pointers.size) { mode = null; startPt = null; startCam = null; }
@@ -305,12 +333,50 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
 
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault(); hintOff();
-    tgt.dist = clamp(tgt.dist * Math.exp(e.deltaY * 0.0011), 3.2, 14);
+    rect = canvas.getBoundingClientRect(); zoomAt(tgt.dist * Math.exp(e.deltaY * 0.0011), e.clientX, e.clientY);
     idleUntil = nowMs() + 5000;
   }, { passive: false });
 
-  label.addEventListener('click', () => { if (hoverIdx >= 0) openCard(hoverIdx); });
+  label.addEventListener('click', () => { if (hoverIdx >= 0 && immersive) openSheet(hoverIdx); else if (hoverIdx >= 0) enterWorld(); });
   reset.addEventListener('click', () => { tgt.yaw = HOME.yaw; tgt.pitch = HOME.pitch; tgt.dist = HOME.dist; tgt.panX = 0; tgt.panY = 0; setHover(-1); idleUntil = nowMs() + 1500; });
+
+  /* ---------- تاب الكلمة جوه العالم ---------- */
+  let sheetTerm = '';
+  const say = () => { if (sheetTerm) import('../services/speechService.js').then((m) => m.speak(sheetTerm, 'us')).catch(() => {}); };
+  async function openSheet(i) {
+    const t = atoms[i].term; sheetTerm = t; sWord.textContent = t; sPos.textContent = ''; sAr.textContent = ''; sDef.textContent = '';
+    sheet.classList.add('on');
+    try {
+      const { getWord } = await import('../js/store.js'); const w = await getWord(t); if (sheetTerm !== t) return;
+      const m = w?.meanings?.[0];
+      if (m) { sAr.textContent = m.short_ar || ''; sDef.textContent = m.def_en || ''; sPos.textContent = m.pos || ''; }
+      else sDef.textContent = 'لسه مفيش تفسير محفوظ للكلمة دي.';
+    } catch { sDef.textContent = ''; }
+  }
+  function closeSheet() { sheet.classList.remove('on'); sheetTerm = ''; }
+  sWord.addEventListener('click', say); sRead.addEventListener('click', say); sClose.addEventListener('click', closeSheet);
+  sOpen.addEventListener('click', () => { if (!sheetTerm) return; if (onPick) onPick(sheetTerm); else location.hash = '#/word/' + encodeURIComponent(sheetTerm); });
+  ['pointerdown', 'pointerup', 'wheel'].forEach((n) => sheet.addEventListener(n, (e) => e.stopPropagation()));
+
+  /* ---------- دخول وخروج العالم (كاميرا تغطس جوه) ---------- */
+  function enterWorld() {
+    if (immersive) return; immersive = true; hintOff(); closeSheet();
+    document.body.classList.add('atom-lock'); wrap.classList.add('immersive', 'is-diving');
+    resize();
+    if (!reduce) { cam.dist = 15; cam.pitch = -0.55; cam.yaw -= 1.1; }
+    tgt.dist = 6.2; tgt.pitch = HOME.pitch; tgt.panX = 0; tgt.panY = 0; idleUntil = nowMs() + 1200;
+    setTimeout(() => wrap.classList.remove('is-diving'), reduce ? 0 : 900);
+  }
+  function exitWorld() {
+    if (!immersive) return; closeSheet(); setHover(-1);
+    wrap.classList.add('is-surfacing');
+    setTimeout(() => { immersive = false; document.body.classList.remove('atom-lock'); wrap.classList.remove('immersive', 'is-surfacing'); tgt.dist = HOME.dist; tgt.panX = 0; tgt.panY = 0; cam.dist = 5; resize(); }, reduce ? 0 : 320);
+  }
+  enterBtn.addEventListener('click', (e) => { e.stopPropagation(); enterWorld(); });
+  exitBtn.addEventListener('click', (e) => { e.stopPropagation(); exitWorld(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && immersive) exitWorld(); });
+  wrap.addEventListener('atom:exit', () => { if (immersive) { immersive = false; document.body.classList.remove('atom-lock'); wrap.classList.remove('immersive'); resize(); } });
+  window.__atomEnter = enterWorld;
 
   /* ---------- دخول وخروج الكاميرا ---------- */
   function enter() {
