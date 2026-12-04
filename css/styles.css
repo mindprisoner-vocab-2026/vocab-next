@@ -719,3 +719,7 @@ body.sheet-open{overflow:hidden}
 /* sticky header must never let page content show through; pages clear the bottom bar */
 .topbar{background:var(--surface)!important;backdrop-filter:saturate(1.4) blur(10px);box-shadow:0 1px 0 var(--border)}
 main{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+
+/* chat: the message container itself stops above the bottom bar */
+.k-chatpage{height:calc(100dvh - var(--topbar-h,56px) - 122px);overflow:hidden}
+.k-chatpage .k-chat{max-height:100%;overscroll-behavior:contain}
