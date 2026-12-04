@@ -136,7 +136,7 @@ export async function render(host, ctx = {}) {
         const clean = normalizeTerm(part.replace(/^[^\p{L}]+|[^\p{L}'-]+$/gu, ''));
         if (/^\s+$/.test(part) || !clean || !/\p{L}/u.test(clean)) { p.append(part); continue; }
         any = true;
-        const tok = h('button', { type: 'button', class: 'tok', 'aria-pressed': 'false', 'data-w': clean, 'data-short': clean.length < 3 || STOP.has(clean) ? '1' : '' }, part);
+        const tok = h('button', { type: 'button', class: 'tok', lang: 'en', dir: 'ltr', 'aria-pressed': 'false', 'data-w': clean, 'data-short': clean.length < 3 || STOP.has(clean) ? '1' : '' }, part);
         p.append(tok);
       }
       textHost.append(p);
@@ -340,7 +340,7 @@ export async function render(host, ctx = {}) {
     sentences = splitSentences(text); tools.hidden = true;
     if (!sentences.length) { status.append(notice('مفيش جمل في النص ده.')); sentBar.hidden = true; return; }
     const p = h('div', { class: 'sent-list' });
-    sentences.forEach((t, i) => p.append(h('button', { type: 'button', class: 'sent', 'aria-pressed': 'false', 'data-i': i }, t), ' '));
+    sentences.forEach((t, i) => p.append(h('button', { type: 'button', class: 'sent', lang: 'en', dir: 'ltr', 'aria-pressed': 'false', 'data-i': i }, t), ' '));
     textHost.append(p); drawSent();
   }
   function showWords(text) { sentMode = false; textHost.classList.remove('sent-mode'); sentBar.hidden = true; clear(sentOut); stopPlayer(); showText(text, { read: true }); }
