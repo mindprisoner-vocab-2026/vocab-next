@@ -49,7 +49,7 @@ export function sentenceCheck(entry, accent = 'us') {
     if (!isOnline()) out.append(h('p', { class: 'muted small' }, 'Offline: only the basic checks ran.'));
     if (ok || (usesTerm(text, term) && !grammar.length)) out.append(h('button', { class: 'btn small', type: 'button', onclick: () => speak(text, accent, {}) }, [icon('volume'), 'Listen to it']));
   });
-  return h('div', { class: 'practice-box' }, h('div', { class: 'lbl' }, 'Write a sentence'), ta, h('div', { class: 'row gap' }, btn), out);
+  return h('div', { class: 'practice-box' }, h('div', { class: 'lbl' }, 'اكتب جملة'), ta, h('div', { class: 'row gap' }, btn), out);
 }
 
 // Approximate pronunciation score from speech recognition: a rough guide, not a judgement.
