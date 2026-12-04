@@ -9,22 +9,22 @@ import { applyTheme } from '../app.js';
 
 export async function render(host) {
   const s = await getSettings(); const msg = h('div', {});
-  const field = (label, key, ph) => { const i = h('input', { class: 'input', type: 'url', value: s[key], placeholder: ph, 'aria-label': label }); i.addEventListener('change', () => { saveSettings({ [key]: i.value.trim() }); toast('Saved.', 'success'); }); return h('label', {}, label, i); };
+  const field = (label, key, ph) => { const i = h('input', { class: 'input', type: 'url', value: s[key], placeholder: ph, 'aria-label': label }); i.addEventListener('change', () => { saveSettings({ [key]: i.value.trim() }); toast('اتحفظ.', 'success'); }); return h('label', {}, label, i); };
   const file = h('input', { type: 'file', accept: 'application/json,.json', class: 'visually-hidden', id: 'restore-input' });
   file.addEventListener('change', async () => {
     const f = file.files[0]; if (!f) return; h; msg.replaceChildren();
     try {
       const obj = JSON.parse(await f.text()); const info = validateBackup(obj);
-      const ok = await confirmDialog('Replace all data?', `This will REPLACE everything on this device with the backup (${info.words} words, ${info.lists} lists, ${info.results} results). This cannot be undone.`, 'Replace data', true);
+      const ok = await confirmDialog('تستبدل كل البيانات؟', `This will REPLACE everything on this device with the backup (${info.words} words, ${info.lists} lists, ${info.results} results). This cannot be undone.`, 'استبدل البيانات', true);
       if (!ok) return; await importAll(obj); applyTheme(); msg.append(notice([icon('check'), 'النسخة رجعت.'], 'success')); toast('النسخة رجعت.', 'success');
-    } catch (e) { msg.append(notice(e.message?.startsWith('This file') || e.message?.startsWith('Backup') ? e.message : 'مش قادر أقرا الملف ده. اختار ملف JSON اللي نزّلته من التطبيق.', 'error')); }
+    } catch (e) { msg.append(notice(e.message?.startsWith('الملف ده') || e.message?.startsWith('نسخة احتياطية') ? e.message : 'مش قادر أقرا الملف ده. اختار ملف JSON اللي نزّلته من التطبيق.', 'error')); }
     file.value = '';
   });
-  const accentSel = h('select', { class: 'input', 'aria-label': 'Pronunciation accent', onchange: async (e) => { await saveSettings({ accent: e.target.value }); speak('hello', e.target.value, {}); } }, [['us', 'American'], ['uk', 'British'], ['au', 'Australian'], ['in', 'Indian']].map(([v, l]) => h('option', { value: v, selected: (s.accent || 'us') === v }, l)));
-  const thr = h('input', { class: 'input', type: 'number', min: 1, max: 10, value: s.learnThreshold, 'aria-label': 'Correct answers in a row to mark Learned', onchange: (e) => saveSettings({ learnThreshold: Math.max(1, +e.target.value || 3) }) });
+  const accentSel = h('select', { class: 'input', 'aria-label': 'لهجة النطق', onchange: async (e) => { await saveSettings({ accent: e.target.value }); speak('hello', e.target.value, {}); } }, [['us', 'أمريكي'], ['uk', 'بريطاني'], ['au', 'أسترالي'], ['in', 'هندي']].map(([v, l]) => h('option', { value: v, selected: (s.accent || 'us') === v }, l)));
+  const thr = h('input', { class: 'input', type: 'number', min: 1, max: 10, value: s.learnThreshold, 'aria-label': 'إجابات صح متتالية عشان الكلمة تتحسب متعلمة', onchange: (e) => saveSettings({ learnThreshold: Math.max(1, +e.target.value || 3) }) });
   const wc = s.wotd || { on: false, time: '09:00' }; const wmsg = h('p', { class: 'muted small', role: 'status' });
-  const wTime = h('input', { class: 'input', type: 'time', value: wc.time || '09:00', 'aria-label': 'Notification time', onchange: async (e) => { const cur = (await getSettings()).wotd || {}; await saveSettings({ wotd: { ...cur, time: e.target.value || '09:00', lastFired: '' } }); } });
-  const wOn = h('input', { type: 'checkbox', checked: !!wc.on, 'aria-label': 'Daily word notification', onchange: async (e) => {
+  const wTime = h('input', { class: 'input', type: 'time', value: wc.time || '09:00', 'aria-label': 'وقت التنبيه', onchange: async (e) => { const cur = (await getSettings()).wotd || {}; await saveSettings({ wotd: { ...cur, time: e.target.value || '09:00', lastFired: '' } }); } });
+  const wOn = h('input', { type: 'checkbox', checked: !!wc.on, 'aria-label': 'تنبيه كلمة اليوم', onchange: async (e) => {
     const cur = (await getSettings()).wotd || {}; let on = e.target.checked; wmsg.textContent = '';
     if (on) {
       if (!('Notification' in window)) { wmsg.textContent = 'المتصفح ده مفيهوش إشعارات. هتشوف الكلمة في الصفحة الرئيسية برضه.'; }
