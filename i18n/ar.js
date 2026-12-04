@@ -714,4 +714,7 @@ export default {
   "lists.remove_one_note": "هتشيل «{w}» من القايمة دي؟ هتفضل في قاموسك.",
   "lists.removed_toast": "اتشال {n}.",
   "search.long_retry": "جرب تاني",
+  'st.busy_label': "مرات إن المترجم كان مشغول:",
+  'st.busy_note': "رقم على الجهاز ده بس",
+  'search.long_fail_other': "معرفتش أترجم النص ده. جرب تاني.",
 };
