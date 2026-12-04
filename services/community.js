@@ -189,3 +189,17 @@ export const unblock = async (id) => {
   const me = load().user_id;
   await rest('DELETE', `blocks?blocker=eq.${me}&blocked=eq.${id}`);
 };
+
+// بلاغات الصور: الصورة اللي بلّغت عنها بتتخبى عندي فورًا، واللي 3 ناس بلّغوا عنها بتتخبى عند الكل (الحساب بيحسبها في السيرفر).
+let HIDDEN = new Set();
+const hkey = (kind, uid, mid) => kind + ':' + uid + ':' + (mid || 0);
+export const isImageHiddenFor = (kind, uid, mid) => HIDDEN.has(hkey(kind, uid, mid));
+export async function loadHiddenImages() {
+  try { const rows = await rpc('hidden_images'); HIDDEN = new Set((rows || []).map((r) => hkey(r.kind, r.target_user, r.message_id))); try { localStorage.setItem('kalima-hidden-img', JSON.stringify([...HIDDEN])); } catch { /* full */ } }
+  catch { try { HIDDEN = new Set(JSON.parse(localStorage.getItem('kalima-hidden-img') || '[]')); } catch { /* none */ } }
+  return HIDDEN;
+}
+export async function reportImage(kind, uid, mid, reason) {
+  await rest('POST', 'image_reports', { reporter: load().user_id, kind, target_user: uid, message_id: mid || null, reason: String(reason).slice(0, 300) }, 'return=minimal').catch((e) => { if (!/duplicate|23505|409/i.test(String(e?.message || e) + (e?.status || ''))) throw e; });
+  HIDDEN.add(hkey(kind, uid, mid)); try { localStorage.setItem('kalima-hidden-img', JSON.stringify([...HIDDEN])); } catch { /* full */ }
+}
