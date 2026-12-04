@@ -5,6 +5,7 @@ import { requireOnline } from './network.js';
 import { getSettings, kvGet } from '../js/store.js';
 import { dbGet, dbPut } from '../js/db.js';
 import { PHOTO_MAP } from '../data/photoMap.js';
+import { isSensitiveTerm, hasSensitive } from '../data/sensitive.js';
 
 const IMG_RE = /\.(jpe?g|png)(\?|$)/i;
 const stripTags = (x) => String(x || '').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ');
@@ -14,6 +15,7 @@ const forms = (term) => { const w = term.toLowerCase().trim(); return [w, w + 's
 /* How well does a candidate photo depict `term`? Title/tags/categories must actually contain the word; loose keyword hits score 0. */
 const UNSAFE = /\b(nude|naked|nsfw|sexy|sex|erotic|lingerie|underwear|bikini|topless|boudoir|fetish|porn|adult|escort|stripper|crossdress|satin|glamou?r|seductive|hot girls?|babe|breasts?|nipple|corpse|gore|blood|dead|murder|weapon)\b/i;
 export function scorePhoto(term, c) {
+  if (isSensitiveTerm(term) || hasSensitive(stripTags(c.title) + ' ' + (c.tags || []).join(' ') + ' ' + (c.categories || '') + ' ' + (c.url || ''))) return -100;
   if (UNSAFE.test(stripTags(c.title) + ' ' + (c.tags || []).join(' ') + ' ' + (c.categories || ''))) return -100;
   const fs = forms(term); const multi = term.includes(' ');
   const title = tokens(c.title).join(' '); const tt = tokens(c.title);
@@ -66,7 +68,7 @@ const providers = {
     async search(term, { limit = 12 } = {}) {
       const photoProxyUrl = await proxyUrl();
       if (!photoProxyUrl) return [];
-      const json = await fetchJson(photoProxyUrl.replace(/\/$/, '') + '/photos?q=' + encodeURIComponent(term) + '&limit=' + limit);
+      const json = await fetchJson(photoProxyUrl.replace(/\/$/, '') + '/photos?q=' + encodeURIComponent(term) + '&limit=' + limit + '&content_filter=high&safe=1&safesearch=strict');
       return (json.results || []).map((r) => ({ url: r.url, thumb: r.thumb || r.url, credit: r.credit || '', source: r.source || 'proxy', title: r.title || term, tags: r.tags || [term], download: r.download || '' }));
     },
   },
@@ -78,6 +80,7 @@ export function placeholderImage() { // quiet neutral placeholder: no word, no p
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 export async function searchPhotos(term, opts = {}) {
+  if (isSensitiveTerm(term) || hasSensitive(opts.hint)) return [];
   requireOnline('Finding new photos');
   const ids = SERVICE_CONFIG.photos.concat((await proxyUrl()) && !SERVICE_CONFIG.photos.includes('proxy') ? ['proxy'] : []);
   const q = opts.hint ? term + ' ' + opts.hint : term;
@@ -101,11 +104,13 @@ async function searchPhotosRaw(term, query, ids, opts) {
 }
 const baseForms = (t) => { const w = t.toLowerCase().trim(); const o = [w]; if (/ies$/.test(w)) o.push(w.slice(0, -3) + 'y'); if (/(ses|xes|ches|shes)$/.test(w)) o.push(w.slice(0, -2)); if (/s$/.test(w)) o.push(w.slice(0, -1)); return o; };
 export function curatedPhoto(term) {
+  if (isSensitiveTerm(term)) return null;
   for (const f of baseForms(term)) { const file = PHOTO_MAP[f]; if (file) return { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(file) + '?width=600', credit: 'Wikimedia Commons: ' + decodeURIComponent(file).replace(/_/g, ' ').slice(0, 60), source: 'Wikimedia Commons (curated)' }; }
   return null;
 }
 // Strict: only a verified photo from the curated map. Otherwise null (neutral placeholder + More Photos).
 export async function findMainImage(term, firstPos = 'noun') {
+  if (isSensitiveTerm(term)) return null;
   const cur = curatedPhoto(term); if (cur) return cur;
   return null; // not in the verified map: neutral placeholder, the user can pick from More Photos
 }
@@ -119,7 +124,7 @@ export async function saveImageLocally(term, remoteUrl, meta = {}) {
 }
 export async function saveBlobLocally(term, url, blob, meta = {}) { await dbPut('images', { key: term + '|' + url, term, url, blob, savedAt: Date.now(), ...meta }); }
 export async function getMainImageUrl(entry) {
-  if (!entry?.mainImage) return null;
+  if (!entry?.mainImage || isSensitiveTerm(entry.term)) return null;
   const row = await dbGet('images', entry.term + '|' + entry.mainImage.url);
   if (row?.blob) return URL.createObjectURL(row.blob);
   return navigator.onLine !== false ? entry.mainImage.url : null;
