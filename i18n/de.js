@@ -967,4 +967,6 @@ export default {
   'pos.proper_noun': "Eigenname",
   'pos.article': "Artikel",
   'search.not_found': "Keine Ergebnisse gefunden.",
+  'wc.ar_failed': "Die arabische Bedeutung ist gerade nicht abrufbar.",
+  'wc.retry': "Erneut versuchen",
 };
