@@ -3,6 +3,7 @@ import { arNum } from '../utils.js';
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
 import * as C from '../../services/community.js';
+import { FLAGS } from '../../services/flags.js';
 import { toast } from '../../components/toast.js';
 import { openModal, confirmDialog } from '../../components/modal.js';
 
@@ -92,6 +93,7 @@ function formModal(init, onSave) {
 export async function render(host, { params }) {
   const root = h('div', { class: 'sessions', dir: 'rtl', lang: 'ar' }); host.append(root);
   if (!C.signedIn()) { root.append(h('h1', {}, 'جلسات صوتية'), h('p', { class: 'muted' }, 'الجلسات لأصحابك في كلمة. اعمل حساب الأول.'), h('a', { class: 'btn primary', href: '#/friends' }, 'افتح حساب')); return; }
+  if (!FLAGS.voiceSessions) { root.append(notice('الجلسات الصوتية متقفلة دلوقتي. الصوت كان بيمشي على سيرفر Jitsi عام، وسيرفر زي ده بيشوف عنوان الـIP بتاعك، فقفلناها لحد ما نلاقي طريقة تفضل بينا وبينك.')); return; }
   root.append(spinner('بحمّل…'));
   let me, list;
   try { me = await C.myProfile(); list = await C.sessionList(); } catch (e) { clear(root); root.append(notice(msg(e), 'error')); return; }
