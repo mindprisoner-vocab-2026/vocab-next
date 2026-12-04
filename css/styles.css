@@ -846,10 +846,10 @@ body.k-chat-open .k-chatpage{top:var(--topbar-h,56px)}
 .seg-toggle { display: inline-flex; gap: .25rem; padding: .2rem; border-radius: 999px; background: var(--surface-2, rgba(127,127,127,.12)); margin: .2rem 0 .8rem; }
 .seg-btn { border: 0; background: transparent; color: var(--muted, #6b7280); font: inherit; font-size: .9rem; padding: .4rem .9rem; border-radius: 999px; cursor: pointer; }
 .seg-btn.on { background: var(--card, #fff); color: var(--text, #111); box-shadow: 0 1px 2px rgba(0,0,0,.12); font-weight: 600; }
-.atom-wrap { position: relative; border-radius: 22px; overflow: hidden; isolation: isolate;
+.atom-wrap { --ab1: 64 128 232; --ab2: 132 96 236; position: relative; border-radius: 22px; overflow: hidden; isolation: isolate;
   background:
-    radial-gradient(130% 95% at 50% -12%, rgba(64,128,232,.30) 0%, rgba(64,128,232,0) 58%),
-    radial-gradient(85% 70% at 85% 112%, rgba(132,96,236,.20) 0%, rgba(132,96,236,0) 62%),
+    radial-gradient(130% 95% at 50% -12%, rgb(var(--ab1) / .30) 0%, rgb(var(--ab1) / 0) 58%),
+    radial-gradient(85% 70% at 85% 112%, rgb(var(--ab2) / .20) 0%, rgb(var(--ab2) / 0) 62%),
     linear-gradient(180deg, #0b1424 0%, #060a13 58%, #03050a 100%);
   border: 1px solid rgba(255,255,255,.08);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 26px 60px -34px rgba(0,0,0,.85); }
@@ -892,7 +892,7 @@ body.k-chat-open .k-chatpage{top:var(--topbar-h,56px)}
 /* عالم الذرات: دخول كامل الشاشة + تاب الكلمة */
 body.atom-lock { overflow: hidden; }
 .atom-wrap.immersive { position: fixed; inset: 0; z-index: 90; border-radius: 0; border: 0; height: 100dvh; width: 100vw;
-  background: radial-gradient(120% 90% at 50% 8%, rgba(70,120,230,.34) 0%, rgba(70,120,230,0) 60%), radial-gradient(90% 70% at 15% 105%, rgba(140,98,240,.24) 0%, rgba(140,98,240,0) 62%), linear-gradient(180deg, #091122 0%, #050912 60%, #02030a 100%); }
+  background: radial-gradient(120% 90% at 50% 8%, rgb(var(--ab1) / .34) 0%, rgb(var(--ab1) / 0) 60%), radial-gradient(90% 70% at 15% 105%, rgb(var(--ab2) / .24) 0%, rgb(var(--ab2) / 0) 62%), linear-gradient(180deg, #091122 0%, #050912 60%, #02030a 100%); }
 .atom-wrap.immersive .atom-hint { inset-block-start: 3.4rem; }
 .atom-wrap.immersive .atom-enter { display: none; }
 .atom-wrap.immersive .atom-legend { inset-block-end: max(.7rem, env(safe-area-inset-bottom)); }
@@ -927,3 +927,25 @@ body.atom-lock { overflow: hidden; }
 .atom-sheet-btn { flex: 1; font: inherit; font-weight: 700; font-size: .85rem; padding: .55rem .6rem; border-radius: 14px; cursor: pointer; color: #0a1224; background: linear-gradient(135deg, #a9ccff, #c9b6ff); border: 0; }
 .atom-sheet-btn.ghost { color: #e6eeff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); }
 @media (prefers-reduced-motion: reduce) { .atom-wrap.is-diving::after { animation: none; opacity: 0; } .atom-enter-ring { animation: none; } .atom-sheet { transition-duration: .01ms; } }
+
+/* ثيمات العالم الذري */
+.atom-wrap { transition: background-color .6s ease; }
+.atom-wrap:not(.immersive) .atom-reset { display: none; }
+.atom-themebtn { position: absolute; z-index: 6; display: none; inset-block-end: max(.7rem, env(safe-area-inset-bottom)); inset-inline-end: .7rem; font: inherit; font-size: .78rem; font-weight: 600;
+  padding: .45rem .8rem; border-radius: 999px; color: #eaf1fb; cursor: pointer; background: rgba(9,15,26,.6); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(10px); }
+.atom-wrap.immersive .atom-themebtn { display: block; }
+.atom-themes { position: absolute; z-index: 8; inset-inline: .7rem; inset-block-end: calc(max(.7rem, env(safe-area-inset-bottom)) + 2.9rem); max-width: 460px; margin-inline: auto; padding: .5rem 1rem 1rem;
+  border-radius: 22px; color: #eaf1fb; background: rgba(9,15,26,.82); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(18px); box-shadow: 0 20px 60px -20px #000;
+  transform: translateY(120%); opacity: 0; pointer-events: none; transition: transform .4s cubic-bezier(.2,.9,.2,1), opacity .25s ease; }
+.atom-themes.on { transform: none; opacity: 1; pointer-events: auto; }
+.atom-theme-t { margin: .5rem 0 .35rem; font-size: .74rem; opacity: .7; }
+.atom-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.atom-chip { font: inherit; font-size: .8rem; padding: .42rem .75rem; border-radius: 999px; color: #eaf1fb; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem;
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); transition: background .2s, border-color .2s, transform .15s; }
+.atom-chip:active { transform: scale(.95); }
+.atom-chip.on { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.6); }
+.atom-chip .sw { width: .9rem; height: .9rem; border-radius: 50%; display: inline-block; }
+.atom-hue-l { display: flex; flex-direction: column; gap: .35rem; margin-top: .7rem; font-size: .74rem; opacity: .85; }
+.atom-hue { width: 100%; accent-color: #fff; height: 1.6rem; background: linear-gradient(90deg,#f55,#fa5,#ee5,#5e5,#5ee,#55f,#e5e,#f55); border-radius: 999px; -webkit-appearance: none; appearance: none; }
+.atom-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; border: 2px solid rgba(0,0,0,.4); }
+.atom-hue::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; border: 2px solid rgba(0,0,0,.4); }
