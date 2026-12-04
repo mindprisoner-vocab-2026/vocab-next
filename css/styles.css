@@ -817,3 +817,5 @@ body.k-chat-open .k-chatpage{top:var(--topbar-h,56px)}
    عشان تترسم زي ما كانت بالظبط. */
 [lang="en"]{direction:ltr;unicode-bidi:isolate}
 .tok,.sent,.wp-word,.listen-word,.word-title,.hw,.ocr-text,.k-msg,.input[type=url],input[type=email]{unicode-bidi:isolate}
+/* حاويات النص الإنجليزي كلها LTR، وإلا ترتيب الكلمات والجمل بيتقلب جوه صفحة عربية */
+.ocr-text,.ocr-line,.sent-list,.q-prompt,.q-sentence,.sent-row>div:not(.ar):not(.muted){direction:ltr;text-align:left}
