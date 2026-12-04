@@ -10,6 +10,16 @@
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./css/styles.css">
+  <link rel="modulepreload" href="./js/store.js">
+  <link rel="modulepreload" href="./js/db.js">
+  <link rel="modulepreload" href="./js/dom.js">
+  <link rel="modulepreload" href="./js/utils.js">
+  <link rel="modulepreload" href="./components/icons.js">
+  <link rel="modulepreload" href="./services/network.js">
+  <link rel="modulepreload" href="./services/dictionaryService.js">
+  <link rel="modulepreload" href="./components/counterBar.js">
+  <link rel="modulepreload" href="./components/themeChooser.js">
+  <link rel="modulepreload" href="./services/config.js">
 </head>
 <body>
   <a class="skip" href="#app">تخطَّ للمحتوى</a>
@@ -21,7 +31,7 @@
   <div id="counter" class="counter" role="region" aria-label="Learning counter"></div>
   <div id="offline-banner" class="offline-banner" role="status" hidden>انت أوفلاين. الكلمات والقوايم والتمارين والمراجعة المحفوظة شغالة. البحث والصور محتاجين نت.</div>
   <div id="reminder" class="reminder" role="alert" hidden></div>
-  <main id="app" tabindex="-1"><noscript>This app needs JavaScript.</noscript></main>
+  <main id="app" tabindex="-1"><div class="boot" role="status"><i class="boot-ring" aria-hidden="true"></i><p>ثواني، بنجهّز كلمة…</p></div><noscript>التطبيق ده محتاج JavaScript.</noscript></main>
   <nav class="tabs" aria-label="التنقل الرئيسي">
     <a href="#/"><i data-i="home"></i><span>الرئيسية</span></a><a href="#/scan"><i data-i="doc"></i><span>نص</span></a><a href="#/lists"><i data-i="star"></i><span>قوايمي</span></a><a href="#/quiz"><i data-i="quiz"></i><span>تمرين</span></a><a href="#/friends"><i data-i="users"></i><span>أصحاب</span></a><a href="#/progress"><i data-i="chart"></i><span>تقدّمي</span></a>
   </nav>
