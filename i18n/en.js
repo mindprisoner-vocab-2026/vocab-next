@@ -967,4 +967,6 @@ export default {
   'pos.proper_noun': "proper noun",
   'pos.article': "article",
   'search.not_found': "No results found.",
+  'wc.ar_failed': "Could not get the Arabic meaning right now.",
+  'wc.retry': "Try again",
 };
