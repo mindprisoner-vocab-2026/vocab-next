@@ -7,6 +7,7 @@ import { downloadText, todayKey } from '../utils.js';
 import { confirmDialog } from '../../components/modal.js';
 import { toast } from '../../components/toast.js';
 import { applyTheme } from '../app.js';
+import { WHATS_NEW } from '../../services/features.js';
 
 // A backup nobody takes is the same as no backup, so the page always says when the last one was.
 let lastAt = null;
@@ -44,6 +45,14 @@ export async function render(host) {
   } });
   const wotdRow = h('div', {}, h('label', { class: 'row gap' }, wOn, ' إشعار كل يوم الساعة ', wTime), wmsg);
   const reminders = h('div', {}); (async () => { const { scheduleCard } = await import('./review.js'); const { getLists } = await import('../store.js'); reminders.append(await scheduleCard(await getLists(), await getSettings())); })();
+  const tipsOn = h('input', { type: 'checkbox', checked: s.tips !== false, 'aria-label': 'نصيحة واحدة في اليوم', onchange: async (e) => { await saveSettings({ tips: e.target.checked }); toast(e.target.checked ? 'النصايح رجعت.' : 'النصايح اتقفلت.', 'success', 1400); } });
+  // قايمة قصيرة بآخر التغييرات: الموقع بيتغير كل يوم، وده أرخص حاجة بتبني ثقة.
+  const whatsNew = () => {
+    const box = h('details', { class: 'card' }, h('summary', {}, [icon('sparkles'), 'جديد في التطبيق']));
+    box.append(h('p', { class: 'muted small' }, 'آخر التغييرات اللي وصلت للموقع، الأحدث فوق.'));
+    for (const it of WHATS_NEW) box.append(h('div', { class: 'whats-row' }, h('span', { class: 'whats-date muted small' }, it.d), h('span', { class: 'grow' }, it.t)));
+    return box;
+  };
   const mig = h('section', { class: 'card', dir: 'rtl', hidden: true });
   import('../../services/migrate.js').then(async (M) => { const sum = await M.readOldSummary().catch(() => null); if (!sum || !(sum.words || sum.lists)) return; mig.hidden = false;
     mig.append(h('h2', {}, 'انقل كلماتك من الموقع القديم'), h('p', { class: 'muted' }, `لقيت في الموقع القديم على الجهاز ده: ${arNum(sum.lists)} قايمة و${arNum(sum.words)} كلمة. النقل نسخ بس: القديم مش بيتغير ولا بيتمسح، واللي عندك هنا مش بيتبدل.`),
@@ -79,6 +88,8 @@ export async function render(host) {
         h('button', { class: 'btn', onclick: async () => { try { downloadText(`kalima-words-${todayKey()}.csv`, await wordsCsv()); toast('ملف الكلمات اتنزل. يفتح في Excel أو Anki.', 'success'); } catch (e) { toast('معرفتش أعمل الملف: ' + (e.message || ''), 'error'); } } }, [icon('download'), 'نزّل الكلمات (CSV/Anki)']),
         h('label', { class: 'btn', for: 'restore-input', role: 'button', tabindex: 0 }, [icon('upload'), 'استرجع من ملف']), file), msg),
     reminders,
+    h('section', { class: 'card' }, h('h2', {}, [icon('sparkles'), 'نصايح يومية']), h('p', { class: 'muted small' }, 'نصيحة واحدة بس في اليوم، تظهر في الصفحة الرئيسية وتختفي لوحدها لبكرة.'), h('label', { class: 'row gap' }, tipsOn, ' نصيحة واحدة في اليوم')),
+    whatsNew(),
     h('details', { class: 'card' }, h('summary', {}, 'إعدادات متقدمة (تقدر تتجاهلها)'), h('label', {}, 'عدد الإجابات الصح على التوالي علشان الكلمة تتحسب متعلمة', thr),
       h('h3', {}, 'خدمات إنترنت اختيارية'), h('p', { class: 'muted' }, 'التطبيق شغال بالكامل من غيرها. الصق لينك البروكسي بتاعك انت (بيخلي مفاتيح الـAPI على السيرفر). شوف README.'),
       field('لينك بروكسي الصور (Unsplash)', 'photoProxyUrl', 'https://vocab-photos.beinglost2.workers.dev (default)'), field('لينك بروكسي صور الـAI', 'aiProxyUrl', 'https://your-proxy.example.workers.dev')),
