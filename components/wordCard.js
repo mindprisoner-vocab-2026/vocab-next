@@ -39,7 +39,7 @@ async function repairClipped(entry) {
 }
 export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const root = h('article', { class: 'card word-card', 'aria-label': tr('wc.card_aria', { w: entry.term }) });
-  let showAll = false; let accent = 'us'; let imgUrl = null; let translated = false; let practiceEl = null; let credit = '';
+  let showAll = false; let accent = 'us'; let imgUrl = null; let translated = false; let arBusy = false; let arFailed = false; let practiceEl = null; let credit = '';
   getSettings().then((s) => { accent = s.accent; draw(); prewarm(entry.term, accent, entry.audio || {}); });
   const onSet = () => { if (!root.isConnected) return bus.removeEventListener('change', onSet); getSettings().then((s) => { if (s.accent !== accent) { accent = s.accent; draw(); } }); }; bus.addEventListener('change', onSet);
 
@@ -114,7 +114,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
         first.short_ar ? h('div', { class: 'short-ar big' }, ar(first.short_ar)) : null,
         first.def_en ? h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en) : null,
         null) : null,
-      entry.arabicPending && isOnline() ? h('p', { class: 'muted small' }, tr('wc.ar_loading')) : null,
+      entry.arabicPending && isOnline() ? (arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => { translated = false; arFailed = false; arBusy = false; draw(); } }, tr('wc.retry'))) : h('p', { class: 'muted small' }, tr('wc.ar_loading'))) : null,
       common.map((m, i) => meaningBlock(m, i)),
       showAll ? rest.map((m, i) => meaningBlock(m, common.length + i)) : null,
       rest.length ? h('button', { class: 'btn wide', 'aria-expanded': showAll, onclick: async () => {
@@ -184,7 +184,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   // One repair pass for definitions that were stored cut off.
   repairClipped(entry).then((ok) => { if (ok) draw(); }).catch(() => {});
   if (enrich) enrich.then(() => { if (root.isConnected) draw(); });
-  else if ((entry.arabicPending || entry.arV !== 2) && isOnline() && !translated) { translated = true; fillArabic(entry).then(async () => { await saveEntry(entry); if (root.isConnected) draw(); }); }
+  else if ((entry.arabicPending || entry.arV !== 2) && isOnline() && !translated) { translated = true; arBusy = true; fillArabic(entry).then(async () => { arBusy = false; arFailed = !!entry.arabicPending; await saveEntry(entry); if (root.isConnected) draw(); }).catch(() => { arBusy = false; arFailed = true; if (root.isConnected) draw(); }); }
   return root;
 }
 
