@@ -5,6 +5,8 @@ import { lookupWord } from '../../services/dictionaryService.js';
 import { openAddToList } from '../../components/addToList.js';
 import { toast } from '../../components/toast.js';
 import { isOnline } from '../../services/network.js';
+import { kUrl } from '../../services/proxy.js';
+import { signedIn, accessToken } from '../../services/community.js';
 import { normalizeTerm, arNum } from '../utils.js';
 import { translateToArabic } from '../../services/translationService.js';
 import { lemmaCandidates } from '../../services/lemma.js';
@@ -431,14 +433,15 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   const linkIn = h('input', { class: 'input', type: 'url', dir: 'ltr', placeholder: 'الصق لينك المقال هنا', 'aria-label': 'لينك مقال', inputmode: 'url' }); const linkOut = h('div', {});
   const stripMd = (t) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/[*_`>|]+/g, '').replace(/\n{3,}/g, '\n\n').trim();
   async function fetchArticle(url) {
-    const tries = [() => fetch('https://r.jina.ai/' + url).then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => stripMd(t.replace(/^Title:.*\n|^URL Source:.*\n|^Markdown Content:\n/gm, ''))),
-      () => fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(url)).then((r) => (r.ok ? r.text() : Promise.reject())).then((html) => { const d = new DOMParser().parseFromString(html, 'text/html'); d.querySelectorAll('script,style,nav,footer,header,aside,form').forEach((n) => n.remove()); return [...d.querySelectorAll('article p, main p, p')].map((p) => p.textContent.trim()).filter((x) => x.length > 40).join('\n\n'); })];
+    // Read through our own server (needs an account, so it cannot be used as an open proxy). Third parties never see the user's IP.
+    const tries = [async () => { const tok = await accessToken(); const r = await fetch(kUrl('page', { url }), { headers: { Authorization: 'Bearer ' + tok } }); if (!r.ok) throw new Error('http'); const html = await r.text(); const d = new DOMParser().parseFromString(html, 'text/html'); d.querySelectorAll('script,style,nav,footer,header,aside,form').forEach((n) => n.remove()); return [...d.querySelectorAll('article p, main p, p')].map((p) => p.textContent.trim()).filter((x) => x.length > 40).join('\n\n'); }];
     for (const t of tries) { try { const txt = await t(); if (txt && txt.length > 200) return txt.slice(0, 20000); } catch { /* try next */ } } return '';
   }
   const loadLink = async () => {
     const u = linkIn.value.trim(); clear(linkOut);
     if (!/^https?:\/\//i.test(u)) { linkOut.append(notice('الصق لينك كامل يبدأ بـhttp.', 'warn')); return; }
     if (!isOnline()) { linkOut.append(notice('انت أوفلاين. اتصل بالنت عشان تفتح لينك.', 'warn')); return; }
+    if (!signedIn()) { linkOut.append(notice('Reading an article from a link needs an account. Sign in, or paste the text above instead.', 'warn')); return; }
     linkOut.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), 'بقرا المقال…')); const text = await fetchArticle(u); clear(linkOut);
     if (!text) { linkOut.append(notice('I could not read that page. Some sites block this. Copy the text and paste it above instead.', 'warn')); return; }
     paste.value = text; load(text); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -448,7 +451,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     try {
       const toks = [...textHost.querySelectorAll('.tok:not(.known)')]; const seen = new Map(); for (const t of toks) { const w = t.dataset.w; if (/^[a-z]{6,}$/.test(w) && !seen.has(w)) seen.set(w, t); }
       let cands = [...seen.keys()].sort((a, c) => c.length - a.length).slice(0, 36); const freq = new Map();
-      let idx = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (idx < cands.length) { const w = cands[idx++]; try { const r = await (await fetch('https://api.datamuse.com/words?sp=' + encodeURIComponent(w) + '&md=f&max=1')).json(); const f = (r[0]?.tags || []).find((x) => x.startsWith('f:')); if (r[0]?.word === w && f) freq.set(w, parseFloat(f.slice(2))); } catch { /* skip */ } } }));
+      let idx = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (idx < cands.length) { const w = cands[idx++]; try { const r = await (await fetch(kUrl('muse', { sp: w, md: 'f', max: '1' }))).json(); const f = (r[0]?.tags || []).find((x) => x.startsWith('f:')); if (r[0]?.word === w && f) freq.set(w, parseFloat(f.slice(2))); } catch { /* skip */ } } }));
       const ranked = freq.size ? cands.filter((w) => freq.has(w)).sort((a, c) => freq.get(a) - freq.get(c)) : cands; const pick = ranked.slice(0, 15);
       clearSel(); for (const w of pick) toggle(seen.get(w), true);
       linkOut.append(notice(pick.length ? `I picked ${pick.length} hard words. Remove any you know, then tap Add to list.` : 'I did not find hard words in this text.', 'info'));
