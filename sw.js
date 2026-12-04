@@ -1,10 +1,10 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-387274';
+const VERSION = 'next-387745';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './css/styles.css', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './js/app.js', './js/dom.js', './js/utils.js', './js/db.js', './js/store.js', './js/quizEngine.js',
   './js/pages/home.js', './js/pages/search.js', './js/pages/lists.js', './js/pages/scan.js', './js/pages/quiz.js', './js/pages/review.js', './js/pages/progress.js', './js/pages/settings.js',
   './services/config.js', './services/network.js', './services/phraseClassifier.js', './services/translationService.js', './services/dictionaryService.js', './services/speechService.js', './services/imageService.js', './services/aiImageService.js', './services/ocrService.js', './services/exampleService.js',
-  './components/toast.js', './components/modal.js', './components/counterBar.js', './components/addToList.js', './components/wordCard.js', './components/quizRunner.js', './components/charts.js', './components/atomWorld.js', './components/longPress.js',
+  './components/toast.js', './components/modal.js', './components/counterBar.js', './components/addToList.js', './components/wordCard.js', './components/quizRunner.js', './components/charts.js', './components/atomWorld.js', './components/longPress.js', './data/sensitive.js',
   './services/lemma.js', './services/features.js', './components/themePicker.js', './components/themeChooser.js', './js/pages/practice.js', './js/pages/challenge.js', './js/pages/community.js', './js/pages/sessions.js', './js/pages/ask.js', './js/pages/coach.js', './services/migrate.js', './services/community.js', './js/pages/importlist.js', './js/pages/dictionary.js', './components/practice.js', './components/icons.js', './services/push.js', './components/wordTap.js', './components/writingMode.js', './data/photoMap.js', './data/phrases.json', './data/distractors.json'];
 const OCR_HOSTS = ['cdn.jsdelivr.net', 'tessdata.projectnaptha.com', 'unpkg.com'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
