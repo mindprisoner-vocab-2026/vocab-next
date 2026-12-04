@@ -18,7 +18,7 @@ import { buildAnkiDeck } from '../../services/features.js';
 import { shareListLink } from './importlist.js';
 import { publishListById } from './community.js';
 
-const pl = (n, w = 'كلمة') => `${n} ${w === 'كلمة' ? (n === 1 ? 'كلمة' : 'كلمات') : w}`;
+const pl = (n, w = 'كلمة') => arWords(n);
 const pctOf = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const ring = (pct, small = false) => h('div', { class: 'lc-ring' + (small ? ' small' : ''), style: `--pct:${pct}` }, h('span', {}, pct + '%'));
 function emptyState(iconName, title, text, action) {
@@ -73,7 +73,7 @@ export async function render(host) {
     return h('article', { class: 'card list-card2' },
       h('div', { class: 'lc-head' },
         h('div', { class: 'grow' }, h('h3', { class: 'lc-name' }, h('a', { href: '#/list/' + l.id }, l.name)),
-          h('p', { class: 'muted small' }, `${pl(l.count)} · ${l.learned} متعلمة`)),
+          h('p', { class: 'muted small' }, `${pl(l.count)} · ${arNum(l.learned)} متعلمة`)),
         ring(pct)),
       h('div', { class: 'progress-bar' }, h('div', { style: `width:${pct}%` })),
       h('div', { class: 'row gap wrap lc-chips' },
@@ -134,7 +134,7 @@ export async function renderDetail(host, { arg }) {
         h('div', { class: 'grow' },
           h('h1', { class: 'list-title' }, h('span', { class: 'list-title-txt' }, cur.name),
             h('button', { class: 'icon-btn small', title: 'غيّر الاسم', 'aria-label': 'غيّر اسم القايمة دي', onclick: rename }, icon('edit'))),
-          h('p', { class: 'muted small' }, `${pl(cur.terms.length)} · ${learned} متعلمة · ${dueN} مستحقة · ${newN} جديدة`)),
+          h('p', { class: 'muted small' }, `${pl(cur.terms.length)} · ${arNum(learned)} متعلمة · ${arNum(dueN)} مستحقة · ${arNum(newN)} جديدة`)),
         ring(pct, true)),
       h('div', { class: 'progress-bar' }, h('div', { style: `width:${pct}%` })),
       h('div', { class: 'row gap wrap head-actions' },
@@ -170,7 +170,7 @@ export async function renderDetail(host, { arg }) {
     async function add(terms) {
       const added = await addTermsToList(arg, terms);
       const dup = terms.length - added;
-      toast(added ? `Added ${pl(added)}` + (dup > 0 ? ` · ${dup} already there` : '') : 'الكلمات دي موجودة في القايمة أصلاً.', added ? 'success' : 'info');
+      toast(added ? `اتضاف ${pl(added)}` + (dup > 0 ? ` · ${arNum(dup)} كانوا موجودين` : '') : 'الكلمات دي موجودة في القايمة أصلاً.', added ? 'success' : 'info');
       await draw();
       if (isOnline()) {
         let got = false;
@@ -231,7 +231,7 @@ export async function renderDetail(host, { arg }) {
     }
     async function markAll(status) {
       for (const t of sel) await setStatus(t, status);
-      toast(`Marked ${pl(sel.size)} as ${status}.`, 'success'); sel.clear(); await draw();
+      toast(`اتعلّم ${pl(sel.size)} كـ${status === 'learned' ? 'متعلمة' : 'بتتعلم'}.`, 'success'); sel.clear(); await draw();
     }
     function toggleSelect() {
       selecting = !selecting; if (!selecting) sel.clear();
@@ -254,14 +254,14 @@ export async function renderDetail(host, { arg }) {
       const ok = await confirmDialog(terms.length > 1 ? `Remove ${pl(terms.length)}?` : 'تشيل الكلمة؟',
         terms.length > 1 ? `${pl(terms.length)} will leave this list. They stay in your dictionary.` : `Remove “${terms[0]}” from this list? It stays in your dictionary.`, 'شيل', true);
       if (!ok) return;
-      await removeTermsFromList(arg, terms); sel.clear(); toast(`${pl(terms.length)} removed.`, 'success'); await draw();
+      await removeTermsFromList(arg, terms); sel.clear(); toast(`اتشال ${pl(terms.length)}.`, 'success'); await draw();
     }
     async function move(terms) {
       const others = (await getLists()).filter((x) => x.id !== arg);
       if (!others.length) { toast('مفيش قايمة تانية لسه. اعمل واحدة الأول.', 'info'); return; }
       let m;
       const picker = h('div', { class: 'list-picker' }, others.map((ol) => h('button', {
-        class: 'btn wide between', onclick: async () => { m.close(); await moveTermsToList(arg, ol.id, terms); sel.clear(); toast(`Moved ${pl(terms.length)} to “${ol.name}”.`, 'success'); await draw(); }
+        class: 'btn wide between', onclick: async () => { m.close(); await moveTermsToList(arg, ol.id, terms); sel.clear(); toast(`اتنقل ${pl(terms.length)} لـ«${ol.name}».`, 'success'); await draw(); }
       }, h('span', { dir: 'auto' }, ol.name), h('span', { class: 'muted small' }, pl(ol.terms.length)))));
       m = openModal({ title: `Move ${pl(terms.length)} to…`, body: picker, actions: [h('button', { class: 'btn', onclick: () => m.close() }, 'إلغاء')] });
     }
