@@ -2,7 +2,7 @@
 import { icon } from '../../components/icons.js';
 import { h, ar, clear, spinner } from '../dom.js';
 import { getWord, termsOfLists, getAllStates, recordAnswer, saveResult, kvGet, kvSet } from '../store.js';
-import { shuffle, sample, todayKey } from '../utils.js';
+import { shuffle, sample, todayKey, arNum } from '../utils.js';
 import { toast } from '../../components/toast.js';
 
 const SECONDS = 60;
@@ -27,7 +27,7 @@ export async function render(host, { params }) {
     clear(area);
     area.append(h('div', { class: 'card' },
       friend ? h('div', {}, h('h2', {}, 'صاحبك تحدّاك'), h('p', {}, `Same 5 words. They scored ${Number(params.s) || 0}/5` + (Number(params.t) ? ` in ${Number(params.t)} seconds.` : '.') + ' Can you beat it?')) :
-        h('div', {}, h('h2', {}, '٥ كلمات في دقيقة'), h('p', { class: 'muted' }, 'بتشوف كلمة عربية. دوس على الكلمة الإنجليزية. بسرعة وبهدوء.'), doneToday ? h('p', {}, `النهاردة جبت ${doneToday.score}/٥ في ${doneToday.sec} ثانية. تقدر تلعب تاني للتسلية.`) : null),
+        h('div', {}, h('h2', {}, '٥ كلمات في دقيقة'), h('p', { class: 'muted' }, 'بتشوف كلمة عربية. دوس على الكلمة الإنجليزية. بسرعة وبهدوء.'), doneToday ? h('p', {}, `النهاردة جبت ${arNum(doneToday.score)}/٥ في ${arNum(doneToday.sec)} ثانية. تقدر تلعب تاني للتسلية.`) : null),
       h('button', { class: 'btn primary wide big', onclick: start }, [icon('play'), friend ? 'اقبل التحدي' : (doneToday ? 'العب تاني' : 'ابدأ')])));
   };
   async function start() {
