@@ -26,13 +26,24 @@ export const IMAGE_MANIFEST = [
 {
 "word": "airport",
 "file": "airport.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:A_brace_of_777s_at_NRT_(33553925066).jpg",
-"license": "CC BY-SA 2.0",
-"license_url": "https://creativecommons.org/licenses/by-sa/2.0",
-"author": "G B_NZ",
-"note_ar": "",
-"set": "old",
-"author_clean": "G B_NZ"
+"source_page": "https://commons.wikimedia.org/wiki/File:Washington_Dulles_International_Airport_at_Dusk.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "Joe Ravi (Shutterstock iStock Dreamstime)",
+"note_ar": "استبدال: علامات شركات طيران واضحة",
+"set": "new",
+"author_clean": "Joe Ravi (Shutterstock iStock Dreamstime)"
+},
+{
+"word": "almond",
+"file": "almond.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Almonds_-_in_shell,_shell_cracked_open,_shelled,_blanched.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Ivar Leidus",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Ivar Leidus"
 },
 {
 "word": "apple",
@@ -48,13 +59,24 @@ export const IMAGE_MANIFEST = [
 {
 "word": "automobile",
 "file": "automobile.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:White_Toyota_Corolla_sedan_in_San_Jose_California_dllu.jpg",
-"license": "CC BY-SA 4.0",
-"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-"author": "Daniel Lu (User:dllu)",
-"note_ar": "",
-"set": "old",
-"author_clean": "Daniel Lu"
+"source_page": "https://commons.wikimedia.org/wiki/File:Red_Smart_Car_Side_View_Driveway.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "TudorTulok",
+"note_ar": "استبدال: كانت نفس صورة car تمامًا",
+"set": "new",
+"author_clean": "TudorTulok"
+},
+{
+"word": "axe",
+"file": "axe.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Various_sledge_hammers_and_an_axe_in_hardware_store_in_Germany.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "Pittigrilli",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Pittigrilli"
 },
 {
 "word": "backpack",
@@ -77,6 +99,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Bolsapubli"
+},
+{
+"word": "balcony",
+"file": "balcony.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Balconies_on_Norzin_Lam,_Thimphu.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Bernard Gagnon",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Bernard Gagnon"
 },
 {
 "word": "ball",
@@ -103,13 +136,24 @@ export const IMAGE_MANIFEST = [
 {
 "word": "bank",
 "file": "bank.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:London.bankofengland.arp.jpg",
-"license": "Public domain",
-"license_url": "",
-"author": "Adrian Pingstone",
-"note_ar": "",
-"set": "old",
-"author_clean": "Adrian Pingstone"
+"source_page": "https://commons.wikimedia.org/wiki/File:Main_facade_of_First_National_Bank_Building_in_Portland_(2018).jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Steve Morgan",
+"note_ar": "استبدال: المبنى لا يوضح أنه بنك",
+"set": "new",
+"author_clean": "Steve Morgan"
+},
+{
+"word": "basket",
+"file": "basket.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Eggs_in_basket_2020_G1.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "George Chernilevsky",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "George Chernilevsky"
 },
 {
 "word": "bathroom",
@@ -123,6 +167,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "AguyfromacityinNL"
 },
 {
+"word": "bathtub",
+"file": "bathtub.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Bathtub_of_Khan_Pool_Suite_in_Amantaka_luxury_Resort_%26_Hotel_in_Luang_Prabang_Laos.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Basile Morin",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Basile Morin"
+},
+{
 "word": "beach",
 "file": "beach.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Beach_at_Fort_Lauderdale.jpg",
@@ -132,6 +187,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Daniel Dudek"
+},
+{
+"word": "beans",
+"file": "beans.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Pinto_Beans_Seeds.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Sanjay Acharya",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Sanjay Acharya"
 },
 {
 "word": "bear",
@@ -154,6 +220,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "سرير واضح مفروش نضيف",
 "set": "new",
 "author_clean": "Shixart1985"
+},
+{
+"word": "bedroom",
+"file": "bedroom.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Richmond_Hotels_single_bedroom_20110806-002.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "J o",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "J o"
 },
 {
 "word": "bee",
@@ -202,13 +279,13 @@ export const IMAGE_MANIFEST = [
 {
 "word": "blanket",
 "file": "blanket.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Baby_blanket_detail.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Grey_knitted_blanket.jpg",
 "license": "CC BY-SA 4.0",
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-"author": "Durova",
-"note_ar": "بطانية كروشيه بيضا مفرودة، من غير كتابة",
+"author": "Hannah Clover",
+"note_ar": "استبدال: لقطة قماش قريبة غير واضحة",
 "set": "new",
-"author_clean": "Durova"
+"author_clean": "Hannah Clover"
 },
 {
 "word": "boat",
@@ -242,6 +319,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "زجاجة زجاج خضراء فاضية، خلفية بيضا، من غير أي كتابة",
 "set": "new",
 "author_clean": "Aurélien Mole"
+},
+{
+"word": "bowl",
+"file": "bowl.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Terracotta_bowl_with_wishbone_handle_MET_DP121221.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "This file was donated to Wikimedia Commons as part of a project by the Metropolitan Museum",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "This file was donated to Wikimedia Commons as part of a project by the Metropolitan Museum"
 },
 {
 "word": "box",
@@ -279,13 +367,13 @@ export const IMAGE_MANIFEST = [
 {
 "word": "broom",
 "file": "broom.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Broom_for_bride.JPG",
-"license": "CC BY-SA 4.0",
-"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-"author": "عارون",
-"note_ar": "مكنسة قش على أرضية خشب",
+"source_page": "https://commons.wikimedia.org/wiki/File:Broom,_doll%27s_(AM_2013.51.8.1-1).jpg",
+"license": "CC BY 4.0",
+"license_url": "https://creativecommons.org/licenses/by/4.0",
+"author": "Unknown authorUnknown author",
+"note_ar": "استبدال: غير واضحة",
 "set": "new",
-"author_clean": "عارون"
+"author_clean": "Unknown authorUnknown author"
 },
 {
 "word": "bucket",
@@ -299,6 +387,28 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Baral"
 },
 {
+"word": "bulb",
+"file": "bulb.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Bulb_in_farmhouse.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Jsuryaonly1",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Jsuryaonly1"
+},
+{
+"word": "burger",
+"file": "burger.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Burger_King_double_cheeseburger.jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "Luke",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Luke"
+},
+{
 "word": "bus",
 "file": "bus.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:LTZ1328-19-20241030-160332.jpg",
@@ -310,6 +420,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "SIA321"
 },
 {
+"word": "butter",
+"file": "butter.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:2023_Mas%C5%82o_w_maselniczce.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Jacek Halicki",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Jacek Halicki"
+},
+{
 "word": "butterfly",
 "file": "butterfly.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Fesoj_-_Papilio_machaon_(by).jpg",
@@ -319,6 +440,28 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "fesoj"
+},
+{
+"word": "cabbage",
+"file": "cabbage.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Rotkohl_(Brassica_oleracea_convar).JPG",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Elrond",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Elrond"
+},
+{
+"word": "cable",
+"file": "cable.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Electric_guide_3%C3%972.5_mm.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Petar Milošević",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Petar Milošević"
 },
 {
 "word": "cake",
@@ -334,13 +477,24 @@ export const IMAGE_MANIFEST = [
 {
 "word": "calculator",
 "file": "calculator.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Aurora_electronic_calculator_DT210_08.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Aurora_electronic_calculator_DT210_05.jpg",
 "license": "CC BY-SA 3.0",
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Coyau",
-"note_ar": "آلة حاسبة إلكترونية",
+"note_ar": "استبدال: لوجو Citizen — لقطة قريبة للوحة المفاتيح بدون براند",
 "set": "new",
 "author_clean": "Coyau"
+},
+{
+"word": "calendar",
+"file": "calendar.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Soviet_calendar_1930_color.jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "AnonymousUnknown author",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "AnonymousUnknown author"
 },
 {
 "word": "camera",
@@ -354,6 +508,28 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Kameraprojekt Graz 2015"
 },
 {
+"word": "candle",
+"file": "candle.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Single_Candle_(7889858850).jpg",
+"license": "CC BY 2.0",
+"license_url": "https://creativecommons.org/licenses/by/2.0",
+"author": "Pete",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Pete"
+},
+{
+"word": "candy",
+"file": "candy.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Sour_rainbow_belts.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Petar Milošević",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Petar Milošević"
+},
+{
 "word": "car",
 "file": "car.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:White_Toyota_Corolla_sedan_in_San_Jose_California_dllu.jpg",
@@ -363,6 +539,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Daniel Lu"
+},
+{
+"word": "carpet",
+"file": "carpet.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Carpet_Khachagorg.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Sununa",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Sununa"
 },
 {
 "word": "carrot",
@@ -387,15 +574,37 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Karin Langner-Bahmann"
 },
 {
+"word": "cereal",
+"file": "cereal.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Cereal-Fruity-Pebbles.jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "Evan-Amos",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Evan-Amos"
+},
+{
 "word": "chair",
 "file": "chair.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Santorin_(GR),_Fira_--_2017_--_2598.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Library_Chair_dakota_jackson.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "Dakota Jackson Inc.",
+"note_ar": "استبدال: الصورة القديمة طاولة وكراسي على بلكونة",
+"set": "new",
+"author_clean": "Dakota Jackson Inc."
+},
+{
+"word": "charger",
+"file": "charger.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:1.5V_Lithium_Battery_Charger_and_Cable_Back_Picture.png",
 "license": "CC BY-SA 4.0",
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-"author": "Dietmar Rabich",
-"note_ar": "كراسي مقهى بجانب البحر",
+"author": "TealComet",
+"note_ar": "إضافة جديدة",
 "set": "new",
-"author_clean": "Dietmar Rabich"
+"author_clean": "TealComet"
 },
 {
 "word": "cheese",
@@ -407,6 +616,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Tim Reckmann"
+},
+{
+"word": "cherry",
+"file": "cherry.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Cherry_Stella444.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+"author": "Benjamint444, edited by Fir0002",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Benjamint444, edited by Fir0002"
 },
 {
 "word": "chicken",
@@ -442,6 +662,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Atleett"
 },
 {
+"word": "cinnamon",
+"file": "cinnamon.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Cinnamomum_verum_spices.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "Simon A. Eugster",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Simon A. Eugster"
+},
+{
 "word": "city",
 "file": "city.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Blue_Monday.jpg",
@@ -473,6 +704,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "سحب ريشية في السما",
 "set": "new",
 "author_clean": "ADARSHluck"
+},
+{
+"word": "coconut",
+"file": "coconut.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Coconuts_-_single_and_cracked_open.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Ivar Leidus",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Ivar Leidus"
 },
 {
 "word": "coffee",
@@ -508,6 +750,28 @@ export const IMAGE_MANIFEST = [
 "author_clean": "최광모"
 },
 {
+"word": "cookie",
+"file": "cookie.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Dover%27s_Holiday_Cookie_Drop_a_Sweet_Success_(2).jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "Senior Airman John Rossi",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Senior Airman John Rossi"
+},
+{
+"word": "corn",
+"file": "corn.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Corn_on_the_cob_-_Massachusetts.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "Daderot",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Daderot"
+},
+{
 "word": "cow",
 "file": "cow.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Cow_(Fleckvieh_breed)_Oeschinensee_Slaunger_2009-07-07.jpg",
@@ -517,6 +781,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Kim Hansen"
+},
+{
+"word": "cucumber",
+"file": "cucumber.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Greek_yoghurt_cucumbers_garlic.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "Nikodem Nijaki",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Nikodem Nijaki"
 },
 {
 "word": "cup",
@@ -552,6 +827,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Nepenthes"
 },
 {
+"word": "desk",
+"file": "desk.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Desk_MET_DT235353.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "This file was donated to Wikimedia Commons as part of a project by the Metropolitan Museum",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "This file was donated to Wikimedia Commons as part of a project by the Metropolitan Museum"
+},
+{
 "word": "dog",
 "file": "dog.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Huskiesatrest.jpg",
@@ -563,6 +849,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "M. Rehemtulla"
 },
 {
+"word": "donut",
+"file": "donut.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Sweet_Donut.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "Lim0103",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Lim0103"
+},
+{
 "word": "door",
 "file": "door.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:An_Old_door.jpg",
@@ -572,6 +869,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Kwameghana"
+},
+{
+"word": "drawer",
+"file": "drawer.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Side_table_drawer.jpg",
+"license": "CC BY 2.0",
+"license_url": "https://creativecommons.org/licenses/by/2.0",
+"author": "Aral Balkan from Brighton, United Kingdom",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Aral Balkan from Brighton, United Kingdom"
 },
 {
 "word": "dress",
@@ -596,17 +904,6 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Mdf"
 },
 {
-"word": "ear",
-"file": "ear.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Human_right_ear_(cropped).jpg",
-"license": "CC BY-SA 4.0",
-"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-"author": "Genusfotografen (Tomas Gunnarsson) / Wikimedia Sverige",
-"note_ar": "",
-"set": "old",
-"author_clean": "Tomas Gunnarsson"
-},
-{
 "word": "egg",
 "file": "egg.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Huevo_frito.jpg",
@@ -616,6 +913,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Horacio Cambeiro"
+},
+{
+"word": "eggplant",
+"file": "eggplant.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Solanum_melongena_24_08_2012_(1).JPG",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "Joydeep",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Joydeep"
 },
 {
 "word": "elephant",
@@ -633,33 +941,22 @@ export const IMAGE_MANIFEST = [
 "file": "envelope.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Stack_of_Envelopes_by_Martin_Vorel.jpeg",
 "license": "Public Domain",
-"license_url": "https://web.archive.org/web/20230926203737/https://creativecommons.org/licenses/publicdoma",
+"license_url": "https://web.archive.org/web/20230926203737/https://creativecommons.org/licenses/publicdomain/",
 "author": "Martin Vorel",
-"note_ar": "كوّمة أظرف ورقية بيضاء",
+"note_ar": "استبدال: كانت تشبه قطعة صابون",
 "set": "new",
 "author_clean": "Martin Vorel"
 },
 {
 "word": "eraser",
 "file": "eraser.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Pink_Pearl_eraser.jpg",
-"license": "Public domain",
-"license_url": "",
-"author": "ZooFari",
-"note_ar": "أستيكة وردية",
-"set": "new",
-"author_clean": "ZooFari"
-},
-{
-"word": "eye",
-"file": "eye.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Human_eye_with_blood_vessels.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Pencil_eraser.jpg",
 "license": "CC BY-SA 3.0",
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
-"author": "ROTFLOLEB",
-"note_ar": "",
-"set": "old",
-"author_clean": "ROTFLOLEB"
+"author": "Alex Morfin",
+"note_ar": "استبدال: علامة تجارية (Pink Pearl)",
+"set": "new",
+"author_clean": "Alex Morfin"
 },
 {
 "word": "farm",
@@ -671,6 +968,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "حظيرة مزرعة في أرض زراعية",
 "set": "new",
 "author_clean": "SharonPapierdreams"
+},
+{
+"word": "faucet",
+"file": "faucet.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Waterfall_Faucet_1.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "Stilfehler",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Stilfehler"
 },
 {
 "word": "fence",
@@ -706,6 +1014,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "H. Zell"
 },
 {
+"word": "flour",
+"file": "flour.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Corn_tortilla_and_flour_tortilla.jpg",
+"license": "CC BY 4.0",
+"license_url": "https://creativecommons.org/licenses/by/4.0",
+"author": "Vigilantcosmicpenguin",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Vigilantcosmicpenguin"
+},
+{
 "word": "flower",
 "file": "flower.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Magnolia_grandiflora_-_flower_1.jpg",
@@ -726,17 +1045,6 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Unknown author"
-},
-{
-"word": "foot",
-"file": "foot.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Foot_on_white_background.jpg",
-"license": "CC BY-SA 4.0",
-"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-"author": "Genusfotografen (Tomas Gunnarsson) / Wikimedia",
-"note_ar": "",
-"set": "old",
-"author_clean": "Tomas Gunnarsson"
 },
 {
 "word": "forest",
@@ -761,6 +1069,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Franz van Duns"
 },
 {
+"word": "frame",
+"file": "frame.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Single_swept_frame_MET_sf-rlc-1975-1-2234-01.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "This file was donated to Wikimedia Commons as part of a project by the Metropolitan Museum",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "This file was donated to Wikimedia Commons as part of a project by the Metropolitan Museum"
+},
+{
 "word": "fridge",
 "file": "fridge.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Newly_renovated_kitchen_with_cabinets_refrigerator_stove_and_hardwood_floor.jpg",
@@ -770,6 +1089,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "تلاجة ستانلس في مطبخ",
 "set": "new",
 "author_clean": "Tomwsulcer"
+},
+{
+"word": "fries",
+"file": "fries.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Truffle_oil_french_fries_(33024792848).jpg",
+"license": "CC BY-SA 2.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+"author": "Tony Webster from Minneapolis, Minnesota, United States",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Tony Webster from Minneapolis, Minnesota, United States"
 },
 {
 "word": "garage",
@@ -794,6 +1124,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Johnalanbarr"
 },
 {
+"word": "garlic",
+"file": "garlic.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Garlic_bulbs_and_cloves.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Ivar Leidus",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Ivar Leidus"
+},
+{
 "word": "gate",
 "file": "gate.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:York_Gate_Garden_2019-07-16_(3).jpg",
@@ -803,6 +1144,28 @@ export const IMAGE_MANIFEST = [
 "note_ar": "بوابة جنينة حجرية",
 "set": "new",
 "author_clean": "Simon Cobb"
+},
+{
+"word": "ginger",
+"file": "ginger.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Ginger_close_up.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "Thamizhpparithi Maari",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Thamizhpparithi Maari"
+},
+{
+"word": "glass",
+"file": "glass.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Festival_style_drinking_glass_-_2023-11-29_-_Andy_Mabbett_-_02.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Andy Mabbett",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Andy Mabbett"
 },
 {
 "word": "glasses",
@@ -860,15 +1223,15 @@ export const IMAGE_MANIFEST = [
 "author_clean": "B137"
 },
 {
-"word": "hand",
-"file": "hand.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Hand,_fingers_-_back.jpg",
+"word": "hanger",
+"file": "hanger.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:2020.05.30_Vintage_Embroidered_Hangers_from_Germany.jpg",
 "license": "CC BY-SA 4.0",
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-"author": "Genusfotografen (Tomas Gunnarsson) / Wikimedia",
-"note_ar": "",
-"set": "old",
-"author_clean": "Tomas Gunnarsson"
+"author": "Tess Mattew",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Tess Mattew"
 },
 {
 "word": "hat",
@@ -893,6 +1256,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "PJ"
 },
 {
+"word": "honey",
+"file": "honey.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Honey-5866.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "Hans",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Hans"
+},
+{
 "word": "horse",
 "file": "horse.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Nokota_Horses_cropped.jpg",
@@ -902,6 +1276,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "François Marchal"
+},
+{
+"word": "hose",
+"file": "hose.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Propane_torch_with_handle_and_hose_in_Tuntorp_1.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "W.carter",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "W.carter"
 },
 {
 "word": "hospital",
@@ -937,6 +1322,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Emlekmegörzö"
 },
 {
+"word": "iron",
+"file": "iron.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:%D0%A3%D1%82%D1%8E%D0%B3.jpg",
+"license": "CC BY-SA 1.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/1.0",
+"author": "George Shuklin",
+"note_ar": "استبدال: لوجو Russell Hobbs — مكواة قديمة بدون براند",
+"set": "new",
+"author_clean": "George Shuklin"
+},
+{
 "word": "island",
 "file": "island.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Monolia.jpg",
@@ -957,6 +1353,39 @@ export const IMAGE_MANIFEST = [
 "note_ar": "جواكيت جلد معلقة على شماعة، مش على مانيكان",
 "set": "new",
 "author_clean": "Rama"
+},
+{
+"word": "jam",
+"file": "jam.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Strawberry_jam_on_a_dish.JPG",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "PatríciaR",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "PatríciaR"
+},
+{
+"word": "juice",
+"file": "juice.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Orange_juice_1_edit1.jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "Agency of the United States Department of Agriculture Edited Version by: Arad",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Agency of the United States Department of Agriculture Edited Version by: Arad"
+},
+{
+"word": "ketchup",
+"file": "ketchup.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Ketchup_20160918_181342.jpg",
+"license": "CC BY 4.0",
+"license_url": "https://creativecommons.org/licenses/by/4.0",
+"author": "Kim Holger Kelting",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Kim Holger Kelting"
 },
 {
 "word": "kettle",
@@ -1014,6 +1443,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Frank Schulenburg"
 },
 {
+"word": "ladder",
+"file": "ladder.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Ladder_to_heaven.png",
+"license": "CC BY 2.0",
+"license_url": "https://creativecommons.org/licenses/by/2.0",
+"author": "fdecomite",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "fdecomite"
+},
+{
 "word": "lake",
 "file": "lake.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Lake_Idro_Italy_2005-08-16.jpg",
@@ -1034,6 +1474,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Hidalgo944"
+},
+{
+"word": "laptop",
+"file": "laptop.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Notebook_computer.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "KK IN HK",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "KK IN HK"
 },
 {
 "word": "leaf",
@@ -1058,6 +1509,28 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Elena Chochkova"
 },
 {
+"word": "letter",
+"file": "letter.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Lettre_de_Montaigne_au_mar%C3%A9chal_de_Matignon,_26_janvier_1585.jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "Michel de Montaigne",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Michel de Montaigne"
+},
+{
+"word": "lettuce",
+"file": "lettuce.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Romaine_lettuce.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+"author": "Rainer Zenz",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Rainer Zenz"
+},
+{
 "word": "library",
 "file": "library.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:SanDiegoCityCollegeLearningResource_-_bookshelf.jpg",
@@ -1080,6 +1553,28 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Giles Laurent"
 },
 {
+"word": "magazine",
+"file": "magazine.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Mr._%26_Ms._Tabloid_Magazine.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Justinadriel",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Justinadriel"
+},
+{
+"word": "mango",
+"file": "mango.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Mangos_-_single_and_halved.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Ivar Leidus",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Ivar Leidus"
+},
+{
 "word": "market",
 "file": "market.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:2016_Pasar_Pabean.jpg",
@@ -1100,6 +1595,39 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Unknown photographer"
+},
+{
+"word": "melon",
+"file": "melon.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Cucumis_melo_on_white_background.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Filo gèn'",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Filo gèn'"
+},
+{
+"word": "microphone",
+"file": "microphone.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:AKG_C214_condenser_microphone_with_H85_shock_mount.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "Lucasbosch",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Lucasbosch"
+},
+{
+"word": "microwave",
+"file": "microwave.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Open_microwave_oven.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "MichalPL",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "MichalPL"
 },
 {
 "word": "milk",
@@ -1157,15 +1685,26 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Fir0002"
 },
 {
-"word": "mosque",
-"file": "mosque.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Masjid_e_Nabawi_Interior_2.jpg",
+"word": "mop",
+"file": "mop.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:The_Tools.jpg",
 "license": "CC BY-SA 4.0",
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-"author": "King Eliot",
-"note_ar": "",
-"set": "old",
-"author_clean": "King Eliot"
+"author": "DiegoKR",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "DiegoKR"
+},
+{
+"word": "mosque",
+"file": "mosque.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Exterior_of_Sultan_Ahmed_I_Mosque_in_Istanbul,_Turkey_002.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "Moonik",
+"note_ar": "استبدال: كانت لقطة داخلية (ثريا فقط)",
+"set": "new",
+"author_clean": "Moonik"
 },
 {
 "word": "mountain",
@@ -1179,6 +1718,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Luca Galuzzi"
 },
 {
+"word": "mouse",
+"file": "mouse.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:A_computer_mouse,_black_and_white,_retouched,_keyboard_visible_in_background.jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "Charlie Smith FDTB",
+"note_ar": "استبدال: لوجو Logitech",
+"set": "new",
+"author_clean": "Charlie Smith FDTB"
+},
+{
 "word": "museum",
 "file": "museum.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Museo_Chileno_de_Arte_Precolombino_-_2020_-_10.jpg",
@@ -1190,15 +1740,48 @@ export const IMAGE_MANIFEST = [
 "author_clean": "LuisCG11"
 },
 {
-"word": "nose",
-"file": "nose.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Fort_Ross_Elena_wearing_Traditional_Russian_Costume_(cropped).jpg",
-"license": "CC BY-SA 2.0",
-"license_url": "https://creativecommons.org/licenses/by-sa/2.0",
-"author": "Franco Folini",
-"note_ar": "",
-"set": "old",
-"author_clean": "Franco Folini"
+"word": "mushroom",
+"file": "mushroom.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Edible_fungi_in_basket_2012_G1.jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "George Chernilevsky",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "George Chernilevsky"
+},
+{
+"word": "mustard",
+"file": "mustard.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Senf-Variationen.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+"author": "Rainer Zenz",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Rainer Zenz"
+},
+{
+"word": "newspaper",
+"file": "newspaper.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:1916_-_Anunt_de_convocare_a_Consiliului_de_coroana_ziarul_Universul_din_13_august_1916_I.png",
+"license": "Public domain",
+"license_url": "",
+"author": "Legal entity (newspaper editor)",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Legal entity (newspaper editor)"
+},
+{
+"word": "noodles",
+"file": "noodles.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Noodles_2.png",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "Tiia Monto",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Tiia Monto"
 },
 {
 "word": "notebook",
@@ -1210,6 +1793,28 @@ export const IMAGE_MANIFEST = [
 "note_ar": "نوتة مفتوحة بخط يد",
 "set": "new",
 "author_clean": "Jairus Monilla"
+},
+{
+"word": "oil",
+"file": "oil.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Bottle_of_olive_oil.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "margenauer from Pixabay",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "margenauer from Pixabay"
+},
+{
+"word": "olive",
+"file": "olive.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Air_Olive_1.JPG",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "Ввласенко",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Ввласенко"
 },
 {
 "word": "onion",
@@ -1256,6 +1861,28 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Rene Ehrhardt"
 },
 {
+"word": "pancake",
+"file": "pancake.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Pancake_stack.jpg",
+"license": "CC BY 4.0",
+"license_url": "https://creativecommons.org/licenses/by/4.0",
+"author": "Shisma",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Shisma"
+},
+{
+"word": "paper",
+"file": "paper.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Stack_of_brown_paper_bags_beneath_a_counter.jpg",
+"license": "CC BY 4.0",
+"license_url": "https://creativecommons.org/licenses/by/4.0",
+"author": "Tessa Bury",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Tessa Bury"
+},
+{
 "word": "park",
 "file": "park.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Halleyparknovember_b_(cropped).jpg",
@@ -1265,6 +1892,61 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Celco85"
+},
+{
+"word": "pasta",
+"file": "pasta.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:(Pasta)_by_David_Adam_Kess_(pic.2).jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "David Adam Kess",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "David Adam Kess"
+},
+{
+"word": "peach",
+"file": "peach.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Peach_(1).jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "Renee Comet (Photographer)",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Renee Comet (Photographer)"
+},
+{
+"word": "peanut",
+"file": "peanut.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Peanuts_(Arachis_hypogaea)_-_in_shell,_shell_cracked_open,_shelled,_peeled.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Ivar Leidus",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Ivar Leidus"
+},
+{
+"word": "pear",
+"file": "pear.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Pear_DS.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "Augustus Binu : flickr",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Augustus Binu : flickr"
+},
+{
+"word": "peas",
+"file": "peas.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Doperwt_rijserwt_peulen_Pisum_sativum.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+"author": "Rasbak",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Rasbak"
 },
 {
 "word": "pen",
@@ -1289,6 +1971,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Dmgerman"
 },
 {
+"word": "pepper",
+"file": "pepper.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Baby_Bell_pepper_Capsicum_annuum_3.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "W.Rebel",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "W.Rebel"
+},
+{
 "word": "phone",
 "file": "phone.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Telefon_BW_2012-02-18_13-44-32.JPG",
@@ -1298,6 +1991,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Berthold Werner"
+},
+{
+"word": "picture",
+"file": "picture.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Framed_wall_art_(Unsplash).jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "Crew crew",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Crew crew"
 },
 {
 "word": "pig",
@@ -1320,6 +2024,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "وسادات على سرير",
 "set": "new",
 "author_clean": "Lpinaye"
+},
+{
+"word": "pineapple",
+"file": "pineapple.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Owoce_Ananas.jpg",
+"license": "GFDL",
+"license_url": "http://www.gnu.org/copyleft/fdl.html",
+"author": "Agnieszka Kwiecień, Nova",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Agnieszka Kwiecień, Nova"
 },
 {
 "word": "pizza",
@@ -1355,6 +2070,50 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Globetrotter19"
 },
 {
+"word": "pliers",
+"file": "pliers.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Tool-pliers.jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "Evan-Amos",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Evan-Amos"
+},
+{
+"word": "plug",
+"file": "plug.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Electrical_plug_with_three_prongs.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "Gab Mittagong",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Gab Mittagong"
+},
+{
+"word": "plum",
+"file": "plum.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Plum_in_a_black_background_02.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Rodrigo.Argenton",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Rodrigo.Argenton"
+},
+{
+"word": "popcorn",
+"file": "popcorn.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Popcorn_11.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Gaurav Dhwaj Khadka",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Gaurav Dhwaj Khadka"
+},
+{
 "word": "pot",
 "file": "pot.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Pot,_three-legged_(51360859745).jpg",
@@ -1377,6 +2136,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Scott Bauer, USDA ARS"
 },
 {
+"word": "printer",
+"file": "printer.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Canon_S520_ink_jet_printer.jpg",
+"license": "CC BY-SA 2.5",
+"license_url": "https://creativecommons.org/licenses/by-sa/2.5",
+"author": "André Karwath aka Aka",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "André Karwath aka Aka"
+},
+{
 "word": "rabbit",
 "file": "rabbit.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Oryctolagus_cuniculus_Rcdo.jpg",
@@ -1388,6 +2158,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "JM Ligero Loarte"
 },
 {
+"word": "radio",
+"file": "radio.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Toshiba_Vacuum_tube_Radio.jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "池田正樹 - Masaki Ikeda (talk)",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "池田正樹 - Masaki Ikeda (talk)"
+},
+{
 "word": "rainbow",
 "file": "rainbow.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Ring-billed_gull_and_a_rainbow_(52910).jpg",
@@ -1397,6 +2178,28 @@ export const IMAGE_MANIFEST = [
 "note_ar": "قوس قزح فوق البحر",
 "set": "new",
 "author_clean": "Rhododendrites"
+},
+{
+"word": "rake",
+"file": "rake.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Rake_-_11c_-_Rostov_kremlin_museum-reserve.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "Лапоть",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Лапоть"
+},
+{
+"word": "remote",
+"file": "remote.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:AverMedia_RM-RH_Remote_control_(white_background)_edit.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+"author": "Taken by the uploader, w:es:Usuario:Barcex",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Taken by the uploader, w:es:Usuario:Barcex"
 },
 {
 "word": "restaurant",
@@ -1454,6 +2257,28 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Jonn Leffmann"
 },
 {
+"word": "rug",
+"file": "rug.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Black_carpet.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "ProjectManhattan",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "ProjectManhattan"
+},
+{
+"word": "ruler",
+"file": "ruler.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Ruler_image.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "User:Goele",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "User:Goele"
+},
+{
 "word": "salad",
 "file": "salad.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Salad_platter.jpg",
@@ -1476,6 +2301,39 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Poyraz 72"
 },
 {
+"word": "sandwich",
+"file": "sandwich.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Peanut-Butter-Jelly-Sandwich.jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "Evan-Amos",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Evan-Amos"
+},
+{
+"word": "sausage",
+"file": "sausage.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Pili%C3%A7_sosis.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "Lemon tart",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Lemon tart"
+},
+{
+"word": "saw",
+"file": "saw.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Pily_rozne_01.jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "Mnemosine",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Mnemosine"
+},
+{
 "word": "school",
 "file": "school.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Школа_№2_г._Краснотурьинска.jpg",
@@ -1496,6 +2354,28 @@ export const IMAGE_MANIFEST = [
 "note_ar": "مقص أزرق",
 "set": "new",
 "author_clean": "ZooFari"
+},
+{
+"word": "screen",
+"file": "screen.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Computer_Screen_Monitor.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "U3211603",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "U3211603"
+},
+{
+"word": "screw",
+"file": "screw.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Sechskantschrauben_--_2020_--_3985-8.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Dietmar Rabich",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Dietmar Rabich"
 },
 {
 "word": "screwdriver",
@@ -1529,6 +2409,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Keith Weller"
+},
+{
+"word": "shelf",
+"file": "shelf.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:13-11-02-olb-by-RalfR-03.jpg",
+"license": "CC BY 3.0",
+"license_url": "https://creativecommons.org/licenses/by/3.0",
+"author": "Ralf Roletschek",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Ralf Roletschek"
 },
 {
 "word": "ship",
@@ -1575,6 +2466,50 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Diego Delso"
 },
 {
+"word": "shovel",
+"file": "shovel.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Skovl.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "SvenPek",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "SvenPek"
+},
+{
+"word": "shower",
+"file": "shower.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:High_speed_shower_filtered.jpg",
+"license": "CC BY 2.0",
+"license_url": "https://creativecommons.org/licenses/by/2.0",
+"author": "JovanCormac",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "JovanCormac"
+},
+{
+"word": "shrimp",
+"file": "shrimp.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:HK_food_%E6%80%A5%E5%87%8D_frozen_food_%E8%9D%A6%E4%BB%81_peeled_prawn_in_June_2022_Px3_05_cropped.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Doereakai Takranasz",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Doereakai Takranasz"
+},
+{
+"word": "sink",
+"file": "sink.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Single-Tap_Sink_by_Twyford_Bathrooms_(April_2011).jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "User:Hassocks5489",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "User:Hassocks5489"
+},
+{
 "word": "snake",
 "file": "snake.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Trimeresurus_sabahi_fucatus,_Banded_pit_viper_-_Takua_Pa_District,_Phang-nga_Province_(46710893582).jpg",
@@ -1608,6 +2543,28 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Loggie-log"
 },
 {
+"word": "socket",
+"file": "socket.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:SEV_1011_single_Type_23_wall_socket.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "ChrisJ",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "ChrisJ"
+},
+{
+"word": "soda",
+"file": "soda.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Solo_(Australian_soft_drink)_2.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "Mx. Granger",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Mx. Granger"
+},
+{
 "word": "sofa",
 "file": "sofa.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Sofa_MET_ADA3269.jpg",
@@ -1628,6 +2585,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Petar Milošević"
+},
+{
+"word": "speaker",
+"file": "speaker.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:2016_Kolumna_g%C5%82o%C5%9Bnikowa_Altus_110.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Jacek Halicki",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Jacek Halicki"
 },
 {
 "word": "spoon",
@@ -1694,6 +2662,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "حجر كبير واحد (Balanced Rock) من غير أشخاص",
 "set": "new",
 "author_clean": "EvanS"
+},
+{
+"word": "stove",
+"file": "stove.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Proctor_Silex_Single_Burner_Stove.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "TaurusEmerald",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "TaurusEmerald"
 },
 {
 "word": "strawberry",
@@ -1784,6 +2763,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Berthold Werner"
 },
 {
+"word": "television",
+"file": "television.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Television_IN_A_CORNER_!.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "MrBeastRapper",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "MrBeastRapper"
+},
+{
 "word": "ticket",
 "file": "ticket.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Parasite_De_Klinker_cinema_ticket,_Winschoten_(2020)_01.jpg",
@@ -1804,6 +2794,17 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Charles J. Sharp"
+},
+{
+"word": "toilet",
+"file": "toilet.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Single-flush_urine_diversion_toilet_(3213197850).jpg",
+"license": "CC BY 2.0",
+"license_url": "https://creativecommons.org/licenses/by/2.0",
+"author": "SuSanA Secretariat",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "SuSanA Secretariat"
 },
 {
 "word": "tomato",
@@ -1894,6 +2895,28 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Bin im Garten"
 },
 {
+"word": "vinegar",
+"file": "vinegar.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Bottle,_vinegar_(AM_1997.80.44-2).jpg",
+"license": "CC BY 4.0",
+"license_url": "https://creativecommons.org/licenses/by/4.0",
+"author": "Champion &amp; Co.",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Champion &amp; Co."
+},
+{
+"word": "waffle",
+"file": "waffle.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Waffle_DSC00575.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+"author": "David.Monniaux",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "David.Monniaux"
+},
+{
 "word": "wallet",
 "file": "wallet.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:WalletMpegMan.jpg",
@@ -1903,6 +2926,28 @@ export const IMAGE_MANIFEST = [
 "note_ar": "محفظة جلد مفتوحة فيها فلوس وكارنيه، من غير ماركة",
 "set": "new",
 "author_clean": "TheArmadillo"
+},
+{
+"word": "walnut",
+"file": "walnut.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Walnuts_-_whole_and_open_with_halved_kernel.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Ivar Leidus",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Ivar Leidus"
+},
+{
+"word": "wardrobe",
+"file": "wardrobe.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Heiligengrabe,_Kloster_Stift_zum_Heiligengrabe,_Abtei,_Appartement_im_Dormitorium_--_2017_--_7254-60.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Dietmar Rabich",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Dietmar Rabich"
 },
 {
 "word": "watch",
@@ -1938,6 +2983,17 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Khunkay"
 },
 {
+"word": "watermelon",
+"file": "watermelon.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Watermelon_yellow_2024_G1.jpg",
+"license": "CC BY 4.0",
+"license_url": "https://creativecommons.org/licenses/by/4.0",
+"author": "George Chernilevsky",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "George Chernilevsky"
+},
+{
 "word": "window",
 "file": "window.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:2016_366_67_Window_dressing_(25601207095).jpg",
@@ -1947,6 +3003,39 @@ export const IMAGE_MANIFEST = [
 "note_ar": "",
 "set": "old",
 "author_clean": "Edna Winti"
+},
+{
+"word": "wrench",
+"file": "wrench.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Cl%C3%A9_plate.jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "No machine-readable author provided. GMairet assumed (based on copyright claims).",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "No machine-readable author provided. GMairet assumed (based on copyright claims)."
+},
+{
+"word": "yogurt",
+"file": "yogurt.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Joghurt.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+"author": "No machine-readable author provided. Rainer Zenz assumed (based on copyright claims).",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "No machine-readable author provided. Rainer Zenz assumed (based on copyright claims)."
+},
+{
+"word": "zucchini",
+"file": "zucchini.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Calabac%C3%ADn,_M%C3%BAnich,_Alemania,_2013-03-30,_DD_01.JPG",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "Diego Delso",
+"note_ar": "إضافة جديدة",
+"set": "new",
+"author_clean": "Diego Delso"
 }
 ];
 export const PHOTO_MAP = Object.fromEntries(IMAGE_MANIFEST.map((e) => [e.word, e.file]));
