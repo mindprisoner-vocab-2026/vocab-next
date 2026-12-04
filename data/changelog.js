@@ -28,4 +28,38 @@ export const CHANGELOG = [
       ],
     },
   },
+  {
+    v: '2026.12.03',
+    date: '2026-12-03',
+    items: {
+      ar: [
+        'في كارت أي كلمة، قسم «شفتها في نصوصك»: جمل تانية من النصوص اللي انت لزقتها أو صوّرتها فيها نفس الكلمة.',
+        'التطبيق كله بقى عربي من اليمين للشمال، والكلمات والجمل الإنجليزية لسه بتتقري من الشمال لليمين زي ما هي.',
+        'مسافات الكلمات في صفحة «نص» بقت طبيعية، والكلمة لسه بتتدوس لوحدها.',
+        'صندوق النص بيعرف لوحده إذا كان اللي فيه إنجليزي ولا عربي، ولينك المقال بقى مكتوب بالعربي.',
+        'التَب بار على الكمبيوتر بقى شريط في آخر الشاشة، والزرار الأساسي في «نص» مش بيتغطى.',
+      ],
+      en: [
+        'On every word card, a "Seen in your texts" section: more sentences from the texts you pasted or scanned that contain the same word.',
+        'The whole app now runs right to left in Arabic, while English words and sentences still read left to right.',
+        'Word spacing on the Text page is normal again, and each word is still tappable on its own.',
+        'The text box now works out by itself whether you typed English or Arabic, and the article link is labelled in Arabic.',
+        'On desktop the tab bar is a strip at the bottom of the screen, and the main button on the Text page is no longer covered.',
+      ],
+      de: [
+        'Auf jeder Wortkarte der Bereich „In deinen Texten gesehen“: weitere Sätze aus deinen eingefügten oder gescannten Texten mit demselben Wort.',
+        'Die ganze App läuft auf Arabisch von rechts nach links; englische Wörter und Sätze bleiben von links nach rechts.',
+        'Die Wortabstände auf der Text-Seite stimmen wieder, und jedes Wort bleibt einzeln antippbar.',
+        'Das Textfeld erkennt selbst, ob du Englisch oder Arabisch eingegeben hast, und der Artikel-Link ist auf Arabisch beschriftet.',
+        'Am Desktop ist die Tab-Leiste ein Streifen am unteren Rand, und die Hauptschaltfläche auf der Text-Seite wird nicht mehr verdeckt.',
+      ],
+      fr: [
+        'Sur chaque fiche de mot, une section « Vu dans tes textes » : d’autres phrases des textes que tu as collés ou scannés avec le même mot.',
+        'Toute l’app passe de droite à gauche en arabe, tandis que les mots et phrases anglaises restent de gauche à droite.',
+        'Les espaces entre les mots de la page Texte sont revenus à la normale, et chaque mot reste cliquable.',
+        'La zone de texte reconnaît d’elle-même si tu écris en anglais ou en arabe, et le lien de l’article est libellé en arabe.',
+        'Sur ordinateur, la barre d’onglets est une bande en bas de l’écran, et le bouton principal de la page Texte n’est plus masqué.',
+      ],
+    },
+  },
 ];
