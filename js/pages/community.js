@@ -93,12 +93,39 @@ function photoBtn(me) {
 }
 async function syncStats(me) { try { if (!me.show_stats) return; const st = await getStats(); const words = (st.learning || 0) + (st.learned || 0); if (me.stat_words !== words || me.stat_streak !== st.streak) await C.updateProfile({ stat_words: words, stat_streak: st.streak }); } catch { /* optional */ } }
 async function showProfile(p) {
-  const dlg = h('dialog', { class: 'card', dir: 'rtl', style: 'max-width:360px;width:92%;border:1px solid var(--border);border-radius:16px' }); document.body.append(dlg); dlg.addEventListener('close', () => dlg.remove());
+  const dlg = h('dialog', { class: 'card', dir: 'rtl', style: 'max-width:380px;width:92%;border:1px solid var(--border);border-radius:16px' });
+  document.body.append(dlg); dlg.addEventListener('close', () => dlg.remove());
   dlg.append(spinner('بحمّل…')); dlg.showModal();
-  try { const [f, cm] = await Promise.all([C.profileOf(p.id), C.followCounts([p.id])]); const c = cm[p.id]; clear(dlg);
-    dlg.append(h('div', { style: 'text-align:center' }, av(f, true), h('div', { class: 'k-name' }, nm(f)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + f.username), f.bio ? h('p', {}, f.bio) : null,
-      c ? h('p', { class: 'muted small' }, `${c.followers} متابِع · بيتابع ${c.following}`) : null,
-      f.show_stats ? h('p', {}, `📚 ${f.stat_words || 0} كلمة · 🔥 ${f.stat_streak || 0} يوم متتالي`) : null), h('button', { class: 'btn', style: 'width:100%', onclick: () => dlg.close() }, 'قفل'));
+  let me = null, fo = [], fl = [];
+  try { me = await C.myProfile(); } catch { /* offline */ }
+  try { [fo, fl] = await Promise.all([C.following(), C.followers()]); } catch { /* offline */ }
+  const isMe = !!(me && me.id === p.id);
+  const iFollow = fo.some((x) => x.followee === p.id);
+  const followsMe = fl.some((x) => x.follower === p.id);
+  try {
+    const [f, cm] = await Promise.all([C.profileOf(p.id), C.followCounts([p.id])]);
+    const c = cm[p.id];
+    clear(dlg);
+    const act = h('div', { class: 'row gap wrap', style: 'justify-content:center;margin:.6rem 0' });
+    if (isMe) {
+      act.append(h('a', { class: 'btn primary', href: '#/account', onclick: () => dlg.close() }, [icon('user'), ' إعدادات حسابي']));
+    } else {
+      act.append(iFollow
+        ? h('button', { class: 'btn', onclick: async () => { try { await C.unfollow(p.id); toast('اتلغت المتابعة.', 'success'); dlg.close(); } catch (e) { toast(msg(e), 'error'); } } }, 'إلغاء المتابعة')
+        : h('button', { class: 'btn primary', onclick: async () => { try { const st = await C.follow(p.id); toast(st === 'pending' ? 'اتبعت طلب المتابعة. مستني موافقته.' : 'بقيت بتتابعه.', 'success'); dlg.close(); } catch (e) { toast(msg(e), 'error'); } } }, [icon('user'), ' تابع']));
+      if (followsMe && !iFollow) act.append(h('button', { class: 'btn', onclick: async () => { try { await C.follow(p.id); toast('بقيتوا بتتابعوا بعض.', 'success'); dlg.close(); } catch (e) { toast(msg(e), 'error'); } } }, 'تابعه بالمثل'));
+      act.append(h('button', { class: 'btn', onclick: async () => { const r = await promptDialog('بلاغ', 'ليه بتبلغ عن @' + f.username + '؟'); if (r) { await C.report(f.username, r).then(() => toast('اتبعت البلاغ. شكرا.', 'success')).catch((e) => toast(msg(e), 'error')); } } }, 'بلاغ'));
+      act.append(h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog('حظر', 'تحظر @' + f.username + '؟ مش هيقدر يتابعك ولا تبعتلك رسايل.', 'حظر', true)) { await C.block(p.id); toast('اتحظر.', 'success'); dlg.close(); } } }, 'حظر'));
+    }
+    dlg.append(
+      h('div', { style: 'text-align:center' }, av(f, true), h('div', { class: 'k-name' }, nm(f)),
+        h('div', { class: 'muted small', dir: 'ltr' }, '@' + f.username), f.bio ? h('p', {}, f.bio) : null,
+        c ? h('p', { class: 'muted small' }, `${c.followers} متابِع · بيتابع ${c.following}`) : null,
+        f.show_stats ? h('p', {}, `📚 ${f.stat_words || 0} كلمة · 🔥 ${f.stat_streak || 0} يوم متتالي`) : null),
+      act,
+      h('div', { class: 'row gap wrap', style: 'justify-content:center' },
+        h('button', { class: 'btn small', onclick: () => { dlg.close(); location.hash = '#/friends'; toast('القوايم المنشورة في تاب «قوايم».', 'info'); } }, [icon('star'), ' قوايمه المنشورة']),
+        h('button', { class: 'btn small', onclick: () => dlg.close() }, 'قفل')));
   } catch (e) { clear(dlg); dlg.append(notice(msg(e), 'error'), h('button', { class: 'btn', onclick: () => dlg.close() }, 'قفل')); }
 }
 async function addByName(u, done) {
