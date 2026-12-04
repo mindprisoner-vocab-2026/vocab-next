@@ -610,4 +610,5 @@ export default {
   "search.long_listen": "اسمع الترجمة",
   "search.long_pick": "اختار كلمات من النص",
   "search.long_copied": "الترجمة اتنسخت.",
+  "search.long_partial": "اتترجم جزء من النص بس ({done} من {total}) لأن الترجم وصلها ضغط. جرب تاني بعد شوية.",
 };
