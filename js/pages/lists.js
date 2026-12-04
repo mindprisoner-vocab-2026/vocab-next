@@ -20,7 +20,7 @@ import { publishListById } from './community.js';
 
 const pl = (n, w = 'كلمة') => arWords(n);
 const pctOf = (a, b) => (b ? Math.round((a / b) * 100) : 0);
-const ring = (pct, small = false) => h('div', { class: 'lc-ring' + (small ? ' small' : ''), style: `--pct:${pct}` }, h('span', {}, pct + '%'));
+const ring = (pct, small = false) => h('div', { class: 'lc-ring' + (small ? ' small' : ''), style: `--pct:${pct}` }, h('span', {}, arNum(pct) + '٪'));
 function emptyState(iconName, title, text, action) {
   return h('div', { class: 'card empty-state' },
     h('div', { class: 'empty-ico' }, icon(iconName)),
