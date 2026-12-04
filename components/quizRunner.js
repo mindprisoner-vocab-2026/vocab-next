@@ -2,7 +2,7 @@ import { icon } from './icons.js';
 import { h, ar, clear } from '../js/dom.js';
 import { speak, speechSupported } from '../services/speechService.js';
 import { recordAnswer, saveResult } from '../js/store.js';
-import { fmtDuration } from '../js/utils.js';
+import { fmtDuration, arNum } from '../js/utils.js';
 
 // Runs a list of questions inside `host`. Stops at the last question or when timeLimitSec runs out (whichever is first).
 export function runSession(host, questions, { kind = 'quiz', title = '', timeLimitSec = 0, listIds = [], onExit } = {}) {
