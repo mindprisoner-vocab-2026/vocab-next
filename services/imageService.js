@@ -30,65 +30,15 @@ export function scorePhoto(term, c) {
   return s;
 }
 
-const providers = {
-  openverse: {
-    name: 'Openverse', needsKey: false,
-    async search(term, { limit = 12 } = {}) {
-      const j = await fetchJson('https://api.openverse.org/v1/images/?mature=false&category=photograph&page_size=' + Math.min(20, limit * 2) + '&q=' + encodeURIComponent(term), { timeout: 6000 });
-      return (j.results || []).map((r) => ({ url: r.thumbnail || r.url, thumb: r.thumbnail || r.url, credit: ((r.creator || 'Unknown') + ' (' + (r.source || 'Openverse') + ', ' + String(r.license || '').toUpperCase() + ')').slice(0, 80),
-        source: 'Openverse', title: r.title, tags: (r.tags || []).map((t) => t.name), photo: true }));
-    },
-  },
-  wikimedia: {
-    name: 'Wikimedia Commons', needsKey: false,
-    async search(term, { limit = 12 } = {}) {
-      const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=' + (limit * 2) +
-        '&gsrsearch=' + encodeURIComponent(term + ' filetype:bitmap') + '&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=500&iiextmetadatafilter=Artist|Categories|ImageDescription';
-      const json = await fetchJson(url);
-      const pages = Object.values(json?.query?.pages || {}).sort((a, b) => a.index - b.index);
-      return pages.filter((p) => p.imageinfo?.[0]?.thumburl && IMG_RE.test(p.imageinfo[0].url)).map((p) => { const i = p.imageinfo[0]; const m = i.extmetadata || {};
-        return { url: i.thumburl, thumb: i.thumburl, credit: stripTags(m.Artist?.value || 'Wikimedia Commons').trim().slice(0, 60), source: 'Wikimedia Commons',
-          title: p.title.replace(/^File:/, '') + ' ' + stripTags(m.ImageDescription?.value).slice(0, 80), categories: m.Categories?.value || '' }; });
-    },
-    // The Wikipedia article's lead picture for the word (curated). Only for nouns, never for people or disambiguation pages.
-    async main(term, firstPos = 'noun') {
-      if (firstPos !== 'noun' && term.includes(' ') === false) return null;
-      try {
-        const j = await fetchJson('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(term.replace(/ /g, '_')));
-        const personLike = /\b(born|died|\d{4}\s*[–-]\s*\d{4}|actor|actress|singer|writer|politician|footballer|poet|novelist|painter|band|album|film|company|brand)\b/i.test((j.description || '') + ' ' + (j.extract || '').slice(0, 160));
-        if (j.type !== 'standard' || personLike || !j.thumbnail?.source) return null;
-        if (/\.svg|diagram|structure|molecul|formula|logo|map|chart|plate_|coat_of_arms|flag|icon|symbol|emblem|painting|drawing|sketch|engraving|illustration|portrait/i.test(decodeURIComponent(j.thumbnail.source))) return null; // want a real photo, not a diagram or artwork
-        const big = j.originalimage?.width >= 500;
-        const url = big ? j.thumbnail.source.replace(/\/\d+px-/, '/500px-') : (j.originalimage?.source || j.thumbnail.source);
-        return { url, thumb: j.thumbnail.source, credit: 'Wikipedia', source: 'Wikipedia', title: j.title, wiki: true };
-      } catch { return null; }
-    },
-  },
-  proxy: {
-    name: 'Your photo proxy (Unsplash/Pexels)', needsKey: true,
-    async search(term, { limit = 12 } = {}) {
-      const photoProxyUrl = await proxyUrl();
-      if (!photoProxyUrl) return [];
-      if (proxyLimited()) { const e = new Error('limit'); e.status = 429; throw e; }
-      let json; try { json = await fetchJson(photoProxyUrl.replace(/\/$/, '') + '/photos?q=' + encodeURIComponent(term) + '&limit=' + limit + '&content_filter=high&safe=1&safesearch=strict'); }
-      catch (e) { if (e.status === 429 || e.status === 403) markProxyLimited(); throw e; }
-      if (json && /limit/i.test(String(json.error || json.message || ''))) { markProxyLimited(); const e = new Error('limit'); e.status = 429; throw e; }
-      return (json.results || []).map((r) => ({ url: r.url, thumb: r.thumb || r.url, credit: r.credit || '', source: r.source || 'proxy', title: r.title || term, tags: r.tags || [term], download: r.download || '' }));
-    },
-  },
-};
-// لو بروكسي الصور وصل للحد بنوقف نسأله 30 دقيقة ونكمل على المزوّد التاني.
-const LIM_KEY = 'photoProxyLimitedUntil';
-const proxyLimited = () => { try { return +localStorage.getItem(LIM_KEY) > Date.now(); } catch { return false; } };
-const markProxyLimited = () => { try { localStorage.setItem(LIM_KEY, String(Date.now() + 30 * 60 * 1000)); } catch { /* ignore */ } };
-export function registerPhotoProvider(id, p) { providers[id] = p; }
+// مفيش مصادر صور خارجية خالص (قرار دايم): الصور من الخريطة المنسّقة بس.
+const providers = {};
 
 export function placeholderImage() { // quiet neutral placeholder: no word, no poster
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400"><rect width="640" height="400" fill="#eef0f3"/><g fill="none" stroke="#b7bdc7" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><rect x="260" y="150" width="120" height="100" rx="12"/><circle cx="295" cy="185" r="10"/><path d="M268 240l30-32 22 22 14-14 38 24"/></g></svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 // قفل طارئ: أي صورة مش من الخريطة المنسّقة (Wikimedia FilePath) متتعرضش ولا تتجاب، لحد ما نراجع كل مصدر لوحده.
-export const EXTERNAL_IMAGES = false;
+const EXTERNAL_IMAGES = false; // ثابت، مش feature flag
 export const isCuratedUrl = (u) => typeof u === 'string' && u.startsWith('https://commons.wikimedia.org/wiki/Special:FilePath/');
 export async function searchPhotos(term, opts = {}) {
   if (!EXTERNAL_IMAGES) return [];
