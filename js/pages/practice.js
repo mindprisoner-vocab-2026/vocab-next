@@ -1,7 +1,7 @@
 // One practice page: quiz + spaced-repetition review in a single, simple flow.
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
-import { sample } from '../utils.js';
+import { sample, arNum, arWords } from '../utils.js';
 import { getLists, dueCounts, termsOfLists } from '../store.js';
 import { buildQuestions, REVIEW_KINDS, QUIZ_KINDS } from '../quizEngine.js';
 import { runSession } from '../../components/quizRunner.js';
@@ -22,7 +22,7 @@ export async function render(host, { params }) {
     area.append(spinner('بنجهز الامتحان…')); const pool = await termsOfLists(null);
     const qs = await buildQuestions({ terms: sample(pool, 10), count: 10, kinds: QUIZ_KINDS, oneEach: true, hasAudio: speechSupported() }); clear(area);
     if (qs.length < 3) { area.append(notice('محتاج ٣ كلمات محفوظة على الأقل عشان تعمل امتحان.', 'warn')); return; }
-    area.append(h('p', { class: 'muted' }, `امتحان: ${qs.length} أسئلة · ٥ دقايق`)); const sub = h('div', {}); area.append(sub);
+    area.append(h('p', { class: 'muted' }, `امتحان: ${arNum(qs.length)} أسئلة · ٥ دقايق`)); const sub = h('div', {}); area.append(sub);
     return runSession(sub, qs, { kind: 'quiz', title: 'امتحان', timeLimitSec: 300, listIds: [], onExit: () => { location.hash = '#/progress'; } });
   }
   if (params.term) { // "Quiz this word": a few different questions about one word
@@ -65,8 +65,8 @@ export async function render(host, { params }) {
       h('div', { class: 'ph-top' },
         h('div', { class: 'ph-num' }, String(waiting)),
         h('div', { class: 'ph-txt' }, h('strong', {}, waiting ? 'كلمة مستنياك' : 'مفيش حاجة مستحقة دلوقتي'),
-          h('span', { class: 'muted small' }, `${dc.due} مستحقة · ${dc.fresh} جديدة · ${learning} لسه بتتعلم`))),
-      h('button', { class: 'btn primary wide big', onclick: () => go({ source: defSource, count: startN }) }, [icon('play'), `ابدأ التمرين · ${startN} كلمة`]),
+          h('span', { class: 'muted small' }, `${arNum(dc.due)} مستحقة · ${arNum(dc.fresh)} جديدة · ${arNum(learning)} لسه بتتعلم`))),
+      h('button', { class: 'btn primary wide big', onclick: () => go({ source: defSource, count: startN }) }, [icon('play'), `ابدأ التمرين · ${arWords(startN)}`]),
       err),
     h('div', { class: 'mode-grid' },
       modeTile('#/challenge', 'sparkles', 'تحدي اليوم', '٥ أسئلة سريعة'),
