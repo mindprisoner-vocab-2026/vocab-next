@@ -20,7 +20,7 @@ export function confirmDialog(title, message, confirmLabel = 'Confirm', danger =
   return new Promise((resolve) => {
     let done = false; const finish = (v) => { if (!done) { done = true; resolve(v); m.close(); } };
     const m = openModal({ title, body: h('p', {}, message), onClose: () => { if (!done) { done = true; resolve(false); } },
-      actions: [h('button', { class: 'btn', onclick: () => finish(false) }, 'Cancel'), h('button', { class: 'btn primary ' + (danger ? 'danger' : ''), onclick: () => finish(true) }, confirmLabel)] });
+      actions: [h('button', { class: 'btn', onclick: () => finish(false) }, 'إلغاء'), h('button', { class: 'btn primary ' + (danger ? 'danger' : ''), onclick: () => finish(true) }, confirmLabel)] });
   });
 }
 export function promptDialog(title, label, initial = '') {
@@ -29,6 +29,6 @@ export function promptDialog(title, label, initial = '') {
     const finish = (v) => { if (!done) { done = true; resolve(v); m.close(); } };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') finish(input.value.trim() || null); });
     const m = openModal({ title, body: input, onClose: () => { if (!done) { done = true; resolve(null); } },
-      actions: [h('button', { class: 'btn', onclick: () => finish(null) }, 'Cancel'), h('button', { class: 'btn primary', onclick: () => finish(input.value.trim() || null) }, 'Save')] });
+      actions: [h('button', { class: 'btn', onclick: () => finish(null) }, 'إلغاء'), h('button', { class: 'btn primary', onclick: () => finish(input.value.trim() || null) }, 'حفظ')] });
   });
 }
