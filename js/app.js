@@ -123,7 +123,7 @@ async function showReminder(sc, notify) {
 // Never fail silently: surface unexpected errors in a visible toast.
 async function installErrorSurface() {
   const { toast } = await import('../components/toast.js');
-  let last = 0; const show = (m) => { if (Date.now() - last > 3000) { last = Date.now(); toast('Something went wrong: ' + String(m).slice(0, 120) + '. Please try again.', 'error', 6000); } };
+  let last = 0; const show = (m) => { if (Date.now() - last > 3000) { last = Date.now(); toast('حصلت مشكلة. جرب تاني بعد شوية.', 'error', 6000); } };
   window.addEventListener('error', (e) => show(e.message)); window.addEventListener('unhandledrejection', (e) => show(e.reason?.message || e.reason));
 }
 async function boot() {
