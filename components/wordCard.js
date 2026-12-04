@@ -151,7 +151,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       rest.length ? h('button', { class: 'btn wide', 'aria-expanded': showAll, onclick: async () => {
         showAll = !showAll; draw();
         if (showAll && isOnline() && rest.some((m) => !m.def_ar)) { await fillArabic(entry); await saveEntry(entry); draw(); }
-      } }, showAll ? 'اخفي المعاني الزيادة' : `اعرض كل معاني القاموس (${rest.length} كمان)`) : null,
+      } }, showAll ? 'اخفي المعاني الزيادة' : `اعرض كل معاني القاموس (${arNum(rest.length)} كمان)`) : null,
       h('div', { class: 'actions-row' }, actionsBlock()),
       contextBlock(), (practiceEl ||= practiceBlock(entry, accent)), noteBlock());
   }
