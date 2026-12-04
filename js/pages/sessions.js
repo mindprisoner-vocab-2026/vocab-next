@@ -22,8 +22,19 @@ function left(ms) {
   return r ? `${hr} ساعة و${r} دقيقة` : `${hr} ساعة`;
 }
 function jitsi(room, listen, name) {
-  const p = new URLSearchParams({ 'config.startWithAudioMuted': listen ? 'true' : 'false', 'config.startWithVideoMuted': 'true', 'config.prejoinPageEnabled': 'false', 'config.disableDeepLinking': 'true', 'userInfo.displayName': name || 'ضيف' });
-  return `https://meet.ffmuc.net/${encodeURIComponent(room)}#${p.toString()}`;
+  // Jitsi reads its options from the hash, not the query string, and expects the display name quoted
+  // (userInfo.displayName="Name"). Encoded by hand: URLSearchParams would turn spaces into '+'.
+  const nm = String(name || 'ضيف').trim().replace(/"/g, '');
+  const parts = [
+    `userInfo.displayName=${encodeURIComponent('"' + nm + '"')}`,
+    `config.startWithAudioMuted=${listen ? 'true' : 'false'}`,
+    'config.startWithVideoMuted=true',
+    'config.prejoinPageEnabled=false',
+    'config.prejoinConfig.enabled=false',
+    'config.requireDisplayName=false',
+    'config.disableDeepLinking=true',
+  ];
+  return `https://meet.ffmuc.net/${encodeURIComponent(room)}#${parts.join('&')}`;
 }
 function openRoom(s, me, listen, live = true) {
   const url = jitsi(s.room, listen, me?.display_name || me?.username);
@@ -44,7 +55,6 @@ function openRoom(s, me, listen, live = true) {
       h('div', { class: 'card room-card' },
         h('p', {}, 'الجلسة بتفتح في تاب جديد. دوس الزرار تحت وسيب التطبيق مفتوح زي ما هو.'),
         h('a', { class: 'btn primary big wide', href: url, rel: 'noopener', onclick: (e) => { e.preventDefault(); const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url; } }, [icon('users'), ' افتح الجلسة']),
-        h('p', { class: 'muted small', dir: 'ltr', style: 'word-break:break-all' }, url),
         h('div', { class: 'row gap wrap', style: 'margin-top:8px' },
           h('button', { class: 'btn', onclick: () => copyText(url, 'لينك الجلسة اتنسخ.') }, [icon('share'), ' انسخ اللينك']),
           h('button', { class: 'btn', onclick: closeRoom }, 'اقفل')))));
