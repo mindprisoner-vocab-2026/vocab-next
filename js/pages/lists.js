@@ -46,7 +46,7 @@ export async function render(host) {
     head.append(
       h('div', { class: 'grow' },
         h('h1', {}, [icon('star'), 'قوايمي']),
-        h('p', { class: 'muted' }, rows.length ? `${pl(rows.length, 'list')} · ${pl(counts.learning + counts.learned)} · ${counts.learned} متعلمة` : 'كلماتك مقسمة بالطريقة اللي تحبها.')),
+        h('p', { class: 'muted' }, rows.length ? `${rows.length === 1 ? 'قايمة واحدة' : rows.length + ' قوايم'} · ${pl(counts.learning + counts.learned)} · ${counts.learned} متعلمة` : 'كلماتك مقسمة بالطريقة اللي تحبها.')),
       h('button', { class: 'btn primary', onclick: newList }, [icon('plus'), 'قايمة جديدة']));
     clear(tools);
     tools.append(filter,
@@ -154,7 +154,7 @@ export async function renderDetail(host, { arg }) {
     addCard.append(
       h('div', { class: 'row between gap' }, h('h2', {}, [icon('plus'), 'ضيف كلمات']), h('span', { class: 'muted small' }, 'فاصلة أو سطر جديد لو أكتر من كلمة')),
       h('form', { class: 'add-form', onsubmit: async (e) => { e.preventDefault(); const terms = parseTerms(input.value); if (!terms.length) return; input.value = ''; await add(terms); } },
-        input, h('button', { class: 'btn primary', type: 'submit' }, 'Add')),
+        input, h('button', { class: 'btn primary', type: 'submit' }, 'ضيف')),
       h('div', { class: 'row gap wrap add-tools' },
         h('button', { class: 'btn small', onclick: bulkAdd }, [icon('layers'), 'ضيف مجموعة']),
         h('button', { class: 'btn small' + (selecting ? ' primary' : ''), onclick: toggleSelect }, [icon('check'), selecting ? 'خلصت الاختيار' : 'اختار كلمات']),
