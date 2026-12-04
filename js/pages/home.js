@@ -122,7 +122,7 @@ export async function render(host) {
     for (const x of fo.slice(0, 12)) strip.append(h('a', { href: '#/friends' }, av(x.profile), (x.profile.display_name || x.profile.username).slice(0, 10)));
     socialHost.append(h('div', { class: 'row between' }, h('strong', {}, 'النشاط'), h('a', { class: 'small', href: '#/friends' }, 'الكل')), strip,
       h('div', { class: 'row gap wrap', style: 'margin:.6rem 0 .2rem' }, h('a', { class: 'btn small', href: '#/sessions' }, [icon('users'), 'جلسات صوتية']), h('a', { class: 'btn small', href: '#/ask' }, [icon('chat'), 'اسأل عن الكلمة'])));
-    const txt = (e) => e.kind === 'challenge' ? `جاب ${e.payload.score}/${e.payload.total || 5} في التحدي` : e.kind === 'learned' ? `اتعلم ${e.payload.n} كلمة` : e.kind === 'list' ? 'نشر قايمة' : 'شارك نص';
+    const txt = (e) => e.kind === 'challenge' ? `جاب ${arNum(e.payload.score)}/${arNum(e.payload.total || 5)} في التحدي` : e.kind === 'learned' ? `اتعلم ${e.payload.n} كلمة` : e.kind === 'list' ? 'نشر قايمة' : 'شارك نص';
     for (const e of ev.filter((e) => e.profile).slice(0, 3)) socialHost.append(h('div', { class: 'evl' }, av(e.profile), h('div', { class: 'grow small' }, h('strong', {}, e.profile.display_name || e.profile.username), ' ', txt(e))));
     if (!fo.length && !ev.length) socialHost.append(h('p', { class: 'muted small' }, 'لسه مفيش نشاط. تابع صاحبك بيوزرنيمه أو بلينك الدعوة.'));
   })().catch(() => { socialHost.hidden = true; });
