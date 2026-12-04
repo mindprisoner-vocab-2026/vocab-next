@@ -50,3 +50,13 @@ export function rankMeanings(entry) {
   if (!entry.meanings.some((m) => m.common)) entry.meanings[0].common = true;
   return entry;
 }
+
+// Arabic-Indic digits and Egyptian plural forms, so a screen never mixes 5 أسئلة with 21 يوم.
+export const arNum = (n) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]);
+export function arCount(n, one, two, few, many) {
+  const v = Number(n) || 0;
+  const word = v === 1 ? one : v === 2 ? two : v >= 3 && v <= 10 ? few : many;
+  return `${arNum(v)} ${word}`;
+}
+export const arDays = (n) => arCount(n, 'يوم', 'يومين', 'أيام', 'يوم');
+export const arWords = (n) => arCount(n, 'كلمة', 'كلمتين', 'كلمات', 'كلمة');
