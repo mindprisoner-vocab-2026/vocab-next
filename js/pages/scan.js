@@ -330,7 +330,7 @@ export async function render(host, ctx = {}) {
       h('button', { class: 'btn', onclick: () => translateSent() }, [icon('refresh'), 'ترجم']),
       h('button', { class: 'btn', onclick: () => copyText([...sentSel].sort((a, b) => a - b).map((i) => sentences[i]).join(' ')) }, 'انسخ'),
       h('button', { class: 'btn primary', onclick: () => { const ts = [...sentSel].sort((a, b) => a - b).map((i) => sentences[i]); if (ts.length) openAddToList(ts); } }, [icon('plus'), 'ضيف لقايمة'])));
-  function load(text) { lastText = text; kvSet('docDraft', { text, at: Date.now() }); modeBar.hidden = false; if (view === 'sentences') showSentences(text); else showWords(text); }
+  function load(text) { lastText = text; if (paste.value !== text) paste.value = text; kvSet('docDraft', { text, at: Date.now() }); modeBar.hidden = false; if (view === 'sentences') showSentences(text); else showWords(text); }
   function setView(v) { view = v; stopPlayer(); if (ra) raStop(false); modeBar.querySelector('#mode-words').setAttribute('aria-pressed', v === 'words'); modeBar.querySelector('#mode-sent').setAttribute('aria-pressed', v === 'sentences'); if (lastText) load(lastText); }
   function stopPlayer() { player?.stop(); player = null; }
   const splitSentences = (text) => { const out = []; for (const para of text.split(/\r?\n+/)) { const t = para.replace(/\s+/g, ' ').trim(); if (!t) continue; const m = t.match(/[^.!?؟…]+(?:[.!?؟…]+["'”’)\]]*|$)/g) || [t]; for (const x of m) { const y = x.trim(); if (/\p{L}/u.test(y)) out.push(y); } } return out; };
@@ -388,12 +388,15 @@ export async function render(host, ctx = {}) {
   async function handleFile(file) {
     if (!file) return; preview.src = URL.createObjectURL(file); preview.hidden = false; clear(status);
     const msg = h('span', {}, 'بقرا النص من الصورة…'); status.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), msg));
-    try { const text = await recognizeImage(file, (s, p) => { msg.textContent = `Reading text… ${Math.round(p * 100)}%`; }); clear(status); if (!text.trim()) status.append(notice('مفيش نص في الصورة. جرب صورة أوضح وإضاءتها أحسن.', 'warn')); else load(text); }
+    try { const text = await recognizeImage(file, (s, p) => { msg.textContent = `Reading text… ${Math.round(p * 100)}%`; }); clear(status); if (!text.trim()) status.append(notice('مفيش نص في الصورة. جرب صورة أوضح وإضاءتها أحسن.', 'warn')); else { lastText = ''; load(text); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
     catch (e) { clear(status); status.append(notice(e.message, 'error')); }
   }
-  camera.addEventListener('change', () => handleFile(camera.files[0])); gallery.addEventListener('change', () => handleFile(gallery.files[0]));
+  // The same picture must be scannable twice in a row: clear the picker once it is read, otherwise the
+// browser keeps the old value and never fires change again.
+const onPick = (input) => { const f = input.files && input.files[0]; if (!f) return; Promise.resolve(handleFile(f)).finally(() => { try { input.value = ''; } catch { /* ignore */ } }); };
+  camera.addEventListener('change', () => onPick(camera)); gallery.addEventListener('change', () => onPick(gallery));
   const pasteCard = h('section', { class: 'card paste-card' }, h('h2', {}, [icon('keyboard'), 'الصق أو اكتب نصك']), h('p', { class: 'muted small' }, 'الصق مقال كامل مهما كان طويل. دوس على أي كلمة تسمعها وتشوف ترجمتها بالعربي.'), paste,
-      h('div', { class: 'row gap wrap bar' }, h('button', { class: 'btn primary', onclick: () => runPaste() }, [icon('search'), 'وريني الكلمات']), h('button', { class: 'btn', onclick: () => { paste.value = ''; kvSet('docDraft', null); paste.focus(); } }, 'امسح النص')));
+      h('div', { class: 'row gap wrap bar' }, h('button', { class: 'btn primary', onclick: () => runPaste() }, [icon('search'), 'وريني الكلمات']), h('button', { class: 'btn', onclick: () => { paste.value = ''; lastText = ''; kvSet('docDraft', null); modeBar.hidden = true; clear(textHost); clear(status); clear(sentOut); sentBar.hidden = true; tools.hidden = true; preview.hidden = true; selected.clear(); update(); paste.focus(); } }, 'امسح النص')));
   // Article by link: read the page text through a free reader service, then optionally pick the hard words.
   const linkIn = h('input', { class: 'input', type: 'url', placeholder: 'https://… link to an article', 'aria-label': 'لينك مقال', inputmode: 'url' }); const linkOut = h('div', {});
   const stripMd = (t) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/[*_`>|]+/g, '').replace(/\n{3,}/g, '\n\n').trim();
@@ -427,7 +430,7 @@ export async function render(host, ctx = {}) {
     h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), 'افتح الكاميرا']), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), 'اختار صورة']), camera, gallery),
     pasteCard, linkCard,
     !isOnline() ? notice('Text recognition needs to download its engine once. Connect to the internet first, or paste text below.', 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, textHost, pickBar, sentOut, sentBar, sheet);
-  const runPaste = () => { if (!paste.value.trim()) { clear(status); status.append(notice('الصق أو اكتب نص الأول.', 'warn')); paste.focus(); return; } load(paste.value); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const runPaste = () => { const t = (paste.value || '').trim() ? paste.value : (lastText || ''); if (!t.trim()) { clear(status); status.append(notice('الصق أو اكتب نص الأول.', 'warn')); paste.focus(); return; } load(t); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) load(paste.value); }, 50));
   let draftTimer; paste.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => kvSet('docDraft', { text: paste.value, at: Date.now() }), 500); });
   if (ctx.doc) {
