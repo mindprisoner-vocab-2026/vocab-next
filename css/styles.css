@@ -787,16 +787,18 @@ body.k-chat-open .k-chatpage{top:var(--topbar-h,56px)}
   .k-row .icon-btn{flex:0 0 auto}
 }
 
-/* Friends rows on a phone: a grid, so the name column shrinks and the buttons keep their own space.
-   The avatar sits in its own fixed cell, which keeps any uploaded-image badge from covering the row. */
+/* Friends rows on a phone: two lines. Line one is the avatar, the name and the menu; line two is
+   the action button. The name is never cut: the handle is the one that gets an ellipsis. */
 @media (max-width:430px){
-  .k-row.k-person{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;align-items:center;column-gap:.4rem;row-gap:0}
-  .k-row.k-person > span:first-child{grid-column:1}
-  .k-row.k-person > .k-av{grid-column:1;width:34px;height:34px;flex:none}
-  .k-row.k-person > .grow{grid-column:2;min-width:0;overflow:hidden}
-  .k-row.k-person > .grow .person-name, .k-row.k-person > .grow .muted.small{display:block;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .k-row.k-person > .btn, .k-row.k-person > .icon-btn, .k-row.k-person > .badge, .k-row.k-person > .more-menu{flex:0 0 auto;white-space:nowrap;overflow:visible;text-overflow:clip;word-break:keep-all}
-  .k-row.k-person > .btn{font-size:.75rem;padding:6px 6px;line-height:1.15;min-height:32px}
-  .k-row.k-person > .more-menu > summary{min-height:32px;padding:6px 6px}
-  .k-row.k-person > .badge{font-size:.7rem;padding:2px 6px}
+  .k-row.k-person{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:.45rem;row-gap:.35rem}
+  .k-row.k-person > span:first-child{grid-column:1;grid-row:1 / span 2;align-self:start;flex:none}
+  .k-row.k-person > .grow{grid-column:2;grid-row:1;min-width:0;overflow:visible}
+  .k-row.k-person > .grow .person-name{display:block;white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word;line-height:1.25}
+  .k-row.k-person > .grow .muted.small{display:block;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .k-row.k-person > .icon-btn{grid-column:3;grid-row:1;flex:none}
+  .k-row.k-person > .more-menu{grid-column:4;grid-row:1;flex:none}
+  .k-row.k-person > .btn, .k-row.k-person > .badge{grid-column:2 / -1;grid-row:2;justify-self:start;white-space:nowrap;font-size:.8rem;padding:6px 10px;line-height:1.2}
+  .k-row.k-person > .more-menu > summary{padding:6px 8px}
+}
+
 }
