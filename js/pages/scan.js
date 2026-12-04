@@ -150,7 +150,7 @@ export async function render(host, ctx = {}) {
   let view = 'words', lastText = '', sentMode = false, player = null; const sentSel = new Set(); let sentences = [];
   const raBtn = h('button', { type: 'button', class: 'btn pill', id: 'read-aloud', onclick: () => { if (ra?.active) raStop(true); else raStart(); } }, [icon('mic'), 'اقرأ بصوتك']);
   const accentSel = h('select', { class: 'input pill accent-pick', 'aria-label': 'لهجة النطق والتعرف', title: 'اللهجة اللي بتقرا وبتتصحح عليها', onchange: async (e) => { accentNow = e.target.value; await saveSettings({ accent: accentNow }); toast('اللهجة اتغيرت.', 'success', 1200); } },
-    [['us', '🇺🇸 أمريكي'], ['uk', '🇬🇧 بريطاني'], ['au', '🇦🇺 أسترالي'], ['in', '🇮🇳 هندي']].map(([v, l]) => h('option', { value: v, selected: v === 'us' }, l)));
+    [['us', '🇺🇸 أمريكي'], ['uk', '🇬🇧 بريطاني'], ['au', '🇦🇺 أسترالي']].map(([v, l]) => h('option', { value: v, selected: v === 'us' }, l)));
   getSettings().then((st) => { accentSel.value = st.accent || 'us'; });
   const modeBar = h('div', { class: 'row gap bar mode-bar', hidden: true, role: 'group', 'aria-label': 'وضع الدوس' },
     h('button', { type: 'button', class: 'btn pill', id: 'mode-words', 'aria-pressed': 'true', onclick: () => setView('words') }, 'كلمات'),
