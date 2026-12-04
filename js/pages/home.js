@@ -2,7 +2,7 @@ import { icon } from '../../components/icons.js';
 import { h } from '../dom.js';
 import { kvGet, getStats, getLists } from '../store.js';
 import { todayTerms } from './review.js';
-import { parseTerms } from '../utils.js';
+import { parseTerms, arNum } from '../utils.js';
 import { wordOfTheDay } from '../../services/features.js';
 import { getWord } from '../store.js';
 import { speak } from '../../services/speechService.js';
@@ -12,9 +12,9 @@ function voiceButton(input, submit) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let lang = 'en-US'; let rec = null; let timer;
   const note = h('div', { class: 'voice-note muted small', role: 'status', 'aria-live': 'polite' });
   const mic = h('button', { class: 'btn big mic-btn', type: 'button', 'aria-label': 'قول كلمة' }, icon('mic'));
-  const tog = h('button', { class: 'btn big lang-toggle', type: 'button', 'aria-label': 'لغة الصوت: إنجليزي. دوس تحول لعربي' }, 'EN');
+  const tog = h('button', { class: 'btn big lang-toggle', type: 'button', 'aria-label': 'لغة الصوت: إنجليزي. دوس تحول لعربي' }, 'إنجليزي');
   const stop = () => { clearTimeout(timer); try { rec?.stop(); } catch { /* already stopped */ } rec = null; mic.classList.remove('listening'); mic.textContent = 'Mic'; };
-  tog.onclick = () => { lang = lang === 'en-US' ? 'ar-EG' : 'en-US'; tog.textContent = lang === 'en-US' ? 'EN' : 'عربي'; tog.setAttribute('aria-label', 'لغة الصوت: ' + (lang === 'en-US' ? 'إنجليزي. دوس تحول لعربي' : 'عربي. دوس تحول لإنجليزي')); };
+  tog.onclick = () => { lang = lang === 'en-US' ? 'ar-EG' : 'en-US'; tog.textContent = lang === 'en-US' ? 'إنجليزي' : 'عربي'; tog.setAttribute('aria-label', 'لغة الصوت: ' + (lang === 'en-US' ? 'إنجليزي. دوس تحول لعربي' : 'عربي. دوس تحول لإنجليزي')); };
   mic.onclick = () => {
     if (!SR) { note.textContent = 'Voice input is not supported in this browser. Try Chrome on Android, or type the word.'; return; }
     if (rec) { stop(); note.textContent = ''; return; }
@@ -85,7 +85,7 @@ export async function render(host) {
   const today = h('section', { class: 'card today-card' },
     h('div', { class: 'row between gap' }, h('h2', {}, [icon('flame'), 'النهاردة']), h('span', { class: 'muted small' }, new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'short' }))),
     h('div', { class: 'tile-row' },
-      tile('#/progress', 'flame', stats.streak, 'يوم متتابع', 'streak'),
+      tile('#/progress', 'flame', arNum(stats.streak), 'يوم متتابع', 'streak'),
       tile('#/quiz', 'clock', due, 'مستحقة النهاردة', due ? 'due' : ''),
       tile('#/progress', 'check', stats.learned, 'كلمة اتعلمتها')),
     h('div', { class: 'row gap wrap today-actions' },
