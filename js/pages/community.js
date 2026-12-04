@@ -150,7 +150,7 @@ async function showProfile(p, redraw) {
       h('div', { style: 'text-align:center' }, av(f, true), h('div', { class: 'k-name' }, nm(f)),
         h('div', { class: 'muted small', dir: 'ltr' }, '@' + f.username), f.bio ? h('p', {}, f.bio) : null,
         (isMe ? h('p', { class: 'muted small' }, `${arNum(fl.length)} متابِع · بيتابع ${arNum(fo.length)}`) : (c ? h('p', { class: 'muted small' }, `${arNum(c.followers)} متابِع · بيتابع ${arNum(c.following)}`) : null)),
-        f.show_stats ? h('p', {}, `📚 ${f.stat_words || 0} كلمة · 🔥 ${f.stat_streak || 0} يوم متتالي`) : null),
+        f.show_stats ? h('p', {}, `📚 ${arNum(f.stat_words || 0)} كلمة · 🔥 ${arNum(f.stat_streak || 0)} يوم متتالي`) : null),
       act,
       h('div', { class: 'row gap wrap', style: 'justify-content:center' },
         h('button', { class: 'btn small', onclick: () => { dlg.close(); location.hash = '#/friends'; toast('القوايم المنشورة في تاب «قوايم».', 'info'); } }, [icon('star'), ' قوايمه المنشورة']),
@@ -196,20 +196,20 @@ async function peopleTab(box, me, redraw) {
   const list = h('div', {}, spinner('بحمّل…')); box.append(list);
   try {
     const [fo, fl, pin, pout] = await Promise.all([C.following(), C.followers(), C.pendingIn(), C.pendingOut()]); clear(list); const mineIds = new Set(fo.map((x) => x.followee)); const poutIds = new Set(pout.map((x) => x.followee)); const cm = await C.followCounts([...new Set([...fo.map((x) => x.followee), ...fl.map((x) => x.follower)])]).catch(() => ({}));
-    if (pin.length) list.append(h('h3', {}, `طلبات متابعة (${pin.length})`), pin.map((x) => h('div', { class: 'card k-row' }, av(x.profile), h('div', { class: 'grow', style: 'cursor:pointer', onclick: () => showProfile(x.profile, redraw) }, h('div', { class: 'person-name' }, nm(x.profile)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + x.profile.username)),
+    if (pin.length) list.append(h('h3', {}, `طلبات متابعة (${arNum(pin.length)})`), pin.map((x) => h('div', { class: 'card k-row' }, av(x.profile), h('div', { class: 'grow', style: 'cursor:pointer', onclick: () => showProfile(x.profile, redraw) }, h('div', { class: 'person-name' }, nm(x.profile)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + x.profile.username)),
       h('button', { class: 'btn primary', onclick: async () => { try { await C.respondFollow(x.follower, true); await refreshMeCounts(); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'قبول'), h('button', { class: 'btn', onclick: async () => { try { await C.respondFollow(x.follower, false); await refreshMeCounts(); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'رفض'))));
-    if (pout.length) list.append(h('h3', {}, `بانتظار موافقتهم (${pout.length})`), pout.map((x) => h('div', { class: 'card k-row' }, av(x.profile), h('div', { class: 'grow' }, h('div', {}, nm(x.profile)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + x.profile.username)), h('button', { class: 'btn', onclick: async () => { await C.unfollow(x.followee); redraw(); } }, 'إلغاء الطلب'))));
+    if (pout.length) list.append(h('h3', {}, `بانتظار موافقتهم (${arNum(pout.length)})`), pout.map((x) => h('div', { class: 'card k-row' }, av(x.profile), h('div', { class: 'grow' }, h('div', {}, nm(x.profile)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + x.profile.username)), h('button', { class: 'btn', onclick: async () => { await C.unfollow(x.followee); redraw(); } }, 'إلغاء الطلب'))));
     const bl = await C.blockedList().catch(() => []);
     if (bl.length) {
       const remembered = (await kvGet('blockedNames')) || {};
-      list.append(h('h3', {}, `محظورين (${bl.length})`), bl.map((x) => {
+      list.append(h('h3', {}, `محظورين (${arNum(bl.length)})`), bl.map((x) => {
         const pr = x.profile || remembered[x.blocked] || null;
         return h('div', { class: 'card k-row' }, av(pr), h('div', { class: 'grow' }, h('div', { class: 'person-name' }, nm(pr)), h('div', { class: 'muted small', dir: 'ltr' }, pr?.username ? '@' + pr.username : '')),
           h('button', { class: 'btn', onclick: async () => { try { await C.unblock(x.blocked); toast('اتشال الحظر.', 'success'); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'إلغاء الحظر'));
       }));
     }
-    list.append(h('h3', {}, `بتتابعهم (${fo.length})`), fo.length ? fo.map((x) => personRow(x.profile, redraw, true, false, cm[x.followee])) : h('p', { class: 'muted' }, 'لسه مش بتتابع حد.'),
-      h('h3', {}, `بيتابعوك (${fl.length})`), fl.length ? fl.map((x) => personRow(x.profile, redraw, mineIds.has(x.follower), false, cm[x.follower], poutIds.has(x.follower))) : h('p', { class: 'muted' }, 'لسه محدش.'));
+    list.append(h('h3', {}, `بتتابعهم (${arNum(fo.length)})`), fo.length ? fo.map((x) => personRow(x.profile, redraw, true, false, cm[x.followee])) : h('p', { class: 'muted' }, 'لسه مش بتتابع حد.'),
+      h('h3', {}, `بيتابعوك (${arNum(fl.length)})`), fl.length ? fl.map((x) => personRow(x.profile, redraw, mineIds.has(x.follower), false, cm[x.follower], poutIds.has(x.follower))) : h('p', { class: 'muted' }, 'لسه محدش.'));
   } catch (e) { clear(list); list.append(notice(msg(e), 'error')); }
 }
 function personRow(p, redraw, isFollowing, alreadyFollow, c, pendingOut = false) {
