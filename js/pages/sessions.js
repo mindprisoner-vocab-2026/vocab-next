@@ -1,3 +1,4 @@
+import { arNum } from '../utils.js';
 // جلسات صوتية: مواعيد + Jitsi مجاني + عدّاد + كارت موضوع + دخول سمع بس + قواعد وبلاغ + إعدادات صاحب الجلسة.
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
@@ -17,9 +18,9 @@ const two = (n) => String(n).padStart(2, '0');
 function left(ms) {
   const m = Math.max(0, Math.round(ms / 60000));
   if (m < 1) return 'أقل من دقيقة';
-  if (m < 60) return `${m} دقيقة`;
+  if (m < 60) return `${arNum(m)} دقيقة`;
   const hr = Math.floor(m / 60), r = m % 60;
-  return r ? `${hr} ساعة و${r} دقيقة` : `${hr} ساعة`;
+  return r ? `${arNum(hr)} ساعة و${arNum(r)} دقيقة` : `${arNum(hr)} ساعة`;
 }
 function jitsi(room, listen, name) {
   // Jitsi reads its options from the hash, not the query string, and expects the display name quoted
