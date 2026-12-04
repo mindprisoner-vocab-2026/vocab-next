@@ -205,8 +205,8 @@ function openChat(box, me, p, redraw) {
   const back = h('button', { class: 'btn', onclick: () => { clearInterval(chatTimer); redraw(); } }, 'رجوع');
   const add = (m) => { last = Math.max(last, m.id); const bub = h('div', { class: 'k-msg' + (m.sender === me.id ? ' me' : ''), dir: 'auto' }, m.body || '');
     if (!m.media_path) attachWordTools(bub);
-    if (m.media_path) { bub.append(h('span', { class: 'muted small' }, '…')); C.mediaUrl(m.media_path).then((u) => { clear(bub); bub.append(m.media_kind === 'image' ? h('img', { src: u, alt: 'صورة', style: 'max-width:100%;border-radius:10px;display:block' }) : h('audio', { src: u, controls: true, style: 'max-width:100%' })); log.scrollTop = log.scrollHeight; }).catch(() => { clear(bub); bub.append('تعذر تحميل الملف'); }); }
-    log.append(bub); };
+    if (m.media_path) { bub.append(h('span', { class: 'muted small' }, '…')); C.mediaUrl(m.media_path).then((u) => { clear(bub); bub.append(m.media_kind === 'image' ? h('img', { src: u, alt: 'صورة', loading: 'lazy', style: 'max-width:100%;max-height:min(320px,40vh);width:auto;height:auto;object-fit:contain;border-radius:10px;display:block' }) : h('audio', { src: u, controls: true, style: 'max-width:100%' })); log.scrollTop = log.scrollHeight; }).catch(() => { clear(bub); bub.append('تعذر تحميل الملف'); }); }
+    log.append(bub); log.scrollTop = log.scrollHeight; };
   const pull = async () => { try { const ms = await C.chatHistory(p.id, last); const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 60; ms.forEach(add); if (ms.length) { if (atEnd || last === ms[ms.length - 1].id) log.scrollTop = log.scrollHeight; if (ms.some((m) => m.sender !== me.id)) C.markRead(p.id).catch(() => {}); } } catch (e) { if (!log.querySelector('.notice')) log.append(notice('الشات مقفول. لازم الاتنين يتابعوا بعض.', 'warn')); clearInterval(chatTimer); } };
   const send = async (e) => { e.preventDefault(); const t = input.value.trim(); if (!t) return; input.value = ''; try { await C.sendChat(p.id, t); await pull(); } catch (err) { input.value = t; toast('معرفتش أبعت. الشات ممكن يكون اتقفل.', 'error'); } };
   const pic = h('input', { type: 'file', accept: 'image/*', hidden: true }); pic.addEventListener('change', async () => { const f = pic.files[0]; pic.value = ''; if (!f) return; try { toast('برفع الصورة…', 'info', 1500); await C.sendMedia(p.id, await C.shrinkImage(f), 'image', 'jpg'); await pull(); } catch { toast('معرفتش أبعت الصورة.', 'error'); } });
@@ -219,7 +219,7 @@ function openChat(box, me, p, redraw) {
     } catch { toast('لازم تسمح للميكروفون.', 'error'); }
   });
   const picBtn = h('button', { class: 'btn', type: 'button', 'aria-label': 'صورة', onclick: () => pic.click() }, icon('image'));
-  box.append(h('div', { class: 'card k-row' }, back, av(p), h('div', { class: 'k-name grow' }, nm(p))), log, h('form', { class: 'row gap k-send', onsubmit: send }, picBtn, mic, pic, input, h('button', { class: 'btn primary', type: 'submit' }, 'ابعت')));
+  box.append(h('div', { class: 'k-chatpage' }, h('div', { class: 'card k-row' }, back, av(p), h('div', { class: 'k-name grow' }, nm(p))), log, h('form', { class: 'row gap k-send', onsubmit: send }, picBtn, mic, pic, input, h('button', { class: 'btn primary', type: 'submit' }, 'ابعت'))));
   pull(); chatTimer = setInterval(() => { if (!document.body.contains(log)) { clearInterval(chatTimer); return; } pull(); }, 4000);
 }
 
@@ -237,4 +237,20 @@ async function accountDialog(me) {
     row('مسح حسابي وبياناتي', 'بيمسح حسابك ومتابعاتك ونشاطك ورسايلك ونصوصك المشتركة من السيرفر نهائيا. كلماتك على جهازك مش بتتمسح.', async () => { const t = await promptDialog('تأكيد المسح', 'اكتب يوزرنيمك (' + me.username + ') للتأكيد', ''); if (t !== me.username) { if (t) toast('اليوزرنيم مش مطابق.', 'error'); return; } try { await C.deleteAccount(); location.reload(); } catch (e) { toast(msg(e), 'error'); } }, 'btn danger-outline'),
     out, h('button', { class: 'btn', style: 'width:100%;margin-top:.5rem', onclick: () => dlg.close() }, 'قفل'));
   dlg.showModal();
+}
+
+// Standalone #/account page: a real door to the account controls that used to be buried in Friends.
+export async function renderAccount(host) {
+  host.append(h('h1', { dir: 'rtl' }, [icon('user'), ' حسابي']));
+  const box = h('div', { dir: 'rtl' });
+  host.append(box);
+  if (!C.signedIn()) { box.append(notice('محتاج حساب الأول.'), h('a', { class: 'btn primary', href: '#/friends' }, 'افتح حساب')); return; }
+  let me = null;
+  try { me = await C.myProfile(); } catch (e) { box.append(notice(msg(e), 'error')); return; }
+  if (!me) { box.append(notice('مفيش بيانات حساب متاحة.'), h('a', { class: 'btn primary', href: '#/friends' }, 'صفحة الأصحاب')); return; }
+  box.append(
+    h('div', { class: 'card' },
+      h('p', {}, 'كل حاجة عن حسابك: كود الاسترجاع، الخصوصية، الإشعارات، الباسورد، ومسح الحساب.'),
+      h('button', { class: 'btn primary wide', onclick: () => accountDialog(me) }, [icon('settings'), ' افتح إعدادات الحساب'])),
+    h('a', { class: 'btn', href: '#/settings', style: 'margin-top:.6rem' }, 'إعدادات التطبيق'));
 }
