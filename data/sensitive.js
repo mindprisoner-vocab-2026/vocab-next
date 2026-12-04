@@ -27,3 +27,9 @@ export function hasSensitive(text) {
   return PHRASES.some((p) => flat.includes(' ' + p + ' ') || flat.includes(' ' + p + 's '));
 }
 export const isSensitiveTerm = (term) => hasSensitive(term);
+
+// طبقة تانية: كلمات ملابس/جسم حساسة. الكلمة عادية وتفضل ظاهرة، بس مفيش معرض صور ليها، صورة واحدة منسّقة بس.
+const RISKY_WORDS = new Set(['leotard', 'bodysuit', 'lingerie', 'corset', 'garter', 'stocking', 'tights', 'midriff', 'bikini', 'swimsuit', 'swimwear', 'underwear', 'bra', 'brassiere', 'thong', 'panties', 'negligee', 'camisole', 'bustier', 'catsuit', 'unitard', 'leggings', 'hosiery', 'pantyhose', 'cleavage', 'miniskirt', 'crop', 'bathing', 'trunks', 'briefs', 'boxers', 'nightgown', 'nightie', 'teddy', 'romper', 'jumpsuit', 'topless', 'shirtless', 'cheerleader', 'ballerina', 'dancer', 'stripper', 'model', 'massage', 'kiss', 'kissing', 'sauna', 'bath', 'shower', 'lap', 'thigh', 'buttock', 'belly', 'navel', 'chest', 'breast', 'torso', 'abs', 'physique']);
+const RISKY_PHOTO = /\b(sheer|see[- ]?through|fishnet|bodysuit|body suit|leotard|lingerie|posing|model(?:s|ing)?|glamou?r|boudoir|seductive|sensual|sexy|tight dress|tight[- ]fitting|bodycon|bikini|swimsuit|swimwear|underwear|stockings?|tights|pantyhose|garter|corset|cleavage|topless|shirtless|busty|thong|buttocks?|booty|lap dance|erotic|nude|naked|latex|catsuit|onlyfans|fetish|stripper|burlesque|pin[- ]?up)\b/i;
+export const isRiskyBodyTerm = (term) => tokens(term).some((t) => { for (const f of forms(t)) if (RISKY_WORDS.has(f)) return true; return false; });
+export const hasRiskyPhotoText = (text) => RISKY_PHOTO.test(String(text || ''));
