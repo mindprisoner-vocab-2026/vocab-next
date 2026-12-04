@@ -988,3 +988,4 @@ body.atom-lock { overflow: hidden; }
 .img-src-row { display: flex; gap: .7rem; align-items: center; }
 .img-src-row img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; flex: none; background: rgba(120,130,150,.15); }
 .img-sources summary { cursor: pointer; font-weight: 700; }
+.img-credit { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
