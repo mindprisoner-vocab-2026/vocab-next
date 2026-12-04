@@ -1073,3 +1073,6 @@ html:not([lang=ar]) .tabs a span{line-height:1.35!important;padding-top:1px}
 .wn-ver{font-size:.85rem;opacity:.7;margin:0 0 .55rem}
 .wn-list{margin:0;padding-inline-start:1.15rem;line-height:1.8}
 .wn-list li{margin:.4rem 0}
+
+/* @handle بالإنجليزي جوه واجهة عربية: يفضل مصفوف مع النص العربي حواليه بدل ما يروح لأقصى الشمال */
+[dir="rtl"] .muted[dir="ltr"]{text-align:right}
