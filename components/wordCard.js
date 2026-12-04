@@ -56,8 +56,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       sayItButton(),
       h('button', { class: 'btn pill', 'aria-pressed': accent === 'us', onclick: () => set('us') }, 'أمريكي'),
       h('button', { class: 'btn pill', 'aria-pressed': accent === 'uk', onclick: () => set('uk') }, 'بريطاني'),
-      h('button', { class: 'btn pill', 'aria-pressed': accent === 'au', onclick: () => set('au') }, 'أسترالي'),
-      h('button', { class: 'btn pill', 'aria-pressed': accent === 'in', onclick: () => set('in') }, 'هندي'));
+      h('button', { class: 'btn pill', 'aria-pressed': accent === 'au', onclick: () => set('au') }, 'أسترالي'));
   }
 
   function sayItButton() {
