@@ -101,7 +101,8 @@ export async function render(host) {
       tile('#/progress', 'check', stats.learned, 'كلمة اتعلمتها')),
     h('div', { class: 'row gap wrap today-actions' },
       stats.learning + stats.learned ? h('a', { class: 'btn primary big grow', href: '#/quiz' }, [icon('play'), 'ابدأ التمرين']) : h('a', { class: 'btn primary big grow', href: '#/' }, [icon('search'), 'دوّر على أول كلمة']),
-      todayN ? h('a', { class: 'btn', href: '#/quiz?mode=today' }, [icon('moon'), 'مراجعة قبل النوم']) : null));
+      todayN ? h('a', { class: 'btn', href: '#/quiz?mode=today' }, [icon('moon'), 'مراجعة قبل النوم']) : null,
+      due ? h('a', { class: 'btn', href: '#/quiz?quick=1', title: '٥ كلمات مستحقة في ٦٠ ثانية' }, [icon('clock'), '٦٠ ثانية']) : null));
 
   // ---- quick actions ----
   const quick = h('nav', { class: 'quick-grid', 'aria-label': 'روح لـ' },
