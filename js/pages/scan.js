@@ -441,7 +441,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     const u = linkIn.value.trim(); clear(linkOut);
     if (!/^https?:\/\//i.test(u)) { linkOut.append(notice('الصق لينك كامل يبدأ بـhttp.', 'warn')); return; }
     if (!isOnline()) { linkOut.append(notice('انت أوفلاين. اتصل بالنت عشان تفتح لينك.', 'warn')); return; }
-    if (!signedIn()) { linkOut.append(notice('Reading an article from a link needs an account. Sign in, or paste the text above instead.', 'warn')); return; }
+    if (!signedIn()) { linkOut.append(notice('قراءة مقال من لينك محتاجة حساب. سجّل دخول، أو الصق نص المقال فوق بدل اللينك.', 'warn')); return; }
     linkOut.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), 'بقرا المقال…')); const text = await fetchArticle(u); clear(linkOut);
     if (!text) { linkOut.append(notice('I could not read that page. Some sites block this. Copy the text and paste it above instead.', 'warn')); return; }
     paste.value = text; load(text); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
