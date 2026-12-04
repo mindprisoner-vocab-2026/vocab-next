@@ -9,13 +9,13 @@ const LEARNING0 = [1.0, 0.78, 0.36];  // ذهبي دافي
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 const VS_POINT = `attribute vec3 aPos; attribute vec3 aColor; attribute float aSize;
-uniform mat4 uMVP; uniform float uScale; uniform float uSizeMul; varying vec3 vColor; varying float vFade;
+uniform mat4 uMVP; uniform float uScale; uniform float uSizeMul; uniform float uFadeK; varying vec3 vColor; varying float vFade;
 void main(){
   vec4 p = uMVP * vec4(aPos, 1.0);
   gl_Position = p;
   gl_PointSize = aSize * uSizeMul * uScale * (10.5 / max(0.6, p.w));
   vColor = aColor;
-  vFade = clamp(1.5 - p.w * 0.055, 0.3, 1.0);
+  vFade = clamp(1.5 - p.w * uFadeK, 0.3, 1.0);
 }`;
 const FS_POINT = `precision mediump float; varying vec3 vColor; varying float vFade; uniform float uAlpha; uniform float uHalo;
 void main(){
@@ -96,7 +96,7 @@ export const PALETTES = [
 const rgbToHex = (c) => '#' + c.map((x) => Math.round(clamp(x, 0, 1) * 255).toString(16).padStart(2, '0')).join('');
 
 // يرجّع: lines:[{segs:[[A,B]],a,c}], soft (هالات ناعمة), decor (نقط/نجوم), far (طبقة بعيدة للـparallax), paths (نبضات), tent, orbit
-function layout(shape, atoms, n) {
+function layout(shape, atoms, n, S = 1) {
   const L = { lines: [], soft: [], decor: [], far: [], paths: [], tent: false, orbit: false, pol: false };
   const centers = Array.from({ length: n }, (_, gi) => groupCenter(gi, n, shape === 'atom' ? 2.3 : shape === 'neural' ? 2.2 : 1.95));
   const farSphere = (cnt, r0, r1, col, s0, s1, soft) => { for (let i = 0; i < cnt; i++) { const r = r0 + Math.random() * (r1 - r0), u = Math.random() * 6.283, v = Math.acos(2 * Math.random() - 1); const cc = col(); L.far.push({ pos: [r * Math.sin(v) * Math.cos(u), r * Math.cos(v), r * Math.sin(v) * Math.sin(u)], color: cc, size: s0 + Math.random() * (s1 - s0) }); } };
@@ -107,14 +107,14 @@ function layout(shape, atoms, n) {
     const armTh = (arm, R) => arm * (6.283 / ARMS) + 0.35 + R * wind(arm);
     const tintOf = (arm) => { const H = ((arm * 137.508) % 360) / 60, C = 0.62, X = C * (1 - Math.abs((H % 2) - 1)), m = 0.38; const [r, g, b] = H < 1 ? [C, X, 0] : H < 2 ? [X, C, 0] : H < 3 ? [0, C, X] : H < 4 ? [0, X, C] : H < 5 ? [X, 0, C] : [C, 0, X]; return [r + m, g + m, b + m]; };
     L.armTint = Array.from({ length: ARMS }, (_, i) => tintOf(i)); L.armFn = (gi, R, t) => armTh(gi % ARMS, R) + om(R) * t;
-    atoms.forEach((a) => { const R = 1.2 + a.rnd[0] * 3.4, arm = a.gi % ARMS; a.pol = [R, armTh(arm, R) + (a.rnd[1] - 0.5) * 0.22, (a.rnd[2] - 0.5) * 0.14 * (1 - R / 5), om(R)]; a.amp = 0; });
+    atoms.forEach((a) => { const R = 1.2 + a.rnd[0] * 3.4, arm = a.gi % ARMS; a.pol = [R * S, armTh(arm, R) + (a.rnd[1] - 0.5) * 0.22, (a.rnd[2] - 0.5) * 0.14 * (1 - R / 5), om(R)]; a.amp = 0; });
     const warm = [1, 0.88, 0.62], cool = [0.66, 0.8, 1], white = [1, 0.97, 0.92];
     const starC = (R) => { const k = Math.random(); const c = k < 0.3 ? white : mixc(warm, cool, clamp(R / 5 + (Math.random() - 0.5) * 0.5, 0, 1)); const q = 0.55 + Math.random() * 0.45; return c.map((x) => x * q); };
-    for (let i = 0; i < 10000; i++) { const R = 0.5 + Math.pow(Math.random(), 0.8) * 4.5, arm = i % ARMS; const field = Math.random() < 0.12; const th = field ? Math.random() * 6.283 : armTh(arm, R) + gauss() * (0.12 + R * 0.04);
-      L.decor.push({ pol: [R, th, gauss() * 0.05 * (1.1 - R / 5.5), om(R)], color: field ? starC(R) : mixc(starC(R), L.armTint[arm], 0.5), size: 3.2 + Math.random() * 2.6 }); }
-    for (let i = 0; i < 1800; i++) { const x = gauss() * 0.62, z = gauss() * 0.62, R = Math.hypot(x, z) + 0.03; L.decor.push({ pol: [R, Math.atan2(z, x), gauss() * 0.22, om(R)], color: [1, 0.93, 0.78].map((q) => q * (0.7 + Math.random() * 0.3)), size: 3.4 + Math.random() * 3.4 }); }
+    for (let i = 0, NS = Math.round(10000 * Math.min(1.3, S)); i < NS; i++) { const R = 0.5 + Math.pow(Math.random(), 0.8) * 4.5, arm = i % ARMS; const field = Math.random() < 0.12; const th = field ? Math.random() * 6.283 : armTh(arm, R) + gauss() * (0.12 + R * 0.04);
+      L.decor.push({ pol: [R * S, th, gauss() * 0.05 * (1.1 - R / 5.5) * S, om(R)], color: field ? starC(R) : mixc(starC(R), L.armTint[arm], 0.5), size: (3.2 + Math.random() * 2.6) * Math.pow(S, 0.55) }); }
+    for (let i = 0; i < 1800; i++) { const x = gauss() * 0.62, z = gauss() * 0.62, R = Math.hypot(x, z) + 0.03; L.decor.push({ pol: [R * Math.sqrt(S), Math.atan2(z, x), gauss() * 0.22, om(R)], color: [1, 0.93, 0.78].map((q) => q * (0.7 + Math.random() * 0.3)), size: (3.4 + Math.random() * 3.4) * Math.pow(S, 0.55) }); }
     L.soft.push({ pos: [0, 0, 0], color: [1, 0.82, 0.55], size: 190 }); L.soft.push({ pos: [0, 0, 0], color: [1, 0.95, 0.85], size: 110 });
-    for (let i = 0; i < Math.max(70, ARMS * 8); i++) { const R = 0.9 + Math.random() * 3.9, arm = i % ARMS; L.soft.push({ pol: [R, armTh(arm, R) + gauss() * 0.16, gauss() * 0.04, om(R)], color: mixc(i % 3 ? [0.2, 0.12, 0.34] : [0.08, 0.16, 0.38], L.armTint[arm].map((x) => x * 0.45), 0.5), size: 45 + Math.random() * 45 }); }
+    for (let i = 0; i < Math.max(70, ARMS * 8); i++) { const R = 0.9 + Math.random() * 3.9, arm = i % ARMS; L.soft.push({ pol: [R * S, armTh(arm, R) + gauss() * 0.16, gauss() * 0.04 * S, om(R)], color: mixc(i % 3 ? [0.2, 0.12, 0.34] : [0.08, 0.16, 0.38], L.armTint[arm].map((x) => x * 0.45), 0.5), size: (45 + Math.random() * 45) * Math.pow(S, 0.7) }); }
     farSphere(520, 9, 24, () => { const k = Math.random(); return k < 0.2 ? [1, 0.88, 0.7] : k < 0.5 ? [0.75, 0.85, 1] : [0.95, 0.95, 1]; }, 2, 5.5);
     for (let i = 0; i < 9; i++) { const r = 14 + Math.random() * 8, u = Math.random() * 6.283, v = Math.acos(2 * Math.random() - 1); L.far.push({ pos: [r * Math.sin(v) * Math.cos(u), r * Math.cos(v), r * Math.sin(v) * Math.sin(u)], color: [0.3, 0.22, 0.45], size: 16 }); }
   } else if (shape === 'atom') {
@@ -172,6 +172,9 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   const canvas = h('canvas', { class: 'atom-canvas', width: 720, height: height * 2 });
   wrap.append(canvas);
   const { atoms, groupCount, shown, total } = build(groups);
+  // الجالاكسي بتكبر مع عدد الكلمات والقوايم عشان تفضل واسعة: نصف القطر والكاميرا والارتفاع كلهم بيتكبروا.
+  const GS = clamp((0.85 + atoms.length / 260) * (1 + Math.max(0, groupCount - 6) * 0.025), 1, 2.8);
+  height = Math.round(height * clamp(1 + (GS - 1) * 0.28, 1, 1.4));
   const label = h('div', { class: 'atom-label' },
     h('span', { class: 'atom-label-word' }, ''),
     h('span', { class: 'atom-label-hint' }, 'دوس يفتح التفسير'));
@@ -206,7 +209,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   const progP = program(gl, VS_POINT, FS_POINT), progL = program(gl, VS_LINE, FS_LINE);
   const aPosP = gl.getAttribLocation(progP, 'aPos'), aColP = gl.getAttribLocation(progP, 'aColor'), aSizeP = gl.getAttribLocation(progP, 'aSize');
   const uMVPP = gl.getUniformLocation(progP, 'uMVP'), uScaleP = gl.getUniformLocation(progP, 'uScale');
-  const uSizeMulP = gl.getUniformLocation(progP, 'uSizeMul'), uAlphaP = gl.getUniformLocation(progP, 'uAlpha'), uHaloP = gl.getUniformLocation(progP, 'uHalo');
+  const uFadeKP = gl.getUniformLocation(progP, 'uFadeK'), uSizeMulP = gl.getUniformLocation(progP, 'uSizeMul'), uAlphaP = gl.getUniformLocation(progP, 'uAlpha'), uHaloP = gl.getUniformLocation(progP, 'uHalo');
   const aPosL = gl.getAttribLocation(progL, 'aPos'), uMVPL = gl.getUniformLocation(progL, 'uMVP'), uColorL = gl.getUniformLocation(progL, 'uColor'), uAlphaL = gl.getUniformLocation(progL, 'uAlpha');
 
   const posBuf = gl.createBuffer(), colBuf = gl.createBuffer(), sizeBuf = gl.createBuffer(), lineBuf = gl.createBuffer();
@@ -240,13 +243,14 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     for (let j = 0; j < nP; j++) colors.set(pc, (N + nD + j) * 3);
     lay.soft.forEach((d, j) => colors.set(hueShift(d.color, hue), (N + nD + nP + j) * 3));
   }
-  const homeDist = () => (immersive ? WORLDS[shapeId].dist : WORLDS[shapeId].dist * 1.12);
+  const wd = (W) => W.dist * (W === WORLDS.galaxy ? Math.pow(GS, 0.7) : 1);
+  const homeDist = () => (immersive ? wd(WORLDS[shapeId]) : wd(WORLDS[shapeId]) * 1.12);
   function applyShape(id, instant) {
     if (!instant) { fromPos = positions.slice(0, N * 3); morphAt = performance.now(); } else { fromPos = null; morphAt = -1; }
     shapeId = id; wrap.dataset.shape = id; const W = WORLDS[id];
     Object.entries(bgLayers).forEach(([k, d]) => d.classList.toggle('on', k === id));
-    baseSize = atoms.map((a) => (a.learned ? W.size[0] : W.size[1]));
-    lay = layout(id, atoms, groupCount);
+    baseSize = atoms.map((a) => (a.learned ? W.size[0] : W.size[1]) * (id === 'galaxy' ? Math.pow(GS, 0.62) : 1));
+    lay = layout(id, atoms, groupCount, GS);
     lay.paths.forEach((p) => { p.t = p.t || 0; });
     nD = lay.decor.length; nP = lay.paths.length; nS = lay.soft.length;
     lay.decor.forEach((d, j) => { if (d.pos) positions.set(d.pos, (N + j) * 3); sizes[N + j] = d.size; });
@@ -261,7 +265,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     lay.lines.forEach((g) => { const start = vtx; g.segs.forEach(([A, B]) => { linePts.set(A, o); linePts.set(B, o + 3); o += 6; vtx += 2; }); lineGroups.push({ from: start, count: vtx - start, a: g.a, c: g.c }); });
     tentOff = o; if (lay.tent) lineGroups.push({ from: vtx, count: tentSegs * 2, a: 0.4, c: 'link', tent: true });
     lineDirty = true;
-    if (!instant) { tgt.pitch = W.pitch; tgt.dist = immersive ? W.dist : W.dist * 1.12; }
+    if (!instant) { tgt.pitch = W.pitch; tgt.dist = immersive ? wd(W) : wd(W) * 1.12; }
   }
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -361,7 +365,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
       gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.bufferData(gl.ARRAY_BUFFER, C, gl.STATIC_DRAW); gl.enableVertexAttribArray(aColP); gl.vertexAttribPointer(aColP, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.bufferData(gl.ARRAY_BUFFER, S, gl.STATIC_DRAW); gl.enableVertexAttribArray(aSizeP); gl.vertexAttribPointer(aSizeP, 1, gl.FLOAT, false, 0, 0); };
     // طبقة بعيدة (parallax): بتتحرك أبطأ من العالم
-    gl.useProgram(progP); gl.uniform1f(uScaleP, scl); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
+    gl.useProgram(progP); gl.uniform1f(uScaleP, scl); gl.uniform1f(uFadeKP, 0.055 * Math.min(1, 14 / Math.max(1, cam.dist))); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
     if (nF) { gl.uniformMatrix4fv(uMVPP, false, mvpFar); bindPts(farBufs[0], farBufs[1], farBufs[2], farPos, farCol, farSize, false); gl.uniform1f(uHaloP, 1.0); gl.uniform1f(uSizeMulP, 1.0); gl.uniform1f(uAlphaP, 0.55); gl.drawArrays(gl.POINTS, 0, nF); }
     // هالات ناعمة كبيرة (سدم / غيوم)
     gl.uniformMatrix4fv(uMVPP, false, mvp);
@@ -384,7 +388,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
 
     if (shapeId === 'galaxy' && lay.armFn && rect) {
       const k2 = canvas.width / (cssW || 1); armBox.hidden = false; armBox.classList.toggle('many', armChips.length > 8);
-      armChips.forEach((c, gi) => { if (!c) return; const cr = armChips.length <= 6 ? 2.5 : 2.2 + (gi % 3) * 0.7, th = lay.armFn(gi, cr, t), s2 = project(Math.cos(th) * cr, 0.08, Math.sin(th) * cr);
+      armChips.forEach((c, gi) => { if (!c) return; const cr = armChips.length <= 6 ? 2.5 : 2.2 + (gi % 3) * 0.7, th = lay.armFn(gi, cr, t), s2 = project(Math.cos(th) * cr * GS, 0.08, Math.sin(th) * cr * GS);
         if (!s2) { c.style.opacity = '0'; return; } c.style.opacity = ''; c.style.transform = `translate(${(s2[0] / k2).toFixed(1)}px,${(s2[1] / k2).toFixed(1)}px) translate(-50%,-50%)`;
         const col = lay.armTint[gi % lay.armTint.length]; c.style.setProperty('--arm', `rgb(${col.map((x) => Math.round(clamp(x, 0, 1) * 255)).join(',')})`); });
     } else if (!armBox.hidden) armBox.hidden = true;
@@ -420,7 +424,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   function focusArm(gi) {
     if (!lay.armFn) return; const t = (performance.now() - t0) / 1000, th = lay.armFn(gi, 3.2, t); let y = th - Math.PI / 2;
     const TWO = Math.PI * 2; y += Math.round((tgt.yaw - y) / TWO) * TWO; // أقرب لفّة للوضع الحالي
-    tgt.yaw = y; tgt.pitch = 0.62; tgt.dist = WORLDS.galaxy.dist * 0.62; tgt.panX = 0; tgt.panY = 0; idleUntil = nowMs() + 9000; hideLabel();
+    tgt.yaw = y; tgt.pitch = 0.62; tgt.dist = wd(WORLDS.galaxy) * 0.62; tgt.panX = 0; tgt.panY = 0; idleUntil = nowMs() + 9000; hideLabel();
   }
   function hideLabel() { label.classList.remove('on'); labelOn = false; }
 
@@ -554,7 +558,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     document.body.classList.add('atom-lock'); wrap.classList.add('immersive', 'is-diving');
     resize();
     if (!reduce) { cam.dist = 15; cam.pitch = -0.55; cam.yaw -= 1.1; }
-    tgt.dist = WORLDS[shapeId].dist; tgt.pitch = WORLDS[shapeId].pitch; tgt.panX = 0; tgt.panY = 0; idleUntil = nowMs() + 1200;
+    tgt.dist = wd(WORLDS[shapeId]); tgt.pitch = WORLDS[shapeId].pitch; tgt.panX = 0; tgt.panY = 0; idleUntil = nowMs() + 1200;
     setTimeout(() => wrap.classList.remove('is-diving'), reduce ? 0 : 900);
   }
   function exitWorld() {
