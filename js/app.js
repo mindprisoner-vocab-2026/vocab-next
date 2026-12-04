@@ -149,7 +149,12 @@ async function boot() {
       document.addEventListener('visibilitychange', () => { if (!document.hidden) { reg.update().catch(() => {}); ask(); } });
     }).catch((e) => console.warn('SW registration failed', e));
   }
-  const setTop = () => document.documentElement.style.setProperty('--topbar-h', ((document.querySelector('.topbar')?.offsetHeight || 56)) + 'px');
+  const setTop = () => {
+    const th = (document.querySelector('.topbar')?.offsetHeight || 56);
+    const ch = (document.getElementById('counter')?.offsetHeight || 40);
+    document.documentElement.style.setProperty('--topbar-h', th + 'px');
+    document.documentElement.style.setProperty('--hdr-h', (th + ch) + 'px');
+  };
   setTop(); window.addEventListener('resize', setTop);
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   setTimeout(backfill, 3000);
