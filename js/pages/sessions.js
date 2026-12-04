@@ -55,7 +55,7 @@ function openRoom(s, listen) {
       h('div', { class: 'card room-card' },
         h('p', {}, 'الجلسة بتفتح في تاب جديد. دوس الزرار تحت وسيب التطبيق مفتوح زي ما هو.'),
         notice('الصوت بيروح على سيرفر Jitsi عام (meet.ffmuc.net)، مش على سيرفر كلمة. أي حد معاه اللينك يقدر يدخل الغرفة، ومحدش بيسجل من عندنا.', 'warn'),
-        h('p', { class: 'muted small' }, 'صاحب الجلسة يقدر يقفل الغرفة بكلمة سر من جوه Jitsi: من قايمة ⋯ ← «إضافة كلمة سر». بعدها أي حد جديد لازم يكتبها.'),
+        h('p', { class: 'muted small' }, 'عايز تقفلها؟ صاحب الجلسة يقدر يحط كلمة سر من جوه Jitsi: من قايمة ⋯ (More actions) ← Security options / الأمان ← Add password / إضافة كلمة سر. بتبقى ١٠ أرقام، وأي حد جديد لازم يكتبها.'),
         h('a', { class: 'btn primary big wide', href: url, rel: 'noopener', onclick: (e) => { e.preventDefault(); const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url; } }, [icon('users'), ' افتح الجلسة']),
         h('div', { class: 'row gap wrap', style: 'margin-top:8px' },
           h('button', { class: 'btn', onclick: () => copyText(share, 'لينك الجلسة اتنسخ.') }, [icon('share'), ' انسخ اللينك']),
