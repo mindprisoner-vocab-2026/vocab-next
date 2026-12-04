@@ -47,7 +47,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const blockedImg = isSensitiveTerm(entry.term);
   async function ensureImage() {
     if (blockedImg) { imgUrl = null; myPhoto = null; return; }
-    const mp = await kvGet('photo:' + entry.term); myPhoto = mp || null; if (mp) { imgUrl = mp; draw(); return; }
+    const mp = null; myPhoto = null; // قفل طارئ: بنعرض الخريطة المنسّقة بس if (mp) { imgUrl = mp; draw(); return; }
     const stale = entry.mainImage && !entry.mainImage.chosen && entry.mainImage.v !== 2; // picked by the older, less accurate search
     if ((!entry.mainImage || stale) && isOnline() && (entry.imageV !== 2 || (!entry.mainImage && (!entry.aiFailedAt || Date.now() - entry.aiFailedAt > 600000)))) {
       entry.imageV = 2;
