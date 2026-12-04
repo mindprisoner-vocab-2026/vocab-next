@@ -68,7 +68,7 @@ function formModal(init, onSave) {
   const topic = h('textarea', { class: 'input', rows: 3, placeholder: 'موضوع الجلسة: عن إيه؟', maxlength: 600 }, init.topic || '');
   const rules = h('textarea', { class: 'input', rows: 3, placeholder: 'قواعد الجلسة (اختياري)', maxlength: 1000 }, init.rules || DEF_RULES.join('\n'));
   const when = h('input', { class: 'input', type: 'datetime-local', value: init.starts_at || '' });
-  const mins = h('select', { class: 'input' }, [15, 30, 45, 60, 90].map((m) => h('option', { value: m, selected: Number(init.minutes) === m ? 'selected' : null }, `${m} دقيقة`)));
+  const mins = h('select', { class: 'input' }, [15, 30, 45, 60, 90].map((m) => h('option', { value: m, selected: Number(init.minutes) === m ? 'selected' : null }, `${arNum(m)} دقيقة`)));
   const listen = h('input', { type: 'checkbox', checked: init.listen_only ? 'checked' : null });
   const pub = h('input', { type: 'checkbox', checked: init.is_public === false ? null : 'checked' });
   const err = h('div', {});
@@ -122,7 +122,7 @@ function card(s, me, host, params) {
     !isHost ? h('button', { class: 'btn', onclick: async () => { if (!(await confirmDialog('بلاغ', 'هتبلغ عن الجلسة دي؟', 'بلّغ', true))) return; try { await C.report(s.host_username, 'بلاغ عن جلسة: ' + s.title + ' - ' + new Date(s.starts_at).toISOString()); toast('اتبلغنا. شكرًا.', 'success'); } catch (e) { toast(msg(e), 'error'); } } }, 'بلّغ') : null);
   return h('section', { class: 'card session-card' },
     h('div', { class: 'row between wrap' }, h('strong', {}, s.title), cd),
-    h('div', { class: 'muted small', style: 'margin:.3rem 0' }, `${s.host_name || s.host_username} · ${new Date(s.starts_at).toLocaleString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${s.minutes} دقيقة · ${s.listen_only ? 'سمع بس' : 'كلام'}${s.is_public ? '' : ' · بالدعوة'}`),
+    h('div', { class: 'muted small', style: 'margin:.3rem 0' }, `${s.host_name || s.host_username} · ${new Date(s.starts_at).toLocaleString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${arNum(s.minutes)} دقيقة · ${s.listen_only ? 'سمع بس' : 'كلام'}${s.is_public ? '' : ' · بالدعوة'}`),
     s.topic ? h('p', {}, s.topic) : null,
     h('details', { class: 'muted small' }, h('summary', {}, 'قواعد الجلسة'), h('div', { style: 'white-space:pre-line' }, s.rules || DEF_RULES.join('\n'))),
     actions);
