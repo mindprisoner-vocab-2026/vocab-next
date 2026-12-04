@@ -58,7 +58,16 @@ export async function render(host) {
         const el = document.getElementById('last-backup'); if (el) el.textContent = lastLine();
         toast('النسخة اتبعتت. احتفظ بيها في واتساب أو درايف.', 'success', 5000);
       } else { downloadText(fname, text); toast('النسخة اتنزلت.', 'success'); }
-    } catch (e) { if (e && e.name === 'AbortError') return; toast('معرفتش أشارك. جرّب «نزّل نسخة».', 'error'); }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      // sharing is not available here: download the same file instead of leaving him with nothing
+      try {
+        downloadText(`vocab-backup-${todayKey()}.json`, await exportAll());
+        await kvSet('lastBackup', Date.now()); lastAt = Date.now();
+        const el = document.getElementById('last-backup'); if (el) el.textContent = lastLine();
+        toast('المشاركة مش شغالة هنا، فالنسخة اتنزلت على الجهاز.', 'success', 5000);
+      } catch { toast('معرفتش أعمل النسخة. جرّب تاني.', 'error'); }
+    }
   } }, [icon('share'), 'شارك النسخة']);
   try { if (navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'a.json', { type: 'application/json' })] })) shareBtn.style.display = ''; } catch { /* old browser: keep it hidden */ }
     host.append(h('h1', {}, [icon('settings'), 'الإعدادات والنسخ الاحتياطي']), mig,
