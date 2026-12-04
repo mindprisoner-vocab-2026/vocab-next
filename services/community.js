@@ -70,12 +70,25 @@ export const setPrivate = (on) => rpc('set_private', { p_on: !!on });
 export const pendingIn = async () => (await rpc('my_pending')).filter((x) => x.direction === 'in').map((x) => ({ follower: x.id, profile: x }));
 export const pendingOut = async () => (await rpc('my_pending')).filter((x) => x.direction === 'out').map((x) => ({ followee: x.id, profile: x }));
 export const unfollow = (id) => rest('DELETE', `follows?follower=eq.${load().user_id}&followee=eq.${id}`);
-export const following = () => rest('GET', `follows?follower=eq.${load().user_id}&status=eq.accepted&select=followee,profile:profiles!follows_followee_fkey(id,${PROF})`);
-export const followers = () => rest('GET', `follows?followee=eq.${load().user_id}&status=eq.accepted&select=follower,profile:profiles!follows_follower_fkey(id,${PROF})`);
-export const block = async (id) => { await rest('POST', 'blocks', { blocker: load().user_id, blocked: id }, 'return=minimal').catch(() => {}); await rest('DELETE', `follows?follower=eq.${id}&followee=eq.${load().user_id}`).catch(() => {}); await rest('DELETE', `follows?follower=eq.${load().user_id}&followee=eq.${id}`).catch(() => {}); };
+export const blockedIds = async () => { const me = load().user_id; const rows = await rest('GET', `blocks?blocker=eq.${me}&select=blocked`).catch(() => []); return (rows || []).map((r) => r.blocked).filter(Boolean); };
+export const following = async () => {
+  const [rows, bl] = await Promise.all([rest('GET', `follows?follower=eq.${load().user_id}&status=eq.accepted&select=followee,profile:profiles!follows_followee_fkey(id,${PROF})`), blockedIds()]);
+  return (rows || []).filter((r) => !bl.includes(r.followee));
+};
+export const followers = async () => {
+  const [rows, bl] = await Promise.all([rest('GET', `follows?followee=eq.${load().user_id}&status=eq.accepted&select=follower,profile:profiles!follows_follower_fkey(id,${PROF})`), blockedIds()]);
+  return (rows || []).filter((r) => !bl.includes(r.follower));
+};
+// Blocking hides the person (feed, both lists) without deleting the follow rows. Deleting them made
+// blocking impossible to undo: unblocking left the person gone from both lists and left the profile
+// counters disagreeing with the lists.
+export const block = async (id) => { await rest('POST', 'blocks', { blocker: load().user_id, blocked: id }, 'return=minimal').catch(() => {}); };
 export const report = (username, reason) => rest('POST', 'reports', { reporter: load().user_id, target_username: username, reason: String(reason).slice(0, 500) }, 'return=minimal');
 
-export const feed = () => rest('GET', `events?select=id,kind,payload,created_at,user_id,profile:profiles!events_user_id_fkey(${PROF}),cheers(user_id)&order=created_at.desc&limit=40`);
+export const feed = async () => {
+  const [rows, bl] = await Promise.all([rest('GET', `events?select=id,kind,payload,created_at,user_id,profile:profiles!events_user_id_fkey(${PROF}),cheers(user_id)&order=created_at.desc&limit=40`), blockedIds()]);
+  return (rows || []).filter((e) => !bl.includes(e.user_id));
+};
 export async function postEvent(kind, payload) {
   if (!signedIn()) return false;
   try { const me = (await rest('GET', `profiles?id=eq.${load().user_id}&select=show_stats`))[0]; if (!me || (!me.show_stats && kind !== 'list')) return false; await rest('POST', 'events', { user_id: load().user_id, kind, payload }, 'return=minimal'); return true; } catch { return false; }
