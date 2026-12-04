@@ -827,3 +827,12 @@ body.k-chat-open .k-chatpage{top:var(--topbar-h,56px)}
 }
 /* ديسكتوب: صناديق النص الطويلة بتتقصّر شوية عشان الزرار الأساسي ميبقاش تحت التَب بار */
 @media(min-width:800px){main textarea.input{min-height:120px;max-height:150px}}
+
+/* نصيحة اليوم في الرئيسية + قايمة «جديد في التطبيق» */
+.home-tip{display:flex;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--primary-soft,rgba(47,91,216,.08));border:1px solid var(--border);font-size:.9rem;line-height:1.7}
+.home-tip-txt{flex:1;min-width:0}
+.home-tip-go{white-space:nowrap;color:var(--primary);font-weight:700;text-decoration:none}
+.home-tip-x{min-width:34px;min-height:34px;font-size:.85rem;color:var(--muted);flex:none}
+.whats-row{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border);line-height:1.7}
+.whats-row:last-child{border-bottom:0}
+.whats-date{white-space:nowrap;direction:ltr;flex:none}
