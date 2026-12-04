@@ -952,17 +952,32 @@ body.atom-lock { overflow: hidden; }
 
 /* خلفيات العوالم: طبقة لكل ثيم بتتبدل بنعومة */
 .atom-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; transition: filter .6s ease; }
-.atom-bgl { position: absolute; inset: 0; opacity: 0; transition: opacity 1s ease; }
+.atom-bgl { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; }
 .atom-bgl.on { opacity: 1; }
-.atom-bgl[data-w="galaxy"] { background: radial-gradient(55% 40% at 50% 50%, rgba(255,170,110,.30), transparent 70%), radial-gradient(80% 60% at 18% 18%, rgba(130,60,210,.40), transparent 70%), radial-gradient(70% 60% at 88% 88%, rgba(30,90,230,.34), transparent 70%), #05030d; }
-.atom-bgl[data-w="neural"] { background: radial-gradient(80% 60% at 25% 20%, rgba(190,60,160,.32), transparent 70%), radial-gradient(80% 60% at 85% 90%, rgba(40,130,180,.28), transparent 70%), radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%), #08051a; }
-.atom-bgl[data-w="atom"] { background: linear-gradient(rgba(70,170,255,.10) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgba(70,170,255,.10) 1px, transparent 1px) 0 0 / 28px 28px, radial-gradient(70% 55% at 50% 45%, rgba(20,150,190,.34), transparent 72%), #031321; }
-.atom-bgl[data-w="ocean"] { background: linear-gradient(180deg, #0e6a82 0%, #07405a 32%, #03213a 66%, #010c18 100%); }
-.atom-bgl[data-w="ocean"]::before { content: ''; position: absolute; inset: -20% -30% 20%; background: repeating-linear-gradient(104deg, rgba(170,255,240,.16) 0 5%, transparent 5% 15%); -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%); mask-image: linear-gradient(180deg, #000, transparent 85%); animation: atomShafts 11s ease-in-out infinite alternate; }
+.atom-bgl[data-w="galaxy"] { background:
+  radial-gradient(1px 1px at 18px 34px, rgba(255,255,255,.75), transparent), radial-gradient(1px 1px at 92px 12px, rgba(190,215,255,.65), transparent), radial-gradient(1.2px 1.2px at 140px 96px, rgba(255,235,200,.6), transparent), radial-gradient(1px 1px at 61px 120px, rgba(255,255,255,.5), transparent),
+  radial-gradient(60% 34% at 50% 50%, rgba(255,200,140,.10), transparent 72%), radial-gradient(70% 40% at 20% 26%, rgba(110,70,200,.13), transparent 72%), radial-gradient(70% 40% at 82% 78%, rgba(50,90,200,.13), transparent 72%), #010106;
+  background-size: 163px 151px, 211px 187px, 257px 233px, 131px 139px, auto, auto, auto, auto; }
+.atom-bgl[data-w="neural"] { background:
+  radial-gradient(45% 32% at 50% 50%, rgba(220,90,150,.17), transparent 72%),
+  repeating-linear-gradient(32deg, transparent 0 38px, rgba(210,130,200,.045) 38px 39px), repeating-linear-gradient(-41deg, transparent 0 52px, rgba(120,170,230,.04) 52px 53px), repeating-linear-gradient(83deg, transparent 0 67px, rgba(200,120,170,.035) 67px 68px),
+  radial-gradient(120% 90% at 50% 50%, transparent 50%, rgba(0,0,0,.6) 100%), #07030b; }
+.atom-bgl[data-w="atom"] { background:
+  radial-gradient(34% 24% at 50% 50%, rgba(60,190,230,.20), transparent 75%),
+  repeating-radial-gradient(circle at 50% 50%, transparent 0 74px, rgba(110,200,255,.07) 74px 75px),
+  #01060b; }
+.atom-bgl[data-w="ocean"] { background:
+  radial-gradient(80% 22% at 50% 0%, rgba(180,255,245,.30), transparent 80%),
+  radial-gradient(2px 2px at 22px 40px, rgba(200,245,255,.35), transparent), radial-gradient(1.5px 1.5px at 90px 110px, rgba(200,245,255,.3), transparent), radial-gradient(1px 1px at 150px 20px, rgba(220,255,255,.35), transparent),
+  linear-gradient(180deg, #0b6179 0%, #06394f 30%, #022036 62%, #010b17 100%);
+  background-size: auto, 173px 191px, 227px 241px, 113px 137px, auto; }
+.atom-bgl[data-w="ocean"]::after { content: ''; position: absolute; inset: 0; background: radial-gradient(5px 5px at 30px 60px, rgba(210,250,255,.0) 60%, rgba(210,250,255,.35) 70%, transparent 76%), radial-gradient(4px 4px at 110px 150px, rgba(210,250,255,0) 60%, rgba(210,250,255,.3) 70%, transparent 76%), radial-gradient(7px 7px at 70px 20px, rgba(210,250,255,0) 60%, rgba(210,250,255,.28) 70%, transparent 76%); background-size: 149px 263px, 197px 311px, 241px 377px; animation: atomBub 60s linear infinite; }
+@keyframes atomBub { from { background-position: 0 0, 0 0, 0 0; } to { background-position: 18px -526px, -24px -622px, 12px -754px; } }
+.atom-bgl[data-w="ocean"]::before { content: ''; position: absolute; inset: -20% -30% 20%; background: repeating-linear-gradient(104deg, rgba(170,255,240,.10) 0 5%, transparent 5% 15%); -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%); mask-image: linear-gradient(180deg, #000, transparent 85%); animation: atomShafts 18s ease-in-out infinite alternate; }
 @keyframes atomShafts { from { transform: translateX(-6%) skewX(-3deg); opacity: .55; } to { transform: translateX(6%) skewX(3deg); opacity: 1; } }
-.atom-eq { position: absolute; inset-inline-start: var(--x); top: var(--y); font: 500 .78rem/1 ui-monospace, 'Courier New', monospace; color: rgba(130,200,255,.5); direction: ltr; white-space: nowrap; animation: atomEq 14s ease-in-out infinite alternate; animation-delay: var(--d); text-shadow: 0 0 8px rgba(70,170,255,.5); }
+.atom-eq { position: absolute; inset-inline-start: var(--x); top: var(--y); font: 500 .78rem/1 ui-monospace, 'Courier New', monospace; color: rgba(130,200,255,.2); direction: ltr; white-space: nowrap; animation: atomEq 14s ease-in-out infinite alternate; animation-delay: var(--d); text-shadow: none; }
 @keyframes atomEq { from { transform: translateY(0); opacity: .25; } to { transform: translateY(-14px); opacity: .7; } }
-@media (prefers-reduced-motion: reduce) { .atom-bgl[data-w="ocean"]::before, .atom-eq { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .atom-bgl[data-w="ocean"]::before, .atom-bgl[data-w="ocean"]::after, .atom-eq { animation: none; } }
 
 .boot { display: grid; place-items: center; gap: .8rem; min-height: 50vh; color: var(--muted, #6b7280); }
 .boot-ring { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 3px solid rgba(120,130,150,.25); border-top-color: var(--accent, #3b82f6); animation: bootSpin .9s linear infinite; }
