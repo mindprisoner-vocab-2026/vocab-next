@@ -1,7 +1,7 @@
 // معرض الصور: المستخدم يتصفح كل صور المكتبة ويعلّم اللي مش مناسب. التعليم بيشيل الصورة من التطبيق كله.
 import { h, clear } from '../dom.js';
-import { arNum } from '../utils.js';
-import { t as tr } from '../i18n.js';
+
+import { t as tr, num } from '../i18n.js';
 import { icon } from '../../components/icons.js';
 import { IMAGE_MANIFEST } from '../../data/photoMap.js';
 import { loadImagePrefs, setImageHidden, isImageHidden, hiddenCount, remoteState } from '../../services/imagePrefs.js';
@@ -29,7 +29,7 @@ export async function render(host) {
     if (filter === 'bad') return isImageHidden(e.word);
     return true;
   });
-  const upCount = () => { counter.textContent = tr('gal.count', { n: arNum(hiddenCount()), m: arNum(IMAGE_MANIFEST.length) }) + ' ' + (remoteState() === 'on' ? tr('gal.saved_account') : tr('gal.saved_device')); };
+  const upCount = () => { counter.textContent = tr('gal.count', { n: hiddenCount(), m: num(IMAGE_MANIFEST.length) }) + ' ' + (remoteState() === 'on' ? tr('gal.saved_account') : tr('gal.saved_device')); };
   async function toggle(e, tile) {
     const on = !isImageHidden(e.word); await setImageHidden(e.word, on); upCount();
     toast(on ? tr('gal.removed') : tr('gal.restored'), 'success', on ? 5000 : 1600, on ? { label: tr('gal.undo'), onClick: async () => { await setImageHidden(e.word, false); upCount(); if (tile.isConnected) paint(tile, e); else draw(); } } : null);
@@ -55,7 +55,7 @@ export async function render(host) {
     const add = () => {
       const from = grid.children.length; const part = items.slice(from, shown);
       const fr = document.createDocumentFragment(); part.forEach((e) => fr.append(tileOf(e))); grid.append(fr);
-      clear(more); if (grid.children.length < items.length) { const s = h('button', { class: 'btn', type: 'button', onclick: () => { shown += PAGE; add(); } }, tr('gal.more', { n: arNum(items.length - grid.children.length) })); more.append(s);
+      clear(more); if (grid.children.length < items.length) { const s = h('button', { class: 'btn', type: 'button', onclick: () => { shown += PAGE; add(); } }, tr('gal.more', { n: items.length - grid.children.length })); more.append(s);
         if ('IntersectionObserver' in window) { io = new IntersectionObserver((en) => { if (en[0].isIntersecting) { io.disconnect(); shown += PAGE; add(); } }, { rootMargin: '600px' }); io.observe(s); } }
     };
     add();
