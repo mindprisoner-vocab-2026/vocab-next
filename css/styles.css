@@ -801,12 +801,9 @@ body.k-chat-open .k-chatpage{top:var(--topbar-h,56px)}
   .k-row.k-person > .more-menu > summary{padding:6px 8px}
 }
 
-}
-
-/* avatar images keep their round shape inside a row and are not clipped by the card edge */
-.k-av{overflow:hidden}
+/* avatar images: round, uncropped, and clear of the card's rounded corner */
 .k-av img, .k-av picture, .k-av canvas{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 @media (max-width:430px){
-  .k-row.k-person > span:first-child{overflow:visible;padding-inline-end:2px}
+  .k-row.k-person > span:first-child{align-self:center}
   .k-row.k-person > span:first-child .k-av{width:36px;height:36px}
 }
