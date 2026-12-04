@@ -24,7 +24,7 @@ export async function render(host) {
     const f = file.files[0]; if (!f) return; h; msg.replaceChildren();
     try {
       const obj = JSON.parse(await f.text()); const info = validateBackup(obj);
-      const ok = await confirmDialog('تستبدل كل البيانات؟', `This will REPLACE everything on this device with the backup (${info.words} words, ${info.lists} lists, ${info.results} results). This cannot be undone.`, 'استبدل البيانات', true);
+      const ok = await confirmDialog('تستبدل كل البيانات؟', `النسخة دي فيها ${arNum(info.words)} كلمة و${arNum(info.lists)} قايمة و${arNum(info.results)} نتيجة. لما ترجّعها، كل اللي على الجهاز ده بيتشال ويتحط مكانه اللي في النسخة. مش هينفع ترجّع اللي اتشال.`, 'استبدل البيانات', true);
       if (!ok) return; await importAll(obj); applyTheme(); msg.append(notice([icon('check'), 'النسخة رجعت.'], 'success')); toast('النسخة رجعت.', 'success');
     } catch (e) { msg.append(notice(e.message?.startsWith('الملف ده') || e.message?.startsWith('نسخة احتياطية') ? e.message : 'مش قادر أقرا الملف ده. اختار ملف JSON اللي نزّلته من التطبيق.', 'error')); }
     file.value = '';
@@ -48,12 +48,25 @@ export async function render(host) {
   import('../../services/migrate.js').then(async (M) => { const sum = await M.readOldSummary().catch(() => null); if (!sum || !(sum.words || sum.lists)) return; mig.hidden = false;
     mig.append(h('h2', {}, 'انقل كلماتك من الموقع القديم'), h('p', { class: 'muted' }, `لقيت في الموقع القديم على الجهاز ده: ${arNum(sum.lists)} قايمة و${arNum(sum.words)} كلمة. النقل نسخ بس: القديم مش بيتغير ولا بيتمسح، واللي عندك هنا مش بيتبدل.`),
       h('button', { class: 'btn primary', onclick: async (e) => { e.target.disabled = true; try { const n = await M.copyFromOld(); toast(n ? 'اتنقل. افتح قوايمك.' : 'مفيش حاجة جديدة تتنقل.', 'success'); } catch { toast('معرفتش أنقل. جرب تاني.', 'error'); } e.target.disabled = false; } }, 'انقل دلوقتي')); }).catch(() => {});
-  host.append(h('h1', {}, [icon('settings'), 'الإعدادات والنسخ الاحتياطي']), mig,
+  const shareBtn = h('button', { class: 'btn', type: 'button', style: 'display:none', onclick: async () => {
+    try {
+      const text = await exportAll(); const fname = `vocab-backup-${todayKey()}.json`;
+      const f = new File([text], fname, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        await navigator.share({ files: [f], title: 'نسخة كلمة' });
+        await kvSet('lastBackup', Date.now()); lastAt = Date.now();
+        const el = document.getElementById('last-backup'); if (el) el.textContent = lastLine();
+        toast('النسخة اتبعتت. احتفظ بيها في واتساب أو درايف.', 'success', 5000);
+      } else { downloadText(fname, text); toast('النسخة اتنزلت.', 'success'); }
+    } catch (e) { if (e && e.name === 'AbortError') return; toast('معرفتش أشارك. جرّب «نزّل نسخة».', 'error'); }
+  } }, [icon('share'), 'شارك النسخة']);
+  try { if (navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'a.json', { type: 'application/json' })] })) shareBtn.style.display = ''; } catch { /* old browser: keep it hidden */ }
+    host.append(h('h1', {}, [icon('settings'), 'الإعدادات والنسخ الاحتياطي']), mig,
     h('section', { class: 'card' }, h('h2', {}, 'الصوت والألوان'), h('label', {}, 'لهجة النطق', accentSel),
       h('p', { class: 'muted small' }, 'الثيمات وألوانك انت والخط وحجم الكتابة والزوايا والمسافات: كلها في لوحة واحدة من الزر اللي تحت أو من أيقونة الألوان اللي فوق.'), h('button', { class: 'btn primary', type: 'button', onclick: () => document.getElementById('theme-btn')?.click() }, [icon('palette'), 'افتح المظهر'])),
     h('section', { class: 'card' }, h('h2', {}, [icon('bell'), 'كلمة اليوم']), h('p', { class: 'muted' }, 'كلمة من قوايمك كل يوم في الصفحة الرئيسية. وتقدر كمان يوصلك إشعار بيها (بيظهر والتطبيق مفتوح أو شغال في الخلفية على تليفونك).'), wotdRow),
-    h('section', { class: 'card' }, h('h2', {}, 'نسخة احتياطية / استرجاع'), h('p', { class: 'muted' }, 'كل حاجة على الجهاز ده. نزّل ملف JSON تحتفظ بنسخة أو تنقل بيها لجهاز تاني.'),
-      h('p', { class: 'muted small', id: 'last-backup' }, lastLine()), h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: async () => { downloadText(`vocab-backup-${todayKey()}.json`, await exportAll()); await kvSet('lastBackup', Date.now()); lastAt = Date.now(); const el = document.getElementById('last-backup'); if (el) el.textContent = lastLine(); toast('النسخة اتنزلت. احتفظ بالملف في مكان آمن (درايف أو واتساب لنفسك).', 'success', 5000); } }, [icon('download'), 'نزّل نسخة (JSON)']),
+  h('section', { class: 'card' }, h('h2', {}, 'نسخة احتياطية / استرجاع'), h('p', { class: 'muted' }, 'كل حاجة على الجهاز ده. نزّل ملف JSON تحتفظ بنسخة أو تنقل بيها لجهاز تاني.'),
+      h('p', { class: 'muted small', id: 'last-backup' }, lastLine()), h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: async () => { downloadText(`vocab-backup-${todayKey()}.json`, await exportAll()); await kvSet('lastBackup', Date.now()); lastAt = Date.now(); const el = document.getElementById('last-backup'); if (el) el.textContent = lastLine(); toast('النسخة اتنزلت. احتفظ بالملف في مكان آمن (درايف أو واتساب لنفسك).', 'success', 5000); } }, [icon('download'), 'نزّل نسخة (JSON)']), shareBtn,
         h('button', { class: 'btn', onclick: async () => { try { downloadText(`kalima-words-${todayKey()}.csv`, await wordsCsv()); toast('ملف الكلمات اتنزل. يفتح في Excel أو Anki.', 'success'); } catch (e) { toast('معرفتش أعمل الملف: ' + (e.message || ''), 'error'); } } }, [icon('download'), 'نزّل الكلمات (CSV/Anki)']),
         h('label', { class: 'btn', for: 'restore-input', role: 'button', tabindex: 0 }, [icon('upload'), 'استرجع من ملف']), file), msg),
     reminders,
