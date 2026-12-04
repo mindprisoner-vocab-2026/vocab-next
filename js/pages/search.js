@@ -9,7 +9,8 @@ import { kvGet, kvSet } from '../store.js';
 import { openAddToList } from '../../components/addToList.js';
 import { lemmaCandidates } from '../../services/lemma.js';
 import { isArabic, translateToEnglish } from '../../services/translationService.js';
-import { translateSentence, translateLong } from '../../services/sentenceTranslate.js';
+import { translateSentence, translateLong, wasBusy } from '../../services/sentenceTranslate.js';
+import { countBusy } from '../../services/busyCount.js';
 import { isOnline } from '../../services/network.js';
 import { toast } from '../../components/toast.js';
 import { speak } from '../../services/speechService.js';
@@ -36,8 +37,10 @@ function longBox(initial, autoRun) {
       status.hidden = true;
       const res = r.text || '';
       if (!res) {
-        // The translator was busy: say so plainly and leave a way to try again without retyping.
-        out.append(notice(tr('search.long_fail'), 'warn'));
+        // Say plainly whether the translator was busy (and count it) or the text just failed.
+        const busy = wasBusy();
+        if (busy) countBusy();
+        out.append(notice(tr(busy ? 'search.long_fail' : 'search.long_fail_other'), 'warn'));
         out.append(h('button', { class: 'btn primary', type: 'button', onclick: () => run() }, [icon('retry'), tr('search.long_retry')]));
         return;
       }
@@ -139,8 +142,10 @@ export async function render(host, { arg }) {
           slot.replaceWith(card); slots[i] = card; return;
         }
       }
-      const kind = e instanceof OfflineError ? 'warn' : (e instanceof NotFoundError ? 'info' : 'error');
-      slot.append(h('h3', {}, isArabic(t) ? h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t) : t), notice(e.message || tr('search.error'), kind));
+      const busy = wasBusy();
+      if (busy) countBusy();
+      const kind = busy ? 'warn' : (e instanceof OfflineError ? 'warn' : (e instanceof NotFoundError ? 'info' : 'error'));
+      slot.append(h('h3', {}, isArabic(t) ? h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t) : t), notice(busy ? tr('search.long_fail') : (e.message || tr('search.error')), kind));
       if (e instanceof NotFoundError) slot.append(h('p', { class: 'muted small' }, tr('search.spelling')));
       else slot.append(h('button', { class: 'btn primary', onclick: () => searchOne(t, i) }, [icon('retry'), tr('search.retry')]));
       if (isArabic(t)) { const en = h('input', { class: 'input', type: 'text', placeholder: tr('search.type_en'), 'aria-label': tr('search.en_word'), lang: 'en', dir: 'ltr', onkeydown: (ev) => { if (ev.key === 'Enter') go(); } }); const go = () => { const v = en.value.trim(); if (v) searchOne(v, i); };
