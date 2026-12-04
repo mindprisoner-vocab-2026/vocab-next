@@ -2,6 +2,7 @@ import { h, clear } from '../js/dom.js';
 import { icon } from './icons.js';
 import { toast } from './toast.js';
 import { openAddToList } from './addToList.js';
+import { arNum } from '../js/utils.js';
 import { speak, stopSpeaking, speechSupported, getAccent } from '../services/speechService.js';
 
 // Writing practice over the current Document text.
@@ -115,7 +116,7 @@ export function openWritingMode(text) {
             h('strong', {}, String(attempted))),
           h('p', {}, `الدقة: `, h('strong', {}, acc + '%')),
           h('p', {}, `الوقت: `, h('strong', {}, fmtTime(elapsed))),
-          h('p', {}, `السرعة: `, h('strong', {}, String(wpm)), ' كلمة/دقيقة')),
+          h('p', {}, `السرعة: `, h('strong', {}, arNum(wpm)), ' كلمة/دقيقة')),
         h('div', { class: 'row gap wrap', style: 'margin-top:12px' },
           h('button', { class: 'btn primary', onclick: () => start(which, durationSec) }, [icon('refresh'), 'من الأول']),
           h('button', { class: 'btn', onclick: setup }, 'غيّر الوضع'),
