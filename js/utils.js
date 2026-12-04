@@ -53,7 +53,8 @@ export function rankMeanings(entry) {
 }
 
 // Arabic-Indic digits and Egyptian plural forms, so a screen never mixes 5 أسئلة with 21 يوم.
-export const arNum = (n) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]);
+import { getLang } from './i18n.js';
+export const arNum = (n) => (getLang() === 'ar' ? String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]) : String(n)); // الأرقام عربي بس في الواجهة العربية
 export function arCount(n, one, two, few, many) {
   const v = Number(n) || 0;
   const word = v === 1 ? one : v === 2 ? two : v >= 3 && v <= 10 ? few : many;
