@@ -84,6 +84,7 @@ export async function render(host, ctx = {}) {
     const addBtnP = h('button', { class: 'wp-btn', type: 'button', 'aria-label': 'Add ' + w + ' to a list', onclick: () => openAddToList([baseTerm], { onDone: async () => { if (sentence) { await addContext(baseTerm, sentence, w); toast('Saved with its sentence.', 'success'); } markKnown(); if (isOnline()) lookupWord(baseTerm).catch(() => {}); } }) }, icon('plus'));
     clear(pop); pop.hidden = false;
     pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word' }, w), arEl, h('button', { class: 'wp-btn', type: 'button', 'aria-label': 'Listen again to ' + w, onclick: () => speak(w, accentNow, {}) }, icon('volume')), addBtnP), enEl);
+    if (tok.dataset.heard && (tok.classList.contains('ra-bad') || tok.classList.contains('ra-unsure'))) pop.append(h('div', { class: 'wp-heard', dir: 'rtl' }, `التعرف سمعها: "${tok.dataset.heard}"`, h('span', { class: 'muted small' }, ' — لو قلتها صح، دي مشكلة سمع مش نطقك')));
     placePop(tok);
     if (!isOnline()) { arEl.textContent = ''; enEl.textContent = 'Translation needs internet.'; placePop(tok); return; }
     let r = null; for (const c of [...lemmaCandidates(w), w]) { try { r = await lookupWord(c); if (r) break; } catch { /* try next */ } }
@@ -177,6 +178,11 @@ export async function render(host, ctx = {}) {
     const ha = RA_HOM.get(a), hb = RA_HOM.get(b); if (ha !== undefined && ha === hb) return true;
     const sa = egSkel(a), sb = egSkel(b); if (sa && sa === sb) return true;
     if (Math.min(sa.length, sb.length) >= 3 && raLev(sa, sb) <= 1) return true;
+    // Last resort: consonant skeleton (drop vowels). Vowels are what accented speakers and recognizers confuse most
+    // (books~bucks, bad~bed), so this forgives a near-miss instead of flashing red.
+    const ca = sa.replace(/[aeiou]/g, ''), cb = sb.replace(/[aeiou]/g, '');
+    if (ca.length >= 2 && ca === cb) return true;
+    if (Math.min(ca.length, cb.length) >= 3 && raLev(ca, cb) <= 1) return true;
     return false;
   }
   function raEntryEq(slotWord, hw) { return raWordEq(slotWord, hw.raw) || (hw.num !== null && (slotWord === hw.num || raWordEq(slotWord, hw.num) || raNumVal(slotWord) === hw.num)); }
@@ -209,22 +215,25 @@ export async function render(host, ctx = {}) {
   // Feed heard entries through the matcher. Mutates st { ptr, slotState }.
   // soft = recognition was not confident: skipped words become 'unsure' (orange) instead of 'bad' (red).
   function raFeed(st, entries, soft = false) {
+    if (!st.pending) st.pending = [];
     for (const hw of entries) {
       // 1) real progress: the word appears just ahead
       let hit = -1;
       if (st.ptr < st.slots.length) {
         for (let k = st.ptr; k < Math.min(st.ptr + 5, st.slots.length); k++) if (st.slotState[k] === null && raEntryEq(st.slots[k].word, hw)) { hit = k; break; }
         if (hit >= 0) {
-          for (let k = st.ptr; k < hit; k++) if (st.slotState[k] === null) st.slotState[k] = soft ? 'unsure' : 'bad';
-          st.slotState[hit] = 'ok'; st.ptr = hit + 1; continue;
+          for (let k = st.ptr; k < hit; k++) if (st.slotState[k] === null) { st.slotState[k] = soft ? 'unsure' : 'bad'; if (st.heard && st.pending.length) st.heard[k] = st.pending.shift(); }
+          st.pending = [];
+          st.slotState[hit] = 'ok'; if (st.heard) st.heard[hit] = hw.raw; st.ptr = hit + 1; continue;
         }
       }
       // 2) went back and read a missed word correctly: flip it to green (works even after the pointer reached the end)
       let retry = -1;
       for (let k = Math.max(0, st.ptr - 4); k < st.ptr; k++) if ((st.slotState[k] === 'bad' || st.slotState[k] === 'unsure') && raEntryEq(st.slots[k].word, hw)) { retry = k; break; }
-      if (retry >= 0) { st.slotState[retry] = 'ok'; continue; }
+      if (retry >= 0) { st.slotState[retry] = 'ok'; if (st.heard) st.heard[retry] = hw.raw; st.pending = []; continue; }
       // 3) re-read an already-correct word (stutter/self-correction): ignore
-      // 4) a wrong word that matches nothing: ignore and wait for a clearer one
+      // 4) a wrong word that matches nothing: remember it, so a skipped word can show what the recognizer heard instead
+      if (st.pending.length < 6) st.pending.push(hw.raw);
     }
   }
   function raPaint(st) {
@@ -249,7 +258,8 @@ export async function render(host, ctx = {}) {
   function raStop(finish) {
     if (!ra) return; const st = ra; ra = null; st.active = false; try { st.rec.onresult = st.rec.onend = st.rec.onerror = null; st.rec.stop(); } catch { /* ignore */ }
     raDrawBtn();
-    if (!finish) { st.toks.forEach((t) => raMark(t, null)); raOut.hidden = true; return; }
+    if (!finish) { st.toks.forEach((t) => { raMark(t, null); delete t.dataset.heard; }); raOut.hidden = true; return; }
+    if (st.heard) st.slots.forEach((sl, i) => { if (st.heard[i]) st.toks[sl.ti].dataset.heard = st.heard[i]; });
     st.toks.forEach((t) => t.classList.remove('ra-cur'));
     const { ok, bad, unsure } = raScore(st); const done = ok + bad;
     clear(raOut);
@@ -275,6 +285,8 @@ export async function render(host, ctx = {}) {
     const rec = new SR(); rec.lang = langFor(accentNow); rec.continuous = true; rec.interimResults = false; rec.maxAlternatives = 3;
     ra = { rec, toks, slots: raSlots(toks), slotState: null, ptr: 0, resIdx: 0, active: true };
     ra.slotState = new Array(ra.slots.length).fill(null);
+    ra.heard = new Array(ra.slots.length).fill(null);
+    toks.forEach((t) => { delete t.dataset.heard; });
     raDrawBtn(); raPaint(ra);
     rec.onresult = (e) => {
       const st = ra; if (!st) return;
@@ -289,7 +301,7 @@ export async function render(host, ctx = {}) {
           raFeed(sim, raHeardStream(alt.transcript));
           let okD = 0, badD = 0; for (let k = 0; k < sim.slotState.length; k++) if (sim.slotState[k] !== st.slotState[k]) (sim.slotState[k] === 'ok' ? okD++ : badD++);
           const conf = typeof alt.confidence === 'number' ? alt.confidence : 0.8;
-          const score = okD * 2 - badD + conf * 0.01;
+          const score = okD * 2 - badD + conf * 0.5;
           if (!best || score > best.score) best = { score, conf, entries: raHeardStream(alt.transcript) };
         }
         if (best) raFeed(st, best.entries, best.conf < 0.55);
@@ -431,4 +443,4 @@ export async function render(host, ctx = {}) {
     return;
   }
   kvGet('docDraft').then((d) => { if (d?.text && !lastText && !paste.value) { paste.value = d.text; load(d.text); toast('Your last text is back.', 'info', 1800); } });
-      }
+              }
