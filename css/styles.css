@@ -239,6 +239,7 @@ main:focus,main:focus-visible{outline:none}
 
 /* known words in Document */
 .tok.known{text-decoration:underline dotted var(--primary);text-underline-offset:4px;text-decoration-thickness:2px}
+.tok.due-tok{text-decoration:underline dotted #e08a00;text-underline-offset:4px;text-decoration-thickness:2px;background:rgba(245,159,0,.12);border-radius:4px}
 .tok.known-learned{text-decoration:underline solid var(--ok);text-decoration-thickness:2px}
 /* more menu, practice, onboarding */
 .more-menu{position:relative}.more-menu summary{list-style:none;cursor:pointer}.more-menu summary::-webkit-details-marker{display:none}
