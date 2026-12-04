@@ -263,7 +263,7 @@ export async function renderDetail(host, { arg }) {
       const picker = h('div', { class: 'list-picker' }, others.map((ol) => h('button', {
         class: 'btn wide between', onclick: async () => { m.close(); await moveTermsToList(arg, ol.id, terms); sel.clear(); toast(`Moved ${pl(terms.length)} to “${ol.name}”.`, 'success'); await draw(); }
       }, h('span', { dir: 'auto' }, ol.name), h('span', { class: 'muted small' }, pl(ol.terms.length)))));
-      m = openModal({ title: `Move ${pl(terms.length)} to…`, body: picker, actions: [h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel')] });
+      m = openModal({ title: `Move ${pl(terms.length)} to…`, body: picker, actions: [h('button', { class: 'btn', onclick: () => m.close() }, 'إلغاء')] });
     }
     function editWord(t, d) {
       const w = d.words.get(t); const st = d.states.get(t);
@@ -285,7 +285,7 @@ export async function renderDetail(host, { arg }) {
         title: 'Edit word', body,
         actions: [
           h('button', { class: 'btn danger-outline', onclick: async () => { m.close(); await remove([t]); } }, 'Remove'),
-          h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'),
+          h('button', { class: 'btn', onclick: () => m.close() }, 'إلغاء'),
           h('button', { class: 'btn primary', onclick: async () => {
             const to = nameIn.value.trim();
             if (!to) { toast('The word cannot be empty.', 'error'); return; }
@@ -309,7 +309,7 @@ export async function renderDetail(host, { arg }) {
       } }, [icon('copy'), 'Paste']);
       const m = openModal({
         title: 'Add many words', body: h('div', {}, ta, h('div', { class: 'row between gap' }, count, paste)),
-        actions: [h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'),
+        actions: [h('button', { class: 'btn', onclick: () => m.close() }, 'إلغاء'),
           h('button', { class: 'btn primary', onclick: async () => { const terms = parseTerms(ta.value); if (!terms.length) { toast('Write at least one word.', 'error'); return; } m.close(); await add(terms); } }, 'Add all')]
       });
     }
