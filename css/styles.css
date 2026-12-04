@@ -1068,3 +1068,8 @@ html[lang=de] .tabs a span{font-size:.56rem}
 @media(max-width:340px){html:not([lang=ar]) .tabs a span{font-size:.5rem;white-space:normal;text-overflow:clip;text-align:center;overflow-wrap:anywhere;hyphens:auto;line-height:1.1}html[lang=ar] .tabs a span{font-size:.58rem}}
 @media(max-width:380px){html[lang=ar] .tabs a span{font-size:.6rem}}
 html:not([lang=ar]) .tabs a span{line-height:1.35!important;padding-top:1px}
+
+/* إعلان «اللي اتغير» */
+.wn-ver{font-size:.85rem;opacity:.7;margin:0 0 .55rem}
+.wn-list{margin:0;padding-inline-start:1.15rem;line-height:1.8}
+.wn-list li{margin:.4rem 0}
