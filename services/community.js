@@ -51,7 +51,20 @@ const PROF = 'username,display_name,avatar,avatar_img';
 export async function myProfile() { const s = load(); if (!s) return null; const r = await rest('GET', `profiles?id=eq.${s.user_id}&select=id,username,display_name,avatar,avatar_img,bio,show_stats,stat_words,stat_streak,is_private`); return r[0] || null; }
 export const updateProfile = (patch) => rest('PATCH', `profiles?id=eq.${load().user_id}`, patch);
 export async function findUser(u) { const r = await rpc('find_user', { uname: String(u).toLowerCase().trim() }); return r[0] || null; }
-export const follow = async (id) => { const r = await rest('POST', 'follows', { follower: load().user_id, followee: id }, 'return=representation'); return r && r[0] ? r[0].status : 'accepted'; };
+export const follow = async (id) => {
+  const me = load().user_id;
+  try {
+    const r = await rest('POST', 'follows', { follower: me, followee: id }, 'return=representation');
+    return r && r[0] ? r[0].status : 'accepted';
+  } catch (e) {
+    // Already asked (or already following): keep the existing row instead of showing a raw DB error.
+    if (e.status === 409 || e.code === '23505') {
+      const r = await rest('GET', `follows?follower=eq.${me}&followee=eq.${id}&select=status`);
+      return r && r[0] ? r[0].status : 'pending';
+    }
+    throw e;
+  }
+};
 export const respondFollow = (id, accept) => rpc('respond_follow', { p_follower: id, p_accept: !!accept });
 export const setPrivate = (on) => rpc('set_private', { p_on: !!on });
 export const pendingIn = async () => (await rpc('my_pending')).filter((x) => x.direction === 'in').map((x) => ({ follower: x.id, profile: x }));
@@ -138,3 +151,12 @@ export const profileOf = async (id) => { const r = await rest('GET', `profiles?i
 export async function newRecoveryCode() { const code = newCode(); await rpc('save_recovery', { p_hash: await sha(code.replace(/-/g, '')) }); return code; }
 export async function changePassword(pw) { if (String(pw).length < 8) throw new Error('الباسورد 8 حروف على الأقل'); return raw('/auth/v1/user', { method: 'PUT', token: await token(), body: { password: pw } }); }
 export async function deleteAccount() { await rpc('delete_account'); save(null); }
+
+export const blockedList = async () => {
+  const me = load().user_id;
+  return rest('GET', `blocks?blocker=eq.${me}&select=blocked,profile:profiles!blocks_blocked_fkey(id,${PROF})`);
+};
+export const unblock = async (id) => {
+  const me = load().user_id;
+  await rest('DELETE', `blocks?blocker=eq.${me}&blocked=eq.${id}`);
+};
