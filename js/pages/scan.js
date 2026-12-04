@@ -82,7 +82,7 @@ export async function render(host, ctx = {}) {
     const w = tok.dataset.w; const sentence = sentenceFor(tok); let baseTerm = w; activeTok?.classList.remove('active'); activeTok = tok; tok.classList.add('active'); closeSheet();
     if (!ra?.active && !speak(w, accentNow, {})) toast('النطق مش متاح على الجهاز ده.', 'info');
     const arEl = h('span', { class: 'wp-ar ar', dir: 'rtl', lang: 'ar' }, '…'); const enEl = h('div', { class: 'wp-en' });
-    const addBtnP = h('button', { class: 'wp-btn', type: 'button', 'aria-label': 'ضيف ' + w + ' to a list', onclick: () => openAddToList([baseTerm], { onDone: async () => { if (sentence) { await addContext(baseTerm, sentence, w); toast('اتحفظت مع جملتها.', 'success'); } markKnown(); if (isOnline()) lookupWord(baseTerm).catch(() => {}); } }) }, icon('plus'));
+    const addBtnP = h('button', { class: 'wp-btn', type: 'button', 'aria-label': 'ضيف كلمة ' + w + ' لقايمة', onclick: () => openAddToList([baseTerm], { onDone: async () => { if (sentence) { await addContext(baseTerm, sentence, w); toast('اتحفظت مع جملتها.', 'success'); } markKnown(); if (isOnline()) lookupWord(baseTerm).catch(() => {}); } }) }, icon('plus'));
     clear(pop); pop.hidden = false;
     pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word' }, w), arEl, h('button', { class: 'wp-btn', type: 'button', 'aria-label': 'اسمع تاني ' + w, onclick: () => speak(w, accentNow, {}) }, icon('volume')), addBtnP), enEl);
     if (tok.dataset.heard && (tok.classList.contains('ra-bad') || tok.classList.contains('ra-unsure'))) pop.append(h('div', { class: 'wp-heard', dir: 'rtl' }, `التعرف سمعها: "${tok.dataset.heard}"`, h('span', { class: 'muted small' }, ' — لو قلتها صح، دي مشكلة سمع مش نطقك')));
@@ -444,4 +444,4 @@ export async function render(host, ctx = {}) {
     return;
   }
   kvGet('docDraft').then((d) => { if (d?.text && !lastText && !paste.value) { paste.value = d.text; load(d.text); toast('آخر نص رجع تاني.', 'info', 1800); } });
-                           }
+}
