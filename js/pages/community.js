@@ -6,7 +6,7 @@ import * as C from '../../services/community.js';
 import * as P from '../../services/push.js';
 import { createList, addTermsToList, getLists, getAllStates, getStats, kvGet, kvSet } from '../store.js';
 import { toast } from '../../components/toast.js';
-import { promptDialog, confirmDialog } from '../../components/modal.js';
+import { promptDialog, confirmDialog, choiceDialog } from '../../components/modal.js';
 import { attachWordTools } from '../../components/wordTap.js';
 
 const ERR = { bad_username: 'اليوزرنيم 3 إلى 20 حرف إنجليزي صغير أو أرقام أو _', 'User already registered': 'اليوزرنيم ده مأخوذ. جرب غيره.', 'Invalid login credentials': 'اليوزرنيم أو الباسورد غلط.', 'too many lookups': 'دوّرت على يوزرنيمات كتير. استنى شوية وجرب تاني.', 'Password should be at least 8 characters.': 'الباسورد لازم 8 حروف على الأقل.',
@@ -26,7 +26,7 @@ const rawLog = (e) => { try { if (e && e.message) console.warn('[community]', e.
 const inviteLink = (u) => location.origin + location.pathname + '#/friends?add=' + u;
 async function copy(t, ok = 'اتنسخ.') { try { await navigator.clipboard.writeText(t); toast(ok, 'success'); } catch { prompt('انسخ:', t); } }
 const ago = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'دلوقتي' : m < 60 ? `من ${arNum(m)} دقيقة` : m < 1440 ? `من ${arNum(Math.round(m / 60))} ساعة` : `من ${arDays(Math.round(m / 1440))}`; };
-const av = (p, big) => h('span', { class: 'k-av' + (big ? ' big' : '') }, p?.avatar_img ? h('img', { src: p.avatar_img, alt: '', style: 'width:100%;height:100%;border-radius:50%;object-fit:cover' }) : (p?.avatar || '🙂'));
+const av = (p, big, uid) => h('span', { class: 'k-av' + (big ? ' big' : '') }, (p?.avatar_img && !C.isImageHiddenFor('avatar', p.id || uid)) ? h('img', { src: p.avatar_img, alt: '', style: 'width:100%;height:100%;border-radius:50%;object-fit:cover' }) : (p?.avatar || '🙂'));
 const nm = (p) => p?.display_name || p?.username || '؟';
 // My own follower/following numbers in the card at the top: they used to stay stale until a reload.
 let meCountsEl = null, meId = null;
@@ -46,6 +46,7 @@ export async function render(host, { params }) {
   const root = h('div', { class: 'community', dir: 'rtl', lang: 'ar' }); host.append(root);
   if (params.add) sessionStorage.setItem('kAdd', String(params.add).toLowerCase().slice(0, 20));
   if (!C.signedIn()) return authView(root);
+  await C.loadHiddenImages();
   root.append(spinner('بحمّل…'));
   let me; try { me = await C.myProfile(); } catch (e) { clear(root); root.append(notice(msg(e), 'error'), h('button', { class: 'btn', onclick: () => { C.signOut(); render(clear(host), { params }); } }, 'خروج')); return; }
   if (!me) { C.signOut(); return authView(clear(root)); }
@@ -144,6 +145,7 @@ async function showProfile(p, redraw) {
         : h('button', { class: 'btn primary', onclick: async () => { try { const st = await C.follow(p.id); toast(st === 'pending' ? 'اتبعت طلب المتابعة. مستني موافقته.' : 'بقيت بتتابعه.', 'success'); dlg.close(); redraw?.(); } catch (e) { const bl = await C.blockedIds().catch(() => []); if (bl.includes(p.id)) toast('انت حاجز الشخص ده. ارفع الحظر الأول علشان تتابعه.', 'error'); else toast(msg(e), 'error'); } } }, [icon('user'), ' تابع']));
       if (followsMe && !iFollow) act.append(h('button', { class: 'btn', onclick: async () => { try { const st = await C.follow(p.id); toast(st === 'pending' ? 'اتبعت طلب المتابعة. مستني موافقته.' : 'بقيتوا بتتابعوا بعض.', 'success'); dlg.close(); redraw?.(); } catch (e) { const bl = await C.blockedIds().catch(() => []); if (bl.includes(p.id)) toast('انت حاجز الشخص ده. ارفع الحظر الأول علشان تتابعه.', 'error'); else toast(msg(e), 'error'); } } }, 'تابعه بالمثل'));
       act.append(h('button', { class: 'btn', onclick: async () => { const r = await promptDialog('بلاغ', 'ليه بتبلغ عن @' + f.username + '؟'); if (r) { await C.report(f.username, r).then(() => toast('اتبعت البلاغ. شكرا.', 'success')).catch((e) => toast(msg(e), 'error')); } } }, 'بلاغ'));
+      if (f.avatar_img && !C.isImageHiddenFor('avatar', p.id)) act.append(h('button', { class: 'btn', onclick: () => reportImageFlow('avatar', p.id, 0, () => { dlg.close(); redraw?.(); }) }, 'بلّغ عن الصورة'));
       act.append(h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog('حظر', 'تحظر @' + f.username + '؟ مش هيقدر يتابعك ولا تبعتلك رسايل.', 'حظر', true)) { await C.block(p.id); toast('اتحظر.', 'success'); await refreshMeCounts(); dlg.close(); redraw?.(); } } }, 'حظر'));
     }
     dlg.append(
@@ -156,6 +158,12 @@ async function showProfile(p, redraw) {
         h('button', { class: 'btn small', onclick: () => { dlg.close(); location.hash = '#/friends'; toast('القوايم المنشورة في تاب «قوايم».', 'info'); } }, [icon('star'), ' قوايمه المنشورة']),
         h('button', { class: 'btn small', onclick: () => dlg.close() }, 'قفل')));
   } catch (e) { clear(dlg); dlg.append(notice(msg(e), 'error'), h('button', { class: 'btn', onclick: () => dlg.close() }, 'قفل')); }
+}
+const IMG_REASONS = ['صورة جنسية أو مش لايقة', 'عنف أو دم', 'إساءة أو كراهية', 'بتنتحل شخصية حد', 'سبب تاني'];
+async function reportImageFlow(kind, uid, mid, after) {
+  const r = await choiceDialog('بلّغ عن الصورة', 'الصورة هتتخبى عندك على طول، والبلاغ بيتبعت للمراجعة. لو 3 ناس بلّغوا عنها بتتخبى عند الكل.', IMG_REASONS);
+  if (!r) return;
+  try { await C.reportImage(kind, uid, mid, r); toast('اتبعت البلاغ والصورة اتخبّت عندك. شكرا.', 'success'); after?.(); } catch (e) { toast(msg(e), 'error'); }
 }
 async function addByName(u, done) {
   let p = null;
@@ -183,7 +191,7 @@ async function feedTab(box, me) {
     const t = e.kind === 'challenge' ? `جاب ${arNum(e.payload.score)}/${arNum(e.payload.total || 5)} في تحدي الكلمات (${arNum(e.payload.sec)} ثانية)` : e.kind === 'learned' ? `اتعلم ${arWords(e.payload.n)} الأسبوع ده` : e.kind === 'list' ? `شارك قايمة «${String(e.payload.name || '').slice(0, 60)}» (${arWords(e.payload.n)})` : 'نشاط جديد';
     const mine = (e.cheers || []).some((c) => c.user_id === me.id); let n = (e.cheers || []).length; let on = mine; const cnt = h('span', {}, n || '');
     const btn = h('button', { class: 'k-cheer', 'aria-pressed': on, 'aria-label': 'إعجاب', onclick: async () => { try { on ? await C.uncheer(e.id) : await C.cheer(e.id); on = !on; n += on ? 1 : -1; btn.setAttribute('aria-pressed', on); cnt.textContent = n || ''; } catch (x) { toast(msg(x), 'error'); } } }, icon('heart'), cnt);
-    box.append(h('div', { class: 'card k-ev' }, av(e.profile), h('div', { class: 'grow' }, h('div', {}, h('strong', {}, e.user_id === me.id ? 'انت' : nm(e.profile)), ' ', t), h('div', { class: 'muted small' }, ago(e.created_at))), btn));
+    box.append(h('div', { class: 'card k-ev' }, av(e.profile, false, e.user_id), h('div', { class: 'grow' }, h('div', {}, h('strong', {}, e.user_id === me.id ? 'انت' : nm(e.profile)), ' ', t), h('div', { class: 'muted small' }, ago(e.created_at))), btn));
   }
 }
 async function postWeekly(me) {
@@ -282,7 +290,8 @@ function openChat(box, me, p, redraw) {
   const seen = new Set(); let pulling = false;
   const add = (m) => { if (seen.has(m.id)) return; seen.add(m.id); last = Math.max(last, m.id); const bub = h('div', { class: 'k-msg' + (m.sender === me.id ? ' me' : ''), dir: 'auto' }, m.body || '');
     if (!m.media_path) attachWordTools(bub);
-    if (m.media_path) { bub.append(h('span', { class: 'muted small' }, '…')); C.mediaUrl(m.media_path).then((u) => { clear(bub); bub.append(m.media_kind === 'image' ? h('img', { src: u, alt: 'صورة', loading: 'lazy', style: 'max-width:100%;max-height:min(320px,40vh);width:auto;height:auto;object-fit:contain;border-radius:10px;display:block' }) : h('audio', { src: u, controls: true, style: 'max-width:100%' })); log.scrollTop = log.scrollHeight; }).catch(() => { clear(bub); bub.append('تعذر تحميل الملف'); }); }
+    if (m.media_path && m.media_kind === 'image' && C.isImageHiddenFor('chat', m.sender, m.id)) { bub.append(h('em', { class: 'muted small' }, 'صورة مخفية (اتبلّغ عنها)')); log.append(bub); return; }
+    if (m.media_path) { bub.append(h('span', { class: 'muted small' }, '…')); C.mediaUrl(m.media_path).then((u) => { clear(bub); bub.append(m.media_kind === 'image' ? h('img', { src: u, alt: 'صورة', loading: 'lazy', style: 'max-width:100%;max-height:min(320px,40vh);width:auto;height:auto;object-fit:contain;border-radius:10px;display:block' }) : h('audio', { src: u, controls: true, style: 'max-width:100%' })); if (m.media_kind === 'image' && m.sender !== me.id) bub.append(h('button', { type: 'button', class: 'btn small', style: 'margin-top:6px', onclick: () => reportImageFlow('chat', m.sender, m.id, () => { clear(bub); bub.append(h('em', { class: 'muted small' }, 'صورة مخفية (اتبلّغ عنها)')); }) }, 'بلّغ عن الصورة')); log.scrollTop = log.scrollHeight; }).catch(() => { clear(bub); bub.append('تعذر تحميل الملف'); }); }
     log.append(bub); log.scrollTop = log.scrollHeight; };
   // One pull at a time: the send handler and the 4s timer could both fetch the same new row and show it twice.
   const pull = async () => { if (pulling) return; pulling = true; try { const ms = await C.chatHistory(p.id, last); const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 60; const first = last === 0; ms.forEach(add); if (ms.length) { if (first || atEnd || last === ms[ms.length - 1].id) log.scrollTop = log.scrollHeight; if (ms.some((m) => m.sender !== me.id)) C.markRead(p.id).catch(() => {}); } } catch (e) { if (!log.querySelector('.notice')) log.append(notice('الشات مقفول. لازم الاتنين يتابعوا بعض.', 'warn')); clearInterval(chatTimer); } finally { pulling = false; } };
