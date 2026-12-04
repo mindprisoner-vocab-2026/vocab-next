@@ -98,7 +98,11 @@ const rgbToHex = (c) => '#' + c.map((x) => Math.round(clamp(x, 0, 1) * 255).toSt
 // يرجّع: lines:[{segs:[[A,B]],a,c}], soft (هالات ناعمة), decor (نقط/نجوم), far (طبقة بعيدة للـparallax), paths (نبضات), tent, orbit
 function layout(shape, atoms, n, S = 1) {
   const L = { lines: [], soft: [], decor: [], far: [], paths: [], tent: false, orbit: false, pol: false };
-  const centers = Array.from({ length: n }, (_, gi) => groupCenter(gi, n, shape === 'atom' ? 2.3 : shape === 'neural' ? 2.2 : 1.95));
+  const gcnt = Array.from({ length: n }, () => 0); atoms.forEach((a) => { gcnt[a.gi] = (gcnt[a.gi] || 0) + 1; });
+  const gk = (gi) => clamp(Math.cbrt((gcnt[gi] || 1) / 9), 1, 2.6); // القايمة الكبيرة تاخد مساحة أكبر
+  const gkMax = Math.max(1, ...gcnt.map((_, gi) => gk(gi)));
+  const RB = (shape === 'atom' ? 2.3 : shape === 'neural' ? 2.2 : 1.95) * (shape === 'galaxy' ? 1 : Math.pow(Math.max(1, S), 0.85) * (1 + (gkMax - 1) * 0.55));
+  const centers = Array.from({ length: n }, (_, gi) => groupCenter(gi, n, RB));
   const farSphere = (cnt, r0, r1, col, s0, s1, soft) => { for (let i = 0; i < cnt; i++) { const r = r0 + Math.random() * (r1 - r0), u = Math.random() * 6.283, v = Math.acos(2 * Math.random() - 1); const cc = col(); L.far.push({ pos: [r * Math.sin(v) * Math.cos(u), r * Math.cos(v), r * Math.sin(v) * Math.sin(u)], color: cc, size: s0 + Math.random() * (s1 - s0) }); } };
   if (shape === 'galaxy') {
     L.pol = true; const ARMS = clamp(Math.max(2, n), 2, 24); const om = (R) => 0.07 / (1 + R * 0.08);
@@ -118,12 +122,12 @@ function layout(shape, atoms, n, S = 1) {
     farSphere(520, 9, 24, () => { const k = Math.random(); return k < 0.2 ? [1, 0.88, 0.7] : k < 0.5 ? [0.75, 0.85, 1] : [0.95, 0.95, 1]; }, 2, 5.5);
     for (let i = 0; i < 9; i++) { const r = 14 + Math.random() * 8, u = Math.random() * 6.283, v = Math.acos(2 * Math.random() - 1); L.far.push({ pos: [r * Math.sin(v) * Math.cos(u), r * Math.cos(v), r * Math.sin(v) * Math.sin(u)], color: [0.3, 0.22, 0.45], size: 16 }); }
   } else if (shape === 'atom') {
-    L.orbit = true; const ringsSegs = []; const ringA = [];
-    atoms.forEach((a) => { const o = a.k % 3; a.orb = { c: centers[a.gi], r: 0.42 + o * 0.4 + (n === 1 ? 0.45 : 0), ang: a.rnd[0] * 6.283, sp: (0.7 - o * 0.2) * (a.k % 2 ? 1 : 1), tl: (a.gi % 3) * 0.28 - 0.2, o }; a.amp = 0; });
+    L.orbit = true; const ringsSegs = []; const ringA = []; const shN = (gi) => clamp(Math.ceil((gcnt[gi] || 1) / 11), 3, 7); // كل 11 كلمة تقريبًا = مدار جديد
+    atoms.forEach((a) => { const o = a.k % shN(a.gi); a.orb = { c: centers[a.gi], r: 0.42 * gk(a.gi) + o * 0.34 * Math.sqrt(gk(a.gi)) + (n === 1 ? 0.45 : 0), ang: a.rnd[0] * 6.283, sp: (0.7 - o * 0.2) * (a.k % 2 ? 1 : 1), tl: (a.gi % 3) * 0.28 - 0.2, o }; a.amp = 0; });
     centers.forEach((c, gi) => {
       for (let i = 0; i < 11; i++) L.decor.push({ pos: [c[0] + gauss() * 0.09, c[1] + gauss() * 0.09, c[2] + gauss() * 0.09], color: i % 2 ? [1, 0.42, 0.32] : [0.55, 0.68, 1], size: 6.5 });
       L.soft.push({ pos: c, color: [0.6, 0.42, 0.2], size: n === 1 ? 70 : 46 });
-      for (let o = 0; o < 3; o++) { const r = 0.42 + o * 0.4 + (n === 1 ? 0.45 : 0), tl = (gi % 3) * 0.28 - 0.2; const pts = [];
+      for (let o = 0; o < shN(gi); o++) { const r = 0.42 * gk(gi) + o * 0.34 * Math.sqrt(gk(gi)) + (n === 1 ? 0.45 : 0), tl = (gi % 3) * 0.28 - 0.2; const pts = [];
         for (let k = 0; k <= 64; k++) { const q = rotAxis([r * Math.cos(k / 64 * 6.283), 0, r * Math.sin(k / 64 * 6.283)], [1, 0, 0], tl); pts.push([c[0] + q[0], c[1] + q[1], c[2] + q[2]]); if (k % 4 === 0 && k < 64) L.decor.push({ pos: pts[k], color: [0.4, 0.75, 1], size: 1.5 }); }
         for (let k = 0; k < 64; k++) ringsSegs.push([pts[k], pts[k + 1]]); }
     });
@@ -132,7 +136,7 @@ function layout(shape, atoms, n, S = 1) {
     farSphere(160, 10, 20, () => [0.3, 0.7, 0.9], 1.5, 3.5);
   } else if (shape === 'neural') {
     const R2 = atoms.length > 150 ? 2 : 3; const den = [], axo = [], bout = [];
-    atoms.forEach((a) => { const c = centers[a.gi]; const u = a.rnd[0] * 6.283, v = Math.acos(2 * a.rnd[1] - 1), r = (n === 1 ? 1.5 : 0.25 + a.rnd[2] * 1.1); a.base = [c[0] + Math.sin(v) * Math.cos(u) * r, c[1] + Math.cos(v) * r * 0.8, c[2] + Math.sin(v) * Math.sin(u) * r]; a.amp = 0; a.tips = []; });
+    atoms.forEach((a) => { const c = centers[a.gi]; const u = a.rnd[0] * 6.283, v = Math.acos(2 * a.rnd[1] - 1), r = (n === 1 ? 1.5 : (0.25 + a.rnd[2] * 1.1) * gk(a.gi)); a.base = [c[0] + Math.sin(v) * Math.cos(u) * r, c[1] + Math.cos(v) * r * 0.8, c[2] + Math.sin(v) * Math.sin(u) * r]; a.amp = 0; a.tips = []; });
     const randDir = () => { const u = Math.random() * 6.283, v = Math.acos(2 * Math.random() - 1); return [Math.sin(v) * Math.cos(u), Math.cos(v), Math.sin(v) * Math.sin(u)]; };
     const perp = (d) => { const t = Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; const c = [d[1] * t[2] - d[2] * t[1], d[2] * t[0] - d[0] * t[2], d[0] * t[1] - d[1] * t[0]]; const m = Math.hypot(c[0], c[1], c[2]) || 1; return c.map((x) => x / m); };
     const grow = (a, p, d, len, depth, path) => { const e = [p[0] + d[0] * len, p[1] + d[1] * len, p[2] + d[2] * len]; den.push([p, e]); const np = path.concat([e]);
@@ -151,12 +155,12 @@ function layout(shape, atoms, n, S = 1) {
     farSphere(90, 9, 20, () => [0.55, 0.25, 0.5], 14, 30);
   } else if (shape === 'ocean') {
     L.tent = atoms.length <= 150;
-    atoms.forEach((a) => { const c = centers[a.gi]; const u = a.rnd[0] * 6.283, v = Math.acos(2 * a.rnd[1] - 1), r = 0.3 + a.rnd[2] * 1.2; a.base = [c[0] + Math.sin(v) * Math.cos(u) * r * 1.3, c[1] + Math.cos(v) * r, c[2] + Math.sin(v) * Math.sin(u) * r * 1.3]; a.amp = 0.16; });
+    atoms.forEach((a) => { const c = centers[a.gi]; const u = a.rnd[0] * 6.283, v = Math.acos(2 * a.rnd[1] - 1), r = (0.3 + a.rnd[2] * 1.2) * gk(a.gi); a.base = [c[0] + Math.sin(v) * Math.cos(u) * r * 1.3, c[1] + Math.cos(v) * r, c[2] + Math.sin(v) * Math.sin(u) * r * 1.3]; a.amp = 0.16; });
     for (let i = 0; i < 45; i++) L.decor.push({ rise: [(Math.random() - 0.5) * 8, Math.random() * 8 - 4, (Math.random() - 0.5) * 8, 0.12 + Math.random() * 0.25, Math.random() * 6.28], color: [0.75, 0.97, 1], size: 1.4 + Math.random() * 2.2 });
     for (let i = 0; i < 16; i++) L.soft.push({ pos: [(Math.random() - 0.5) * 9, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 9], color: [0.05, 0.3, 0.32], size: 80 + Math.random() * 80 });
     farSphere(240, 8, 22, () => [0.55, 0.9, 0.95], 1.6, 4);
   } else {
-    atoms.forEach((a) => { const c = centers[a.gi]; const u = a.rnd[0] * 6.283, v = Math.acos(2 * a.rnd[1] - 1), r = 0.3 + a.rnd[2] * 0.42; a.base = [c[0] + Math.sin(v) * Math.cos(u) * r, c[1] + Math.cos(v) * r, c[2] + Math.sin(v) * Math.sin(u) * r]; a.amp = 0.05 + Math.random() * 0.05; });
+    atoms.forEach((a) => { const c = centers[a.gi]; const u = a.rnd[0] * 6.283, v = Math.acos(2 * a.rnd[1] - 1), r = (0.3 + a.rnd[2] * 0.42) * gk(a.gi); a.base = [c[0] + Math.sin(v) * Math.cos(u) * r, c[1] + Math.cos(v) * r, c[2] + Math.sin(v) * Math.sin(u) * r]; a.amp = 0.05 + Math.random() * 0.05; });
     const cl = []; for (let i = 0; i < centers.length; i++) for (let j = i + 1; j < centers.length; j++) cl.push([centers[i], centers[j]]); L.lines.push({ segs: cl, a: 0.2, c: 'link' });
     farSphere(130, 10, 22, () => [0.6, 0.72, 1], 1.8, 4);
   }
@@ -175,6 +179,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   // الجالاكسي بتكبر مع عدد الكلمات والقوايم عشان تفضل واسعة: نصف القطر والكاميرا والارتفاع كلهم بيتكبروا.
   const GS = clamp((0.85 + atoms.length / 260) * (1 + Math.max(0, groupCount - 6) * 0.025), 1, 2.8);
   height = Math.round(height * clamp(1 + (GS - 1) * 0.28, 1, 1.4));
+  const gkMaxAll = (() => { const c = {}; atoms.forEach((a) => { c[a.gi] = (c[a.gi] || 0) + 1; }); return Math.max(1, ...Object.values(c).map((v) => clamp(Math.cbrt(v / 9), 1, 2.6))); })();
   const label = h('div', { class: 'atom-label' },
     h('span', { class: 'atom-label-word' }, ''),
     h('span', { class: 'atom-label-hint' }, 'دوس يفتح التفسير'));
@@ -243,13 +248,13 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     for (let j = 0; j < nP; j++) colors.set(pc, (N + nD + j) * 3);
     lay.soft.forEach((d, j) => colors.set(hueShift(d.color, hue), (N + nD + nP + j) * 3));
   }
-  const wd = (W) => W.dist * (W === WORLDS.galaxy ? Math.pow(GS, 0.7) : 1);
+  const wd = (W) => W.dist * Math.pow(GS, W === WORLDS.galaxy ? 0.7 : 0.74) * (W === WORLDS.galaxy ? 1 : 1 + (gkMaxAll - 1) * 0.2);
   const homeDist = () => (immersive ? wd(WORLDS[shapeId]) : wd(WORLDS[shapeId]) * 1.12);
   function applyShape(id, instant) {
     if (!instant) { fromPos = positions.slice(0, N * 3); morphAt = performance.now(); } else { fromPos = null; morphAt = -1; }
     shapeId = id; wrap.dataset.shape = id; const W = WORLDS[id];
     Object.entries(bgLayers).forEach(([k, d]) => d.classList.toggle('on', k === id));
-    baseSize = atoms.map((a) => (a.learned ? W.size[0] : W.size[1]) * (id === 'galaxy' ? Math.pow(GS, 0.62) : 1));
+    baseSize = atoms.map((a) => (a.learned ? W.size[0] : W.size[1]) * (id === 'galaxy' ? Math.pow(GS, 0.62) : Math.pow(GS, 0.12)));
     lay = layout(id, atoms, groupCount, GS);
     lay.paths.forEach((p) => { p.t = p.t || 0; });
     nD = lay.decor.length; nP = lay.paths.length; nS = lay.soft.length;
