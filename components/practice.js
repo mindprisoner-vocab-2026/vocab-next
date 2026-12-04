@@ -5,6 +5,7 @@ import { speak, say as sayTts, prewarm } from '../services/speechService.js';
 import { lemmaCandidates } from '../services/lemma.js';
 import { isOnline } from '../services/network.js';
 import { arNum } from '../js/utils.js';
+import { kUrl } from '../services/proxy.js';
 
 const words = (s) => (String(s).toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g) || []);
 function usesTerm(sentence, term) {
@@ -29,7 +30,7 @@ function ltArabic(g) {
 async function languageTool(text) {
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 9000);
   try {
-    const r = await fetch('https://api.languagetool.org/v2/check', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ language: 'en-US', text }) });
+    const r = await fetch(kUrl('lt'), { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ language: 'en-US', text }) });
     if (!r.ok) throw new Error('http ' + r.status); const j = await r.json();
     // LanguageTool sends every replacement for the exact span. Some are odd splits of the same fix
     // ('ap played' for 'applayed'), so prefer a candidate whose word count matches the original.
