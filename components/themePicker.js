@@ -133,7 +133,7 @@ export function mountThemePicker(applyTheme) {
           onclick: async () => { await saveSettings({ motion: v }); await applyTheme(); await draw(); }
         }, l)))),
       h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, 'صوت النطق'), h('div', { class: 'ap-seg wrap', role: 'group', 'aria-label': 'اللهجة' },
-        [['us', 'أمريكي'], ['uk', 'بريطاني'], ['au', 'أسترالي'], ['in', 'هندي']].map(([v, l]) => h('button', {
+        [['us', 'أمريكي'], ['uk', 'بريطاني'], ['au', 'أسترالي']].map(([v, l]) => h('button', {
           type: 'button', class: 'ap-opt', 'aria-pressed': (s.accent || 'us') === v,
           onclick: async () => { await saveSettings({ accent: v }); speak('hello', v, {}); await draw(); }
         }, l)))),
