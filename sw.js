@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-mx8hcyet';
+const VERSION = 'next-mx8hjpro';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './css/styles.css', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './js/app.js', './js/dom.js', './js/utils.js', './js/db.js', './js/store.js', './js/quizEngine.js',
   './js/pages/home.js', './js/pages/search.js', './js/pages/lists.js', './js/pages/scan.js', './js/pages/quiz.js', './js/pages/review.js', './js/pages/progress.js', './js/pages/settings.js',
@@ -16,14 +16,16 @@ self.addEventListener('fetch', (e) => {
   if (url.origin === location.origin) {
     if (req.mode === 'navigate') {
       // Pages: always try the network first so a returning device never boots an old shell.
-      e.respondWith(fetch(req).then((res) => {
+      e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => {
         if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put('./index.html', copy)).catch(() => {}); }
         return res;
       }).catch(() => caches.match('./index.html').then((hit) => hit || caches.match(req, { ignoreSearch: true }))));
       return;
     }
     // App files: network first, cache as the offline copy. No more stale app.js after a deploy.
-    e.respondWith(fetch(req).then((res) => {
+    // cache: 'no-cache' makes the browser revalidate with the server instead of reusing its own
+    // 10-minute HTTP copy, so a fresh deploy is picked up on the next load, not ten minutes later.
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => {
       if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)).catch(() => {}); }
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || Response.error())));
