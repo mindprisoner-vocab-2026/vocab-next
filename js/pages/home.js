@@ -33,6 +33,7 @@ function voiceButton(input, submit) {
 }
 export function searchForm(initial = '') {
   const input = h('input', { id: 'search-input', class: 'input search-input', type: 'search', value: initial, placeholder: 'اكتب كلمة إنجليزي أو عربي…', 'aria-label': 'ابحث عن كلمة أو جملة', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' });
+  setTimeout(() => { if (sessionStorage.getItem('kFocusAdd')) { sessionStorage.removeItem('kFocusAdd'); input.scrollIntoView({ block: 'center' }); input.focus(); } }, 300);
   const form = h('form', { class: 'search-form', role: 'search', onsubmit: (e) => { e.preventDefault(); const t = parseTerms(input.value); if (!t.length) { input.focus(); return; } location.hash = '#/search/' + encodeURIComponent(t.join(', ')); } },
     input, voiceButton(input, () => form.requestSubmit()), h('button', { class: 'btn primary big', type: 'submit' }, [icon('search'), 'ابحث']));
   return form;
