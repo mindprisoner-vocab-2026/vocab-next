@@ -66,19 +66,19 @@ export async function render(host, { params }) {
 export async function scheduleCard(lists, settings) {
   const box = h('div', { class: 'card' });
   const draw = async () => {
-    const s = await getSettings(); clear(box); box.append(h('h2', {}, [icon('clock'), 'Daily Review']), h('p', { class: 'muted small' }, 'You will see “It’s time for your vocabulary review!” inside the app at the chosen time (the app must be open).'));
-    if (!s.reviewSchedules.length) box.append(h('p', { class: 'muted' }, 'No daily reviews scheduled.'));
-    for (const sc of s.reviewSchedules) box.append(h('div', { class: 'row between wrap schedule-row' }, h('span', {}, `${sc.time} · ${sc.count} words · ${sc.minutes} min · ${sc.listIds.length ? sc.listIds.map((id) => lists.find((l) => l.id === id)?.name || '?').join(', ') : 'all lists'}`),
-      h('button', { class: 'btn danger-outline', onclick: async () => { await saveSettings({ reviewSchedules: s.reviewSchedules.filter((x) => x.id !== sc.id) }); draw(); } }, 'Delete')));
-    const time = h('input', { class: 'input', type: 'time', value: '20:00', 'aria-label': 'Review time' });
-    const cnt = h('input', { class: 'input', type: 'number', min: 1, max: 200, value: 10, 'aria-label': 'Words per session' });
-    const mins = h('input', { class: 'input', type: 'number', min: 1, max: 120, value: 10, 'aria-label': 'Minutes' });
+    const s = await getSettings(); clear(box); box.append(h('h2', {}, [icon('clock'), 'مراجعة يومية']), h('p', { class: 'muted small' }, 'هيظهرلك تنبيه «وقت مراجعة كلماتك!» جوه التطبيق في الميعاد اللي تختاره (لازم التطبيق يكون مفتوح).'));
+    if (!s.reviewSchedules.length) box.append(h('p', { class: 'muted' }, 'مفيش مراجعة يومية متظبطة.'));
+    for (const sc of s.reviewSchedules) box.append(h('div', { class: 'row between wrap schedule-row' }, h('span', {}, `${sc.time} · ${sc.count} كلمة · ${sc.minutes} دقيقة · ${sc.listIds.length ? sc.listIds.map((id) => lists.find((l) => l.id === id)?.name || '?').join(', ') : 'كل القوايم'}`),
+      h('button', { class: 'btn danger-outline', onclick: async () => { await saveSettings({ reviewSchedules: s.reviewSchedules.filter((x) => x.id !== sc.id) }); draw(); } }, 'امسح')));
+    const time = h('input', { class: 'input', type: 'time', value: '20:00', 'aria-label': 'ميعاد المراجعة' });
+    const cnt = h('input', { class: 'input', type: 'number', min: 1, max: 200, value: 10, 'aria-label': 'عدد الكلمات في الجلسة' });
+    const mins = h('input', { class: 'input', type: 'number', min: 1, max: 120, value: 10, 'aria-label': 'الدقايق' });
     const checks = h('div', { class: 'checks' }, lists.map((l) => h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', value: l.id }), l.name)));
-    box.append(h('h3', {}, 'Schedule a Daily Review'), h('div', { class: 'row gap wrap' }, h('label', {}, 'Time', time), h('label', {}, 'Words', cnt), h('label', {}, 'Minutes', mins)), h('div', {}, 'Lists (none selected = all):'), checks,
+    box.append(h('h3', {}, 'ظبّط مراجعة يومية'), h('div', { class: 'row gap wrap' }, h('label', {}, 'الميعاد', time), h('label', {}, 'كلمات', cnt), h('label', {}, 'دقايق', mins)), h('div', {}, 'القوايم (لو مفيش حاجة مختارة يبقى الكل):'), checks,
       h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: async () => {
         const sc = { id: uid(), time: time.value || '20:00', count: Math.max(1, +cnt.value || 10), minutes: Math.max(1, +mins.value || 10), listIds: [...checks.querySelectorAll('input:checked')].map((i) => i.value), lastFired: '' };
         await saveSettings({ reviewSchedules: [...s.reviewSchedules, sc] }); draw();
-      } }, 'Add schedule'), 'Notification' in window ? h('button', { class: 'btn', onclick: async () => { const r = await Notification.requestPermission(); await saveSettings({ notifications: r === 'granted' }); draw(); } }, s.notifications ? [icon('check'), 'System notifications on'] : [icon('bell'), 'Allow system notifications']) : null));
+      } }, 'ضيف المراجعة'), 'Notification' in window ? h('button', { class: 'btn', onclick: async () => { const r = await Notification.requestPermission(); await saveSettings({ notifications: r === 'granted' }); draw(); } }, s.notifications ? [icon('check'), 'إشعارات النظام شغالة'] : [icon('bell'), 'اسمح بإشعارات النظام']) : null));
   };
   await draw(); return box;
 }
