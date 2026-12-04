@@ -79,11 +79,11 @@ const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random
 const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 // كل ثيم عالم كامل: خلفية، جزيئات، وهج، عمق، وحركة.
 export const WORLDS = {
-  cluster: { name: 'كلاسيك', dist: 6.2, pitch: 0.18, halo: [3.2, 0.26], size: [11, 10], line: 0.2, pal: { learned: [0.55, 0.82, 1.0], learning: [1.0, 0.78, 0.36], link: [0.42, 0.55, 0.82] } },
-  galaxy: { name: 'مجرة', dist: 17, pitch: 0.85, halo: [4.4, 0.36], size: [15, 14], line: 0, pal: { learned: [0.72, 0.86, 1.0], learning: [1.0, 0.8, 0.5], link: [0.6, 0.5, 0.9] } },
+  cluster: { name: 'كلاسيك', dist: 6.2, pitch: 0.18, halo: [3.2, 0.26], size: [13, 12], line: 0.2, pal: { learned: [0.55, 0.82, 1.0], learning: [1.0, 0.78, 0.36], link: [0.42, 0.55, 0.82] } },
+  galaxy: { name: 'مجرة', dist: 17, pitch: 0.85, halo: [4.4, 0.36], size: [24, 22], line: 0, pal: { learned: [0.72, 0.86, 1.0], learning: [1.0, 0.8, 0.5], link: [0.6, 0.5, 0.9] } },
   neural: { name: 'خلية عصبية', dist: 6.8, pitch: 0.25, halo: [5.2, 0.3], size: [17, 16], line: 0.5, pal: { learned: [0.55, 0.85, 1.0], learning: [1.0, 0.52, 0.6], link: [0.66, 0.52, 0.95] } },
-  atom: { name: 'ذرة بور', dist: 11.5, pitch: 1.0, halo: [3.4, 0.3], size: [11, 10], line: 0.85, pal: { learned: [0.45, 0.88, 1.0], learning: [1.0, 0.78, 0.42], link: [0.38, 0.72, 0.95] } },
-  ocean: { name: 'أعماق البحر', dist: 7.6, pitch: 0.06, halo: [6.4, 0.3], size: [14, 13], line: 0.45, pal: { learned: [0.42, 1.0, 0.88], learning: [0.9, 0.62, 1.0], link: [0.4, 0.85, 0.95] } },
+  atom: { name: 'ذرة بور', dist: 11.5, pitch: 1.0, halo: [3.4, 0.3], size: [14, 13], line: 0.85, pal: { learned: [0.45, 0.88, 1.0], learning: [1.0, 0.78, 0.42], link: [0.38, 0.72, 0.95] } },
+  ocean: { name: 'أعماق البحر', dist: 7.6, pitch: 0.06, halo: [6.4, 0.3], size: [16, 15], line: 0.45, pal: { learned: [0.42, 1.0, 0.88], learning: [0.9, 0.62, 1.0], link: [0.4, 0.85, 0.95] } },
 };
 export const SHAPES = Object.entries(WORLDS).map(([id, w]) => ({ id, name: w.name }));
 export const PALETTES = [
@@ -103,9 +103,9 @@ function layout(shape, atoms, n) {
     L.pol = true; const ARMS = 3; const armTh = (arm, R) => arm * (6.283 / ARMS) + R * 0.95; const om = (R) => 0.2 / (0.6 + R * 0.55);
     atoms.forEach((a) => { const R = 0.9 + a.rnd[0] * 3.6, arm = (a.gi + a.k) % ARMS; a.pol = [R, armTh(arm, R) + (a.rnd[1] - 0.5) * 0.32, (a.rnd[2] - 0.5) * 0.22 * (1 - R / 5), om(R)]; a.amp = 0; });
     const warm = [1, 0.86, 0.62], cool = [0.62, 0.78, 1], pink = [1, 0.55, 0.78];
-    for (let i = 0; i < 1100; i++) { const R = 0.3 + Math.pow(Math.random(), 0.85) * 4.7, arm = (Math.random() * ARMS) | 0; const th = armTh(arm, R) + gauss() * (0.14 + R * 0.03);
-      const c = Math.random() < 0.08 ? pink : mixc(warm, cool, clamp(R / 5, 0, 1)); L.decor.push({ pol: [R, th, gauss() * 0.1 * (1.1 - R / 5.5), om(R)], color: c.map((x) => x * (0.8 + Math.random() * 0.2)), size: 2.2 + Math.random() * 2.6 }); }
-    for (let i = 0; i < 260; i++) { const x = gauss() * 0.55, z = gauss() * 0.55, R = Math.hypot(x, z) + 0.05; L.decor.push({ pol: [R, Math.atan2(z, x), gauss() * 0.28, om(R)], color: warm.map((q) => q * (0.8 + Math.random() * 0.2)), size: 2.6 + Math.random() * 3 }); }
+    for (let i = 0; i < 850; i++) { const R = 0.3 + Math.pow(Math.random(), 0.85) * 4.7, arm = (Math.random() * ARMS) | 0; const th = armTh(arm, R) + gauss() * (0.14 + R * 0.03);
+      const c = Math.random() < 0.08 ? pink : mixc(warm, cool, clamp(R / 5, 0, 1)); L.decor.push({ pol: [R, th, gauss() * 0.1 * (1.1 - R / 5.5), om(R)], color: c.map((x) => x * (0.8 + Math.random() * 0.2)), size: 3.2 + Math.random() * 2.6 }); }
+    for (let i = 0; i < 90; i++) { const x = gauss() * 0.55, z = gauss() * 0.55, R = Math.hypot(x, z) + 0.05; L.decor.push({ pol: [R, Math.atan2(z, x), gauss() * 0.28, om(R)], color: warm.map((q) => q * (0.8 + Math.random() * 0.2)), size: 2.6 + Math.random() * 3 }); }
     L.soft.push({ pos: [0, 0, 0], color: [0.75, 0.5, 0.28], size: 170 });
     for (let i = 0; i < 38; i++) { const R = 0.8 + Math.random() * 3.6, arm = (Math.random() * ARMS) | 0; L.soft.push({ pol: [R, armTh(arm, R) + gauss() * 0.25, gauss() * 0.06, om(R)], color: (i % 3 ? [0.4, 0.1, 0.3] : [0.1, 0.2, 0.5]), size: 60 + Math.random() * 60 }); }
     farSphere(520, 9, 24, () => { const k = Math.random(); return k < 0.2 ? [1, 0.88, 0.7] : k < 0.5 ? [0.75, 0.85, 1] : [0.95, 0.95, 1]; }, 2, 5.5);
@@ -145,7 +145,7 @@ function layout(shape, atoms, n) {
   } else if (shape === 'ocean') {
     L.tent = atoms.length <= 150;
     atoms.forEach((a) => { const c = centers[a.gi]; const u = a.rnd[0] * 6.283, v = Math.acos(2 * a.rnd[1] - 1), r = 0.3 + a.rnd[2] * 1.2; a.base = [c[0] + Math.sin(v) * Math.cos(u) * r * 1.3, c[1] + Math.cos(v) * r, c[2] + Math.sin(v) * Math.sin(u) * r * 1.3]; a.amp = 0.16; });
-    for (let i = 0; i < 110; i++) L.decor.push({ rise: [(Math.random() - 0.5) * 8, Math.random() * 8 - 4, (Math.random() - 0.5) * 8, 0.12 + Math.random() * 0.25, Math.random() * 6.28], color: [0.75, 0.97, 1], size: 1.4 + Math.random() * 2.2 });
+    for (let i = 0; i < 45; i++) L.decor.push({ rise: [(Math.random() - 0.5) * 8, Math.random() * 8 - 4, (Math.random() - 0.5) * 8, 0.12 + Math.random() * 0.25, Math.random() * 6.28], color: [0.75, 0.97, 1], size: 1.4 + Math.random() * 2.2 });
     for (let i = 0; i < 16; i++) L.soft.push({ pos: [(Math.random() - 0.5) * 9, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 9], color: [0.05, 0.3, 0.32], size: 80 + Math.random() * 80 });
     farSphere(240, 8, 22, () => [0.55, 0.9, 0.95], 1.6, 4);
   } else {
@@ -226,7 +226,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     const rgb = (c, f) => c.map((x) => Math.round(clamp(x * f, 0, 1) * 255)).join(' ');
     wrap.style.setProperty('--ab1', rgb(palC.link, 0.78)); wrap.style.setProperty('--ab2', rgb(palC.learned, 0.7));
     bgBox.style.filter = hue ? `hue-rotate(${hue}deg)` : '';
-    lay.decor.forEach((d, j) => colors.set(hueShift(d.color, hue), (N + j) * 3));
+    lay.decor.forEach((d, j) => colors.set(hueShift(d.color, hue).map((x) => x * 0.6), (N + j) * 3));
     const pc = shapeId === 'neural' ? [0.8, 1, 1] : [Math.min(1, palC.link[0] + 0.5), Math.min(1, palC.link[1] + 0.4), Math.min(1, palC.link[2] + 0.3)];
     for (let j = 0; j < nP; j++) colors.set(pc, (N + nD + j) * 3);
     lay.soft.forEach((d, j) => colors.set(hueShift(d.color, hue), (N + nD + nP + j) * 3));
@@ -325,7 +325,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     for (let j = 0; j < nD; j++) { const d = lay.decor[j], k = (N + j) * 3;
       if (d.pol) { const th = d.pol[1] + d.pol[3] * t; positions[k] = Math.cos(th) * d.pol[0]; positions[k + 1] = d.pol[2]; positions[k + 2] = Math.sin(th) * d.pol[0]; }
       else if (d.rise) { const r = d.rise; const yy = ((r[1] + t * r[3] + 4) % 8 + 8) % 8 - 4; positions[k] = r[0] + Math.sin(t * 0.7 + r[4]) * 0.12; positions[k + 1] = yy; positions[k + 2] = r[2]; }
-      sizes[N + j] = d.size * me; }
+      sizes[N + j] = d.size * 0.55 * me; }
     for (let j = 0; j < nP; j++) { const p = lay.paths[j]; const prev = p.t; p.t = (p.t + dt * p.sp * (reduce ? 0 : 1)) % 1; if (p.t < prev && p.target >= 0) flash[p.target] = 1;
       const f = p.t * (p.pts.length - 1), i0 = Math.floor(f), fr = f - i0, A = p.pts[i0], B = p.pts[Math.min(i0 + 1, p.pts.length - 1)];
       const k = (N + nD + j) * 3; positions[k] = A[0] + (B[0] - A[0]) * fr; positions[k + 1] = A[1] + (B[1] - A[1]) * fr; positions[k + 2] = A[2] + (B[2] - A[2]) * fr; sizes[N + nD + j] = 7 * me; }
@@ -353,7 +353,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
       gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.bufferData(gl.ARRAY_BUFFER, S, gl.STATIC_DRAW); gl.enableVertexAttribArray(aSizeP); gl.vertexAttribPointer(aSizeP, 1, gl.FLOAT, false, 0, 0); };
     // طبقة بعيدة (parallax): بتتحرك أبطأ من العالم
     gl.useProgram(progP); gl.uniform1f(uScaleP, scl); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
-    if (nF) { gl.uniformMatrix4fv(uMVPP, false, mvpFar); bindPts(farBufs[0], farBufs[1], farBufs[2], farPos, farCol, farSize, false); gl.uniform1f(uHaloP, 1.0); gl.uniform1f(uSizeMulP, 1.0); gl.uniform1f(uAlphaP, 1.0); gl.drawArrays(gl.POINTS, 0, nF); }
+    if (nF) { gl.uniformMatrix4fv(uMVPP, false, mvpFar); bindPts(farBufs[0], farBufs[1], farBufs[2], farPos, farCol, farSize, false); gl.uniform1f(uHaloP, 1.0); gl.uniform1f(uSizeMulP, 1.0); gl.uniform1f(uAlphaP, 0.55); gl.drawArrays(gl.POINTS, 0, nF); }
     // هالات ناعمة كبيرة (سدم / غيوم)
     gl.uniformMatrix4fv(uMVPP, false, mvp);
     bindPts(posBuf, colBuf, sizeBuf, positions, colors, sizes, true);
@@ -366,10 +366,12 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     gl.useProgram(progP); gl.uniformMatrix4fv(uMVPP, false, mvp);
     bindPts(posBuf, colBuf, sizeBuf, positions, colors, sizes, true);
     gl.uniform1f(uHaloP, 1.0); gl.uniform1f(uSizeMulP, W.halo[0]); gl.uniform1f(uAlphaP, W.halo[1]);
-    gl.drawArrays(gl.POINTS, 0, N + nD + nP);
+    gl.drawArrays(gl.POINTS, 0, N);
+    // الديكور (نجوم/جزيئات/نبضات): نقط ناعمة باهتة، مش كرات مجسمة، عشان متتلخبطش مع الكلمات
+    gl.uniform1f(uSizeMulP, 1.5); gl.uniform1f(uAlphaP, 0.75); gl.drawArrays(gl.POINTS, N, nD + nP);
     gl.depthMask(true); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.uniform1f(uHaloP, 0.0); gl.uniform1f(uSizeMulP, 1.0); gl.uniform1f(uAlphaP, 1.0);
-    gl.drawArrays(gl.POINTS, 0, N + nD + nP);
+    gl.drawArrays(gl.POINTS, 0, N); // الكلمات بس هي الكرات المجسمة
 
     // الكلمة اللي بتظهر عند الإشارة بتتحرك مع الذرة
     if (hoverIdx >= 0 && labelOn && rect) {
