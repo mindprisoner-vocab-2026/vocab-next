@@ -17,7 +17,7 @@ export async function render(host) {
   const more = h('div', { class: 'gal-more' });
   const input = h('input', { class: 'input', type: 'search', placeholder: 'دوّر بالكلمة', 'aria-label': 'دوّر بالكلمة', dir: 'ltr' });
   const seg = h('div', { class: 'gal-seg', role: 'group', 'aria-label': 'فلتر' });
-  const chips = [['all', 'الكل'], ['new', 'الجداد'], ['bad', 'مش مناسبة']].map(([k, l]) => {
+  const chips = [['all', 'الكل'], ['new', 'الجديدة'], ['bad', 'مش مناسبة']].map(([k, l]) => {
     const b = h('button', { class: 'btn', type: 'button', 'aria-pressed': k === 'all' ? 'true' : 'false', onclick: () => { filter = k; shown = PAGE; chips.forEach(([kk, bb]) => bb.setAttribute('aria-pressed', kk === k ? 'true' : 'false')); draw(); } }, l);
     return [k, b];
   });
@@ -31,7 +31,7 @@ export async function render(host) {
   const upCount = () => { counter.textContent = `اتعلّم ${arNum(hiddenCount())} صورة «مش مناسبة» من ${arNum(IMAGE_MANIFEST.length)}.` + (remoteState() === 'on' ? ' محفوظ في حسابك كمان.' : ' محفوظ على الجهاز ده.'); };
   async function toggle(e, tile) {
     const on = !isImageHidden(e.word); await setImageHidden(e.word, on); upCount();
-    toast(on ? 'الصورة اتشالت من التطبيق.' : 'الصورة رجعت.', 'success', 1600);
+    toast(on ? 'الصورة اتشالت من التطبيق.' : 'الصورة رجعت.', 'success', on ? 5000 : 1600, on ? { label: 'تراجع', onClick: async () => { await setImageHidden(e.word, false); upCount(); if (tile.isConnected) paint(tile, e); else draw(); } } : null);
     if (filter === 'bad' && !on || on && filter === 'new') tile.remove(); else paint(tile, e);
   }
   function paint(tile, e) { tile.classList.toggle('bad', isImageHidden(e.word)); const b = tile.querySelector('.gal-flag'); b.textContent = isImageHidden(e.word) ? 'رجّعها' : 'مش مناسبة'; }
