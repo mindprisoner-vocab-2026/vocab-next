@@ -36,16 +36,16 @@ export function sentenceCheck(entry, accent = 'us') {
     if (/^[a-z]/.test(text)) issues.push('Start the sentence with a capital letter.');
     if (!/[.!?]["”']?$/.test(text)) issues.push('End the sentence with . ! or ?');
     if (/\bi\b/.test(text)) issues.push('Write “I” with a capital letter.');
-    let online = null; btn.disabled = true; btn.textContent = 'Checking…';
+    let online = null; btn.disabled = true; btn.textContent = 'بيدقق…';
     if (isOnline()) { try { online = await languageTool(text); } catch { online = null; } }
     btn.disabled = false; clear(btn); btn.append(icon('check'), 'صحّح جملتي');
     const grammar = online || [];
     const ok = !issues.length && !grammar.length;
-    out.append(h('div', { class: 'notice ' + (ok ? 'success' : 'info') }, ok ? [icon('check'), online ? ' Looks correct!' : ' Looks right. (Grammar check needs internet; only the basic checks ran.)'] : ' Almost. See the notes below:'));
+    out.append(h('div', { class: 'notice ' + (ok ? 'success' : 'info') }, ok ? [icon('check'), online ? ' شكلها صح!' : ' شكلها مظبوطة. (تدقيق القواعد محتاج نت، فاتعملت الفحوصات الأساسية بس.)'] : ' قريبة. شوف الملاحظات تحت:'));
     for (const g of good) out.append(h('p', { class: 'muted small' }, '✓ ' + g));
     for (const i of issues) out.append(h('p', {}, '• ' + i));
     for (const g of grammar) out.append(h('p', {}, '• ' + g.msg, g.bad ? [' ', h('b', {}, `“${g.bad}”`)] : '', g.fix.length ? ' → ' + g.fix.join(' / ') : ''));
-    if (online === null && isOnline()) out.append(h('p', { class: 'muted small' }, 'The grammar service did not answer, so only the basic checks ran. Try again in a moment.'));
+    if (online === null && isOnline()) out.append(h('p', { class: 'muted small' }, 'خدمة القواعد مردتش، فاتعملت الفحوصات الأساسية بس. جرب تاني بعد شوية.'));
     if (!isOnline()) out.append(h('p', { class: 'muted small' }, 'Offline: only the basic checks ran.'));
     if (ok || (usesTerm(text, term) && !grammar.length)) out.append(h('button', { class: 'btn small', type: 'button', onclick: () => speak(text, accent, {}) }, [icon('volume'), 'Listen to it']));
   });
