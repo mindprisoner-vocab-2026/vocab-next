@@ -59,9 +59,14 @@ function recoverView(root) {
 }
 
 function mainView(root, me, host) {
-  const body = h('div', {}); let tab = 'feed';
+  let body = h('div', {}); let tab = 'feed';
   const tabs = h('div', { class: 'k-tabs', role: 'tablist' }); const names = { feed: 'النشاط', people: 'الناس', lists: 'قوايم', docs: 'نصوص', chat: 'شات' };
-  const draw = () => { clear(tabs); for (const k of Object.keys(names)) tabs.append(h('button', { class: 'k-tab', role: 'tab', 'aria-selected': k === tab, onclick: () => { tab = k; draw(); } }, names[k])); clear(body); ({ feed: feedTab, people: peopleTab, lists: listsTab, docs: docsTab, chat: chatTab })[tab](body, me, draw); };
+  const draw = () => {
+    clear(tabs); for (const k of Object.keys(names)) tabs.append(h('button', { class: 'k-tab', role: 'tab', 'aria-selected': k === tab, onclick: () => { tab = k; draw(); } }, names[k]));
+    // A fresh body each draw: a slower tab that finishes late writes into a detached node instead of on top of the new one.
+    const fresh = h('div', {}); body.replaceWith(fresh); body = fresh;
+    ({ feed: feedTab, people: peopleTab, lists: listsTab, docs: docsTab, chat: chatTab })[tab](body, me, draw);
+  };
   const cnt = h('div', { class: 'muted small' }); C.followCounts([me.id]).then((m) => { const c = m[me.id]; if (c) cnt.textContent = `${c.followers} متابِع · بيتابع ${c.following}`; }).catch(() => {});
   const head = h('div', { class: 'card k-me' }, av(me, true), h('div', { class: 'grow' }, h('div', { class: 'k-name' }, nm(me)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + me.username), cnt),
     h('button', { class: 'icon-btn', 'aria-label': 'نسخ لينك الدعوة', onclick: () => copy(inviteLink(me.username), 'لينك الدعوة اتنسخ. ابعته لصاحبك.') }, icon('share')),
@@ -131,7 +136,7 @@ async function peopleTab(box, me, redraw) {
       h('button', { class: 'btn primary', onclick: async () => { try { await C.respondFollow(x.follower, true); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'قبول'), h('button', { class: 'btn', onclick: async () => { try { await C.respondFollow(x.follower, false); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'رفض'))));
     if (pout.length) list.append(h('h3', {}, `بانتظار موافقتهم (${pout.length})`), pout.map((x) => h('div', { class: 'card k-row' }, av(x.profile), h('div', { class: 'grow' }, h('div', {}, nm(x.profile)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + x.profile.username)), h('button', { class: 'btn', onclick: async () => { await C.unfollow(x.followee); redraw(); } }, 'إلغاء الطلب'))));
     list.append(h('h3', {}, `بتتابعهم (${fo.length})`), fo.length ? fo.map((x) => personRow(x.profile, redraw, true, false, cm[x.followee])) : h('p', { class: 'muted' }, 'لسه مش بتتابع حد.'),
-      h('h3', {}, `بيتابعوك (${fl.length})`), fl.length ? fl.map((x) => personRow(x.profile, redraw, false, mineIds.has(x.follower), cm[x.follower])) : h('p', { class: 'muted' }, 'لسه محدش.'));
+      h('h3', {}, `بيتابعوك (${fl.filter((x) => !mineIds.has(x.follower)).length})`), fl.filter((x) => !mineIds.has(x.follower)).length ? fl.filter((x) => !mineIds.has(x.follower)).map((x) => personRow(x.profile, redraw, false, false, cm[x.follower])) : h('p', { class: 'muted' }, 'لسه محدش.'));
   } catch (e) { clear(list); list.append(notice(msg(e), 'error')); }
 }
 function personRow(p, redraw, isFollowing, alreadyFollow, c) {
