@@ -744,3 +744,13 @@ dialog p.muted.small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ap-row{min-width:0}
 .ap-row .row, .ap-row .ap-seg{flex-wrap:wrap;min-width:0}
 .ap-sheet, .ap-body{overflow-x:hidden}
+
+/* People tab: my card — keep the name and counts readable on a phone */
+.card.k-me{flex-wrap:wrap;gap:.55rem}
+.k-me-info{flex:1 1 55%;min-width:0}
+.k-me .k-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k-me .k-me-user,.k-me .k-me-info > .muted.small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k-me-actions{display:flex;align-items:center;gap:.2rem;margin-inline-start:auto}
+@media (max-width:520px){
+  .k-me-actions{flex:1 1 100%;justify-content:flex-end;border-top:1px solid var(--border);padding-top:.45rem;margin-inline-start:0}
+}
