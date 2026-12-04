@@ -97,7 +97,8 @@ export async function render(host) {
     h('a', { class: 'quick-tile', href: '#/scan' }, h('span', { class: 'q-ico' }, icon('doc')), h('span', {}, 'Document'), h('small', { class: 'muted' }, 'Paste a text, tap words')),
     h('a', { class: 'quick-tile', href: '#/lists' }, h('span', { class: 'q-ico' }, icon('star')), h('span', {}, 'My lists'), h('small', { class: 'muted' }, 'Your saved words')),
     h('a', { class: 'quick-tile', href: '#/friends' }, h('span', { class: 'q-ico' }, icon('users')), h('span', {}, 'Friends'), h('small', { class: 'muted' }, 'Read and share together')),
-    h('a', { class: 'quick-tile', href: '#/progress' }, h('span', { class: 'q-ico' }, icon('chart')), h('span', {}, 'Progress'), h('small', { class: 'muted' }, 'What you really know')));
+    h('a', { class: 'quick-tile', href: '#/progress' }, h('span', { class: 'q-ico' }, icon('chart')), h('span', {}, 'Progress'), h('small', { class: 'muted' }, 'What you really know')),
+    h('a', { class: 'quick-tile', href: '#/coach' }, h('span', { class: 'q-ico' }, icon('sparkles')), h('span', { dir: 'rtl' }, 'مساعد كلمتك'), h('small', { class: 'muted', dir: 'rtl' }, 'تمرين سريع من كلماتك')));
 
   // ---- word of the day ----
   const wotdHost = h('section', { class: 'card wotd', hidden: true });
