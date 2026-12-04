@@ -35,12 +35,15 @@ function openRoom(s, me, listen, live = true) {
         h('span', { class: 'muted small' }, (listen ? 'داخل تسمع بس' : 'داخل بصوتك') + (live ? '' : ' · الجلسة لسه مبدأتش، تقدر تستنى جوه'))),
       h('div', { class: 'card room-card' },
         h('p', {}, 'الجلسة بتفتح في تاب جديد. دوس الزرار تحت وسيب التطبيق مفتوح زي ما هو.'),
-        h('a', { class: 'btn primary big wide', href: url, target: '_blank', rel: 'noopener' }, [icon('users'), ' افتح الجلسة']),
+        h('a', { class: 'btn primary big wide', href: url, rel: 'noopener', onclick: (e) => { e.preventDefault(); const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url; } }, [icon('users'), ' افتح الجلسة']),
         h('p', { class: 'muted small', dir: 'ltr', style: 'word-break:break-all' }, url),
         h('div', { class: 'row gap wrap', style: 'margin-top:8px' },
           h('button', { class: 'btn', onclick: () => copyText(url, 'لينك الجلسة اتنسخ.') }, [icon('share'), ' انسخ اللينك']),
-          h('button', { class: 'btn', onclick: () => { box.remove(); document.body.style.overflow = ''; } }, 'اقفل')))));
+          h('button', { class: 'btn', onclick: closeRoom }, 'اقفل')))));
   document.body.append(box); document.body.style.overflow = 'hidden';
+  const closeRoom = () => { box.remove(); document.body.style.overflow = ''; window.removeEventListener('hashchange', closeRoom); window.removeEventListener('pagehide', closeRoom); };
+  window.addEventListener('hashchange', closeRoom);
+  window.addEventListener('pagehide', closeRoom);
 }
 function formModal(init, onSave) {
   const t = h('input', { class: 'input', placeholder: 'عنوان الجلسة (مثال: نتكلم إنجليزي مع بعض)', value: init.title || '', maxlength: 80 });
