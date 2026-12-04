@@ -335,4 +335,9 @@ export default {
   "search.type_en": "اكتب الكلمة الإنجليزية",
   "search.en_word": "الكلمة الإنجليزية",
   "search.go": "دوّر",
+
+  // --- what's new ---
+  "wn.title": "اللي اتغير في كلمة",
+  "wn.version": "الإصدار {v}",
+  "wn.ok": "تمام",
 };
