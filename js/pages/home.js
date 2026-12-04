@@ -1,6 +1,9 @@
 import { icon } from '../../components/icons.js';
 import { h } from '../dom.js';
-import { kvGet, getStats, getLists, saveSettings } from '../store.js';
+import { kvGet, kvSet, getStats, getLists, saveSettings } from '../store.js';
+import { confirmDialog } from '../../components/modal.js';
+import { toast } from '../../components/toast.js';
+import { onLongPress } from '../../components/longPress.js';
 import { todayTerms } from './review.js';
 import { parseTerms, arNum } from '../utils.js';
 import { wordOfTheDay, dailyTip } from '../../services/features.js';
@@ -67,7 +70,18 @@ const greeting = () => {
 };
 
 export async function render(host) {
-  const recent = (await kvGet('recent')) || []; const stats = await getStats();
+  let recent = (await kvGet('recent')) || []; const stats = await getStats();
+  const recentBlock = () => {
+    const box = h('div', { class: 'home-recent' });
+    const paint = () => {
+      box.replaceChildren(h('span', { class: 'lbl' }, 'آخر اللي بحثت عنه'),
+        ...recent.slice(0, 8).map((t) => { const a = h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t), title: 'ضغطة مطولة للمسح' }, t);
+          onLongPress(a, async () => { if (!(await confirmDialog('تمسح الكلمة؟', `تشيل «${t}» من سجل البحث؟ مش هتتمسح من قوايمك.`, 'امسح', true))) return; recent = recent.filter((x) => x !== t); await kvSet('recent', recent); toast('اتمسحت من السجل.', 'success'); paint(); });
+          return a; }),
+        h('button', { class: 'badge link recent-clear', type: 'button', onclick: async () => { if (!(await confirmDialog('مسح سجل البحث', 'كل الكلمات اللي بحثت عنها هتتشال من هنا. قوايمك مش هتتأثر.', 'امسح الكل', true))) return; recent = []; await kvSet('recent', []); toast('سجل البحث اتمسح.', 'success'); box.remove(); } }, 'مسح السجل'));
+    };
+    paint(); return box;
+  };
 
   // ---- search + greeting ----
   const hero = h('section', { class: 'home-hero' },
@@ -76,7 +90,7 @@ export async function render(host) {
       h('h1', { class: 'home-greet' }, greeting()),
       h('p', { class: 'muted home-sub' }, 'ابحث عن أي كلمة، احفظها في قايمة، وراجعها في وقتها.')),
     searchForm(),
-    recent.length ? h('div', { class: 'home-recent' }, h('span', { class: 'lbl' }, 'آخر اللي بحثت عنه'), recent.slice(0, 8).map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))) : null);
+    recent.length ? recentBlock() : null);
   // نصيحة واحدة في اليوم. بتتحط بعد كارت «النهاردة» مش جوه الهيرو، عشان الزرار الأساسي
   // يفضل ظاهر فوق التَب بار على شاشة صغيرة.
   const tip = await dailyTip().catch(() => null);
