@@ -35,7 +35,12 @@ function longBox(initial, autoRun) {
       const r = await translateLong(text, to, (done, total) => { status.textContent = tr('search.long_progress', { done: num(done), total: num(total) }); });
       status.hidden = true;
       const res = r.text || '';
-      if (!res) { out.append(notice(tr('search.long_fail'), 'warn')); return; }
+      if (!res) {
+        // The translator was busy: say so plainly and leave a way to try again without retyping.
+        out.append(notice(tr('search.long_fail'), 'warn'));
+        out.append(h('button', { class: 'btn primary', type: 'button', onclick: () => run() }, [icon('retry'), tr('search.long_retry')]));
+        return;
+      }
       if (r.done < r.total) out.append(notice(tr('search.long_partial', { done: num(r.done), total: num(r.total) }), 'warn'));
       const srcDir = to === 'en' ? 'rtl' : 'ltr';
       out.append(h('div', { class: 'ar-banner' },
