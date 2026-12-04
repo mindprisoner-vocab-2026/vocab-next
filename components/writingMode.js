@@ -127,19 +127,28 @@ export function openWritingMode(text) {
         const letters = [];
         for (const ch of part) { const ls = h('span', { class: 'wm-l' }, ch); letters.push(ls); w.append(ls); }
         const extra = h('span', { class: 'wm-extra' }); w.append(extra);
-        words.push({ el: w, letters, extra, cmp: norm(part), orig: part, typed: '' });
+        words.push({ el: w, letters, extra, cmp: norm(part), orig: part, chars: [...part], typed: '' });
         p.append(w);
       }
       target.append(p);
     }
     let wi = 0, correct = 0, attempted = 0;
-    const input = h('input', { type: 'text', class: 'wm-ghost', 'aria-label': 'اكتب على النص', lang: 'en', dir: 'ltr', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'space' });
+    const input = h('input', { type: 'text', class: 'wm-ghost', 'aria-label': 'اكتب على النص', lang: 'en', dir: 'ltr', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'done' });
     const fold = (s) => s.toLowerCase();
+    // Keyboards (Gboard/Samsung) can slip invisible chars (zero-width, NBSP) into the value; strip them or every letter shifts red.
+    const clean = (s) => s.replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').replace(/\u00A0/g, ' ');
+    // Show exactly what HE typed: typed letters replace the target glyphs in place (green correct, red wrong). Untyped letters stay the gray target.
     const paint = (w) => {
       const t = w.typed, c = fold(w.cmp);
       w.letters.forEach((ls, k) => {
-        ls.classList.remove('ok', 'bad');
-        if (k < t.length) ls.classList.add(fold(t[k]) === c[k] ? 'ok' : 'bad');
+        if (k < t.length) {
+          ls.textContent = t[k];
+          ls.classList.remove('ok', 'bad');
+          ls.classList.add(fold(t[k]) === c[k] ? 'ok' : 'bad');
+        } else {
+          ls.textContent = w.chars[k];
+          ls.classList.remove('ok', 'bad');
+        }
       });
       clear(w.extra);
       if (t.length > w.letters.length) for (const ch of t.slice(w.letters.length)) w.extra.append(h('span', { class: 'wm-l bad' }, ch));
@@ -164,9 +173,12 @@ export function openWritingMode(text) {
       if (wi >= words.length) { finish(false); return; }
       words[wi].typed = ''; input.value = ''; paint(words[wi]); placeInput();
     };
-    input.addEventListener('input', () => {
+    let composing = false;
+    const paintLive = () => { const w = words[wi]; if (!w) return; w.typed = clean(input.value); paint(w); };
+    const handleInput = () => {
       const w = words[wi]; if (!w) return;
-      const v = input.value;
+      const v = clean(input.value);
+      if (v !== input.value) input.value = v;
       if (/\s/.test(v)) {
         const parts = v.split(/\s+/);
         w.typed = parts[0]; paint(w);
@@ -178,7 +190,11 @@ export function openWritingMode(text) {
       w.typed = v; paint(w);
       if (v.length > w.letters.length) input.style.width = w.el.offsetWidth + 'px';
       if (wi === words.length - 1 && norm(v) === w.cmp) commit();
-    });
+    };
+    // Android keyboards compose whole words (isComposing): paint live while composing, commit only after compositionend / plain input.
+    input.addEventListener('compositionstart', () => { composing = true; });
+    input.addEventListener('compositionend', () => { composing = false; handleInput(); });
+    input.addEventListener('input', (e) => { if (e.isComposing || composing) paintLive(); else handleInput(); });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } });
     target.addEventListener('pointerdown', (e) => {
       const badEl = e.target.closest && e.target.closest('.wm-w.bad');
