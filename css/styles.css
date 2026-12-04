@@ -836,3 +836,6 @@ body.k-chat-open .k-chatpage{top:var(--topbar-h,56px)}
 .whats-row{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border);line-height:1.7}
 .whats-row:last-child{border-bottom:0}
 .whats-date{white-space:nowrap;direction:ltr;flex:none}
+/* كارت النصيحة اليومية بعد «النهاردة» */
+.home-tip-card{padding:10px 12px}
+.home-tip-card .home-tip{margin-top:0;padding:0;border:0;background:none}
