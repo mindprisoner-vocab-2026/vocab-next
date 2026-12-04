@@ -660,3 +660,32 @@ body.sheet-open{overflow:hidden}
 .k-send{bottom:84px;padding-bottom:4px;background:var(--bg)}
 .k-chat{max-height:50vh}
 /* people list: no duplicate rows */
+
+/* writing mode: visible writing target + tappable corrections */
+.wm-typebar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;margin:8px 0}
+.wm-typebar-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:1rem;margin-top:2px}
+.wm-typebar-w{font-weight:700;color:var(--primary);background:rgba(127,127,127,.14);border-radius:6px;padding:0 6px}
+.wm-typebar-v{font-weight:600;color:var(--text);border-bottom:2px solid var(--primary);min-width:2.5em;padding:0 4px}
+.wm-typebar-sep{color:var(--muted)}
+.wm-inline .wm-w.bad{cursor:pointer}
+.person-name{font-weight:600;text-decoration:underline dotted rgba(127,127,127,.7);text-underline-offset:3px;cursor:pointer}
+
+.wm-res{display:flex;justify-content:center;align-items:baseline;gap:8px;direction:rtl;font-size:1.3rem}
+.wm-res strong{font-size:1.45rem}
+
+/* bottom bar: Arabic labels must never be clipped */
+.tabs a{padding-bottom:10px}
+.tabs a span{white-space:nowrap;overflow:visible;text-overflow:clip;max-width:100%;font-size:.68rem;line-height:1.4;letter-spacing:0}
+@media(max-width:360px){.tabs a span{font-size:.62rem}}
+
+/* bottom bar v2: one line always, never clipped, readable Arabic labels */
+.tabs a{flex:1 1 0;min-width:0;gap:2px;padding:6px 1px calc(10px + env(safe-area-inset-bottom));justify-content:flex-start}
+.tabs a .ico{width:21px;height:21px}
+.tabs a span{font-size:clamp(9px,2.5vw,11px);white-space:nowrap;overflow:visible;text-overflow:clip;line-height:1.25;letter-spacing:-.1px;font-weight:700}
+
+/* bottom bar v3: bigger Arabic labels with room to breathe */
+.tabs{padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}
+.tabs a{min-height:58px;justify-content:center;gap:3px;padding:6px 2px 4px}
+.tabs a .ico{width:22px;height:22px}
+.tabs a span{font-size:11.5px;line-height:1.7;padding-bottom:2px;white-space:nowrap;letter-spacing:0;font-weight:700}
+@media(max-width:355px){.tabs a span{font-size:10.5px}}
