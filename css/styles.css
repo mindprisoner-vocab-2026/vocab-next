@@ -329,3 +329,5 @@ body{padding-bottom:96px}
 .ra-unsure{background:#7a5200;color:#fff6e0;border-radius:6px}
 .accent-pick{width:auto;min-height:38px;padding:4px 8px;border-radius:99px}
 .mode-bar{flex-wrap:wrap;overflow:visible}
+.ex-line{font-size:.8rem;font-style:italic;color:var(--muted);opacity:.85;margin-top:2px}
+.q-example{font-size:.85rem;font-style:italic;color:var(--muted);margin-top:6px;text-align:left}
