@@ -22,7 +22,15 @@ export function openWritingMode(text) {
   stopSpeaking();
   let timerId = null;
   const overlay = h('div', { class: 'wm-overlay' });
-  const close = () => { if (timerId) clearInterval(timerId); stopSpeaking(); closeFix(); overlay.remove(); };
+  let onNav = null;
+  const close = () => {
+    if (timerId) clearInterval(timerId); stopSpeaking(); closeFix(); overlay.remove();
+    if (onNav) { window.removeEventListener('hashchange', onNav); window.removeEventListener('pagehide', onNav); onNav = null; }
+  };
+  // Leaving the page (tab bar, back, any link) must close this overlay, not leave it covering the next page.
+  onNav = () => close();
+  window.addEventListener('hashchange', onNav);
+  window.addEventListener('pagehide', onNav);
 
   // ---------- correction bubble (tap a wrong word) ----------
   let fixPop = null;
@@ -59,7 +67,7 @@ export function openWritingMode(text) {
   function setup() {
     clear(overlay);
     overlay.append(h('div', { class: 'wm-wrap' },
-      h('div', { class: 'wm-top' }, h('h1', {}, '✍️ كتابة'), h('button', { class: 'icon-btn', 'aria-label': 'اقفل', onclick: close }, icon('x'))),
+      h('div', { class: 'wm-top' }, h('h1', {}, [icon('edit'), ' كتابة']), h('button', { class: 'icon-btn', 'aria-label': 'اقفل', onclick: close }, icon('x'))),
       h('p', { class: 'muted' }, `النص فيه ${targetWords.length} كلمة. اختار طريقة الكتابة:`),
       h('div', { class: 'wm-modes' }, bCopy, bDict),
       h('label', { class: 'row gap' }, h('span', {}, 'التايمر:'), durSel),
@@ -96,11 +104,15 @@ export function openWritingMode(text) {
       const wpm = elapsed > 2 && correct ? Math.round(correct / (elapsed / 60)) : 0;
       clear(overlay);
       overlay.append(h('div', { class: 'wm-wrap' },
-        h('div', { class: 'wm-top' }, h('h1', {}, timeUp ? '⏰ الوقت خلص' : 'خلصت! 🎉'), h('button', { class: 'icon-btn', 'aria-label': 'اقفل', onclick: close }, icon('x'))),
+        h('div', { class: 'wm-top' }, h('h1', {}, timeUp ? 'الوقت خلص' : [icon('check'), ' خلصت']), h('button', { class: 'icon-btn', 'aria-label': 'اقفل', onclick: close }, icon('x'))),
         resultsExtra,
         resultsExtra ? h('p', { class: 'muted small' }, 'دوس على أي كلمة حمرا تشوف تصحيحها وتسمعها أو تحفظها.') : null,
         h('div', { class: 'card', style: 'text-align:center;display:grid;gap:6px' },
-          h('p', { style: 'font-size:1.3rem' }, h('strong', {}, `${correct}`), ` كلمة صح من ${attempted}`),
+          h('div', { class: 'wm-res', dir: 'rtl' },
+            h('span', {}, 'كلمة صح'),
+            h('strong', {}, String(correct)),
+            h('span', {}, 'من'),
+            h('strong', {}, String(attempted))),
           h('p', {}, `الدقة: `, h('strong', {}, acc + '%')),
           h('p', {}, `الوقت: `, h('strong', {}, fmtTime(elapsed))),
           h('p', {}, `السرعة: `, h('strong', {}, String(wpm)), ' كلمة/دقيقة')),
@@ -133,6 +145,9 @@ export function openWritingMode(text) {
       target.append(p);
     }
     let wi = 0, correct = 0, attempted = 0;
+    const typeWord = h('span', { class: 'wm-typebar-w', dir: 'ltr' }, '');
+    const typeVal = h('span', { class: 'wm-typebar-v', dir: 'ltr' }, '');
+    const syncBar = () => { const w = words[wi]; typeWord.textContent = w ? w.orig : ''; typeVal.textContent = input.value || '—'; };
     const input = h('input', { type: 'text', class: 'wm-ghost', 'aria-label': 'اكتب على النص', lang: 'en', dir: 'ltr', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'done' });
     const fold = (s) => s.toLowerCase();
     // Keyboards (Gboard/Samsung) can slip invisible chars (zero-width, NBSP) into the value; strip them or every letter shifts red.
@@ -159,11 +174,12 @@ export function openWritingMode(text) {
       input.style.left = w.el.offsetLeft + 'px'; input.style.top = w.el.offsetTop + 'px';
       input.style.width = Math.max(w.el.offsetWidth, 24) + 'px'; input.style.height = w.el.offsetHeight + 'px';
       words.forEach((x, k) => x.el.classList.toggle('cur', k === wi));
+      syncBar();
       w.el.scrollIntoView({ block: 'nearest' });
     };
     const commit = () => {
       const w = words[wi]; if (!w) return;
-      if (!w.typed.trim()) { w.typed = ''; input.value = ''; paint(w); return; }
+      if (!w.typed.trim()) { w.typed = ''; input.value = ''; paint(w); syncBar(); return; }
       attempted++;
       const good = norm(w.typed) === w.cmp;
       if (good) correct++;
@@ -196,16 +212,27 @@ export function openWritingMode(text) {
     input.addEventListener('compositionend', () => { composing = false; handleInput(); });
     input.addEventListener('input', (e) => { if (e.isComposing || composing) paintLive(); else handleInput(); });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } });
-    target.addEventListener('pointerdown', (e) => {
+    // Tap a red word to see/hear/save its correction. Delegated on the overlay so it still works
+    // after the run, when the text is moved into the results screen.
+    overlay.addEventListener('click', (e) => {
       const badEl = e.target.closest && e.target.closest('.wm-w.bad');
-      e.preventDefault();
-      if (badEl) { const w = words.find((x) => x.el === badEl); if (w) showFix(w); return; }
-      closeFix(); input.focus();
+      if (!badEl) return;
+      const w = words.find((x) => x.el === badEl);
+      if (w) { e.preventDefault(); showFix(w); }
+    }, true);
+    target.addEventListener('pointerdown', (e) => {
+      if (e.target.closest && e.target.closest('.wm-w.bad')) return;
+      e.preventDefault(); closeFix(); input.focus();
     });
     setExtra(target);
     overlay.append(h('div', { class: 'wm-wrap' },
       h('div', { class: 'wm-top' }, h('h2', {}, 'انسخ النص'), h('button', { class: 'icon-btn', 'aria-label': 'اقفل', onclick: close }, icon('x'))),
-      h('p', { class: 'muted small' }, 'اكتب على الكلام نفسه — المسافة بتنقلك للكلمة اللي بعدها.'),
+      h('div', { class: 'wm-typebar', dir: 'rtl' },
+        h('div', { class: 'grow' },
+          h('div', { class: 'muted small' }, 'اكتب الكلمة دي:'),
+          h('div', { class: 'wm-typebar-row' }, typeWord, h('span', { class: 'wm-typebar-sep' }, '→'), typeVal)),
+        h('button', { type: 'button', class: 'btn primary small', onclick: () => input.focus() }, [icon('edit'), ' اكتب هنا'])),
+      h('p', { class: 'muted small' }, 'أو اكتب على الكلام نفسه — المسافة بتنقلك للكلمة اللي بعدها.'),
       target, input, stats));
     placeInput();
     setTimeout(() => input.focus(), 50);
