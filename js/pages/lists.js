@@ -10,7 +10,7 @@ import { dbAll } from '../db.js';
 import { lookupWord } from '../../services/dictionaryService.js';
 import { openModal, promptDialog, confirmDialog } from '../../components/modal.js';
 import { toast } from '../../components/toast.js';
-import { parseTerms, normalizeTerm, downloadText, todayKey } from '../utils.js';
+import { parseTerms, normalizeTerm, downloadText, todayKey, clip } from '../utils.js';
 import { speak } from '../../services/speechService.js';
 import { isOnline } from '../../services/network.js';
 import { listenMode } from '../../components/practice.js';
@@ -204,7 +204,7 @@ export async function renderDetail(host, { arg }) {
             h('a', { class: 'word-link', href: '#/word/' + encodeURIComponent(t) }, t),
             w?.meanings?.[0]?.short_ar ? h('span', { class: 'wed-ar' }, ar(w.meanings[0].short_ar)) : null,
             h('span', { class: 'pill ' + (isLearned ? 'learned' : 'learning') }, isLearned ? 'متعلمة' : 'بتتعلم')),
-          !w ? h('p', { class: 'muted small' }, 'لسه مش محمّلة. بتتحمل لما تكون متصل.') : h('p', { class: 'muted small wed-def' }, (w.meanings[0]?.def_en || '').slice(0, 90)),
+          !w ? h('p', { class: 'muted small' }, 'لسه مش محمّلة. بتتحمل لما تكون متصل.') : h('p', { class: 'muted small wed-def' }, clip(w.meanings[0]?.def_en, 90)),
           h('p', { class: 'muted small due-txt' }, fmtDue(st)),
           exLine ? h('p', { class: 'ex-line', dir: 'ltr', lang: 'en' }, exLine) : null,
           notes.get(t) ? h('p', { class: 'wed-note' }, [icon('note'), ' ', notes.get(t)]) : null),
