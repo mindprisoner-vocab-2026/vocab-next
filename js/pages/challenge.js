@@ -47,7 +47,7 @@ export async function render(host, { params }) {
     function show() {
       if (over) return; clear(area); const q = order[i];
       const opts = shuffle([q, ...sample(pool.filter((x) => x.en !== q.en), 3)]);
-      area.append(h('div', { class: 'quiz-top' }, h('span', { class: 'muted' }, `Word ${i + 1} of ${order.length}`), timerEl),
+      area.append(h('div', { class: 'quiz-top' }, h('span', { class: 'muted' }, `السؤال ${arNum(i + 1)} من ${arNum(order.length)}`), timerEl),
         h('div', { class: 'progress-bar' }, h('div', { style: `width:${(i / order.length) * 100}%` })),
         h('div', { class: 'card q-card' }, h('div', { class: 'short-ar big' }, ar(q.ar)), h('div', { class: 'options' }, opts.map((o, k) => h('button', { class: 'option', onclick: (e) => pick(q, o, e.currentTarget) }, h('span', { class: 'num' }, k + 1), h('span', {}, o.en))))));
     }
