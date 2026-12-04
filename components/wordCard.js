@@ -2,6 +2,7 @@ import { icon, dot } from './icons.js';
 import { h, ar, clear, spinner, notice } from '../js/dom.js';
 import { speak, prewarm, listenSupported, listenOnce, pronScore, langFor } from '../services/speechService.js';
 import { TYPE_LABELS } from '../services/phraseClassifier.js';
+import { arNum } from '../js/utils.js';
 import { fillArabic, saveEntry, lookupWord } from '../services/dictionaryService.js';
 import { findMainImage, searchPhotos, meaningHint, saveImageLocally, saveBlobLocally, getMainImageUrl, getSavedImageBlobUrl, placeholderImage } from '../services/imageService.js';
 import { generateAiImage, buildAiPrompt, aiSeed } from '../services/aiImageService.js';
@@ -114,7 +115,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       isFirst ? null : (m.short_ar ? h('div', { class: 'short-ar' }, ar(m.short_ar)) : h('div', { class: 'muted small' }, entry.arV === 2 ? 'مفيش ترجمة عربية موثوقة للمعنى ده.' : 'المعنى العربي مش متاح لسه.')),
       isFirst ? null : h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, 'الإنجليزي'), m.def_en),
       m.def_ar ? h('p', { class: 'ar-def' }, h('span', { class: 'lbl' }, 'العربية'), ar(m.def_ar)) : null,
-      m.examples.length ? h('details', { class: 'examples fold' }, h('summary', {}, `أمثلة (${m.examples.length})`), m.examples.map((ex) => h('div', { class: 'example' },
+      m.examples.length ? h('details', { class: 'examples fold' }, h('summary', {}, `أمثلة (${arNum(m.examples.length)})`), m.examples.map((ex) => h('div', { class: 'example' },
         h('button', { class: 'icon-btn', 'aria-label': 'اسمع المثال', onclick: () => speak(ex.en, accent, {}) }, icon('volume')),
         h('div', {}, h('div', { class: 'ex-en' }, ex.en), ex.ar ? h('div', { class: 'ex-ar' }, ar(ex.ar)) : null)))) : h('p', { class: 'muted small' }, 'مفيش مثال للمعنى ده.'),
       (() => { const syn = (m.synonyms || []).filter((x) => !CRUDE.test(x)); return syn.length ? h('p', { class: 'muted small' }, 'قريب منها: ' + syn.join('، ')) : null; })());
