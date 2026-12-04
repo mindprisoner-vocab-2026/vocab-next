@@ -4,6 +4,7 @@ import { h, clear } from '../js/dom.js';
 import { speak, say as sayTts, prewarm } from '../services/speechService.js';
 import { lemmaCandidates } from '../services/lemma.js';
 import { isOnline } from '../services/network.js';
+import { arNum } from '../js/utils.js';
 
 const words = (s) => (String(s).toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g) || []);
 function usesTerm(sentence, term) {
@@ -139,10 +140,10 @@ export function practiceBlock(entry, accent) {
 export function listenMode(terms, getEntry, accent = 'us') {
   const lang = accent === 'uk' ? 'en-GB' : 'en-US';
   const box = h('section', { class: 'card listen-box' }); let run = 0; let paused = false; let idx = 0;
-  if (!('speechSynthesis' in window)) { box.append(h('p', { class: 'notice error' }, 'This browser cannot read aloud.')); return box; }
+  if (!('speechSynthesis' in window)) { box.append(h('p', { class: 'notice error' }, 'المتصفح ده مش بيقرا بصوت.')); return box; }
   const title = h('div', { class: 'listen-word' }, ''); const sub = h('div', { class: 'muted' }, ''); const prog = h('div', { class: 'muted small' }, '');
-  const pauseBtn = h('button', { class: 'btn', type: 'button' }, 'Pause'); const stopBtn = h('button', { class: 'btn danger-outline', type: 'button' }, [icon('x'), 'Close']);
-  const prev = h('button', { class: 'btn', type: 'button', 'aria-label': 'Previous word' }, '‹'); const next = h('button', { class: 'btn', type: 'button', 'aria-label': 'Next word' }, '›');
+  const pauseBtn = h('button', { class: 'btn', type: 'button' }, 'وقّف مؤقتًا'); const stopBtn = h('button', { class: 'btn danger-outline', type: 'button' }, [icon('x'), 'اقفل']);
+  const prev = h('button', { class: 'btn', type: 'button', 'aria-label': 'الكلمة اللي قبل' }, '‹'); const next = h('button', { class: 'btn', type: 'button', 'aria-label': 'الكلمة اللي بعد' }, '›');
   const say = (text, l) => sayTts(text, l, 0.9);
   const hasAr = () => speechSynthesis.getVoices().some((v) => v.lang.toLowerCase().startsWith('ar'));
   async function play() {
@@ -150,21 +151,21 @@ export function listenMode(terms, getEntry, accent = 'us') {
     while (idx < terms.length && me === run) {
       if (paused) { await new Promise((r) => setTimeout(r, 300)); continue; }
       const t = terms[idx]; const e = await getEntry(t).catch(() => null); if (idx + 1 < terms.length) getEntry(terms[idx + 1]).catch(() => null); const m = e?.meanings?.[0];
-      title.textContent = t; clear(sub); sub.append(h('span', { dir: 'rtl', lang: 'ar', class: 'ar' }, m?.short_ar || ''), m?.short_ar ? ' · ' : '', m?.def_en ? m.def_en.slice(0, 100) : 'meaning not downloaded yet');
-      prog.textContent = `${idx + 1} / ${terms.length}`; const at = idx;
+      title.textContent = t; clear(sub); sub.append(h('span', { dir: 'rtl', lang: 'ar', class: 'ar' }, m?.short_ar || ''), m?.short_ar ? ' · ' : '', m?.def_en ? m.def_en.slice(0, 100) : 'المعنى لسه ما اتنزّلش');
+      prog.textContent = `${arNum(idx + 1)} / ${arNum(terms.length)}`; const at = idx;
       await say(t, lang); if (me !== run || paused) { if (paused && me === run) continue; return; }
       await new Promise((r) => setTimeout(r, 250));
       if (m?.short_ar && hasAr()) { await say(m.short_ar, 'ar-SA'); if (me !== run || paused) continue; }
       if (m?.def_en) { await say(m.def_en.slice(0, 120), lang); if (me !== run || paused) continue; }
       await new Promise((r) => setTimeout(r, 450)); if (me === run && !paused && idx === at) idx++;
     }
-    if (me === run && idx >= terms.length) { title.textContent = 'Done'; clear(sub); prog.textContent = `${terms.length} words`; pauseBtn.disabled = true; }
+    if (me === run && idx >= terms.length) { title.textContent = 'خلص'; clear(sub); prog.textContent = `${arNum(terms.length)} كلمة`; pauseBtn.disabled = true; }
   }
-  pauseBtn.addEventListener('click', () => { paused = !paused; pauseBtn.textContent = paused ? 'Resume' : 'Pause'; if (paused) speechSynthesis.cancel(); });
-  const jump = (d) => { idx = Math.max(0, Math.min(terms.length - 1, idx + d)); paused = false; pauseBtn.textContent = 'Pause'; pauseBtn.disabled = false; play(); };
+  pauseBtn.addEventListener('click', () => { paused = !paused; pauseBtn.textContent = paused ? 'كمّل' : 'وقّف مؤقتًا'; if (paused) speechSynthesis.cancel(); });
+  const jump = (d) => { idx = Math.max(0, Math.min(terms.length - 1, idx + d)); paused = false; pauseBtn.textContent = 'وقّف مؤقتًا'; pauseBtn.disabled = false; play(); };
   prev.addEventListener('click', () => jump(-1)); next.addEventListener('click', () => jump(1));
   stopBtn.addEventListener('click', () => { run++; speechSynthesis.cancel(); box.remove(); });
-  box.append(h('div', { class: 'lbl' }, [icon('volume'), 'Listen mode']), title, sub, prog, h('div', { class: 'row gap wrap' }, prev, pauseBtn, next, stopBtn),
-    hasAr() ? null : h('p', { class: 'muted small' }, 'This phone has no Arabic voice, so Arabic meanings are shown on screen but not read aloud.'));
+  box.append(h('div', { class: 'lbl' }, [icon('volume'), 'وضع السماع']), title, sub, prog, h('div', { class: 'row gap wrap' }, prev, pauseBtn, next, stopBtn),
+    hasAr() ? null : h('p', { class: 'muted small' }, 'الموبايل ده مش فيه صوت عربي، فالمعاني بتظهر على الشاشة بس مش بتتقرا بصوت.'));
   play(); return box;
 }
