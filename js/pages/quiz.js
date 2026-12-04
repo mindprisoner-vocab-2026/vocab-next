@@ -4,6 +4,7 @@ import { getLists, termsOfLists, getAllStates, dueQueue, dueCounts } from '../st
 import { buildQuestions, QUIZ_KINDS, KIND_LABELS } from '../quizEngine.js';
 import { runSession } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
+import { arNum } from '../utils.js';
 
 export async function render(host, { params }) {
   const lists = await getLists();
