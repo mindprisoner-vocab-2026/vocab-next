@@ -87,7 +87,7 @@ export async function render(host) {
       h('p', { class: 'muted small', id: 'last-backup' }, lastLine()), h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: async () => { downloadText(`vocab-backup-${todayKey()}.json`, await exportAll()); await kvSet('lastBackup', Date.now()); lastAt = Date.now(); const el = document.getElementById('last-backup'); if (el) el.textContent = lastLine(); toast('النسخة اتنزلت. احتفظ بالملف في مكان آمن (درايف أو واتساب لنفسك).', 'success', 5000); } }, [icon('download'), 'نزّل نسخة (JSON)']), shareBtn,
         h('button', { class: 'btn', onclick: async () => { try { downloadText(`kalima-words-${todayKey()}.csv`, await wordsCsv()); toast('ملف الكلمات اتنزل. يفتح في Excel أو Anki.', 'success'); } catch (e) { toast('معرفتش أعمل الملف: ' + (e.message || ''), 'error'); } } }, [icon('download'), 'نزّل الكلمات (CSV/Anki)']),
         h('label', { class: 'btn', for: 'restore-input', role: 'button', tabindex: 0 }, [icon('upload'), 'استرجع من ملف']), file), msg),
-    reminders,
+    reminders, cloudCard(),
     h('section', { class: 'card' }, h('h2', {}, [icon('sparkles'), 'نصايح يومية']), h('p', { class: 'muted small' }, 'نصيحة واحدة بس في اليوم، تظهر في الصفحة الرئيسية وتختفي لوحدها لبكرة.'), h('label', { class: 'row gap' }, tipsOn, ' نصيحة واحدة في اليوم')),
     whatsNew(),
     h('details', { class: 'card' }, h('summary', {}, 'إعدادات متقدمة (تقدر تتجاهلها)'), h('label', {}, 'عدد الإجابات الصح على التوالي علشان الكلمة تتحسب متعلمة', thr)),
@@ -129,4 +129,30 @@ async function wordsCsv() {
     rows.push([t, m?.short_ar || '', m?.def_en || '', (m?.examples && m.examples[0] && m.examples[0].en) || '', (byTerm.get(t) || []).join(' · ')].map(cell).join(','));
   }
   return '\uFEFF' + rows.join('\n');
+}
+
+// نسخة في الحساب: بتتعمل لوحدها كل ١٢ ساعة لو مسجّل دخول، وتقدر تعملها أو ترجّعها بإيدك.
+function cloudCard() {
+  const box = h('section', { class: 'card' }, h('h2', {}, [icon('upload'), 'نسخة في حسابك']));
+  const line = h('p', { class: 'muted small', role: 'status' }); const act = h('div', { class: 'row gap wrap' });
+  box.append(h('p', { class: 'muted small' }, 'قوايمك وحالة كلماتك وملاحظاتك بتتحفظ في حسابك (مجانًا) وتقدر ترجّعها لو غيرت التليفون. معاني الكلمات بتتنزّل تاني لوحدها.'), line, act);
+  (async () => {
+    const B = await import('../../services/cloudBackup.js');
+    if (!(await B.cloudAvailable())) { line.textContent = 'لازم تسجّل دخول الأول.'; act.append(h('a', { class: 'btn primary', href: '#/account' }, 'سجّل دخول')); return; }
+    const when = async () => { let t = null; try { t = await B.backupTime(); } catch { t = await kvGet('cloudBackupAt'); } line.textContent = t ? 'آخر نسخة في حسابك: ' + new Date(t).toLocaleString('ar-EG') + '. بتتجدد لوحدها كل ١٢ ساعة.' : 'لسه مفيش نسخة في حسابك.'; };
+    await when();
+    const b1 = h('button', { class: 'btn primary', type: 'button', onclick: async () => { b1.disabled = true; try { const r = await B.backupNow(); await when(); toast('اتحفظت نسخة: ' + arNum(r.lists) + ' قايمة و' + arNum(r.words) + ' كلمة.', 'success', 4000); } catch { toast('معرفتش أحفظ. اتأكد إن النت شغال وجرّب تاني.', 'error'); } b1.disabled = false; } }, 'احفظ نسخة دلوقتي');
+    const b2 = h('button', { class: 'btn', type: 'button', onclick: async () => {
+      b2.disabled = true;
+      try {
+        const r = await B.fetchBackup(); if (!r) { toast('مفيش نسخة في حسابك لسه.', 'error'); b2.disabled = false; return; }
+        const sm = B.summary(r.data);
+        const ok = await confirmDialog('ترجّع النسخة؟', `النسخة فيها ${arNum(sm.lists)} قايمة و${arNum(sm.words)} كلمة، واتحفظت ${new Date(r.updated_at).toLocaleString('ar-EG')}. القوايم وحالة الكلمات اللي على الجهاز ده هتتبدل بيها.`, 'رجّع النسخة', true);
+        if (ok) { await B.restoreFrom(r.data); toast('النسخة رجعت.', 'success', 2000); setTimeout(() => location.reload(), 900); }
+      } catch { toast('معرفتش أرجّع النسخة. جرّب تاني.', 'error'); }
+      b2.disabled = false;
+    } }, 'رجّع من حسابي');
+    act.append(b1, b2);
+  })().catch(() => { line.textContent = 'مش قادر أحمّل النسخ دلوقتي.'; });
+  return box;
 }
