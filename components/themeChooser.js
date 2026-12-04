@@ -75,7 +75,7 @@ export function luminance(hex) {
 }
 export const contrast = (a, b) => { const l1 = luminance(a), l2 = luminance(b); return +(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2)); };
 // Text colour that stays readable on top of `bg`.
-export const readableOn = (bg) => (luminance(bg) > 0.55 ? '#11141b' : '#ffffff');
+export const readableOn = (bg) => (contrast(bg, '#11141b') >= contrast(bg, '#ffffff') ? '#11141b' : '#ffffff'); // الأعلى تباينًا، مش حد ثابت
 
 // A small picture of the app in each theme, so the choice is visible before it is made.
 export function themeChooser({ get, onPick, compact = false }) {
