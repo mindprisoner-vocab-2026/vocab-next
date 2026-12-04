@@ -713,4 +713,5 @@ export default {
   "lists.remove_n_note": "{n} هيتشالوا من القايمة دي. هيفضلوا في قاموسك.",
   "lists.remove_one_note": "هتشيل «{w}» من القايمة دي؟ هتفضل في قاموسك.",
   "lists.removed_toast": "اتشال {n}.",
+  "search.long_retry": "جرب تاني",
 };
