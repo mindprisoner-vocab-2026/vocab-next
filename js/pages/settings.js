@@ -90,10 +90,28 @@ export async function render(host) {
     reminders,
     h('section', { class: 'card' }, h('h2', {}, [icon('sparkles'), 'نصايح يومية']), h('p', { class: 'muted small' }, 'نصيحة واحدة بس في اليوم، تظهر في الصفحة الرئيسية وتختفي لوحدها لبكرة.'), h('label', { class: 'row gap' }, tipsOn, ' نصيحة واحدة في اليوم')),
     whatsNew(),
-    h('details', { class: 'card' }, h('summary', {}, 'إعدادات متقدمة (تقدر تتجاهلها)'), h('label', {}, 'عدد الإجابات الصح على التوالي علشان الكلمة تتحسب متعلمة', thr),
-      h('h3', {}, 'خدمات إنترنت اختيارية'), h('p', { class: 'muted' }, 'التطبيق شغال بالكامل من غيرها. الصق لينك البروكسي بتاعك انت (بيخلي مفاتيح الـAPI على السيرفر). شوف README.'),
-      field('لينك بروكسي الصور (Unsplash)', 'photoProxyUrl', 'https://vocab-photos.beinglost2.workers.dev (default)'), field('لينك بروكسي صور الـAI', 'aiProxyUrl', 'https://your-proxy.example.workers.dev')),
+    h('details', { class: 'card' }, h('summary', {}, 'إعدادات متقدمة (تقدر تتجاهلها)'), h('label', {}, 'عدد الإجابات الصح على التوالي علشان الكلمة تتحسب متعلمة', thr)),
+    imageSources(),
     h('section', { class: 'card' }, h('h2', {}, 'منطقة الخطر'), h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog('تمسح كل حاجة؟', 'كل القوايم والكلمات والملاحظات والإحصائيات على الجهاز ده هتتمسح. نزّل نسخة احتياطية الأول لو مش متأكد.', 'امسح الكل', true)) { await resetAll(); toast('كل البيانات اتمسحت.'); } } }, [icon('trash'), 'امسح كل البيانات'])));
+}
+
+// مصادر الصور: بتقرا من نفس بيانات المكتبة (المصور + الترخيص + اللينك). مطلوبة قانونيًا لتراخيص CC BY / CC BY-SA.
+function imageSources() {
+  const d = h('details', { class: 'card img-sources' }, h('summary', {}, 'مصادر الصور'));
+  let done = false;
+  d.addEventListener('toggle', async () => {
+    if (!d.open || done) return; done = true;
+    const { IMAGE_MANIFEST } = await import('../../data/photoMap.js');
+    const row = (e) => h('li', { class: 'img-src-row' },
+      h('img', { src: new URL('../../assets/words/' + e.file, import.meta.url).href, alt: 'صورة ' + e.word, loading: 'lazy', width: 64, height: 64 }),
+      h('div', {}, h('b', { dir: 'ltr' }, e.word), h('div', { class: 'muted small', dir: 'ltr' }, (e.author || '') + ' · ' + (e.license || '')),
+        h('div', { class: 'small' }, e.license_url ? h('a', { href: e.license_url, target: '_blank', rel: 'noopener noreferrer' }, 'الترخيص') : null, ' ', h('a', { href: e.source_page, target: '_blank', rel: 'noopener noreferrer' }, 'صفحة الصورة'))));
+    const fresh = IMAGE_MANIFEST.filter((e) => e.set === 'new'), old = IMAGE_MANIFEST.filter((e) => e.set !== 'new');
+    d.append(h('p', { class: 'muted small' }, 'كل صور الكلمات محفوظة جوه التطبيق من ويكيميديا كومنز (وفي حالة البطارية رسم CC0). مفيش أي صورة بتتحمل من النت. ' + IMAGE_MANIFEST.length + ' صورة.'),
+      h('h3', {}, 'الصور الجديدة (' + fresh.length + ')'), h('ul', { class: 'img-src-list' }, fresh.map(row)),
+      h('h3', {}, 'باقي الصور (' + old.length + ')'), h('ul', { class: 'img-src-list' }, old.map(row)));
+  });
+  return d;
 }
 
 // Words as a CSV that opens in Excel and imports into Anki (front = word, back = meaning + example).
