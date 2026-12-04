@@ -15,7 +15,7 @@ export const DEFAULT_SETTINGS = {
 };
 let settingsCache = null;
 export async function getSettings() {
-  if (!settingsCache) { const row = await dbGet('kv', 'settings'); settingsCache = { ...DEFAULT_SETTINGS, ...(row?.value || {}) }; setAccent(settingsCache.accent); }
+  if (!settingsCache) { const row = await dbGet('kv', 'settings'); settingsCache = { ...DEFAULT_SETTINGS, ...(row?.value || {}) }; if (settingsCache.accent === 'in') { settingsCache.accent = 'us'; dbPut('kv', { key: 'settings', value: settingsCache }).catch(() => {}); } setAccent(settingsCache.accent); }
   return settingsCache;
 }
 export async function saveSettings(patch) {
