@@ -750,17 +750,6 @@ export const IMAGE_MANIFEST = [
 "author_clean": "최광모"
 },
 {
-"word": "cookie",
-"file": "cookie.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Dover%27s_Holiday_Cookie_Drop_a_Sweet_Success_(2).jpg",
-"license": "Public domain",
-"license_url": "",
-"author": "Senior Airman John Rossi",
-"note_ar": "إضافة جديدة",
-"set": "new",
-"author_clean": "Senior Airman John Rossi"
-},
-{
 "word": "corn",
 "file": "corn.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Corn_on_the_cob_-_Massachusetts.jpg",
@@ -2323,17 +2312,6 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Lemon tart"
 },
 {
-"word": "saw",
-"file": "saw.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Pily_rozne_01.jpg",
-"license": "Public domain",
-"license_url": "",
-"author": "Mnemosine",
-"note_ar": "إضافة جديدة",
-"set": "new",
-"author_clean": "Mnemosine"
-},
-{
 "word": "school",
 "file": "school.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Школа_№2_г._Краснотурьинска.jpg",
@@ -2620,17 +2598,6 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Petar Milošević"
 },
 {
-"word": "stamp",
-"file": "stamp.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Turkish_postage_stamp,_Selimiye_Mosque,_Scott_No._J61,_issued_1913.jpg",
-"license": "Public domain",
-"license_url": "",
-"author": "Unknown authorUnknown author",
-"note_ar": "طابع بريد قديم - النص جزء من الطابع",
-"set": "new",
-"author_clean": "Unknown author"
-},
-{
 "word": "star",
 "file": "star.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Night_Sky_Stars_Trees_02.jpg",
@@ -2774,17 +2741,6 @@ export const IMAGE_MANIFEST = [
 "author_clean": "MrBeastRapper"
 },
 {
-"word": "ticket",
-"file": "ticket.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Parasite_De_Klinker_cinema_ticket,_Winschoten_(2020)_01.jpg",
-"license": "CC BY-SA 4.0",
-"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-"author": "Donald Trung Quoc Don",
-"note_ar": "تذكرة سينما بنص إنجليزي",
-"set": "new",
-"author_clean": "Donald Trung Quoc Don"
-},
-{
 "word": "tiger",
 "file": "tiger.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Bengal_tiger_(Panthera_tigris_tigris)_female_3_crop.jpg",
@@ -2895,17 +2851,6 @@ export const IMAGE_MANIFEST = [
 "author_clean": "Bin im Garten"
 },
 {
-"word": "vinegar",
-"file": "vinegar.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Bottle,_vinegar_(AM_1997.80.44-2).jpg",
-"license": "CC BY 4.0",
-"license_url": "https://creativecommons.org/licenses/by/4.0",
-"author": "Champion &amp; Co.",
-"note_ar": "إضافة جديدة",
-"set": "new",
-"author_clean": "Champion &amp; Co."
-},
-{
 "word": "waffle",
 "file": "waffle.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Waffle_DSC00575.jpg",
@@ -2915,17 +2860,6 @@ export const IMAGE_MANIFEST = [
 "note_ar": "إضافة جديدة",
 "set": "new",
 "author_clean": "David.Monniaux"
-},
-{
-"word": "wallet",
-"file": "wallet.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:WalletMpegMan.jpg",
-"license": "CC BY-SA 3.0",
-"license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
-"author": "The original uploader was TheArmadillo at English Wikipedia.. Uploaded to Commons by Körne",
-"note_ar": "محفظة جلد مفتوحة فيها فلوس وكارنيه، من غير ماركة",
-"set": "new",
-"author_clean": "TheArmadillo"
 },
 {
 "word": "walnut",
@@ -2948,17 +2882,6 @@ export const IMAGE_MANIFEST = [
 "note_ar": "إضافة جديدة",
 "set": "new",
 "author_clean": "Dietmar Rabich"
-},
-{
-"word": "watch",
-"file": "watch.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Rolex_Oyster_Perpetual_with_a_\"Jubliee\"_dial.jpg",
-"license": "CC0",
-"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-"author": "Camwolf12",
-"note_ar": "",
-"set": "old",
-"author_clean": "Camwolf12"
 },
 {
 "word": "water",
@@ -3145,17 +3068,6 @@ export const IMAGE_MANIFEST = [
 "author": "בר",
 "note_ar": "شيف في المطبخ",
 "author_clean": "בר",
-"set": "new"
-},
-{
-"word": "thermometer",
-"file": "thermometer.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:2023_Elektroniczny_termometr_lekarski.jpg",
-"license": "CC BY-SA 4.0",
-"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-"author": "Jacek Halicki",
-"note_ar": "إضافة جديدة",
-"author_clean": "Jacek Halicki",
 "set": "new"
 },
 {
@@ -3731,17 +3643,6 @@ export const IMAGE_MANIFEST = [
 "set": "new"
 },
 {
-"word": "owl",
-"file": "owl.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Burrowing_Owl_Portrait_(6777953881).jpg",
-"license": "CC BY 2.0",
-"license_url": "https://creativecommons.org/licenses/by/2.0",
-"author": "Andy Morffew from Itchen Abbas, Hampshire, UK",
-"note_ar": "إضافة جديدة",
-"author_clean": "Andy Morffew from Itchen Abbas, Hampshire, UK",
-"set": "new"
-},
-{
 "word": "eagle",
 "file": "eagle.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Bald_eagle_perched_in_a_cottonwood_tree_(54035463874).jpg",
@@ -3926,17 +3827,6 @@ export const IMAGE_MANIFEST = [
 "author": "Yacoup almahdi",
 "note_ar": "إضافة جديدة",
 "author_clean": "Yacoup almahdi",
-"set": "new"
-},
-{
-"word": "donkey",
-"file": "donkey.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:A_donkey_standing.jpg",
-"license": "CC BY-SA 4.0",
-"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-"author": "Zak Raha",
-"note_ar": "إضافة جديدة",
-"author_clean": "Zak Raha",
 "set": "new"
 },
 {
