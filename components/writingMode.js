@@ -88,38 +88,79 @@ export function openWritingMode(text) {
     else dictView(stats, updStats, finish, () => ({ add: (c, a) => { correct += c; attempted += a; } }));
   }
 
-  // ---------- copy mode ----------
+  // ---------- copy mode (inline: he types on the text itself) ----------
   function copyView(stats, updStats, finish, setScore) {
     clear(overlay);
-    const spans = [];
-    const target = h('div', { class: 'wm-target', lang: 'en' });
+    const words = []; // {el, letters[], extra, cmp, typed}
+    const target = h('div', { class: 'wm-target wm-inline', lang: 'en' });
     for (const line of text.split(/\r?\n/)) {
       const p = h('p', { style: 'margin:.2em 0' });
       for (const part of line.split(/(\s+)/)) {
         if (!part) continue;
         if (/^\s+$/.test(part) || !norm(part)) { p.append(part); continue; }
-        const s = h('span', { class: 'wm-w' }, part); spans.push({ el: s, cmp: norm(part) }); p.append(s);
+        const w = h('span', { class: 'wm-w' });
+        const letters = [];
+        for (const ch of part) { const ls = h('span', { class: 'wm-l' }, ch); letters.push(ls); w.append(ls); }
+        const extra = h('span', { class: 'wm-extra' }); w.append(extra);
+        words.push({ el: w, letters, extra, cmp: norm(part), typed: '' });
+        p.append(w);
       }
       target.append(p);
     }
-    const input = h('textarea', { class: 'input wm-ta', rows: 5, placeholder: 'اكتب النص هنا…', 'aria-label': 'اكتب النص هنا', lang: 'en', dir: 'ltr', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' });
-    const compare = () => {
-      const v = input.value; const endsSpace = /\s$/.test(v);
-      const typed = v.split(/\s+/).filter((x) => x.length);
-      let c = 0, a = 0;
-      spans.forEach((s, i) => {
-        s.el.classList.remove('ok', 'bad', 'cur');
-        const isLast = i === typed.length - 1 && !endsSpace;
-        if (i < typed.length && !isLast) { a++; const t = norm(typed[i]); if (t === s.cmp) { c++; s.el.classList.add('ok'); } else s.el.classList.add('bad'); }
-        else if (isLast) { s.el.classList.add('cur'); if (norm(typed[i]) === s.cmp && i === spans.length - 1) { a++; c++; s.el.classList.remove('cur'); s.el.classList.add('ok'); setScore(c, a); updStats(); finish(false); return; } }
+    let wi = 0, correct = 0, attempted = 0;
+    const input = h('input', { type: 'text', class: 'wm-ghost', 'aria-label': 'اكتب على النص', lang: 'en', dir: 'ltr', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'space' });
+    const fold = (s) => s.toLowerCase();
+    const paint = (w) => {
+      const t = w.typed, c = fold(w.cmp);
+      w.letters.forEach((ls, k) => {
+        ls.classList.remove('ok', 'bad');
+        if (k < t.length) ls.classList.add(fold(t[k]) === c[k] ? 'ok' : 'bad');
       });
-      setScore(c, a); updStats();
-      if (a >= spans.length) finish(false);
+      clear(w.extra);
+      if (t.length > w.letters.length) for (const ch of t.slice(w.letters.length)) w.extra.append(h('span', { class: 'wm-l bad' }, ch));
     };
-    input.addEventListener('input', compare);
+    const placeInput = () => {
+      const w = words[wi]; if (!w) return;
+      // position the invisible input over the current word without moving it in the DOM (moving blurs it)
+      input.style.left = w.el.offsetLeft + 'px'; input.style.top = w.el.offsetTop + 'px';
+      input.style.width = Math.max(w.el.offsetWidth, 24) + 'px'; input.style.height = w.el.offsetHeight + 'px';
+      words.forEach((x, k) => x.el.classList.toggle('cur', k === wi));
+      w.el.scrollIntoView({ block: 'nearest' });
+    };
+    const commit = () => {
+      const w = words[wi]; if (!w) return;
+      if (!w.typed.trim()) { w.typed = ''; input.value = ''; paint(w); return; }
+      attempted++;
+      const good = norm(w.typed) === w.cmp;
+      if (good) correct++;
+      w.el.classList.remove('cur'); w.el.classList.add(good ? 'ok' : 'bad');
+      setScore(correct, attempted); updStats();
+      wi++;
+      if (wi >= words.length) { finish(false); return; }
+      words[wi].typed = ''; input.value = ''; paint(words[wi]); placeInput();
+    };
+    input.addEventListener('input', () => {
+      const w = words[wi]; if (!w) return;
+      const v = input.value;
+      if (/\s/.test(v)) {
+        const parts = v.split(/\s+/);
+        w.typed = parts[0]; paint(w);
+        const rest = parts.slice(1).join(' ').trim();
+        commit();
+        if (rest && wi < words.length) { words[wi].typed = rest; input.value = rest; paint(words[wi]); if (wi === words.length - 1 && norm(rest) === words[wi].cmp) commit(); }
+        return;
+      }
+      w.typed = v; paint(w);
+      if (v.length > w.letters.length) input.style.width = w.el.offsetWidth + 'px';
+      if (wi === words.length - 1 && norm(v) === w.cmp) commit();
+    });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } });
+    target.addEventListener('pointerdown', (e) => { e.preventDefault(); input.focus(); });
     overlay.append(h('div', { class: 'wm-wrap' },
       h('div', { class: 'wm-top' }, h('h2', {}, 'انسخ النص'), h('button', { class: 'icon-btn', 'aria-label': 'اقفل', onclick: close }, icon('x'))),
+      h('p', { class: 'muted small' }, 'اكتب على الكلام نفسه — المسافة بتنقلك للكلمة اللي بعدها.'),
       target, input, stats));
+    placeInput();
     setTimeout(() => input.focus(), 50);
   }
 
