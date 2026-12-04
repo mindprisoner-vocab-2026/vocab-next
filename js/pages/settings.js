@@ -1,4 +1,5 @@
 import { speak } from '../../services/speechService.js';
+import { arNum } from '../utils.js';
 import { icon } from '../../components/icons.js';
 import { h, notice } from '../dom.js';
 import { getSettings, saveSettings, exportAll, importAll, validateBackup, resetAll, getLists, termsOfLists, getWord } from '../store.js';
@@ -37,7 +38,7 @@ export async function render(host) {
   const reminders = h('div', {}); (async () => { const { scheduleCard } = await import('./review.js'); const { getLists } = await import('../store.js'); reminders.append(await scheduleCard(await getLists(), await getSettings())); })();
   const mig = h('section', { class: 'card', dir: 'rtl', hidden: true });
   import('../../services/migrate.js').then(async (M) => { const sum = await M.readOldSummary().catch(() => null); if (!sum || !(sum.words || sum.lists)) return; mig.hidden = false;
-    mig.append(h('h2', {}, 'انقل كلماتك من الموقع القديم'), h('p', { class: 'muted' }, `لقيت في الموقع القديم على الجهاز ده: ${sum.lists} قايمة و${sum.words} كلمة. النقل نسخ بس: القديم مش بيتغير ولا بيتمسح، واللي عندك هنا مش بيتبدل.`),
+    mig.append(h('h2', {}, 'انقل كلماتك من الموقع القديم'), h('p', { class: 'muted' }, `لقيت في الموقع القديم على الجهاز ده: ${arNum(sum.lists)} قايمة و${arNum(sum.words)} كلمة. النقل نسخ بس: القديم مش بيتغير ولا بيتمسح، واللي عندك هنا مش بيتبدل.`),
       h('button', { class: 'btn primary', onclick: async (e) => { e.target.disabled = true; try { const n = await M.copyFromOld(); toast(n ? 'اتنقل. افتح قوايمك.' : 'مفيش حاجة جديدة تتنقل.', 'success'); } catch { toast('معرفتش أنقل. جرب تاني.', 'error'); } e.target.disabled = false; } }, 'انقل دلوقتي')); }).catch(() => {});
   host.append(h('h1', {}, [icon('settings'), 'الإعدادات والنسخ الاحتياطي']), mig,
     h('section', { class: 'card' }, h('h2', {}, 'الصوت والألوان'), h('label', {}, 'لهجة النطق', accentSel),
