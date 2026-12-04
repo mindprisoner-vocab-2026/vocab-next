@@ -2,7 +2,7 @@
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
 import { sample, arNum, arWords } from '../utils.js';
-import { getLists, dueCounts, termsOfLists } from '../store.js';
+import { getLists, dueCounts, termsOfLists, dueQueue } from '../store.js';
 import { buildQuestions, REVIEW_KINDS, QUIZ_KINDS } from '../quizEngine.js';
 import { runSession } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
@@ -16,6 +16,12 @@ export async function render(host, { params }) {
     if (sc) return startReview(area, { count: sc.count, minutes: sc.minutes, source: 'due', listIds: sc.listIds.length ? sc.listIds : null });
   }
   if (params.mode === 'today') return startReview(area, { count: 20, minutes: 3, source: 'today' });
+  // «٦٠ ثانية»: ٥ كلمات مستحقة بس، بنفس محرك المراجعة، بمؤقّت دقيقة. لو مفيش مستحق بنقول له خلص.
+  if (params.quick) {
+    const due = (await dueQueue(null, 5)).queue;
+    if (!due.length) { area.append(notice('خلصت المستحق النهاردة.', 'ok'), h('a', { class: 'btn primary', href: '#/' }, 'رجوع للرئيسية')); return; }
+    return startReview(area, { count: 5, minutes: 1, source: 'due', onExit: () => { location.hash = '#/'; } });
+  }
   if (params.terms) return startReview(area, { count: 30, minutes: 0, source: 'custom', listIds: params.terms.split('|').filter(Boolean).slice(0, 60) });
   if (params.mode === 'type') return startReview(area, { count: 10, minutes: 0, source: 'learning', kinds: ['recall'] });
   if (params.mode === 'exam') {
