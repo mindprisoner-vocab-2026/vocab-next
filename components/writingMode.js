@@ -1,6 +1,7 @@
 import { h, clear } from '../js/dom.js';
 import { icon } from './icons.js';
 import { toast } from './toast.js';
+import { openAddToList } from './addToList.js';
 import { speak, stopSpeaking, speechSupported, getAccent } from '../services/speechService.js';
 
 // Writing practice over the current Document text.
@@ -21,7 +22,27 @@ export function openWritingMode(text) {
   stopSpeaking();
   let timerId = null;
   const overlay = h('div', { class: 'wm-overlay' });
-  const close = () => { if (timerId) clearInterval(timerId); stopSpeaking(); overlay.remove(); };
+  const close = () => { if (timerId) clearInterval(timerId); stopSpeaking(); closeFix(); overlay.remove(); };
+
+  // ---------- correction bubble (tap a wrong word) ----------
+  let fixPop = null;
+  function onFixDocDown(e) { if (fixPop && !fixPop.contains(e.target)) closeFix(); }
+  function closeFix() { fixPop?.remove(); fixPop = null; document.removeEventListener('pointerdown', onFixDocDown, true); }
+  function showFix(w) {
+    closeFix();
+    const pop = h('div', { class: 'wm-fix', dir: 'rtl', role: 'menu' },
+      h('div', { class: 'wt-word', dir: 'ltr' }, w.orig),
+      h('div', { class: 'row gap' },
+        h('button', { class: 'btn small', role: 'menuitem', onclick: () => { if (!speak(w.cmp, getAccent(), {})) toast('النطق مش متاح على الجهاز ده.', 'error'); } }, [icon('volume'), ' نطق']),
+        h('button', { class: 'btn small', role: 'menuitem', onclick: () => { closeFix(); openAddToList([w.cmp]); } }, [icon('plus'), ' حفظ'])));
+    document.body.append(pop); fixPop = pop;
+    const r = w.el.getBoundingClientRect();
+    const pw = pop.offsetWidth, ph = pop.offsetHeight;
+    pop.style.left = Math.max(8, Math.min(r.left + r.width / 2 - pw / 2, window.innerWidth - pw - 8)) + 'px';
+    const above = r.top - ph - 8;
+    pop.style.top = (above >= 56 ? above : Math.min(window.innerHeight - ph - 8, r.bottom + 8)) + 'px';
+    document.addEventListener('pointerdown', onFixDocDown, true);
+  }
 
   // ---------- setup screen ----------
   let mode = 'copy';
@@ -48,6 +69,8 @@ export function openWritingMode(text) {
 
   // ---------- shared practice scaffolding ----------
   function start(which, durationSec) {
+    closeFix();
+    let resultsExtra = null;
     const t0 = Date.now(); let done = false;
     let correct = 0, attempted = 0;
     const timeEl = h('strong', {}, durationSec ? fmtTime(durationSec) : '0:00');
@@ -74,6 +97,8 @@ export function openWritingMode(text) {
       clear(overlay);
       overlay.append(h('div', { class: 'wm-wrap' },
         h('div', { class: 'wm-top' }, h('h1', {}, timeUp ? '⏰ الوقت خلص' : 'خلصت! 🎉'), h('button', { class: 'icon-btn', 'aria-label': 'اقفل', onclick: close }, icon('x'))),
+        resultsExtra,
+        resultsExtra ? h('p', { class: 'muted small' }, 'دوس على أي كلمة حمرا تشوف تصحيحها وتسمعها أو تحفظها.') : null,
         h('div', { class: 'card', style: 'text-align:center;display:grid;gap:6px' },
           h('p', { style: 'font-size:1.3rem' }, h('strong', {}, `${correct}`), ` كلمة صح من ${attempted}`),
           h('p', {}, `الدقة: `, h('strong', {}, acc + '%')),
@@ -84,12 +109,12 @@ export function openWritingMode(text) {
           h('button', { class: 'btn', onclick: setup }, 'غيّر الوضع'),
           h('button', { class: 'btn', onclick: close }, 'اقفل'))));
     };
-    if (which === 'copy') copyView(stats, updStats, finish, (c, a) => { correct = c; attempted = a; });
+    if (which === 'copy') copyView(stats, updStats, finish, (c, a) => { correct = c; attempted = a; }, (el) => { resultsExtra = el; });
     else dictView(stats, updStats, finish, () => ({ add: (c, a) => { correct += c; attempted += a; } }));
   }
 
   // ---------- copy mode (inline: he types on the text itself) ----------
-  function copyView(stats, updStats, finish, setScore) {
+  function copyView(stats, updStats, finish, setScore, setExtra) {
     clear(overlay);
     const words = []; // {el, letters[], extra, cmp, typed}
     const target = h('div', { class: 'wm-target wm-inline', lang: 'en' });
@@ -102,7 +127,7 @@ export function openWritingMode(text) {
         const letters = [];
         for (const ch of part) { const ls = h('span', { class: 'wm-l' }, ch); letters.push(ls); w.append(ls); }
         const extra = h('span', { class: 'wm-extra' }); w.append(extra);
-        words.push({ el: w, letters, extra, cmp: norm(part), typed: '' });
+        words.push({ el: w, letters, extra, cmp: norm(part), orig: part, typed: '' });
         p.append(w);
       }
       target.append(p);
@@ -155,7 +180,13 @@ export function openWritingMode(text) {
       if (wi === words.length - 1 && norm(v) === w.cmp) commit();
     });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } });
-    target.addEventListener('pointerdown', (e) => { e.preventDefault(); input.focus(); });
+    target.addEventListener('pointerdown', (e) => {
+      const badEl = e.target.closest && e.target.closest('.wm-w.bad');
+      e.preventDefault();
+      if (badEl) { const w = words.find((x) => x.el === badEl); if (w) showFix(w); return; }
+      closeFix(); input.focus();
+    });
+    setExtra(target);
     overlay.append(h('div', { class: 'wm-wrap' },
       h('div', { class: 'wm-top' }, h('h2', {}, 'انسخ النص'), h('button', { class: 'icon-btn', 'aria-label': 'اقفل', onclick: close }, icon('x'))),
       h('p', { class: 'muted small' }, 'اكتب على الكلام نفسه — المسافة بتنقلك للكلمة اللي بعدها.'),
