@@ -26,3 +26,33 @@ export async function translateSentence(text, to) {
   await kvSet(key, out);
   return out;
 }
+
+// A paragraph, a sentence, or a whole article: split into chunks the proxy accepts, translate them in order.
+function chunks(text) {
+  const out = [];
+  for (const para of String(text).split(/\r?\n+/)) {
+    const p = clean(para); if (!p) continue;
+    const parts = p.match(/[^.!?\u061F\u2026]+[.!?\u061F\u2026]*\s*/g) || [p];
+    let buf = '';
+    for (const piece of parts) {
+      if (buf && (buf + piece).length > 450) { out.push(buf.trim()); buf = piece; } else { buf += piece; }
+      while (buf.length > 450) { out.push(buf.slice(0, 450).trim()); buf = buf.slice(450); }
+    }
+    if (buf.trim()) out.push(buf.trim());
+  }
+  return out;
+}
+
+// to = 'en' or 'ar'. onProgress(done, total). Returns '' if any chunk fails (offline or blocked).
+export async function translateLong(text, to, onProgress) {
+  const list = chunks(text); if (!list.length) return '';
+  const res = [];
+  for (let i = 0; i < list.length; i++) {
+    if (onProgress) onProgress(i, list.length);
+    const t = await translateSentence(list[i], to);
+    if (!t) return '';
+    res.push(t);
+  }
+  if (onProgress) onProgress(list.length, list.length);
+  return res.join('\n\n');
+}
