@@ -45,8 +45,8 @@ export async function render(host) {
     clear(head);
     head.append(
       h('div', { class: 'grow' },
-        h('h1', {}, [icon('star'), 'My Lists']),
-        h('p', { class: 'muted' }, rows.length ? `${pl(rows.length, 'list')} · ${pl(counts.learning + counts.learned)} · ${counts.learned} learned` : 'Your words, grouped the way you like.')),
+        h('h1', {}, [icon('star'), 'قوايمي']),
+        h('p', { class: 'muted' }, rows.length ? `${pl(rows.length, 'list')} · ${pl(counts.learning + counts.learned)} · ${counts.learned} متعلمة` : 'كلماتك مقسمة بالطريقة اللي تحبها.')),
       h('button', { class: 'btn primary', onclick: newList }, [icon('plus'), 'New list']));
     clear(tools);
     tools.append(filter,
@@ -73,7 +73,7 @@ export async function render(host) {
     return h('article', { class: 'card list-card2' },
       h('div', { class: 'lc-head' },
         h('div', { class: 'grow' }, h('h3', { class: 'lc-name' }, h('a', { href: '#/list/' + l.id }, l.name)),
-          h('p', { class: 'muted small' }, `${pl(l.count)} · ${l.learned} learned`)),
+          h('p', { class: 'muted small' }, `${pl(l.count)} · ${l.learned} متعلمة`)),
         ring(pct)),
       h('div', { class: 'progress-bar' }, h('div', { style: `width:${pct}%` })),
       h('div', { class: 'row gap wrap lc-chips' },
@@ -101,7 +101,7 @@ export async function render(host) {
 /* ============================ one list: the editor ============================ */
 export async function renderDetail(host, { arg }) {
   const first = await getList(arg);
-  if (!first) { host.append(notice('List not found.', 'error'), h('a', { class: 'btn', href: '#/lists' }, 'Back to My Lists')); return; }
+  if (!first) { host.append(notice('List not found.', 'error'), h('a', { class: 'btn', href: '#/lists' }, 'رجوع لقوايمي')); return; }
   const head = h('header', {});
   const addCard = h('section', { class: 'card add-card' });
   const toolbar = h('div', { class: 'list-toolbar' });
@@ -109,7 +109,7 @@ export async function renderDetail(host, { arg }) {
   const rowsHost = h('div', { class: 'wed-list' });
   const bulk = h('div', { class: 'bulk-bar', hidden: true });
   const filterInput = h('input', { class: 'input search-inline', type: 'search', placeholder: 'Find a word in this list…', 'aria-label': 'Find a word in this list' });
-  host.append(h('a', { href: '#/lists', class: 'back-link' }, [icon('chevron'), 'My Lists']), head, addCard, toolbar, listenHost, rowsHost, bulk);
+  host.append(h('a', { href: '#/lists', class: 'back-link' }, [icon('chevron'), 'قوايمي']), head, addCard, toolbar, listenHost, rowsHost, bulk);
 
   let selecting = false; const sel = new Set(); let filter = '';
   filterInput.addEventListener('input', () => { filter = filterInput.value.trim().toLowerCase(); paintRows(); });
@@ -134,7 +134,7 @@ export async function renderDetail(host, { arg }) {
         h('div', { class: 'grow' },
           h('h1', { class: 'list-title' }, h('span', { class: 'list-title-txt' }, cur.name),
             h('button', { class: 'icon-btn small', title: 'Rename', 'aria-label': 'Rename this list', onclick: rename }, icon('edit'))),
-          h('p', { class: 'muted small' }, `${pl(cur.terms.length)} · ${learned} learned · ${dueN} due · ${newN} new`)),
+          h('p', { class: 'muted small' }, `${pl(cur.terms.length)} · ${learned} متعلمة · ${dueN} مستحقة · ${newN} جديدة`)),
         ring(pct, true)),
       h('div', { class: 'progress-bar' }, h('div', { style: `width:${pct}%` })),
       h('div', { class: 'row gap wrap head-actions' },
@@ -150,13 +150,13 @@ export async function renderDetail(host, { arg }) {
 
     // add words
     clear(addCard);
-    const input = h('input', { class: 'input', placeholder: 'Add a word or phrase…', 'aria-label': 'Add words to this list', autocomplete: 'off', autocapitalize: 'none' });
+    const input = h('input', { class: 'input', placeholder: 'اكتب كلمة أو عبارة…', 'aria-label': 'ضيف كلمات للقايمة دي', autocomplete: 'off', autocapitalize: 'none' });
     addCard.append(
-      h('div', { class: 'row between gap' }, h('h2', {}, [icon('plus'), 'Add words']), h('span', { class: 'muted small' }, 'comma or new line for more than one')),
+      h('div', { class: 'row between gap' }, h('h2', {}, [icon('plus'), 'ضيف كلمات']), h('span', { class: 'muted small' }, 'فاصلة أو سطر جديد لو أكتر من كلمة')),
       h('form', { class: 'add-form', onsubmit: async (e) => { e.preventDefault(); const terms = parseTerms(input.value); if (!terms.length) return; input.value = ''; await add(terms); } },
         input, h('button', { class: 'btn primary', type: 'submit' }, 'Add')),
       h('div', { class: 'row gap wrap add-tools' },
-        h('button', { class: 'btn small', onclick: bulkAdd }, [icon('layers'), 'Bulk add']),
+        h('button', { class: 'btn small', onclick: bulkAdd }, [icon('layers'), 'ضيف مجموعة']),
         h('button', { class: 'btn small' + (selecting ? ' primary' : ''), onclick: toggleSelect }, [icon('check'), selecting ? 'Done selecting' : 'Select words']),
         sortSelect()));
 
@@ -203,7 +203,7 @@ export async function renderDetail(host, { arg }) {
           h('div', { class: 'wed-title' },
             h('a', { class: 'word-link', href: '#/word/' + encodeURIComponent(t) }, t),
             w?.meanings?.[0]?.short_ar ? h('span', { class: 'wed-ar' }, ar(w.meanings[0].short_ar)) : null,
-            h('span', { class: 'pill ' + (isLearned ? 'learned' : 'learning') }, isLearned ? 'Learned' : 'Learning')),
+            h('span', { class: 'pill ' + (isLearned ? 'learned' : 'learning') }, isLearned ? 'متعلمة' : 'بتتعلم')),
           !w ? h('p', { class: 'muted small' }, 'Not downloaded yet. It loads when you are online.') : h('p', { class: 'muted small wed-def' }, (w.meanings[0]?.def_en || '').slice(0, 90)),
           h('p', { class: 'muted small due-txt' }, fmtDue(st)),
           exLine ? h('p', { class: 'ex-line', dir: 'ltr', lang: 'en' }, exLine) : null,
@@ -224,7 +224,7 @@ export async function renderDetail(host, { arg }) {
         h('span', { class: 'bulk-count' }, `${sel.size} selected`),
         h('button', { class: 'btn small', onclick: async () => { const all = (await getList(arg)).terms; all.forEach((t) => sel.add(t)); paintRows(data); updateBulk(); } }, 'All'),
         h('button', { class: 'btn small', onclick: () => move([...sel]) }, [icon('move'), 'Move']),
-        h('button', { class: 'btn small', onclick: () => markAll('learned') }, [icon('check'), 'Learned']),
+        h('button', { class: 'btn small', onclick: () => markAll('learned') }, [icon('check'), 'متعلمة']),
         h('button', { class: 'btn small', onclick: () => markAll('learning') }, [icon('refresh'), 'Learning']),
         h('button', { class: 'btn small danger-outline', onclick: () => remove([...sel]) }, [icon('trash'), 'Delete']),
         h('button', { class: 'icon-btn small', 'aria-label': 'Clear selection', onclick: () => { sel.clear(); paintRows(data); updateBulk(); } }, icon('x')));
@@ -238,13 +238,13 @@ export async function renderDetail(host, { arg }) {
       paintRows(data); updateBulk();
       clear(addCard.querySelector('.add-tools'));
       addCard.querySelector('.add-tools')?.append(
-        h('button', { class: 'btn small', onclick: bulkAdd }, [icon('layers'), 'Bulk add']),
+        h('button', { class: 'btn small', onclick: bulkAdd }, [icon('layers'), 'ضيف مجموعة']),
         h('button', { class: 'btn small' + (selecting ? ' primary' : ''), onclick: toggleSelect }, [icon('check'), selecting ? 'Done selecting' : 'Select words']),
         sortSelect());
     }
     function sortSelect() {
       return h('select', { class: 'input inline-select', 'aria-label': 'Sort the words in this list', onchange: async (e) => { const v = e.target.value; e.target.value = ''; if (!v) return; await sortListTerms(arg, v); await draw(); toast('Words sorted.', 'success'); } },
-        h('option', { value: '' }, 'Sort words…'),
+        h('option', { value: '' }, 'رتّب الكلمات…'),
         h('option', { value: 'az' }, 'A → Z'),
         h('option', { value: 'za' }, 'Z → A'),
         h('option', { value: 'status' }, 'New first'));
@@ -274,7 +274,7 @@ export async function renderDetail(host, { arg }) {
       const seg = h('div', { class: 'ap-seg' }, ['learning', 'learned'].map((v) => h('button', {
         type: 'button', class: 'ap-opt', 'aria-pressed': status === v,
         onclick: (e) => { status = v; [...seg.children].forEach((b) => b.setAttribute('aria-pressed', b === e.currentTarget)); }
-      }, v === 'learned' ? 'Learned' : 'Learning')));
+      }, v === 'learned' ? 'متعلمة' : 'بتتعلم')));
       const body = h('div', { class: 'edit-word' },
         h('p', { class: 'muted small' }, w?.meanings?.[0]?.def_en || 'This word is not downloaded yet.'),
         h('label', {}, 'Word', nameIn),
