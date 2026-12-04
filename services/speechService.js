@@ -1,3 +1,4 @@
+import { kUrl, audioUrl } from './proxy.js';
 // Pronunciation. Order: (1) real recorded audio (from the saved word, else fetched from dictionaryapi.dev, US/UK where available),
 // played through a normal audio element; (2) only if no recording exists, the best available local browser voice.
 // The chosen accent ('us' | 'uk' | 'au' | 'in') applies to every spoken word and sentence in the app.
@@ -39,7 +40,7 @@ export async function recordedAudio(word) {
   if (navigator.onLine === false) return null;
   let out = null; let failed = false;
   try {
-    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 3500); let r; try { r = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(w), { signal: ac.signal }); } finally { clearTimeout(tm); }
+    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 3500); let r; try { r = await fetch(kUrl('dict', { q: w }), { signal: ac.signal }); } finally { clearTimeout(tm); }
     if (r.ok) {
       const j = await r.json(); const urls = j.flatMap((e) => (e.phonetics || []).map((p) => p.audio)).filter(Boolean).map((u) => (u.startsWith('//') ? 'https:' + u : u));
       out = { us: urls.find((u) => /-us\b|-us\./i.test(u)) || '', uk: urls.find((u) => /-uk\b|-uk\./i.test(u)) || '', any: urls[0] || '' };
@@ -52,7 +53,7 @@ export async function recordedAudio(word) {
 const ready = new Map();
 function warmAudio(src) {
   let a = ready.get(src); if (a) return a;
-  a = new Audio(); a.preload = 'auto'; a.src = src; ready.set(src, a); if (ready.size > 40) ready.delete(ready.keys().next().value); return a;
+  a = new Audio(); a.preload = 'auto'; a.src = audioUrl(src); ready.set(src, a); if (ready.size > 40) ready.delete(ready.keys().next().value); return a;
 }
 // Call when a word is shown: makes its next tap instant.
 export function prewarm(word, _accent, audio = {}) {
