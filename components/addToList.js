@@ -21,7 +21,7 @@ export async function openAddToList(terms, { onDone } = {}) {
   } }, '＋ Create New List');
   await render();
   const body = h('div', {}, h('p', { class: 'muted' }, terms.length === 1 ? `Add “${terms[0]}” to:` : `Add ${terms.length} words to:`), box, h('div', { class: 'row gap' }, newName, createBtn));
-  const m = openModal({ title: 'Add to List', body, actions: [h('button', { class: 'btn', onclick: () => m.close() }, 'Cancel'),
+  const m = openModal({ title: 'Add to List', body, actions: [h('button', { class: 'btn', onclick: () => m.close() }, 'إلغاء'),
     h('button', { class: 'btn primary', onclick: async () => {
       if (newName.value.trim()) { try { selected.add((await createList(newName.value)).id); } catch (e) { toast(e.message, 'error'); return; } }
       if (!selected.size) { toast('Choose at least one list, or type a new list name.', 'error'); return; }
