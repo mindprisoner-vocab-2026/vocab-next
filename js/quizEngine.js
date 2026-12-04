@@ -58,7 +58,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       if (others.length < 2) return null;
       return { prompt: `Which picture matches “${e.term}”?`, speak: e.term, options: mkOptions({ img: imgMap.get(e.term), text: e.term }, sample(others, 2)), answerText: e.term };
     },
-    recall: (e, m) => ({ prompt: 'Type the word or phrase for this meaning:', sentence: m.def_en, arabic: m.short_ar, hint: e.term[0] + ' ' + '_ '.repeat(Math.max(0, e.term.length - 1)).trim(), answerText: e.term, free: true }),
+    recall: (e, m) => ({ prompt: 'اكتب الكلمة أو التعبير اللي معناه كده:', sentence: m.def_en, arabic: m.short_ar, hint: e.term[0] + ' ' + '_ '.repeat(Math.max(0, e.term.length - 1)).trim(), answerText: e.term, free: true }),
   };
   const firstExample = (e) => {
     let fallback = '';
