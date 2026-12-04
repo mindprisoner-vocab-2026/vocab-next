@@ -22,23 +22,22 @@ function left(ms) {
   const hr = Math.floor(m / 60), r = m % 60;
   return r ? `${arNum(hr)} ساعة و${arNum(r)} دقيقة` : `${arNum(hr)} ساعة`;
 }
-function jitsi(room, listen, name) {
-  // Jitsi reads its options from the hash, not the query string, and expects the display name quoted
-  // (userInfo.displayName="Name"). Encoded by hand: URLSearchParams would turn spaces into '+'.
-  const nm = String(name || 'ضيف').trim().replace(/"/g, '');
+function jitsi(room, listen) {
+  // No display name in the URL: the name is typed once on Jitsi's own join screen and kept on the
+  // device. Anything in the link is visible to whoever the link is forwarded to.
   const parts = [
-    `userInfo.displayName=${encodeURIComponent('"' + nm + '"')}`,
     `config.startWithAudioMuted=${listen ? 'true' : 'false'}`,
     'config.startWithVideoMuted=true',
-    'config.prejoinPageEnabled=false',
-    'config.prejoinConfig.enabled=false',
-    'config.requireDisplayName=false',
+    'config.prejoinPageEnabled=true',
+    'config.requireDisplayName=true',
     'config.disableDeepLinking=true',
   ];
   return `https://meet.ffmuc.net/${encodeURIComponent(room)}#${parts.join('&')}`;
 }
-function openRoom(s, me, listen, live = true) {
-  const url = jitsi(s.room, listen, me?.display_name || me?.username);
+const cleanLink = (room) => `https://meet.ffmuc.net/${encodeURIComponent(room)}`;
+function openRoom(s, listen) {
+  const url = jitsi(s.room, listen);
+  const share = cleanLink(s.room);
   // Declared before the markup: the close button below closes over it.
   let box = null;
   const closeRoom = () => {
@@ -52,12 +51,14 @@ function openRoom(s, me, listen, live = true) {
   box = h('div', { class: 'room-overlay' },
     h('div', { class: 'room-wrap' },
       h('div', { class: 'room-head' }, h('strong', {}, s.title),
-        h('span', { class: 'muted small' }, (listen ? 'داخل تسمع بس' : 'داخل بصوتك') + (live ? '' : ' · الجلسة لسه مبدأتش، تقدر تستنى جوه'))),
+        h('span', { class: 'muted small' }, listen ? 'داخل تسمع بس' : 'داخل بصوتك')),
       h('div', { class: 'card room-card' },
         h('p', {}, 'الجلسة بتفتح في تاب جديد. دوس الزرار تحت وسيب التطبيق مفتوح زي ما هو.'),
+        notice('الصوت بيروح على سيرفر Jitsi عام (meet.ffmuc.net)، مش على سيرفر كلمة. أي حد معاه اللينك يقدر يدخل الغرفة، ومحدش بيسجل من عندنا.', 'warn'),
+        h('p', { class: 'muted small' }, 'صاحب الجلسة يقدر يقفل الغرفة بكلمة سر من جوه Jitsi: من قايمة ⋯ ← «إضافة كلمة سر». بعدها أي حد جديد لازم يكتبها.'),
         h('a', { class: 'btn primary big wide', href: url, rel: 'noopener', onclick: (e) => { e.preventDefault(); const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url; } }, [icon('users'), ' افتح الجلسة']),
         h('div', { class: 'row gap wrap', style: 'margin-top:8px' },
-          h('button', { class: 'btn', onclick: () => copyText(url, 'لينك الجلسة اتنسخ.') }, [icon('share'), ' انسخ اللينك']),
+          h('button', { class: 'btn', onclick: () => copyText(share, 'لينك الجلسة اتنسخ.') }, [icon('share'), ' انسخ اللينك']),
           h('button', { class: 'btn', onclick: closeRoom }, 'اقفل')))));
   document.body.append(box); document.body.style.overflow = 'hidden';
   window.addEventListener('hashchange', closeRoom);
@@ -96,7 +97,7 @@ export async function render(host, { params }) {
   clear(root);
   const head = h('div', { class: 'row between' }, h('h1', {}, [icon('users'), ' جلسات صوتية']),
     h('button', { class: 'btn primary', onclick: () => formModal({}, async (v) => { await C.createSession(v); toast('الجلسة اتعملت.', 'success'); render(clear(host), { params }); }) }, '+ جلسة جديدة'));
-  root.append(head, h('p', { class: 'muted small' }, 'جلسات بالصوت مع أصحابك. الميعاد والموضوع والقواعد قدامك قبل ما تدخل. مفيش تسجيل.'));
+  root.append(head, h('p', { class: 'muted small' }, 'جلسات بالصوت مع أصحابك. الميعاد والموضوع والقواعد قدامك قبل ما تدخل. الصوت بيروح على سيرفر Jitsi عام، ومحدش بيسجل من عندنا.'));
 
   const now = Date.now();
   const upcoming = list.filter((s) => new Date(s.starts_at).getTime() + s.minutes * 60000 > now);
@@ -112,9 +113,13 @@ function card(s, me, host, params) {
   const start = new Date(s.starts_at).getTime(), end = start + s.minutes * 60000, now = Date.now();
   const live = now >= start - 10 * 60000 && now <= end;
   const cd = h('span', { class: 'badge big' }, live ? 'شغالة دلوقتي' : `بعد ${left(start - now)}`);
-  if (!live && now < start) { const t = setInterval(() => { const ms = start - Date.now(); if (ms <= 0) { clearInterval(t); cd.textContent = 'شغالة دلوقتي'; } else cd.textContent = `بعد ${left(ms)}`; }, 30000); }
+  if (!live && now < start) { const t = setInterval(() => { const ms = start - Date.now(); if (ms <= 0) { clearInterval(t); render(clear(host), { params }); } else cd.textContent = `بعد ${left(ms)}`; }, 30000); }
   const isHost = s.mine;
-  const join = h('button', { class: 'btn primary', onclick: () => openRoom(s, me, s.listen_only, live) }, [icon('users'), s.listen_only ? ' ادخل تسمع بس' : ' ادخل الجلسة']);
+  const canJoin = now >= start - 10 * 60000;
+  const openAt = new Date(start).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  const join = canJoin
+    ? h('button', { class: 'btn primary', onclick: () => openRoom(s, s.listen_only) }, [icon('users'), s.listen_only ? ' ادخل تسمع بس' : ' ادخل الجلسة'])
+    : h('button', { class: 'btn', disabled: true, 'aria-disabled': 'true' }, [icon('clock'), ` هتفتح الساعة ${openAt}`]);
   const actions = h('div', { class: 'row gap wrap' }, join,
     h('button', { class: 'btn', onclick: async () => { const url = location.origin + location.pathname + '#/sessions?join=' + s.id; try { await navigator.clipboard.writeText(url); toast('اللينك اتنسخ.', 'success'); } catch { prompt('انسخ اللينك:', url); } } }, 'لينك الجلسة'),
     isHost ? h('button', { class: 'btn', onclick: () => formModal({ ...s, starts_at: new Date(start - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) }, async (v) => { await C.updateSession(s.id, v); toast('اتعدلت.', 'success'); render(clear(host), { params }); }) }, 'تعديل') : null,
