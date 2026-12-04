@@ -55,7 +55,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
         const found = await findMainImage(entry.term, (entry.meanings[0]?.pos || 'noun').toLowerCase());
         if (found) { found.v = 2; try { await saveImageLocally(entry.term, found.url, { credit: found.credit }); } catch { /* still usable online */ } entry.mainImage = found; }
         else if (stale) entry.mainImage = null;
-        if (!found && !entry.mainImage && (!entry.aiFailedAt || Date.now() - entry.aiFailedAt > 600000) && entry.meanings[0]) { // no verified photo: one automatic AI picture, cached per word + meaning
+        if (false && !found && !entry.mainImage && (!entry.aiFailedAt || Date.now() - entry.aiFailedAt > 600000) && entry.meanings[0]) { // no verified photo: one automatic AI picture, cached per word + meaning
           const m0 = entry.meanings[0]; const r = await generateAiImage(buildAiPrompt(entry.term, m0.pos, m0.def_en), null, aiSeed(entry.term, m0.pos, m0.def_en)).catch(() => ({ ok: false }));
           if (r.ok && r.blob) { await saveBlobLocally(entry.term, r.image, r.blob, { ai: true, credit: 'مولّدة بـAI' }); entry.mainImage = { url: r.image, credit: 'مولّدة بـAI', source: 'ai', v: 2 }; entry.aiFailedAt = 0; } else entry.aiFailedAt = Date.now();
         }
@@ -140,7 +140,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       // مفيش صورة = مفيش صندوق خالص (الصندوق الرمادي الفاضي كان بيبان كأنه صورة مكسورة).
       blockedImg ? h('p', { class: 'muted small no-img' }, 'مفيش صور للكلمة دي.') : imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: 'صورة ' + entry.term, class: 'zoomable', title: 'دوس تكبّرها', onclick: () => openLightbox(imgUrl, entry.term, entry.mainImage?.credit) }),
         h('figcaption', { class: 'muted small' }, 'صورة: ' + ((entry.mainImage?.credit === 'AI generated' ? 'مولّدة بـAI' : entry.mainImage?.credit) || entry.mainImage?.source || ''))) : null,
-      blockedImg ? null : (() => { const d = h('details', { class: 'more-menu pic-menu' }, h('summary', { class: 'link-btn' }, [icon('camera'), imgUrl ? 'غيّر الصورة' : 'ضيف صورة']),
+      true ? null : (() => { const d = h('details', { class: 'more-menu pic-menu' }, h('summary', { class: 'link-btn' }, [icon('camera'), imgUrl ? 'غيّر الصورة' : 'ضيف صورة']),
         h('div', { class: 'menu' }, h('button', { type: 'button', onclick: () => { d.open = false; pickMyPhoto(); } }, [icon('image'), 'صورتي']),
           myPhoto ? h('button', { type: 'button', onclick: async () => { d.open = false; await kvSet('photo:' + entry.term, null); imgUrl = null; ensureImage(); } }, [icon('trash'), 'شيل صورتي']) : null,
           h('button', { type: 'button', onclick: () => { d.open = false; openGallery(entry, async () => { await kvSet('photo:' + entry.term, null); imgUrl = null; ensureImage(); }); } }, [icon('camera'), 'صور أكتر']),
