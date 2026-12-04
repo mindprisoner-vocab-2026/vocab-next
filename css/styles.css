@@ -949,3 +949,17 @@ body.atom-lock { overflow: hidden; }
 .atom-hue { width: 100%; accent-color: #fff; height: 1.6rem; background: linear-gradient(90deg,#f55,#fa5,#ee5,#5e5,#5ee,#55f,#e5e,#f55); border-radius: 999px; -webkit-appearance: none; appearance: none; }
 .atom-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; border: 2px solid rgba(0,0,0,.4); }
 .atom-hue::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; border: 2px solid rgba(0,0,0,.4); }
+
+/* خلفيات العوالم: طبقة لكل ثيم بتتبدل بنعومة */
+.atom-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; transition: filter .6s ease; }
+.atom-bgl { position: absolute; inset: 0; opacity: 0; transition: opacity 1s ease; }
+.atom-bgl.on { opacity: 1; }
+.atom-bgl[data-w="galaxy"] { background: radial-gradient(55% 40% at 50% 50%, rgba(255,170,110,.30), transparent 70%), radial-gradient(80% 60% at 18% 18%, rgba(130,60,210,.40), transparent 70%), radial-gradient(70% 60% at 88% 88%, rgba(30,90,230,.34), transparent 70%), #05030d; }
+.atom-bgl[data-w="neural"] { background: radial-gradient(80% 60% at 25% 20%, rgba(190,60,160,.32), transparent 70%), radial-gradient(80% 60% at 85% 90%, rgba(40,130,180,.28), transparent 70%), radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%), #08051a; }
+.atom-bgl[data-w="atom"] { background: linear-gradient(rgba(70,170,255,.10) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgba(70,170,255,.10) 1px, transparent 1px) 0 0 / 28px 28px, radial-gradient(70% 55% at 50% 45%, rgba(20,150,190,.34), transparent 72%), #031321; }
+.atom-bgl[data-w="ocean"] { background: linear-gradient(180deg, #0e6a82 0%, #07405a 32%, #03213a 66%, #010c18 100%); }
+.atom-bgl[data-w="ocean"]::before { content: ''; position: absolute; inset: -20% -30% 20%; background: repeating-linear-gradient(104deg, rgba(170,255,240,.16) 0 5%, transparent 5% 15%); -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%); mask-image: linear-gradient(180deg, #000, transparent 85%); animation: atomShafts 11s ease-in-out infinite alternate; }
+@keyframes atomShafts { from { transform: translateX(-6%) skewX(-3deg); opacity: .55; } to { transform: translateX(6%) skewX(3deg); opacity: 1; } }
+.atom-eq { position: absolute; inset-inline-start: var(--x); top: var(--y); font: 500 .78rem/1 ui-monospace, 'Courier New', monospace; color: rgba(130,200,255,.5); direction: ltr; white-space: nowrap; animation: atomEq 14s ease-in-out infinite alternate; animation-delay: var(--d); text-shadow: 0 0 8px rgba(70,170,255,.5); }
+@keyframes atomEq { from { transform: translateY(0); opacity: .25; } to { transform: translateY(-14px); opacity: .7; } }
+@media (prefers-reduced-motion: reduce) { .atom-bgl[data-w="ocean"]::before, .atom-eq { animation: none; } }
