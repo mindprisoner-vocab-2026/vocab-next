@@ -60,7 +60,12 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     },
     recall: (e, m) => ({ prompt: 'Type the word or phrase for this meaning:', sentence: m.def_en, arabic: m.short_ar, hint: e.term[0] + ' ' + '_ '.repeat(Math.max(0, e.term.length - 1)).trim(), answerText: e.term, free: true }),
   };
-  const build = (e, kind, m) => { const q = makers[kind]?.(e, m || e.meanings[0]); return q ? { type: kind, term: e.term, label: KIND_LABELS[kind], ...q } : null; };
+  const firstExample = (e) => {
+    let fallback = '';
+    for (const m of e.meanings) for (const ex of m.examples || []) { if (ex.mine) return ex.en; if (!fallback) fallback = ex.en; }
+    return fallback;
+  };
+  const build = (e, kind, m) => { const q = makers[kind]?.(e, m || e.meanings[0]); return q ? { type: kind, term: e.term, label: KIND_LABELS[kind], example: firstExample(e), ...q } : null; };
   const usable = (e) => e.meanings.filter((m) => m.common).slice(0, 4).concat(e.meanings.filter((m) => !m.common).slice(0, 0));
 
   if (oneEach) { // review: exactly one question per word, varied types, never two identical in a row
