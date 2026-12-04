@@ -145,7 +145,7 @@ export async function render(host, { arg }) {
       const busy = wasBusy();
       if (busy) countBusy();
       const kind = busy ? 'warn' : (e instanceof OfflineError ? 'warn' : (e instanceof NotFoundError ? 'info' : 'error'));
-      slot.append(h('h3', {}, isArabic(t) ? h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t) : t), notice(busy ? tr('search.long_fail') : (e.message || tr('search.error')), kind));
+      slot.append(h('h3', {}, isArabic(t) ? h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t) : t), notice(busy ? tr('search.long_fail') : (e instanceof NotFoundError ? tr('search.not_found') : (e.message || tr('search.error'))), kind));
       if (e instanceof NotFoundError) slot.append(h('p', { class: 'muted small' }, tr('search.spelling')));
       else slot.append(h('button', { class: 'btn primary', onclick: () => searchOne(t, i) }, [icon('retry'), tr('search.retry')]));
       if (isArabic(t)) { const en = h('input', { class: 'input', type: 'text', placeholder: tr('search.type_en'), 'aria-label': tr('search.en_word'), lang: 'en', dir: 'ltr', onkeydown: (ev) => { if (ev.key === 'Enter') go(); } }); const go = () => { const v = en.value.trim(); if (v) searchOne(v, i); };
