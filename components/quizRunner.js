@@ -29,6 +29,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
       if (q.example) feedback.append(h('div', { class: 'q-example', dir: 'ltr', lang: 'en' }, q.example));
       next.append(h('button', { class: 'btn primary wide', id: 'next-btn', onclick: () => { idx++; idx >= questions.length ? finish(false) : show(); } }, idx + 1 >= questions.length ? 'Finish' : 'Next ›'));
       if (!q.free) host.querySelector('#next-btn')?.focus();
+      setTimeout(() => { try { next.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch { /* older browsers */ } }, 60);
     };
     let body;
     if (q.free) {
