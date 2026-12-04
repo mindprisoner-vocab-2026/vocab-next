@@ -12,7 +12,7 @@ const BY_WORD = new Map(IMAGE_MANIFEST.map((e) => [e.word, e]));
 const localUrl = (file) => new URL('../assets/words/' + file, import.meta.url).href;
 export function curatedPhoto(term) {
   if (isSensitiveTerm(term)) return null;
-  for (const f of baseForms(term)) { const e = BY_WORD.get(f); if (e && PHOTO_MAP[f]) return { url: localUrl(e.file), word: f, credit: (e.author || '') + (e.license ? ' · ' + e.license : '') }; }
+  for (const f of baseForms(term)) { const e = BY_WORD.get(f); if (e && PHOTO_MAP[f]) return { url: localUrl(e.file), word: f, credit: (e.author_clean || '') + (e.license ? ' · ' + e.license : '') }; }
   return null;
 }
 export const imageCredit = (term) => curatedPhoto(term)?.credit || '';
