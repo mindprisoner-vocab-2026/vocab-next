@@ -12,6 +12,7 @@ import { openModal, promptDialog, confirmDialog } from '../../components/modal.j
 import { toast } from '../../components/toast.js';
 import { parseTerms, normalizeTerm, downloadText, todayKey, clip, arNum, arWords } from '../utils.js';
 import { speak } from '../../services/speechService.js';
+import { onLongPress } from '../../components/longPress.js';
 import { isOnline } from '../../services/network.js';
 import { listenMode } from '../../components/practice.js';
 import { buildAnkiDeck } from '../../services/features.js';
@@ -197,7 +198,7 @@ export async function renderDetail(host, { arg }) {
       const own = (ctxs.get(t) || [])[0]?.s;
       const dictEx = w?.meanings?.flatMap((m) => m.examples || []).find((x) => x.en)?.en;
       const exLine = own || dictEx;
-      return h('article', { class: 'card wed-row' + (selecting ? ' selecting' : ''), dataset: { term: t } },
+      return rowLP(h('article', { class: 'card wed-row' + (selecting ? ' selecting' : ''), dataset: { term: t } },
         selecting ? h('input', { type: 'checkbox', class: 'sel-box', checked: sel.has(t), 'aria-label': 'اختار ' + t, onchange: (e) => { if (e.target.checked) sel.add(t); else sel.delete(t); updateBulk(); } }) : null,
         h('div', { class: 'wed-main' },
           h('div', { class: 'wed-title' },
@@ -214,7 +215,7 @@ export async function renderDetail(host, { arg }) {
           h('button', { class: 'icon-btn small', title: 'انقل لقايمة تانية', 'aria-label': 'انقل ' + t + ' لقايمة تانية', onclick: () => move([t]) }, icon('move')),
           h('button', { class: 'icon-btn small', title: 'طلّع', 'aria-label': 'طلّع ' + t + ' فوق', disabled: idx <= 0, onclick: async () => { if (await moveTerm(arg, t, -1)) draw(); } }, icon('up')),
           h('button', { class: 'icon-btn small', title: 'نزّل', 'aria-label': 'نزّل ' + t + ' تحت', disabled: idx < 0 || idx >= cur.terms.length - 1, onclick: async () => { if (await moveTerm(arg, t, 1)) draw(); } }, icon('down')),
-          h('button', { class: 'icon-btn small danger', title: 'شيل من القايمة', 'aria-label': 'شيل ' + t + ' من القايمة', onclick: () => remove([t]) }, icon('x'))));
+          h('button', { class: 'icon-btn small danger', title: 'شيل من القايمة', 'aria-label': 'شيل ' + t + ' من القايمة', onclick: () => remove([t]) }, icon('x')))), t);
     }
     function updateBulk() {
       bulk.hidden = !selecting || sel.size === 0;
@@ -250,9 +251,10 @@ export async function renderDetail(host, { arg }) {
         h('option', { value: 'status' }, 'الجديد الأول'));
     }
     async function rename() { const n = await promptDialog('غيّر اسم القايمة', 'اسم القايمة', first.name); if (n) { await renameList(arg, n); await draw(); } }
+    function rowLP(row, t) { onLongPress(row, () => { if (!selecting) remove([t]); }); return row; }
     async function remove(terms) {
-      const ok = await confirmDialog(terms.length > 1 ? `Remove ${pl(terms.length)}?` : 'تشيل الكلمة؟',
-        terms.length > 1 ? `${pl(terms.length)} will leave this list. They stay in your dictionary.` : `Remove “${terms[0]}” from this list? It stays in your dictionary.`, 'شيل', true);
+      const ok = await confirmDialog(terms.length > 1 ? `تشيل ${pl(terms.length)}؟` : 'تشيل الكلمة؟',
+        terms.length > 1 ? `${pl(terms.length)} هيتشالوا من القايمة دي. هيفضلوا في قاموسك.` : `هتشيل «${terms[0]}» من القايمة دي. هتفضل في قاموسك.`, 'شيل', true);
       if (!ok) return;
       await removeTermsFromList(arg, terms); sel.clear(); toast(`اتشال ${pl(terms.length)}.`, 'success'); await draw();
     }
