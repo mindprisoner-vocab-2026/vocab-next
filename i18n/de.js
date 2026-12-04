@@ -966,4 +966,5 @@ export default {
   'pos.modal_verb': "Modalverb",
   'pos.proper_noun': "Eigenname",
   'pos.article': "Artikel",
+  'search.not_found': "Keine Ergebnisse gefunden.",
 };
