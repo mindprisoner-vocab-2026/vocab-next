@@ -182,7 +182,7 @@ export async function renderDetail(host, { arg }) {
       clear(rowsHost);
       const { cur, words, states, notes, ctxs } = d;
       if (!cur.terms.length) {
-        rowsHost.append(emptyState('list', 'القايمة دي فاضية', 'Add a word above, or paste a whole text into Document and save the words you want.',
+        rowsHost.append(emptyState('list', 'القايمة دي فاضية', 'ضيف كلمة من فوق، أو الصق نص كامل في «نص» واحفظ اللي يعجبك منه.',
           h('a', { class: 'btn primary', href: '#/scan' }, [icon('doc'), 'افتح نص'])));
         return;
       }
