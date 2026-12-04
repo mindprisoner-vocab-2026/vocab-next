@@ -707,3 +707,15 @@ body.sheet-open{overflow:hidden}
 .room-head{background:transparent;padding:0 4px;flex-direction:column;align-items:flex-start;gap:2px}
 .room-card{display:grid;gap:10px;text-align:center}
 .room-card .btn.big.wide{justify-content:center}
+
+/* RTL bottom bar: home on the right, progress on the left */
+.tabs{direction:rtl}
+/* people rows: never squeeze the name column, keep the counts on one line */
+.k-row{align-items:center}
+.k-row .grow{flex:1 1 auto;min-width:0}
+.k-row .grow > div{overflow-wrap:anywhere}
+.k-row .muted.small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* sticky header must never let page content show through; pages clear the bottom bar */
+.topbar{background:var(--surface)!important;backdrop-filter:saturate(1.4) blur(10px);box-shadow:0 1px 0 var(--border)}
+main{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
