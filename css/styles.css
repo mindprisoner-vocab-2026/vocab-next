@@ -963,3 +963,8 @@ body.atom-lock { overflow: hidden; }
 .atom-eq { position: absolute; inset-inline-start: var(--x); top: var(--y); font: 500 .78rem/1 ui-monospace, 'Courier New', monospace; color: rgba(130,200,255,.5); direction: ltr; white-space: nowrap; animation: atomEq 14s ease-in-out infinite alternate; animation-delay: var(--d); text-shadow: 0 0 8px rgba(70,170,255,.5); }
 @keyframes atomEq { from { transform: translateY(0); opacity: .25; } to { transform: translateY(-14px); opacity: .7; } }
 @media (prefers-reduced-motion: reduce) { .atom-bgl[data-w="ocean"]::before, .atom-eq { animation: none; } }
+
+.boot { display: grid; place-items: center; gap: .8rem; min-height: 50vh; color: var(--muted, #6b7280); }
+.boot-ring { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 3px solid rgba(120,130,150,.25); border-top-color: var(--accent, #3b82f6); animation: bootSpin .9s linear infinite; }
+@keyframes bootSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .boot-ring { animation: none; } }
