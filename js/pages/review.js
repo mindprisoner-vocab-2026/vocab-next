@@ -4,7 +4,7 @@ import { getLists, termsOfLists, getAllStates, getSettings, saveSettings, dueQue
 import { buildQuestions, pickReviewTerms, REVIEW_KINDS } from '../quizEngine.js';
 import { runSession } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
-import { uid, todayKey } from '../utils.js';
+import { uid, todayKey, arNum, arWords } from '../utils.js';
 
 export async function todayTerms() {
   const inLists = new Set(await termsOfLists(null)); const t = todayKey(); const day = (ts) => ts && todayKey(new Date(ts)) === t;
@@ -28,7 +28,7 @@ export async function startReview(host, { count, minutes, source, listIds, onExi
   const qs = (await buildQuestions({ terms, kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() })).slice(0, count);
   clear(host);
   if (!qs.length) { host.append(notice('الكلمات دي مش محفوظة على الجهاز لسه. دوّر عليها مرة وانت متصل وبعدين راجع.', 'warn')); return; }
-  const sub = h('div', {}); host.append(h('p', { class: 'muted' }, minutes ? `تمرين: ${qs.length} كلمة · لحد ${minutes} دقيقة` : `تمرين: ${qs.length} كلمة`), sub);
+  const sub = h('div', {}); host.append(h('p', { class: 'muted' }, minutes ? `تمرين: ${arWords(qs.length)} · لحد ${arNum(minutes)} دقيقة` : `تمرين: ${arWords(qs.length)}`), sub);
   runSession(sub, qs, { kind: 'review', title: 'تمرين', timeLimitSec: minutes ? minutes * 60 : 0, listIds: source === 'custom' ? [] : listIds, onExit: onExit || (() => { location.hash = '#/progress'; }) });
 }
 
@@ -47,7 +47,7 @@ export async function render(host, { params }) {
   const listChecks = h('div', { class: 'checks', hidden: true }, lists.length ? lists.map((l) => h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', value: l.id }), h('span', { class: 'dueLbl', 'data-id': l.id }, `${l.name} (${l.terms.length})`))) : h('span', { class: 'muted' }, 'لسه مفيش قوايم.'));
   sourceSel.addEventListener('change', () => (listChecks.hidden = !['lists', 'due'].includes(sourceSel.value)));
   listChecks.prepend(h('p', { class: 'muted small' }, 'علّم على القوايم اللي عايزها. من غير تعليم = كل قوايمك.'));
-  (async () => { for (const l of lists) { const c = await dueCounts([l.id]); const e = listChecks.querySelector(`.dueLbl[data-id="${l.id}"]`); if (e) e.textContent = `${l.name} (${l.terms.length}) · ${c.due} مستحقة · ${c.fresh} جديدة`; } })();
+  (async () => { for (const l of lists) { const c = await dueCounts([l.id]); const e = listChecks.querySelector(`.dueLbl[data-id="${l.id}"]`); if (e) e.textContent = `${l.name} (${arNum(l.terms.length)}) · ${arNum(c.due)} مستحقة · ${arNum(c.fresh)} جديدة`; } })();
   sourceSel.value = 'due'; listChecks.hidden = false;
   if (params.list) { sourceSel.value = 'due'; listChecks.hidden = false; listChecks.querySelectorAll('input').forEach((i) => (i.checked = i.value === params.list)); }
   const err = h('div', {});
