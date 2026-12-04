@@ -371,7 +371,7 @@ export async function render(host, ctx = {}) {
     if (ar) arEl.textContent = ar; else { arEl.textContent = 'مفيش ترجمة.'; arEl.removeAttribute('dir'); } placePop(btn);
   }
   textHost.addEventListener('pointerdown', (e) => { const b = e.target.closest('.sent'); if (!b || !sentMode) return; slpFired = false; slpX = e.clientX; slpY = e.clientY; clearTimeout(slpTimer);
-    slpTimer = setTimeout(() => { slpFired = true; hidePop(); stopPlayer(); setPlaying(false); const i = +b.dataset.i; const on = !sentSel.has(i); on ? sentSel.add(i) : sentSel.delete(i); drawSent(); try { navigator.vibrate?.(25); } catch { /* ignore */ } toast(on ? 'Selected. Press and hold other sentences to add more.' : 'اتشالت من الاختيار.', 'info', 1800); }, 450); });
+    slpTimer = setTimeout(() => { slpFired = true; hidePop(); stopPlayer(); setPlaying(false); const i = +b.dataset.i; const on = !sentSel.has(i); on ? sentSel.add(i) : sentSel.delete(i); drawSent(); try { navigator.vibrate?.(25); } catch { /* ignore */ } toast(on ? 'اتحددت. دوس مطوّل على جمل تانية لو عايز تضيفها.' : 'اتشالت من الاختيار.', 'info', 1800); }, 450); });
   textHost.addEventListener('pointermove', (e) => { if (slpTimer && Math.hypot(e.clientX - slpX, e.clientY - slpY) > 10) { clearTimeout(slpTimer); slpTimer = null; } });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) textHost.addEventListener(ev, () => { clearTimeout(slpTimer); slpTimer = null; });
   textHost.addEventListener('contextmenu', (e) => { if (sentMode && e.target.closest('.sent')) e.preventDefault(); });
@@ -443,7 +443,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     if (!isOnline()) { linkOut.append(notice('انت أوفلاين. اتصل بالنت عشان تفتح لينك.', 'warn')); return; }
     if (!signedIn()) { linkOut.append(notice('قراءة مقال من لينك محتاجة حساب. سجّل دخول، أو الصق نص المقال فوق بدل اللينك.', 'warn')); return; }
     linkOut.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), 'بقرا المقال…')); const text = await fetchArticle(u); clear(linkOut);
-    if (!text) { linkOut.append(notice('I could not read that page. Some sites block this. Copy the text and paste it above instead.', 'warn')); return; }
+    if (!text) { linkOut.append(notice('معرفتش أقرا الصفحة دي. بعض المواقع بتمنع القراءة. انسخ النص والزقه فوق بدل اللينك.', 'warn')); return; }
     paste.value = text; load(text); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const hardBtn = h('button', { class: 'btn', type: 'button', onclick: async (e) => {
