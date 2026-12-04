@@ -184,7 +184,11 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     h('span', { class: 'atom-label-word' }, ''),
     h('span', { class: 'atom-label-hint' }, 'دوس يفتح التفسير'));
   const reset = h('button', { class: 'atom-reset', type: 'button', 'aria-label': 'رجّع الكاميرا' }, 'رجّع الكاميرا');
-  const hint = h('div', { class: 'atom-hint' }, 'اسحب للف · اعصر بإصبعين للتقريب · اسحب بإصبعين للتحريك');
+  const hintX = h('button', { class: 'atom-hint-x', type: 'button', 'aria-label': 'اقفل التلميح' }, '×');
+  const hint = h('div', { class: 'atom-hint off', role: 'note' }, h('span', {}, 'اسحب للف · اعصر بإصبعين للتقريب · دوس على ذرة تفتح تفسيرها'), hintX);
+  let hintSeen = true; import('../js/store.js').then((m) => m.kvGet('atomHintSeen')).then((v) => { hintSeen = !!v; }).catch(() => {});
+  const emptyBox = atoms.length < 8 ? h('div', { class: 'atom-empty' }, h('p', {}, atoms.length ? 'عالمك لسه صغير. ضيف كلمات علشان يكبر' : 'عالمك فاضي. ضيف كلمات وهتشوفها بتتحول لذرات'), h('a', { class: 'btn', href: '#/' }, 'ضيف كلمات')) : null;
+  if (emptyBox) wrap.classList.add('is-sparse');
   const enterBtn = h('button', { class: 'atom-enter', type: 'button' }, [h('span', { class: 'atom-enter-ring', 'aria-hidden': 'true' }), 'ادخل العالم']);
   const exitBtn = h('button', { class: 'atom-exit', type: 'button', 'aria-label': 'اطلع من العالم' }, 'خروج');
   const sWord = h('button', { class: 'atom-sheet-word', type: 'button', title: 'دوس تسمعها' }, '');
@@ -201,12 +205,12 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     h('label', { class: 'atom-hue-l' }, h('span', {}, 'عدّل درجة اللون'), hueIn));
   const armChips = groups.map((g, gi) => { if (!g.terms.length) return null; const nm = String(g.name || '').trim() || 'قايمة'; const c = h('button', { class: 'arm-chip', type: 'button', 'aria-label': 'ركّز على ذراع ' + nm, title: nm }, h('i', { class: 'arm-dot' }), h('span', {}, nm.length > 14 ? nm.slice(0, 13) + '…' : nm)); c.addEventListener('click', (e) => { e.stopPropagation(); focusArm(gi); }); return c; });
   const armBox = h('div', { class: 'arm-chips', 'aria-hidden': 'false' }, armChips.filter(Boolean)); armBox.hidden = true;
-  wrap.append(armBox, label, reset, hint, enterBtn, exitBtn, themeBtn, themes, sheet);
+  wrap.append(...(emptyBox ? [emptyBox] : []), armBox, label, reset, hint, enterBtn, exitBtn, themeBtn, themes, sheet);
   wrap.append(h('div', { class: 'atom-legend' },
     h('span', {}, h('i', { class: 'dot learned' }), ' متعلمة ', arNum(groups.reduce((a, g) => a + g.terms.filter((t) => t.learned).length, 0))),
     h('span', {}, h('i', { class: 'dot learning' }), ' بتتعلمها ', arNum(groups.reduce((a, g) => a + g.terms.filter((t) => !t.learned).length, 0))),
     shown < total ? h('span', { class: 'atom-count' }, `بنعرض ${arNum(shown)} من ${arNum(total)} ذرة`) : null));
-  if (!atoms.length) { wrap.classList.remove('is-entering'); wrap.append(h('p', { class: 'muted' }, 'لسه مفيش كلمات في قوايمك. ضيف كلمات الأول وهتشوف عالمها هنا.')); return wrap; }
+  if (!atoms.length) { wrap.classList.remove('is-entering'); enterBtn.remove(); return wrap; }
 
   const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false }) || canvas.getContext('experimental-webgl');
   if (!gl) { wrap.classList.remove('is-entering'); wrap.append(h('p', { class: 'muted' }, 'المتصفح ده مش بيدعم WebGL، فمش هنقدر نعرض عالم الذرات. الأرقام تحت شغالة عادي.')); return wrap; }
@@ -278,7 +282,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let raf = 0, t0 = performance.now(), last = t0, running = false, visible = true, fpsFrames = 0, fpsAt = performance.now();
-  let immersive = false, mvp = null, proj = null, cssW = 320, rect = null, hoverIdx = -1, labelOn = false, tapTimer = 0, idleUntil = 0;
+  let downPick = -1, downAt = 0, immersive = false, mvp = null, proj = null, cssW = 320, rect = null, hoverIdx = -1, labelOn = false, tapTimer = 0, idleUntil = 0;
 
   const shapeBtns = SHAPES.map((sh) => { const b = h('button', { class: 'atom-chip', type: 'button', role: 'radio', 'data-id': sh.id }, sh.name); b.addEventListener('click', () => { applyShape(sh.id); mark(); save(); }); shapeRow.append(b); return b; });
   const palBtns = PALETTES.map((pp) => { const sw = pp.learned.concat(pp.learning); const b = h('button', { class: 'atom-chip pal', type: 'button', role: 'radio', 'data-id': pp.id }, h('i', { class: 'sw', style: `background:linear-gradient(135deg,${rgbToHex(pp.learned)},${rgbToHex(pp.learning)})` }), pp.name);
@@ -466,13 +470,15 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   }
   let mode = null, startPt = null, startCam = null, pinch = null, moved = 0;
   const nowMs = () => performance.now();
-  const hintOff = () => { hint.classList.add('off'); };
+  const hintOff = () => { if (!immersive) return; hint.classList.add('off'); if (!hintSeen) { hintSeen = true; import('../js/store.js').then((m) => m.kvSet('atomHintSeen', true)).catch(() => {}); } };
+  hintX.addEventListener('click', (e) => { e.stopPropagation(); hintOff(); });
+  ['pointerdown', 'pointerup'].forEach((n) => hintX.addEventListener(n, (e) => e.stopPropagation()));
 
   canvas.addEventListener('pointerdown', (e) => {
     try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     rect = canvas.getBoundingClientRect();
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    moved = 0; idleUntil = nowMs() + 5000; hintOff();
+    moved = 0; idleUntil = nowMs() + 5000; if (pointers.size === 1) { downPick = immersive ? pickAt(e.clientX, e.clientY, e.pointerType === 'mouse' ? 30 : 46) : -1; downAt = nowMs(); }
     if (pointers.size === 1) {
       mode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
       startPt = { x: e.clientX, y: e.clientY };
@@ -520,7 +526,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     if (wasSingle && moved < 8 && mode !== 'pinch') {
       if (!immersive) { enterWorld(); }
       else {
-        const i = pickAt(e.clientX, e.clientY, 30);
+        const rr = e.pointerType === 'mouse' ? 30 : 46; let i = downPick >= 0 ? downPick : pickAt(e.clientX, e.clientY, rr); if (i < 0) i = pickAt(e.clientX, e.clientY, rr);
         if (i < 0) { setHover(-1); closeSheet(); closeThemes(); }
         else { setHover(i); openSheet(i); clearTimeout(tapTimer); tapTimer = setTimeout(() => setHover(-1), 3400); }
       }
@@ -562,7 +568,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
 
   /* ---------- دخول وخروج العالم (كاميرا تغطس جوه) ---------- */
   function enterWorld() {
-    if (immersive) return; immersive = true; hintOff(); closeSheet();
+    if (immersive) return; immersive = true; closeSheet(); if (!hintSeen) setTimeout(() => { if (immersive && !hintSeen) hint.classList.remove('off'); }, 900);
     document.body.classList.add('atom-lock'); wrap.classList.add('immersive', 'is-diving');
     resize();
     if (!reduce) { cam.dist = 15; cam.pitch = -0.55; cam.yaw -= 1.1; }
