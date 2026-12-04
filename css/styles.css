@@ -317,6 +317,9 @@ body{padding-bottom:96px}
 .wm-modes{display:grid;gap:10px;margin:14px 0}
 .wm-mode{display:grid;justify-items:start;text-align:start;gap:3px}
 .wm-inline .wm-w{position:relative;white-space:nowrap}
+.wm-inline{background:none;border:0;padding:2px 0;box-shadow:none;color:var(--muted)}
+.wm-inline .wm-w.cur{outline:none;box-shadow:0 2px 0 var(--primary)}
+.wm-inline .wm-w.ok,.wm-inline .wm-w.bad{color:inherit;background:none;text-decoration:none}
 .wm-l.ok{color:var(--ok);font-weight:600}
 .wm-l.bad{color:var(--bad);text-decoration:underline}
 .wm-extra{color:var(--bad)}
