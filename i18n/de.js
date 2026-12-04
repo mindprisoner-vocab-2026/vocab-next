@@ -610,4 +610,5 @@ export default {
   "search.long_listen": "Übersetzung anhören",
   "search.long_pick": "Wörter aus dem Text wählen",
   "search.long_copied": "Übersetzung kopiert.",
+  "search.long_partial": "Nur ein Teil des Textes wurde übersetzt ({done} von {total}), weil der Übersetzer überlastet war. Versuch es gleich noch einmal.",
 };
