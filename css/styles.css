@@ -802,3 +802,11 @@ body.k-chat-open .k-chatpage{top:var(--topbar-h,56px)}
 }
 
 }
+
+/* avatar images keep their round shape inside a row and are not clipped by the card edge */
+.k-av{overflow:hidden}
+.k-av img, .k-av picture, .k-av canvas{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+@media (max-width:430px){
+  .k-row.k-person > span:first-child{overflow:visible;padding-inline-end:2px}
+  .k-row.k-person > span:first-child .k-av{width:36px;height:36px}
+}
