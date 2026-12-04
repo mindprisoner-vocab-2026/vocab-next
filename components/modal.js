@@ -32,3 +32,13 @@ export function promptDialog(title, label, initial = '') {
       actions: [h('button', { class: 'btn', onclick: () => finish(null) }, 'إلغاء'), h('button', { class: 'btn primary', onclick: () => finish(input.value.trim() || null) }, 'حفظ')] });
   });
 }
+
+// اختيار سبب من قايمة جاهزة (أسهل من الكتابة على الموبايل). بيرجّع النص أو null.
+export function choiceDialog(title, message, options, confirmLabel = 'ابعت') {
+  return new Promise((resolve) => {
+    let done = false, picked = options[0]; const finish = (v) => { if (!done) { done = true; resolve(v); m.close(); } };
+    const list = h('div', { class: 'choice-list', role: 'radiogroup' }, options.map((o, i) => { const b = h('button', { type: 'button', class: 'btn choice' + (i === 0 ? ' on' : ''), role: 'radio', 'aria-checked': String(i === 0), style: 'width:100%;text-align:start;margin-top:6px', onclick: () => { picked = o; [...list.children].forEach((c) => { c.classList.toggle('on', c === b); c.setAttribute('aria-checked', String(c === b)); }); } }, o); return b; }));
+    const m = openModal({ title, body: h('div', {}, h('p', {}, message), list), onClose: () => { if (!done) { done = true; resolve(null); } },
+      actions: [h('button', { class: 'btn', onclick: () => finish(null) }, 'إلغاء'), h('button', { class: 'btn primary', onclick: () => finish(picked) }, confirmLabel)] });
+  });
+}
