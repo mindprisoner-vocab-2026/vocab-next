@@ -335,4 +335,9 @@ export default {
   "search.type_en": "Écris le mot anglais",
   "search.en_word": "Mot anglais",
   "search.go": "Chercher",
+
+  // --- what's new ---
+  "wn.title": "Nouveautés dans Kalima",
+  "wn.version": "Version {v}",
+  "wn.ok": "Compris",
 };
