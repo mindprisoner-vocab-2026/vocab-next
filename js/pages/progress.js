@@ -1,7 +1,7 @@
 import { icon, dot } from '../../components/icons.js';
 import { h } from '../dom.js';
 import { getStats, getAllStates, termsOfLists } from '../store.js';
-import { fmtDuration, todayKey } from '../utils.js';
+import { fmtDuration, todayKey, arNum } from '../utils.js';
 import { barChart } from '../../components/charts.js';
 
 export async function render(host) {
@@ -22,11 +22,11 @@ export async function render(host) {
   const daysActive = st.activity.filter((a) => a.events > 0 && new Date(a.day).getTime() >= weekAgo - 864e5).length;
   const needs = states.filter((x) => inLists.has(x.term) && x.status !== 'learned' && (x.wrong || 0) > 0).sort((a, b) => ((b.wrong - b.right) - (a.wrong - a.right)) || b.lapses - a.lapses).slice(0, 10).map((x) => x.term);
   const weekCard = h('section', { class: 'card' }, h('h2', {}, 'الأسبوع ده'),
-    h('div', { class: 'stats-grid' }, ...[[learnedWk, 'كلمات اتعلمتها'], [addedWk, 'كلمات ضفتها'], [Math.min(7, daysActive) + '/7', 'أيام تمرين'], [wkTot ? Math.round((wkOk / wkTot) * 100) + '%' : '-', 'الدقة']].map(([n, l]) => h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l)))),
+    h('div', { class: 'stats-grid' }, ...[[arNum(learnedWk), 'كلمات اتعلمتها'], [arNum(addedWk), 'كلمات ضفتها'], [arNum(Math.min(7, daysActive)) + '/٧', 'أيام تمرين'], [wkTot ? arNum(Math.round((wkOk / wkTot) * 100)) + '%' : '-', 'الدقة']].map(([n, l]) => h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l)))),
     needs.length ? h('div', {}, h('h3', {}, 'محتاجة مراجعة'), h('div', { class: 'row gap wrap' }, needs.map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))), h('a', { class: 'btn primary', style: 'margin-top:.6rem', href: '#/quiz?terms=' + needs.map(encodeURIComponent).join('|') }, [icon('quiz'), 'تمرين على الكلمات دي'])) : h('p', { class: 'muted' }, 'مفيش حاجة محتاجة مراجعة زيادة الأسبوع ده.'));
   host.append(h('h1', {}, [icon('chart'), 'تقدّمي']), weekCard,
-    h('div', { class: 'stats-grid big' }, stat(dot('learned'), st.learned, 'كلمات متعلمة'), stat(dot('learning'), st.learning, 'كلمات بتتعلمها'), stat(icon('quiz'), st.quizzes, 'تمارين خلصتها'), stat(icon('check'), st.accuracy + '%', 'الدقة'),
-      stat(icon('flame'), st.streak, 'أيام متتالية'), stat(icon('refresh'), st.reviews, 'جلسات مراجعة'), stat(icon('clock'), fmtDuration(st.studySeconds), 'وقت المذاكرة الكلي')),
+    h('div', { class: 'stats-grid big' }, stat(dot('learned'), arNum(st.learned), 'كلمات متعلمة'), stat(dot('learning'), arNum(st.learning), 'كلمات بتتعلمها'), stat(icon('quiz'), arNum(st.quizzes), 'تمارين خلصتها'), stat(icon('check'), arNum(st.accuracy) + '%', 'الدقة'),
+      stat(icon('flame'), arNum(st.streak), 'أيام متتالية'), stat(icon('refresh'), arNum(st.reviews), 'جلسات مراجعة'), stat(icon('clock'), fmtDuration(st.studySeconds), 'وقت المذاكرة الكلي')),
     h('section', { class: 'card' }, h('h2', {}, 'الكلمات المتعلمة مع الوقت'), barChart({ labels, values: cumulative, title: 'الكلمات المتعلمة مع الوقت', line: true, color: '#22a06b' })),
     h('section', { class: 'card' }, h('h2', {}, chartTitle), quizRows.length ? null : h('p', { class: 'muted small' }, 'لسه مفيش تمارين كاملة، فبنعرض دقة جلسات المراجعة.'), barChart({ labels: chartRows.map((_, i) => '#' + (i + 1)), values: chartRows.map((r) => (r.total ? Math.round((r.correct / r.total) * 100) : 0)), title: chartTitle, unit: '%', max: 100 })),
     h('section', { class: 'card' }, h('h2', {}, 'وقت المذاكرة (دقايق في اليوم)'), barChart({ labels, values: study, title: 'وقت المذاكرة بالدقايق', color: '#f59f00' })));
