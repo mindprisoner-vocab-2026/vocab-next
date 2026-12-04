@@ -967,4 +967,6 @@ export default {
   'pos.proper_noun': "اسم علم",
   'pos.article': "أداة",
   'search.not_found': "مفيش نتايج للكلمة دي.",
+  'wc.ar_failed': "معرفتش أجيب المعنى العربي دلوقتي.",
+  'wc.retry': "جرب تاني",
 };
