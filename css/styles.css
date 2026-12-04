@@ -1027,3 +1027,8 @@ body.atom-lock { overflow: hidden; }
 .tb-select{appearance:none;-webkit-appearance:none;border:0;background:transparent;font:inherit;font-weight:700;font-size:.88rem;color:inherit;min-height:42px;padding:0 4px;cursor:pointer}
 .tb button:focus-visible,.tb select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.tb *{transition:none!important}}
+
+/* guards: nothing may widen the page */
+html,body{overflow-x:clip;max-width:100%}
+.status-host{flex-wrap:wrap;min-width:0;max-width:100%}
+.card>*,.actions-row>*{min-width:0;max-width:100%}
