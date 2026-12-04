@@ -134,9 +134,10 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
           entry.phonetic ? h('span', { class: 'phonetic', 'aria-label': 'النطق الصوتي' }, entry.phonetic) : null)),
         h('a', { class: 'btn small', href: '#/word/' + encodeURIComponent(entry.term) }, 'افتح')),
       listenButtons(),
-      h('figure', { class: 'hero-img' }, h('img', { src: imgUrl || placeholderImage(entry.term), alt: 'صورة ' + entry.term, class: imgUrl ? 'zoomable' : '', title: imgUrl ? 'دوس تكبّرها' : '', onclick: imgUrl ? () => openLightbox(imgUrl, entry.term, entry.mainImage?.credit) : null }),
-        h('figcaption', { class: 'muted small' }, imgUrl && entry.mainImage ? 'صورة: ' + ((entry.mainImage.credit === 'AI generated' ? 'مولّدة بـAI' : entry.mainImage.credit) || entry.mainImage.source || '') : (isOnline() ? 'مفيش صورة للكلمة دي لسه.' : 'أوفلاين: الصور محتاجة نت.'))),
-      (() => { const d = h('details', { class: 'more-menu pic-menu' }, h('summary', { class: 'link-btn' }, [icon('camera'), 'غيّر الصورة']),
+      // مفيش صورة = مفيش صندوق خالص (الصندوق الرمادي الفاضي كان بيبان كأنه صورة مكسورة).
+      imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: 'صورة ' + entry.term, class: 'zoomable', title: 'دوس تكبّرها', onclick: () => openLightbox(imgUrl, entry.term, entry.mainImage?.credit) }),
+        h('figcaption', { class: 'muted small' }, 'صورة: ' + ((entry.mainImage?.credit === 'AI generated' ? 'مولّدة بـAI' : entry.mainImage?.credit) || entry.mainImage?.source || ''))) : null,
+      (() => { const d = h('details', { class: 'more-menu pic-menu' }, h('summary', { class: 'link-btn' }, [icon('camera'), imgUrl ? 'غيّر الصورة' : 'ضيف صورة']),
         h('div', { class: 'menu' }, h('button', { type: 'button', onclick: () => { d.open = false; pickMyPhoto(); } }, [icon('image'), 'صورتي']),
           myPhoto ? h('button', { type: 'button', onclick: async () => { d.open = false; await kvSet('photo:' + entry.term, null); imgUrl = null; ensureImage(); } }, [icon('trash'), 'شيل صورتي']) : null,
           h('button', { type: 'button', onclick: () => { d.open = false; openGallery(entry, async () => { await kvSet('photo:' + entry.term, null); imgUrl = null; ensureImage(); }); } }, [icon('camera'), 'صور أكتر']),
