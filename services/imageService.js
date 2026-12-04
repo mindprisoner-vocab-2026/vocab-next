@@ -87,7 +87,11 @@ export function placeholderImage() { // quiet neutral placeholder: no word, no p
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400"><rect width="640" height="400" fill="#eef0f3"/><g fill="none" stroke="#b7bdc7" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><rect x="260" y="150" width="120" height="100" rx="12"/><circle cx="295" cy="185" r="10"/><path d="M268 240l30-32 22 22 14-14 38 24"/></g></svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
+// قفل طارئ: أي صورة مش من الخريطة المنسّقة (Wikimedia FilePath) متتعرضش ولا تتجاب، لحد ما نراجع كل مصدر لوحده.
+export const EXTERNAL_IMAGES = false;
+export const isCuratedUrl = (u) => typeof u === 'string' && u.startsWith('https://commons.wikimedia.org/wiki/Special:FilePath/');
 export async function searchPhotos(term, opts = {}) {
+  if (!EXTERNAL_IMAGES) return [];
   if (isSensitiveTerm(term) || hasSensitive(opts.hint)) return [];
   requireOnline('Finding new photos');
   const ids = SERVICE_CONFIG.photos.concat((await proxyUrl()) && !SERVICE_CONFIG.photos.includes('proxy') ? ['proxy'] : []);
@@ -140,18 +144,20 @@ export async function saveImageLocally(term, remoteUrl, meta = {}) {
 }
 export async function saveBlobLocally(term, url, blob, meta = {}) { await dbPut('images', { key: term + '|' + url, term, url, blob, savedAt: Date.now(), ...meta }); }
 export async function getMainImageUrl(entry) {
-  if (!entry?.mainImage || isSensitiveTerm(entry.term)) return null;
+  if (!entry?.mainImage || isSensitiveTerm(entry.term) || !isCuratedUrl(entry.mainImage.url)) return null;
   const row = await dbGet('images', entry.term + '|' + entry.mainImage.url);
   if (row?.blob) return URL.createObjectURL(row.blob);
   return navigator.onLine !== false ? entry.mainImage.url : null;
 }
 export async function getSavedImageBlobUrl(term, url) {
+  if (!isCuratedUrl(url)) return null;
   const row = await dbGet('images', term + '|' + url); return row?.blob ? URL.createObjectURL(row.blob) : null;
 }
 
 /* ---- picture-quiz distractors: a few concrete nouns whose photos are saved locally once, so picture questions work for a single word and offline ---- */
 const CONCRETE = ['table', 'bridge', 'mountain', 'window', 'river', 'forest', 'market', 'village'];
 export async function getDistractorImages(n, exclude = []) {
+  if (!EXTERNAL_IMAGES) return [];
   const { kvGet, kvSet } = await import('../js/store.js');
   const cache = (await kvGet('distractorImages')) || {}; const out = [];
   for (const w of CONCRETE.filter((x) => !exclude.includes(x))) {
