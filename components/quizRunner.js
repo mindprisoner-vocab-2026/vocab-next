@@ -65,7 +65,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
     if (total) await saveResult({ kind, total, correct, durationSec, wrongTerms: need, listIds });
     const stat = (n, l) => h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l));
     host.append(h('div', { class: 'card results' }, h('h2', {}, timeUp ? "خلص الوقت!" : (acc >= 80 ? 'تحفة!' : 'خلصت الجلسة')),
-      h('div', { class: 'stats-grid' }, stat(`${arNum(correct)}/${arNum(total)}`, 'النتيجة'), stat(arNum(correct), 'صح'), stat(arNum(wrongN), 'غلط'), stat(arNum(acc) + '٨', 'الدقة')),
+      h('div', { class: 'stats-grid' }, stat(`${arNum(correct)}/${arNum(total)}`, 'النتيجة'), stat(arNum(correct), 'صح'), stat(arNum(wrongN), 'غلط'), stat(arNum(acc) + '٪', 'الدقة')),
       h('p', { class: 'muted' }, 'وقت المذاكرة: ' + fmtDuration(durationSec)),
       need.length ? h('div', {}, h('h3', {}, 'كلمات محتاجة مراجعة'), h('div', { class: 'row gap wrap' }, need.map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t)))) : h('p', {}, total ? 'مفيش غلط. مفيش حاجة تراجعها.' : 'مفيش أسئلة اتجاوبت.'),
       h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: () => onExit?.() }, 'تم'))));
