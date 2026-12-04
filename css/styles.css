@@ -8,7 +8,7 @@ h1{font-size:1.6rem;margin:.4rem 0 .6rem}h2{font-size:1.2rem;margin:.2rem 0 .6re
 a{color:var(--primary)}
 .muted{color:var(--muted)}.small{font-size:.85rem}.center{text-align:center}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.skip{position:absolute;left:-999px;top:0;background:var(--primary);color:#fff;padding:.5rem 1rem;z-index:100}.skip:focus{left:0}
+.skip{position:absolute;left:0;top:0;transform:translateY(-300%);background:var(--primary);color:#fff;padding:.5rem 1rem;z-index:100}.skip:focus{transform:none}
 :focus-visible{outline:3px solid #ffb703;outline-offset:2px}
 main{max-width:1000px;margin:0 auto;padding:12px 14px;outline:none}
 .topbar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
@@ -812,3 +812,8 @@ body.k-chat-open .k-chatpage{top:var(--topbar-h,56px)}
 .counter{position:static!important;top:auto!important;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:none}
 /* التابات بتلزق تحت الهيدر على طول، مفيش شريط شرايط لازق فوقها */
 .k-tabs{top:calc(var(--topbar-h,56px) + 4px)}
+
+/* الجذر عربي RTL للقارئ الصوتي. النصوص الإنجليزية (الكلمة والجملة واللينكات) بتفضل LTR معزولة
+   عشان تترسم زي ما كانت بالظبط. */
+[lang="en"]{direction:ltr;unicode-bidi:isolate}
+.tok,.sent,.wp-word,.listen-word,.word-title,.hw,.ocr-text,.k-msg,.input[type=url],input[type=email]{unicode-bidi:isolate}
