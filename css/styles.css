@@ -345,3 +345,4 @@ body{padding-bottom:96px}
 .col-pick{display:grid;justify-items:center;gap:3px;font-size:.75rem;color:var(--muted)}
 .col-pick input[type=color]{width:44px;height:32px;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:2px;cursor:pointer}
 .theme-pop .seg{flex-wrap:wrap}
+.wp-heard{font-size:.8rem;color:var(--warn);margin-top:4px}
