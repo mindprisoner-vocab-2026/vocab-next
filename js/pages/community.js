@@ -138,6 +138,13 @@ async function feedTab(box, me) {
   box.append(spinner('بحمّل النشاط…'));
   let ev, fr; try { [ev, fr] = await Promise.all([C.feed(), C.following()]); } catch (e) { clear(box); box.append(notice(msg(e), 'error')); return; }
   clear(box); postWeekly(me);
+  // Drop repeated events for the same action (same user, kind and payload within a minute).
+  const seen = new Set();
+  ev = ev.filter((e) => {
+    const key = [e.user_id, e.kind, JSON.stringify(e.payload || {}), Math.floor(new Date(e.created_at).getTime() / 60000)].join('|');
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  });
   const week = Date.now() - 7 * 864e5; const best = new Map();
   for (const e of ev) if (e.kind === 'challenge' && new Date(e.created_at) >= week) { const k = e.user_id; const s = e.payload?.score || 0; if (!best.has(k) || s > best.get(k).s) best.set(k, { s, p: e.profile }); }
   if (best.size > 1) box.append(h('div', { class: 'card' }, h('h3', {}, '🏆 ترتيب التحدي الأسبوع ده'), [...best.values()].sort((a, b) => b.s - a.s).slice(0, 5).map((x, i) => h('div', { class: 'k-row' }, h('span', { class: 'k-rank' }, i + 1), av(x.p), h('span', { class: 'grow' }, nm(x.p)), h('strong', {}, x.s + '/5')))));
