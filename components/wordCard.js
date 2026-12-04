@@ -10,6 +10,7 @@ import { isOnline } from '../services/network.js';
 import { getSettings, saveSettings, getNote, saveNote, getContexts, removeContext, sentencesWith, listsContaining, getState, setStatus, bus, fmtDue, kvGet, kvSet } from '../js/store.js';
 import { dbAll } from '../js/db.js';
 import { openAddToList } from './addToList.js';
+import { isSensitiveTerm } from '../data/sensitive.js';
 import { openModal } from './modal.js';
 import { toast } from './toast.js';
 import { practiceBlock } from './practice.js';
@@ -43,7 +44,9 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   getSettings().then((s) => { accent = s.accent; draw(); prewarm(entry.term, accent, entry.audio || {}); });
   const onSet = () => { if (!root.isConnected) return bus.removeEventListener('change', onSet); getSettings().then((s) => { if (s.accent !== accent) { accent = s.accent; draw(); } }); }; bus.addEventListener('change', onSet);
 
+  const blockedImg = isSensitiveTerm(entry.term);
   async function ensureImage() {
+    if (blockedImg) { imgUrl = null; myPhoto = null; return; }
     const mp = await kvGet('photo:' + entry.term); myPhoto = mp || null; if (mp) { imgUrl = mp; draw(); return; }
     const stale = entry.mainImage && !entry.mainImage.chosen && entry.mainImage.v !== 2; // picked by the older, less accurate search
     if ((!entry.mainImage || stale) && isOnline() && (entry.imageV !== 2 || (!entry.mainImage && (!entry.aiFailedAt || Date.now() - entry.aiFailedAt > 600000)))) {
@@ -135,9 +138,9 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
         h('a', { class: 'btn small', href: '#/word/' + encodeURIComponent(entry.term) }, 'افتح')),
       listenButtons(),
       // مفيش صورة = مفيش صندوق خالص (الصندوق الرمادي الفاضي كان بيبان كأنه صورة مكسورة).
-      imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: 'صورة ' + entry.term, class: 'zoomable', title: 'دوس تكبّرها', onclick: () => openLightbox(imgUrl, entry.term, entry.mainImage?.credit) }),
+      blockedImg ? h('p', { class: 'muted small no-img' }, 'مفيش صور للكلمة دي.') : imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: 'صورة ' + entry.term, class: 'zoomable', title: 'دوس تكبّرها', onclick: () => openLightbox(imgUrl, entry.term, entry.mainImage?.credit) }),
         h('figcaption', { class: 'muted small' }, 'صورة: ' + ((entry.mainImage?.credit === 'AI generated' ? 'مولّدة بـAI' : entry.mainImage?.credit) || entry.mainImage?.source || ''))) : null,
-      (() => { const d = h('details', { class: 'more-menu pic-menu' }, h('summary', { class: 'link-btn' }, [icon('camera'), imgUrl ? 'غيّر الصورة' : 'ضيف صورة']),
+      blockedImg ? null : (() => { const d = h('details', { class: 'more-menu pic-menu' }, h('summary', { class: 'link-btn' }, [icon('camera'), imgUrl ? 'غيّر الصورة' : 'ضيف صورة']),
         h('div', { class: 'menu' }, h('button', { type: 'button', onclick: () => { d.open = false; pickMyPhoto(); } }, [icon('image'), 'صورتي']),
           myPhoto ? h('button', { type: 'button', onclick: async () => { d.open = false; await kvSet('photo:' + entry.term, null); imgUrl = null; ensureImage(); } }, [icon('trash'), 'شيل صورتي']) : null,
           h('button', { type: 'button', onclick: () => { d.open = false; openGallery(entry, async () => { await kvSet('photo:' + entry.term, null); imgUrl = null; ensureImage(); }); } }, [icon('camera'), 'صور أكتر']),
