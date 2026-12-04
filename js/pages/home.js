@@ -130,7 +130,7 @@ export async function render(host) {
   // ---- migrate + tips ----
   const migHost = h('section', { class: 'card', dir: 'rtl', hidden: true });
   (async () => { if ((await getLists()).length) return; const M = await import('../../services/migrate.js'); const sum = await M.readOldSummary().catch(() => null); if (!sum || !(sum.words || sum.lists)) return; migHost.hidden = false;
-    migHost.append(h('strong', {}, 'لقيت كلماتك في الموقع القديم'), h('p', { class: 'muted small' }, `${sum.lists} قايمة و${sum.words} كلمة. انقلهم بضغطة (نسخ بس، القديم مش بيتلمس).`), h('a', { class: 'btn primary', href: '#/settings' }, 'روح للنقل')); })().catch(() => {});
+    migHost.append(h('strong', {}, 'لقيت كلماتك في الموقع القديم'), h('p', { class: 'muted small' }, `${arNum(sum.lists)} قايمة و${arNum(sum.words)} كلمة. انقلهم بضغطة (نسخ بس، القديم مش بيتلمس).`), h('a', { class: 'btn primary', href: '#/settings' }, 'روح للنقل')); })().catch(() => {});
   const tipsHost = h('section', { class: 'card quick-start', hidden: true, dir: 'rtl' });
   kvGet('tipsSeen').then((seen) => { if (seen) return; tipsHost.hidden = false;
     tipsHost.append(h('h2', {}, 'ابدأ من هنا'), h('ol', {}, h('li', {}, 'اكتب أي كلمة في الخانة فوق، وهتشوف صورتها ومعناها بالعربي.'), h('li', {}, 'دوس "أضف لقايمة" على الكلمة علشان تحفظها.'), h('li', {}, 'افتح "نص" والصق أي نص، ودوس على أي كلمة تسمعها وتترجمها.'), h('li', {}, 'اتمرن كل يوم. البرنامج بيعرض لك كل كلمة في وقتها.')),
