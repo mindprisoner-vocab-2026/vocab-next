@@ -30,9 +30,10 @@ const routes = {
   doc: () => import('./pages/scan.js').then((m) => (host, ctx) => m.render(host, { ...ctx, doc: ctx.arg })),
   coach: () => import('./pages/coach.js').then((m) => m.render),
   challenge: () => import('./pages/challenge.js').then((m) => m.render),
+  gallery: () => import('./pages/gallery.js').then((m) => m.render),
   settings: () => import('./pages/settings.js').then((m) => m.render),
 };
-const TITLES = { '': 'الرئيسية', home: 'الرئيسية', word: 'كلمة', list: 'قايمة', lists: 'قوايمي', quiz: 'تمرين', review: 'مراجعة', practice: 'تدريب', progress: 'تقدمي', sessions: 'جلسات', community: 'أصحابي', friends: 'أصحابي', scan: 'نص', doc: 'نص', account: 'حسابي', ask: 'أسئلة', coach: 'مدرب', challenge: 'تحدي', appearance: 'الشكل', help: 'مساعدة' };
+const TITLES = { '': 'الرئيسية', home: 'الرئيسية', word: 'كلمة', list: 'قايمة', lists: 'قوايمي', quiz: 'تمرين', review: 'مراجعة', practice: 'تدريب', progress: 'تقدمي', sessions: 'جلسات', community: 'أصحابي', friends: 'أصحابي', scan: 'نص', doc: 'نص', account: 'حسابي', ask: 'أسئلة', coach: 'مدرب', challenge: 'تحدي', appearance: 'الشكل', gallery: 'معرض الصور', help: 'مساعدة' };
 const main = () => document.getElementById('app');
 let renderToken = 0;
 export function parseHash() {
