@@ -807,3 +807,8 @@ body.k-chat-open .k-chatpage{top:var(--topbar-h,56px)}
   .k-row.k-person > span:first-child{align-self:center}
   .k-row.k-person > span:first-child .k-av{width:36px;height:36px}
 }
+
+/* شريط الشرايط مش لازق: بيسكرول مع الصفحة، فمفيش فراغ بينه وبين الهيدر تبان منه الكروت */
+.counter{position:static!important;top:auto!important;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:none}
+/* التابات بتلزق تحت الهيدر على طول، مفيش شريط شرايط لازق فوقها */
+.k-tabs{top:calc(var(--topbar-h,56px) + 4px)}
