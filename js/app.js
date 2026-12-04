@@ -46,7 +46,36 @@ async function route() {
     if (token === renderToken) { window.scrollTo(0, 0); document.title = 'كلمة · ' + (name || 'Home'); host.focus({ preventScroll: true }); }
   } catch (e) { console.error(e); if (token === renderToken) { clear(host); host.append(notice('Something went wrong loading this page. ' + (e.message || ''), 'error')); } }
 }
-export async function applyTheme() { const { theme } = await getSettings(); document.documentElement.dataset.theme = theme === 'auto' ? '' : theme; const { palette } = await getSettings(); document.documentElement.dataset.palette = palette && palette !== 'blue' ? palette : ''; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#2f5bd8'; }
+const mixHex = (a, b, t) => {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const r = Math.round(((pa >> 16) & 255) * (1 - t) + ((pb >> 16) & 255) * t);
+  const g = Math.round(((pa >> 8) & 255) * (1 - t) + ((pb >> 8) & 255) * t);
+  const bl = Math.round((pa & 255) * (1 - t) + (pb & 255) * t);
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
+};
+const APP_FONTS = { system: '', serif: 'Georgia,"Times New Roman","Noto Naskh Arabic",serif', rounded: 'ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif', naskh: '"Traditional Arabic","Noto Naskh Arabic","Amiri",serif' };
+export async function applyTheme() {
+  const s = await getSettings(); const root = document.documentElement;
+  root.dataset.theme = s.theme === 'auto' ? '' : s.theme;
+  root.dataset.palette = s.palette && s.palette !== 'blue' ? s.palette : '';
+  const st = root.style;
+  ['--primary', '--primary-d', '--bg', '--text', '--surface', '--border', '--muted'].forEach((v) => st.removeProperty(v));
+  if (s.palette === 'custom' && s.custom?.p && s.custom?.bg && s.custom?.text) {
+    const dark = root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+    const { p, bg, text } = s.custom;
+    st.setProperty('--primary', p);
+    st.setProperty('--primary-d', mixHex(p, '#000000', 0.2));
+    st.setProperty('--bg', bg);
+    st.setProperty('--text', text);
+    st.setProperty('--surface', dark ? mixHex(bg, '#ffffff', 0.09) : mixHex(bg, '#ffffff', 0.65));
+    st.setProperty('--border', mixHex(bg, text, dark ? 0.25 : 0.14));
+    st.setProperty('--muted', mixHex(bg, text, 0.55));
+  }
+  const f = APP_FONTS[s.font || 'system'] || '';
+  if (f) st.setProperty('--app-font', f); else st.removeProperty('--app-font');
+  st.setProperty('--fs-base', ((+s.fs || 100) / 100) + 'rem');
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(root).getPropertyValue('--primary').trim() || '#2f5bd8';
+}
 
 function mountNetworkIndicator() {
   const el = document.getElementById('net-status'); const banner = document.getElementById('offline-banner');
