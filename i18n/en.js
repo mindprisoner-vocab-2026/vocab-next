@@ -714,4 +714,7 @@ export default {
   "lists.remove_one_note": "Remove «{w}» from this list? It stays in your dictionary.",
   "lists.removed_toast": "Removed {n}.",
   "search.long_retry": "Try again",
+  'st.busy_label': "Times the translator was busy:",
+  'st.busy_note': "a number on this device only",
+  'search.long_fail_other': "I couldn't translate this text. Try again.",
 };
