@@ -125,10 +125,13 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       contextBlock(), seenBlock(), (practiceEl ||= practiceBlock(entry, accent)), noteBlock());
   }
 
-  const statusHost = h('span', { class: 'row gap' });
+  const statusHost = h('span', { class: 'row gap status-host' });
+  let statusSeq = 0;
   async function refreshStatus() {
-    clear(statusHost); const inLists = await listsContaining(entry.term); if (!inLists.length) return;
-    const st = await getState(entry.term); const learned = st?.status === 'learned';
+    const my = ++statusSeq; const inLists = await listsContaining(entry.term);
+    const st = inLists.length ? await getState(entry.term) : null;
+    if (my !== statusSeq) return; // a newer refresh is in flight: only the latest one may draw (concurrent calls used to append duplicates)
+    clear(statusHost); if (!inLists.length) return; const learned = st?.status === 'learned';
     statusHost.append(h('span', { class: 'badge due-badge', id: 'due-badge' }, fmtDue(st)), h('button', { class: 'btn pill status ' + (learned ? 'learned' : 'learning'), 'aria-label': 'غيّر الحالة. دلوقتي ' + (learned ? 'متعلمة' : 'بتتعلم'),
       onclick: async () => { await setStatus(entry.term, learned ? 'learning' : 'learned'); } }, learned ? [dot('learned'), 'متعلمة'] : [dot('learning'), 'بتتعلم']));
   }
