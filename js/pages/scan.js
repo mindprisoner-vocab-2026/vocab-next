@@ -12,6 +12,9 @@ import { normalizeTerm, arNum } from '../utils.js';
 import { translateToArabic } from '../../services/translationService.js';
 import { lemmaCandidates } from '../../services/lemma.js';
 import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor } from '../../services/speechService.js';
+// Part-of-speech label for the word popup: a real translation when we have one, the raw tag otherwise.
+const posLabel = (p) => { const k = 'pos.' + String(p || '').toLowerCase().trim().replace(/\s+/g, '_'); if (k === 'pos.') return p || ''; const v = tr(k); return v === k ? (p || '') : v; };
+
 import { getSettings, saveSettings, addContext, addText, kvGet, kvSet, getAllStates, termsOfLists, isDueState } from '../store.js';
 
 const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'is', 'it', 'on', 'at', 'for', 'be', 'as', 'by']);
