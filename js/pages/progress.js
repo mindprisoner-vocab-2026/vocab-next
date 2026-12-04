@@ -4,6 +4,7 @@ import { getStats, getAllStates, termsOfLists, getLists, kvGet, kvSet } from '..
 import { fmtDuration, todayKey, arNum } from '../utils.js';
 import { barChart } from '../../components/charts.js';
 import { atomWorld } from '../../components/atomWorld.js';
+import { t as tr } from '../i18n.js';
 
 export async function render(host) {
   const st = await getStats(); const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
@@ -15,16 +16,16 @@ export async function render(host) {
   // no quiz yet (before, the chart drew every session while the counter said "0 quizzes").
   const quizRows = st.results.filter((r) => r.kind === 'quiz').slice(-12);
   const chartRows = quizRows.length ? quizRows : st.results.filter((r) => r.kind === 'review').slice(-12);
-  const chartTitle = quizRows.length ? 'دقة التمارين' : 'دقة المراجعة';
+  const chartTitle = quizRows.length ? tr('pr.chart_quiz') : tr('pr.chart_review');
   const quizzes = st.results.slice(-12); const stat = (icon, n, l) => h('div', { class: 'card stat' }, h('div', { class: 'stat-icon', 'aria-hidden': 'true' }, icon), h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l));
   const weekAgo = Date.now() - 7 * 864e5; const states = await getAllStates(); const inLists = new Set(await termsOfLists(null));
   const wk = st.results.filter((r) => r.ts >= weekAgo); const wkTot = wk.reduce((a, r) => a + (r.total || 0), 0), wkOk = wk.reduce((a, r) => a + (r.correct || 0), 0);
   const learnedWk = states.filter((x) => x.status === 'learned' && x.learnedAt >= weekAgo).length; const addedWk = states.filter((x) => inLists.has(x.term) && x.addedAt >= weekAgo).length;
   const daysActive = st.activity.filter((a) => a.events > 0 && new Date(a.day).getTime() >= weekAgo - 864e5).length;
   const needs = states.filter((x) => inLists.has(x.term) && x.status !== 'learned' && (x.wrong || 0) > 0).sort((a, b) => ((b.wrong - b.right) - (a.wrong - a.right)) || b.lapses - a.lapses).slice(0, 10).map((x) => x.term);
-  const weekCard = h('section', { class: 'card' }, h('h2', {}, 'الأسبوع ده'),
-    h('div', { class: 'stats-grid' }, ...[[arNum(learnedWk), 'كلمات اتعلمتها'], [arNum(addedWk), 'كلمات ضفتها'], [arNum(Math.min(7, daysActive)) + '/٧', 'أيام تمرين'], [wkTot ? arNum(Math.round((wkOk / wkTot) * 100)) + '%' : '-', 'الدقة']].map(([n, l]) => h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l)))),
-    needs.length ? h('div', {}, h('h3', {}, 'محتاجة مراجعة'), h('div', { class: 'row gap wrap' }, needs.map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))), h('a', { class: 'btn primary', style: 'margin-top:.6rem', href: '#/quiz?terms=' + needs.map(encodeURIComponent).join('|') }, [icon('quiz'), 'تمرين على الكلمات دي'])) : h('p', { class: 'muted' }, 'مفيش حاجة محتاجة مراجعة زيادة الأسبوع ده.'));
+  const weekCard = h('section', { class: 'card' }, h('h2', {}, tr('pr.week')),
+    h('div', { class: 'stats-grid' }, ...[[arNum(learnedWk), tr('pr.week_learned')], [arNum(addedWk), tr('pr.week_added')], [arNum(Math.min(7, daysActive)) + tr('pr.of_7'), tr('pr.week_days')], [wkTot ? arNum(Math.round((wkOk / wkTot) * 100)) + '%' : '-', tr('pr.week_accuracy')]].map(([n, l]) => h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l)))),
+    needs.length ? h('div', {}, h('h3', {}, tr('pr.needs')), h('div', { class: 'row gap wrap' }, needs.map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))), h('a', { class: 'btn primary', style: 'margin-top:.6rem', href: '#/quiz?terms=' + needs.map(encodeURIComponent).join('|') }, [icon('quiz'), tr('pr.practice_these')])) : h('p', { class: 'muted' }, tr('pr.nothing_due')));
   // عرضين لنفس الأرقام: عالم الذرات (افتراضي) أو الأرقام. الاختيار محفوظ.
   const saved = await kvGet('progressView');
   let view = saved === 'numbers' ? 'numbers' : 'atoms';
@@ -39,7 +40,7 @@ export async function render(host) {
     atomsHost.append(atomWorld(atomsHost, groups, { onPick: (t) => { location.hash = '#/word/' + encodeURIComponent(t); } }));
   }
   const viewBtn = (id, label) => h('button', { class: 'seg-btn' + (view === id ? ' on' : ''), type: 'button', 'aria-pressed': view === id ? 'true' : 'false', onclick: () => setView(id) }, label);
-  const toggle = h('div', { class: 'seg-toggle', role: 'group', 'aria-label': 'طريقة عرض التقدّم' }, viewBtn('atoms', 'عالم الذرات'), viewBtn('numbers', 'أرقام'));
+  const toggle = h('div', { class: 'seg-toggle', role: 'group', 'aria-label': tr('pr.view_label') }, viewBtn('atoms', tr('pr.view_atoms')), viewBtn('numbers', tr('pr.view_numbers')));
   function setView(v) {
     view = v; kvSet('progressView', v);
     toggle.querySelectorAll('.seg-btn').forEach((b, i) => { const on = (i === 0 && v === 'atoms') || (i === 1 && v === 'numbers'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
@@ -47,12 +48,12 @@ export async function render(host) {
     if (v === 'atoms') { atomsHost.hidden = false; buildAtoms(); const c = atomsHost.querySelector('.atom-wrap'); if (c) c.dispatchEvent(new Event('atom:enter')); }
     else { const c = atomsHost.querySelector('.atom-wrap'); if (c && !atomsHost.hidden) { c.dispatchEvent(new Event('atom:exit')); setTimeout(() => { atomsHost.hidden = true; }, 430); } else atomsHost.hidden = true; }
   }
-  host.append(h('h1', {}, [icon('chart'), 'تقدّمي']), toggle, atomsHost, numsHost);
+  host.append(h('h1', {}, [icon('chart'), tr('pr.title')]), toggle, atomsHost, numsHost);
   numsHost.append(weekCard,
-    h('div', { class: 'stats-grid big' }, stat(dot('learned'), arNum(st.learned), 'كلمات متعلمة'), stat(dot('learning'), arNum(st.learning), 'كلمات بتتعلمها'), stat(icon('quiz'), arNum(st.quizzes), 'تمارين خلصتها'), stat(icon('check'), arNum(st.accuracy) + '%', 'الدقة'),
-      stat(icon('flame'), arNum(st.streak), 'أيام متتالية'), stat(icon('refresh'), arNum(st.reviews), 'جلسات مراجعة'), stat(icon('clock'), fmtDuration(st.studySeconds), 'وقت المذاكرة الكلي')),
-    h('section', { class: 'card' }, h('h2', {}, 'الكلمات المتعلمة مع الوقت'), barChart({ labels, values: cumulative, title: 'الكلمات المتعلمة مع الوقت', line: true, color: '#22a06b' })),
-    h('section', { class: 'card' }, h('h2', {}, chartTitle), quizRows.length ? null : h('p', { class: 'muted small' }, 'لسه مفيش تمارين كاملة، فبنعرض دقة جلسات المراجعة.'), barChart({ labels: chartRows.map((_, i) => '#' + (i + 1)), values: chartRows.map((r) => (r.total ? Math.round((r.correct / r.total) * 100) : 0)), title: chartTitle, unit: '%', max: 100 })),
-    h('section', { class: 'card' }, h('h2', {}, 'وقت المذاكرة (دقايق في اليوم)'), barChart({ labels, values: study, title: 'وقت المذاكرة بالدقايق', color: '#f59f00' })));
+    h('div', { class: 'stats-grid big' }, stat(dot('learned'), arNum(st.learned), tr('pr.learned')), stat(dot('learning'), arNum(st.learning), tr('pr.learning')), stat(icon('quiz'), arNum(st.quizzes), tr('pr.quizzes')), stat(icon('check'), arNum(st.accuracy) + '%', tr('pr.accuracy')),
+      stat(icon('flame'), arNum(st.streak), tr('pr.streak')), stat(icon('refresh'), arNum(st.reviews), tr('pr.reviews')), stat(icon('clock'), fmtDuration(st.studySeconds), tr('pr.study_total'))),
+    h('section', { class: 'card' }, h('h2', {}, tr('pr.over_time')), barChart({ labels, values: cumulative, title: tr('pr.over_time'), line: true, color: '#22a06b' })),
+    h('section', { class: 'card' }, h('h2', {}, chartTitle), quizRows.length ? null : h('p', { class: 'muted small' }, tr('pr.no_quiz_yet')), barChart({ labels: chartRows.map((_, i) => '#' + (i + 1)), values: chartRows.map((r) => (r.total ? Math.round((r.correct / r.total) * 100) : 0)), title: chartTitle, unit: '%', max: 100 })),
+    h('section', { class: 'card' }, h('h2', {}, tr('pr.study_day')), barChart({ labels, values: study, title: tr('pr.study_minutes'), color: '#f59f00' })));
   setView(view);
 }
