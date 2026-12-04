@@ -170,6 +170,63 @@ export const PALETTES = [
    "border": "#333338",
    "text": "#f1f1f3"
   }
+ },
+ {
+   "id": "nord",
+   "label": "Nord",
+   "desc": "Cool slate, calm and clean",
+   "l": {
+     "p": "#4c6a92",
+     "bg": "#eef1f5",
+     "surf": "#ffffff",
+     "border": "#d9e0e8",
+     "text": "#1c2430"
+   },
+   "d": {
+     "p": "#8fb3d9",
+     "bg": "#0d1219",
+     "surf": "#151c26",
+     "border": "#28323f",
+     "text": "#e6ecf3"
+   }
+ },
+ {
+   "id": "amber",
+   "label": "Amber",
+   "desc": "Warm honey, cozy",
+   "l": {
+     "p": "#b45309",
+     "bg": "#fdf7ec",
+     "surf": "#fffdf7",
+     "border": "#ecdfc4",
+     "text": "#221a0e"
+   },
+   "d": {
+     "p": "#f5b84c",
+     "bg": "#191207",
+     "surf": "#241a0c",
+     "border": "#453418",
+     "text": "#f7efe0"
+   }
+ },
+ {
+   "id": "amoled",
+   "label": "Amoled",
+   "desc": "True black, saves battery",
+   "l": {
+     "p": "#111827",
+     "bg": "#f3f4f6",
+     "surf": "#ffffff",
+     "border": "#e0e2e6",
+     "text": "#111827"
+   },
+   "d": {
+     "p": "#e5e7eb",
+     "bg": "#000000",
+     "surf": "#101012",
+     "border": "#26262a",
+     "text": "#f4f4f5"
+   }
  }
 ];
 export const isDarkNow = (mode) => mode === 'dark' || (mode !== 'light' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
