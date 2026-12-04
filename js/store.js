@@ -8,7 +8,8 @@ export const notifyChange = () => bus.dispatchEvent(new Event('change'));
 
 /* ---------- settings ---------- */
 export const DEFAULT_SETTINGS = {
-  accent: 'us', palette: 'blue', learnThreshold: 3, theme: 'auto', photoProxyUrl: '', aiProxyUrl: '', font: 'system', fs: 100, custom: null,
+  accent: 'us', palette: 'blue', learnThreshold: 3, theme: 'auto', photoProxyUrl: '', aiProxyUrl: '', font: 'system', fontAr: 'system', fs: 100, custom: null,
+  radius: 'balanced', density: 'cozy', motion: 'on', knownWordsInText: false,
   reviewSchedules: [], notifications: false, wotd: { on: false, time: '09:00' }, dailyGoalWords: 5,
 };
 let settingsCache = null;
@@ -38,11 +39,22 @@ export const saveWord = (entry) => dbPut('words', rankMeanings(entry));
 export const getAllWords = () => dbAll('words');
 
 /* ---------- lists ---------- */
-export const getLists = async () => (await dbAll('lists')).sort((a, b) => a.createdAt - b.createdAt);
+// Lists keep a manual order (l.order). Older lists without one get it assigned once, oldest first.
+export async function getLists() {
+  const rows = await dbAll('lists');
+  if (!rows.length) return [];
+  if (rows.some((l) => !Number.isFinite(l.order))) {
+    rows.sort((a, b) => a.createdAt - b.createdAt).forEach((l, i) => { l.order = i; });
+    for (const l of rows) await dbPut('lists', l);
+  }
+  return rows.sort((a, b) => a.order - b.order || a.createdAt - b.createdAt);
+}
+export const getList = (id) => dbGet('lists', id);
+export async function nextListOrder() { return (await getLists()).reduce((m, l) => Math.max(m, l.order ?? -1), -1) + 1; }
 export async function createList(name) {
   name = String(name || '').trim();
   if (!name) throw new Error('Please enter a list name.');
-  const list = { id: uid(), name, terms: [], createdAt: Date.now() };
+  const list = { id: uid(), name, terms: [], createdAt: Date.now(), order: await nextListOrder() };
   await dbPut('lists', list); notifyChange(); return list;
 }
 export async function renameList(id, name) {
@@ -50,6 +62,26 @@ export async function renameList(id, name) {
   if (!l || !name) return; l.name = name; await dbPut('lists', l); notifyChange();
 }
 export async function deleteList(id) { await dbDelete('lists', id); notifyChange(); }
+export async function setListOrder(ids) {
+  for (let i = 0; i < ids.length; i++) { const l = await dbGet('lists', ids[i]); if (l) { l.order = i; await dbPut('lists', l); } }
+  notifyChange();
+}
+// Move one list one place up (-1) or down (+1). Returns false when it is already at the edge.
+export async function moveList(id, dir) {
+  const ls = await getLists(); const i = ls.findIndex((l) => l.id === id); const j = i + dir;
+  if (i < 0 || j < 0 || j >= ls.length) return false;
+  const ids = ls.map((l) => l.id); [ids[i], ids[j]] = [ids[j], ids[i]]; await setListOrder(ids); return true;
+}
+export async function sortListsByName() {
+  const ls = (await getLists()).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  await setListOrder(ls.map((l) => l.id));
+}
+export async function duplicateList(id) {
+  const l = await dbGet('lists', id); if (!l) return null;
+  const copy = { id: uid(), name: l.name + ' (copy)', terms: [...l.terms], createdAt: Date.now(), order: await nextListOrder() };
+  for (const t of copy.terms) await ensureState(t);
+  await dbPut('lists', copy); notifyChange(); return copy;
+}
 export async function addTermsToList(id, terms) {
   const l = await dbGet('lists', id); if (!l) return 0; let added = 0;
   for (const raw of terms) {
@@ -64,6 +96,48 @@ export async function addTermsToList(id, terms) {
 export async function removeTermFromList(id, term) {
   const l = await dbGet('lists', id); if (!l) return;
   l.terms = l.terms.filter((t) => t !== term); await dbPut('lists', l); notifyChange();
+}
+export async function removeTermsFromList(id, terms) {
+  const l = await dbGet('lists', id); if (!l) return 0;
+  const drop = new Set(terms.map(normalizeTerm)); const before = l.terms.length;
+  l.terms = l.terms.filter((t) => !drop.has(t)); await dbPut('lists', l); notifyChange(); return before - l.terms.length;
+}
+// Swap a word with its neighbour inside one list. dir: -1 up, +1 down.
+export async function moveTerm(id, term, dir) {
+  const l = await dbGet('lists', id); if (!l) return false;
+  const i = l.terms.indexOf(term); const j = i + dir;
+  if (i < 0 || j < 0 || j >= l.terms.length) return false;
+  [l.terms[i], l.terms[j]] = [l.terms[j], l.terms[i]]; await dbPut('lists', l); notifyChange(); return true;
+}
+export async function sortListTerms(id, mode) {
+  const l = await dbGet('lists', id); if (!l) return;
+  if (mode === 'az' || mode === 'za') {
+    l.terms.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+    if (mode === 'za') l.terms.reverse();
+  } else if (mode === 'status') {
+    const rank = async (t) => { const s = await ensureState(t); return s.status === 'learned' ? 2 : (s.lastReviewed ? 1 : 0); };
+    const pairs = []; for (const t of l.terms) pairs.push([t, await rank(t)]);
+    pairs.sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])); l.terms = pairs.map((p) => p[0]);
+  } else return;
+  await dbPut('lists', l); notifyChange();
+}
+export async function moveTermsToList(fromId, toId, terms) {
+  if (!toId || fromId === toId) return 0;
+  const added = await addTermsToList(toId, terms); await removeTermsFromList(fromId, terms); return added;
+}
+// Rename/fix the spelling of a saved word: carries its schedule, note and sentences over to the new spelling.
+export async function editTerm(listId, oldTerm, newTerm) {
+  const from = normalizeTerm(oldTerm); const to = normalizeTerm(newTerm);
+  const l = await dbGet('lists', listId); if (!l || !to) return false;
+  const i = l.terms.indexOf(from); if (i < 0) return false;
+  if (to !== from && l.terms.includes(to)) l.terms.splice(i, 1); else l.terms[i] = to;
+  await dbPut('lists', l);
+  if (to !== from) {
+    const st = await dbGet('states', from); if (st && !(await dbGet('states', to))) { st.term = to; await dbPut('states', st); await dbDelete('states', from); }
+    const nt = await dbGet('notes', from); if (nt && !(await dbGet('notes', to))) { nt.term = to; await dbPut('notes', to); await dbDelete('notes', from); }
+    const ctx = await kvGet(ctxKey(from)); if (ctx) await kvSet(ctxKey(to), ctx);
+  }
+  await ensureState(to); notifyChange(); return true;
 }
 export async function listsContaining(term) { return (await getLists()).filter((l) => l.terms.includes(term)); }
 export async function termsOfLists(ids) {
