@@ -71,7 +71,7 @@ export async function render(host, { params }) {
     h('div', { class: 'mode-grid' },
       modeTile('#/challenge', 'sparkles', 'تحدي اليوم', '٥ أسئلة سريعة'),
       modeTile('#/quiz?mode=type', 'keyboard', 'اكتب الكلمة', 'افتكرها من دماغك'),
-      modeTile('#/quiz?mode=exam', 'clock', 'امتحان', '١٠ أسئلة · ٥ دقايق'),
+      modeTile('#/quiz?mode=exam', 'clock', 'امتحان', 'أسئلة من كلماتك · ٥ دقايق'),
       modeTile('#/quiz?mode=today', 'moon', 'مراجعة قبل النوم', 'كلمات النهاردة')),
     h('details', { class: 'card' }, h('summary', {}, [icon('sliders'), 'ظبّط الجلسة']),
       h('label', {}, 'كلمات إيه', sourceSel), listChecks, h('label', {}, 'كام كلمة', countSel), h('label', {}, 'الوقت', timeSel),
