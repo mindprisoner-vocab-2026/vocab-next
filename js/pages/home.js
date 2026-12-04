@@ -11,19 +11,19 @@ import { speak } from '../../services/speechService.js';
 function voiceButton(input, submit) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let lang = 'en-US'; let rec = null; let timer;
   const note = h('div', { class: 'voice-note muted small', role: 'status', 'aria-live': 'polite' });
-  const mic = h('button', { class: 'btn big mic-btn', type: 'button', 'aria-label': 'Speak a word' }, icon('mic'));
-  const tog = h('button', { class: 'btn big lang-toggle', type: 'button', 'aria-label': 'Voice language: English. Tap to switch to Arabic' }, 'EN');
+  const mic = h('button', { class: 'btn big mic-btn', type: 'button', 'aria-label': 'قول كلمة' }, icon('mic'));
+  const tog = h('button', { class: 'btn big lang-toggle', type: 'button', 'aria-label': 'لغة الصوت: إنجليزي. دوس تحول لعربي' }, 'EN');
   const stop = () => { clearTimeout(timer); try { rec?.stop(); } catch { /* already stopped */ } rec = null; mic.classList.remove('listening'); mic.textContent = 'Mic'; };
-  tog.onclick = () => { lang = lang === 'en-US' ? 'ar-EG' : 'en-US'; tog.textContent = lang === 'en-US' ? 'EN' : 'عربي'; tog.setAttribute('aria-label', 'Voice language: ' + (lang === 'en-US' ? 'English. Tap to switch to Arabic' : 'Arabic. Tap to switch to English')); };
+  tog.onclick = () => { lang = lang === 'en-US' ? 'ar-EG' : 'en-US'; tog.textContent = lang === 'en-US' ? 'EN' : 'عربي'; tog.setAttribute('aria-label', 'لغة الصوت: ' + (lang === 'en-US' ? 'إنجليزي. دوس تحول لعربي' : 'عربي. دوس تحول لإنجليزي')); };
   mic.onclick = () => {
     if (!SR) { note.textContent = 'Voice input is not supported in this browser. Try Chrome on Android, or type the word.'; return; }
     if (rec) { stop(); note.textContent = ''; return; }
     rec = new SR(); rec.lang = lang; rec.interimResults = true; rec.maxAlternatives = 1; let got = '';
-    rec.onstart = () => { mic.classList.add('listening'); mic.textContent = 'Listening…'; note.textContent = lang === 'en-US' ? 'Listening… say the word' : 'بسمعك… قول الكلمة'; };
+    rec.onstart = () => { mic.classList.add('listening'); mic.textContent = 'بسمع…'; note.textContent = lang === 'en-US' ? 'بسمع… قول الكلمة' : 'بسمعك… قول الكلمة'; };
     rec.onresult = (e) => { got = [...e.results].map((r) => r[0].transcript).join(' ').trim(); input.value = got; };
-    rec.onerror = (e) => { stop(); note.textContent = e.error === 'not-allowed' ? 'Microphone permission is blocked. Allow it in the browser settings.' : e.error === 'no-speech' ? 'I did not hear anything. Tap the mic and try again.' : 'Voice input failed. Please type the word.'; };
+    rec.onerror = (e) => { stop(); note.textContent = e.error === 'not-allowed' ? 'Microphone permission is blocked. Allow it in the browser settings.' : e.error === 'no-speech' ? 'I did not hear anything. Tap the mic and try again.' : 'الصوت مظبطش. اكتب الكلمة.'; };
     rec.onend = () => { const t = got; stop(); if (t) { note.textContent = ''; submit(); } };
-    try { rec.start(); timer = setTimeout(stop, 12000); } catch { stop(); note.textContent = 'Could not start the microphone.'; }
+    try { rec.start(); timer = setTimeout(stop, 12000); } catch { stop(); note.textContent = 'مقدرتش أفتح الميكروفون.'; }
   };
   window.addEventListener('pagehide', stop);
   const wrap = h('span', { class: 'voice-wrap' }, mic, tog, note); return wrap;
@@ -93,7 +93,7 @@ export async function render(host) {
       todayN ? h('a', { class: 'btn', href: '#/quiz?mode=today' }, [icon('moon'), 'مراجعة قبل النوم']) : null));
 
   // ---- quick actions ----
-  const quick = h('nav', { class: 'quick-grid', 'aria-label': 'Go to' },
+  const quick = h('nav', { class: 'quick-grid', 'aria-label': 'روح لـ' },
     h('a', { class: 'quick-tile', href: '#/scan' }, h('span', { class: 'q-ico' }, icon('doc')), h('span', { dir: 'rtl' }, 'نص'), h('small', { class: 'muted', dir: 'rtl' }, 'الصق نص ودوس على أي كلمة')),
     h('a', { class: 'quick-tile', href: '#/lists' }, h('span', { class: 'q-ico' }, icon('star')), h('span', { dir: 'rtl' }, 'قوايمي'), h('small', { class: 'muted', dir: 'rtl' }, 'كلماتك المحفوظة')),
     h('a', { class: 'quick-tile', href: '#/friends' }, h('span', { class: 'q-ico' }, icon('users')), h('span', { dir: 'rtl' }, 'أصحاب'), h('small', { class: 'muted', dir: 'rtl' }, 'اقرأ وشارك مع أصحابك')),
@@ -105,8 +105,8 @@ export async function render(host) {
   wordOfTheDay().then(async (t) => {
     if (!t) return; const w = await getWord(t); const m = w?.meanings?.[0]; wotdHost.hidden = false;
     wotdHost.append(h('div', { class: 'lbl' }, [icon('bell'), 'كلمة اليوم']), h('div', { class: 'row between wrap' },
-      h('a', { class: 'word-link wotd-term', href: '#/word/' + encodeURIComponent(t) }, t), h('button', { class: 'icon-btn', 'aria-label': 'Listen to ' + t, onclick: () => speak(t, 'us', w?.audio || {}) }, icon('volume'))),
-      m ? h('p', { class: 'muted' }, m.short_ar ? [h('span', { dir: 'rtl', lang: 'ar', class: 'ar' }, m.short_ar), ' · '] : '', (m.def_en || '').slice(0, 110)) : h('p', { class: 'muted small' }, 'Open it to download its meaning.'),
+      h('a', { class: 'word-link wotd-term', href: '#/word/' + encodeURIComponent(t) }, t), h('button', { class: 'icon-btn', 'aria-label': 'اسمع ' + t, onclick: () => speak(t, 'us', w?.audio || {}) }, icon('volume'))),
+      m ? h('p', { class: 'muted' }, m.short_ar ? [h('span', { dir: 'rtl', lang: 'ar', class: 'ar' }, m.short_ar), ' · '] : '', (m.def_en || '').slice(0, 110)) : h('p', { class: 'muted small' }, 'افتحها عشان تحمّل معناها.'),
       h('button', { class: 'btn small', onclick: () => shareWordCard(t, m) }, [icon('share'), 'شارك كارت']));
   }).catch(() => {});
 
