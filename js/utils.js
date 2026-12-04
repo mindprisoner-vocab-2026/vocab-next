@@ -23,6 +23,14 @@ export const fmtDuration = (sec) => {
   if (m < 60) return `${m}m ${sec % 60}s`;
   return `${Math.floor(m / 60)}h ${m % 60}m`;
 };
+// Cut text at a word boundary so a definition never ends mid-word ("…incaut").
+export function clip(text, n = 90) {
+  const t = String(text || '').trim();
+  if (t.length <= n) return t;
+  const cut = t.slice(0, n);
+  const sp = cut.lastIndexOf(' ');
+  return (sp > n * 0.5 ? cut.slice(0, sp) : cut).replace(/[,;:.\-]$/, '') + '…';
+}
 export const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function downloadText(filename, text, type = 'application/json') {
   const url = URL.createObjectURL(new Blob([text], { type }));
