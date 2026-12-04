@@ -104,7 +104,7 @@ function imageSources() {
     const { IMAGE_MANIFEST } = await import('../../data/photoMap.js');
     const row = (e) => h('li', { class: 'img-src-row' },
       h('img', { src: new URL('../../assets/words/' + e.file, import.meta.url).href, alt: 'صورة ' + e.word, loading: 'lazy', width: 64, height: 64 }),
-      h('div', {}, h('b', { dir: 'ltr' }, e.word), h('div', { class: 'muted small', dir: 'ltr' }, (e.author || '') + ' · ' + (e.license || '')),
+      h('div', {}, h('b', { dir: 'ltr' }, e.word), h('div', { class: 'muted small', dir: 'ltr' }, (e.author_clean || '') + ' · ' + (e.license || '')),
         h('div', { class: 'small' }, e.license_url ? h('a', { href: e.license_url, target: '_blank', rel: 'noopener noreferrer' }, 'الترخيص') : null, ' ', h('a', { href: e.source_page, target: '_blank', rel: 'noopener noreferrer' }, 'صفحة الصورة'))));
     const fresh = IMAGE_MANIFEST.filter((e) => e.set === 'new'), old = IMAGE_MANIFEST.filter((e) => e.set !== 'new');
     d.append(h('p', { class: 'muted small' }, 'كل صور الكلمات محفوظة جوه التطبيق من ويكيميديا كومنز (وفي حالة البطارية رسم CC0). مفيش أي صورة بتتحمل من النت. ' + IMAGE_MANIFEST.length + ' صورة.'),
