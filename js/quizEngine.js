@@ -34,7 +34,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   const arPool = dp.map((d) => d.ar).concat(entries.map((e) => e.translation_ar).filter(Boolean));
 
   const makers = {
-    meaning: (e, m) => ({ prompt: `What does “${e.term}” mean?`, speak: e.term, options: mkOptions({ text: cut(m.def_en) }, wrongDefs(e, m.def_en)), answerText: m.def_en }),
+    meaning: (e, m) => ({ prompt: `يعني إيه «${e.term}»؟`, speak: e.term, options: mkOptions({ text: cut(m.def_en) }, wrongDefs(e, m.def_en)), answerText: m.def_en }),
     word: (e, m) => ({ prompt: 'Which word or phrase matches this meaning?', sentence: m.def_en, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term }),
     cloze: (e, m) => {
       const re0 = stemRe(e.term); const ex = m.examples.find((x) => x.mine || re0.test(x.en)); if (!ex) return null;
@@ -50,7 +50,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     listen: (e) => (hasAudio ? { prompt: 'Listen and choose the word you hear:', audio: e.term, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
     context: (e, m) => {
       const ex = m.examples.find((x) => !x.mine); if (!ex) return null; const re = stemRe(e.term);
-      return { prompt: `What does “${e.term}” mean in this sentence?`, sentence: ex.en.replace(re, (x) => `«${x}»`), options: mkOptions({ text: cut(m.def_en) }, [...e.meanings.filter((o) => o !== m).slice(0, 2).map((o) => ({ text: cut(o.def_en) })), ...wrongDefs(e, m.def_en)].slice(0, 3)), answerText: m.def_en };
+      return { prompt: `يعني إيه «${e.term}» في الجملة دي؟`, sentence: ex.en.replace(re, (x) => `«${x}»`), options: mkOptions({ text: cut(m.def_en) }, [...e.meanings.filter((o) => o !== m).slice(0, 2).map((o) => ({ text: cut(o.def_en) })), ...wrongDefs(e, m.def_en)].slice(0, 3)), answerText: m.def_en };
     },
     picture: (e) => {
       if (!imgMap.has(e.term)) return null;
