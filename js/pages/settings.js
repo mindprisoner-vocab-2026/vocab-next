@@ -34,7 +34,7 @@ export async function render(host) {
   const accentSel = h('select', { class: 'input', 'aria-label': 'لهجة النطق', onchange: async (e) => { await saveSettings({ accent: e.target.value }); speak('hello', e.target.value, {}); } }, [['us', 'أمريكي'], ['uk', 'بريطاني'], ['au', 'أسترالي']].map(([v, l]) => h('option', { value: v, selected: (s.accent || 'us') === v }, l)));
   const thr = h('input', { class: 'input', type: 'number', min: 1, max: 10, value: s.learnThreshold, 'aria-label': 'إجابات صح متتالية عشان الكلمة تتحسب متعلمة', onchange: (e) => saveSettings({ learnThreshold: Math.max(1, +e.target.value || 3) }) });
   const wc = s.wotd || { on: false, time: '09:00' }; const wmsg = h('p', { class: 'muted small', role: 'status' });
-  const wTime = h('input', { class: 'input', type: 'time', value: wc.time || '09:00', 'aria-label': 'وقت التنبيه', onchange: async (e) => { const cur = (await getSettings()).wotd || {}; await saveSettings({ wotd: { ...cur, time: e.target.value || '09:00', lastFired: '' } }); } });
+  const wTime = h('input', { class: 'input', type: 'time', lang: 'ar-EG', value: wc.time || '09:00', 'aria-label': 'وقت التنبيه', onchange: async (e) => { const cur = (await getSettings()).wotd || {}; await saveSettings({ wotd: { ...cur, time: e.target.value || '09:00', lastFired: '' } }); } });
   const wOn = h('input', { type: 'checkbox', checked: !!wc.on, 'aria-label': 'تنبيه كلمة اليوم', onchange: async (e) => {
     const cur = (await getSettings()).wotd || {}; let on = e.target.checked; wmsg.textContent = '';
     if (on) {
@@ -44,7 +44,8 @@ export async function render(host) {
     }
     await saveSettings({ wotd: { ...cur, on, time: wTime.value || '09:00', lastFired: '' } });
   } });
-  const wotdRow = h('div', {}, h('label', { class: 'row gap' }, wOn, ' إشعار كل يوم الساعة ', wTime), wmsg);
+  // خانة الوقت برّه الـlabel: قبل كده الدوس على الوقت كان بيقلب التنبيه نفسه على/أوف.
+  const wotdRow = h('div', {}, h('div', { class: 'row gap wrap' }, h('label', { class: 'row gap grow' }, wOn, ' إشعار كل يوم الساعة '), wTime), wmsg);
   const reminders = h('div', {}); (async () => { const { scheduleCard } = await import('./review.js'); const { getLists } = await import('../store.js'); reminders.append(await scheduleCard(await getLists(), await getSettings())); })();
   const tipsOn = h('input', { type: 'checkbox', checked: s.tips !== false, 'aria-label': 'نصيحة واحدة في اليوم', onchange: async (e) => { await saveSettings({ tips: e.target.checked }); toast(e.target.checked ? 'النصايح رجعت.' : 'النصايح اتقفلت.', 'success', 1400); } });
   // قايمة قصيرة بآخر التغييرات: الموقع بيتغير كل يوم، وده أرخص حاجة بتبني ثقة.
