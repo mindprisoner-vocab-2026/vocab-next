@@ -713,4 +713,5 @@ export default {
   "lists.remove_n_note": "{n} will be removed from this list. They stay in your dictionary.",
   "lists.remove_one_note": "Remove «{w}» from this list? It stays in your dictionary.",
   "lists.removed_toast": "Removed {n}.",
+  "search.long_retry": "Try again",
 };
