@@ -28,6 +28,6 @@ export async function render(host) {
     h('div', { class: 'stats-grid big' }, stat(dot('learned'), st.learned, 'كلمات متعلمة'), stat(dot('learning'), st.learning, 'كلمات بتتعلمها'), stat(icon('quiz'), st.quizzes, 'تمارين خلصتها'), stat(icon('check'), st.accuracy + '%', 'الدقة'),
       stat(icon('flame'), st.streak, 'أيام متتالية'), stat(icon('refresh'), st.reviews, 'جلسات مراجعة'), stat(icon('clock'), fmtDuration(st.studySeconds), 'وقت المذاكرة الكلي')),
     h('section', { class: 'card' }, h('h2', {}, 'الكلمات المتعلمة مع الوقت'), barChart({ labels, values: cumulative, title: 'الكلمات المتعلمة مع الوقت', line: true, color: '#22a06b' })),
-    h('section', { class: 'card' }, h('h2', {}, chartTitle), barChart({ labels: chartRows.map((_, i) => '#' + (i + 1)), values: chartRows.map((r) => (r.total ? Math.round((r.correct / r.total) * 100) : 0)), title: chartTitle, unit: '%', max: 100 })),
+    h('section', { class: 'card' }, h('h2', {}, chartTitle), quizRows.length ? null : h('p', { class: 'muted small' }, 'لسه مفيش تمارين كاملة، فبنعرض دقة جلسات المراجعة.'), barChart({ labels: chartRows.map((_, i) => '#' + (i + 1)), values: chartRows.map((r) => (r.total ? Math.round((r.correct / r.total) * 100) : 0)), title: chartTitle, unit: '%', max: 100 })),
     h('section', { class: 'card' }, h('h2', {}, 'وقت المذاكرة (دقايق في اليوم)'), barChart({ labels, values: study, title: 'وقت المذاكرة بالدقايق', color: '#f59f00' })));
 }
