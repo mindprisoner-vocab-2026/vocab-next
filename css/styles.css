@@ -819,3 +819,11 @@ body.k-chat-open .k-chatpage{top:var(--topbar-h,56px)}
 .tok,.sent,.wp-word,.listen-word,.word-title,.hw,.ocr-text,.k-msg,.input[type=url],input[type=email]{unicode-bidi:isolate}
 /* حاويات النص الإنجليزي كلها LTR، وإلا ترتيب الكلمات والجمل بيتقلب جوه صفحة عربية */
 .ocr-text,.ocr-line,.sent-list,.q-prompt,.q-sentence,.sent-row>div:not(.ar):not(.muted){direction:ltr;text-align:left}
+
+/* ديسكتوب: التَب بار شريط كامل العرض في آخر الشاشة، مش كبسولة عايمة المحتوى بيبان من حوالينها */
+@media(min-width:800px){
+  .tabs{left:0;right:0;bottom:0;width:auto;max-width:none;transform:none;border-radius:0;border:0;border-top:1px solid var(--border);box-shadow:0 -8px 22px -18px rgba(15,23,42,.4);padding:6px 0 calc(6px + env(safe-area-inset-bottom));justify-content:center;gap:2px}
+  .tabs a{flex:0 1 150px;min-width:0;max-width:150px;border-radius:14px}
+}
+/* ديسكتوب: صناديق النص الطويلة بتتقصّر شوية عشان الزرار الأساسي ميبقاش تحت التَب بار */
+@media(min-width:800px){main textarea.input{min-height:120px;max-height:150px}}
