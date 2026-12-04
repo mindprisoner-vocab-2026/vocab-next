@@ -18,15 +18,18 @@ export async function openAddToList(terms, { onDone } = {}) {
   }
   const createBtn = h('button', { class: 'btn', onclick: async () => {
     try { const l = await createList(newName.value); selected.add(l.id); newName.value = ''; await render(); } catch (e) { toast(e.message, 'error'); }
-  } }, '＋ Create New List');
+  } }, '＋ قايمة جديدة');
   await render();
-  const body = h('div', {}, h('p', { class: 'muted' }, terms.length === 1 ? `Add “${terms[0]}” to:` : `Add ${terms.length} words to:`), box, h('div', { class: 'row gap' }, newName, createBtn));
+  const body = h('div', {}, h('p', { class: 'muted' }, terms.length === 1 ? `ضيف «${terms[0]}» على:` : `ضيف ${terms.length} كلمات على:`), box, h('div', { class: 'row gap' }, newName, createBtn));
   const m = openModal({ title: 'ضيف لقايمة', body, actions: [h('button', { class: 'btn', onclick: () => m.close() }, 'إلغاء'),
     h('button', { class: 'btn primary', onclick: async () => {
       if (newName.value.trim()) { try { selected.add((await createList(newName.value)).id); } catch (e) { toast(e.message, 'error'); return; } }
       if (!selected.size) { toast('اختار قايمة واحدة على الأقل، أو اكتب اسم قايمة جديدة.', 'error'); return; }
       const all = await getLists(); const names = [...selected].map((id) => all.find((l) => l.id === id)?.name).filter(Boolean);
       let n = 0; for (const id of selected) n += await addTermsToList(id, terms);
-      m.close(); toast(`Saved to ${names.map((x) => `“${x}”`).join(' + ') || 'your list'}.`, 'success'); onDone?.([...selected]);
-    } }, 'Add')] });
+      m.close(); toast(`اتحفظت في ${names.map((x) => `«${x}»`).join(' + ') || 'قايمتك'}.`, 'success'); onDone?.([...selected]);
+    } }, 'ضيف')] });
+  // Leaving the page closes the dialog: it used to float over the next screen.
+  const closeOnNav = () => { window.removeEventListener('hashchange', closeOnNav); try { m.close(); } catch { /* already closed */ } };
+  window.addEventListener('hashchange', closeOnNav);
 }
