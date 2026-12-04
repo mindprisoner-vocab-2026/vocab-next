@@ -6,7 +6,7 @@ import { getSettings, saveSettings, termsOfLists, bus } from './store.js';
 import { isOnline, onNetworkChange } from '../services/network.js';
 import { lookupWord } from '../services/dictionaryService.js';
 import { todayKey } from './utils.js';
-import { PALETTES, paletteById, isDarkNow, mixHex, hexA, readableOn } from '../components/themeChooser.js';
+import { PALETTES, paletteById, isDarkNow, mixHex, hexA, readableOn, contrast } from '../components/themeChooser.js';
 
 const routes = {
   '': () => import('./pages/home.js').then((m) => m.render),
@@ -78,7 +78,13 @@ export async function applyTheme() {
   st.setProperty('--text', text);
   st.setProperty('--surface', surf);
   st.setProperty('--border', border);
-  st.setProperty('--muted', mixHex(bg, text, dark ? 0.62 : 0.52));
+  // كل لون نص لازم يحافظ على تباين كافي مع خلفيات الثيم الحالي (الكارت والخلفية والشرايح)، مهما كان الثيم أو الوضع.
+  const grounds = [bg, surf, mixHex(bg, text, 0.1), mixHex(surf, text, 0.1), mixHex(bg, p, dark ? 0.24 : 0.13), mixHex(surf, p, dark ? 0.24 : 0.13)];
+  const safe = (c, min) => { let out = c; for (let t = 0; t <= 1.001; t += 0.04) { out = t ? mixHex(c, text, t) : c; if (grounds.every((g) => contrast(out, g) >= min)) return out; } return text; };
+  st.setProperty('--muted', safe(mixHex(bg, text, dark ? 0.62 : 0.52), 4.8));
+  const SEM = dark ? { ok: '#4cc28f', bad: '#ff8a8a', warn: '#ffcf70', learning: '#e6aa4c', learned: '#4cc28f' } : { ok: '#1f8a5b', bad: '#c93c3c', warn: '#8a5a00', learning: '#b7791f', learned: '#1f8a5b' };
+  for (const [k, v] of Object.entries(SEM)) st.setProperty('--' + k, safe(v, 4.8));
+  st.setProperty('--primary-text', safe(p, 4.8));
   st.setProperty('--radius', (RADII[s.radius] ?? RADII.balanced) + 'px');
   root.dataset.density = s.density || 'cozy';
   root.dataset.motion = s.motion === 'off' ? 'off' : 'on';
