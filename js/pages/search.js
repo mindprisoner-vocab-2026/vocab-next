@@ -13,31 +13,31 @@ import { isArabic, translateToEnglish } from '../../services/translationService.
 export async function render(host, { arg }) {
   const terms = parseTerms(decodeURIComponent(arg || ''));
   host.append(searchForm(terms.join(', ')));
-  if (!terms.length) { host.append(notice('Type a word or phrase to start.')); return; }
+  if (!terms.length) { host.append(notice('اكتب كلمة أو جملة تبدأ بيها.')); return; }
   const grid = h('div', { class: 'cards-grid' + (terms.length === 1 ? ' single' : '') });
   const found = [];
-  host.append(terms.length > 1 ? h('div', { class: 'row gap wrap bar' }, h('span', { class: 'muted' }, `${terms.length} words`), h('button', { class: 'btn', onclick: () => found.length && openAddToList(found) }, [icon('star'), 'Add all to List'])) : null, grid);
+  host.append(terms.length > 1 ? h('div', { class: 'row gap wrap bar' }, h('span', { class: 'muted' }, `${terms.length} كلمات`), h('button', { class: 'btn', onclick: () => found.length && openAddToList(found) }, [icon('star'), 'ضيف الكل لقايمة'])) : null, grid);
   const slots = terms.map(() => { const s = h('div', { class: 'card' }); grid.append(s); return s; });
 
   async function searchOne(t, i, pick = null) {
     const slot = slots[i]; clear(slot);
-    const label = h('span', {}, terms.length > 1 ? `Searching “${t}”...` : 'Searching...');
+    const label = h('span', {}, terms.length > 1 ? `بدوّر على «${t}»…` : 'بدوّر…');
     slot.append(h('div', { class: 'loading', role: 'status', 'aria-live': 'polite' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), label));
-    const t1 = setTimeout(() => (label.textContent = 'Loading meanings...'), 1500);
-    const t2 = setTimeout(() => (label.textContent = 'Still working. Your connection looks slow...'), 6000);
+    const t1 = setTimeout(() => (label.textContent = 'بجيب المعاني…'), 1500);
+    const t2 = setTimeout(() => (label.textContent = 'لسه شغال. النت عندك شكله بطيء…'), 6000);
     try {
       let word = t, banner = null;
       if (isArabic(t)) {
-        label.textContent = 'Finding the English word...';
+        label.textContent = 'بدوّر على الكلمة الإنجليزية…';
         const tr = await translateToEnglish(t); word = pick || tr.words[0];
         banner = h('div', { class: 'ar-banner', role: 'status' }, h('div', {}, h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t), ' \u2192 ', h('strong', {}, word)),
-          tr.words.length > 1 ? h('div', { class: 'row gap wrap' }, h('span', { class: 'muted small' }, 'Not the right word? Try:'), tr.words.filter((w) => w !== word).slice(0, 4).map((w) => h('button', { class: 'badge link', type: 'button', onclick: () => searchOne(t, i, w) }, w))) : null);
+          tr.words.length > 1 ? h('div', { class: 'row gap wrap' }, h('span', { class: 'muted small' }, 'مش الكلمة اللي تقصدها؟ جرب:'), tr.words.filter((w) => w !== word).slice(0, 4).map((w) => h('button', { class: 'badge link', type: 'button', onclick: () => searchOne(t, i, w) }, w))) : null);
       }
       let normalised = null; let looked = null;
       if (!isArabic(t) && !pick && !/\s/.test(word)) { // inflected form: show the base word (searches -> search), with a way back
         for (const c of lemmaCandidates(word)) { try { looked = await lookupWord(c); normalised = word; word = c; break; } catch { /* not a word: try the next candidate */ } }
       }
-      if (normalised) banner = h('div', { class: 'ar-banner', role: 'status' }, h('div', {}, 'Showing results for: ', h('strong', {}, word)), h('div', { class: 'row gap wrap' }, h('span', { class: 'muted small' }, 'Search for exactly '), h('button', { class: 'badge link', type: 'button', onclick: () => searchOne(normalised, i, normalised) }, normalised)));
+      if (normalised) banner = h('div', { class: 'ar-banner', role: 'status' }, h('div', {}, 'النتايج لـ: ', h('strong', {}, word)), h('div', { class: 'row gap wrap' }, h('span', { class: 'muted small' }, 'دوّر على '), h('button', { class: 'badge link', type: 'button', onclick: () => searchOne(normalised, i, normalised) }, normalised)));
       let res = looked; let arabicSrc = null;
       if (!res) {
         try { res = await lookupWord(word); }
@@ -56,11 +56,11 @@ export async function render(host, { arg }) {
     } catch (e) {
       clearTimeout(t1); clearTimeout(t2); console.error('[search]', t, e); clear(slot);
       const kind = e instanceof OfflineError ? 'warn' : (e instanceof NotFoundError ? 'info' : 'error');
-      slot.append(h('h3', {}, isArabic(t) ? h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t) : t), notice(e.message || 'Something went wrong while searching.', kind));
-      if (e instanceof NotFoundError) slot.append(h('p', { class: 'muted small' }, 'Check the spelling, or try the base form of the word.'));
-      else slot.append(h('button', { class: 'btn primary', onclick: () => searchOne(t, i) }, [icon('retry'), 'Try again']));
-      if (isArabic(t)) { const en = h('input', { class: 'input', type: 'text', placeholder: 'Type the English word', 'aria-label': 'English word', lang: 'en', dir: 'ltr', onkeydown: (ev) => { if (ev.key === 'Enter') go(); } }); const go = () => { const v = en.value.trim(); if (v) searchOne(v, i); };
-        slot.append(h('div', { class: 'row gap', style: 'margin-top:.6rem' }, en, h('button', { class: 'btn', type: 'button', onclick: go }, [icon('search'), 'Search']))); }
+      slot.append(h('h3', {}, isArabic(t) ? h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t) : t), notice(e.message || 'حصلت مشكلة وانا بدوّر.', kind));
+      if (e instanceof NotFoundError) slot.append(h('p', { class: 'muted small' }, 'اتأكد من الإملاء، أو جرب أصل الكلمة (من غير إضافات).'));
+      else slot.append(h('button', { class: 'btn primary', onclick: () => searchOne(t, i) }, [icon('retry'), 'جرب تاني']));
+      if (isArabic(t)) { const en = h('input', { class: 'input', type: 'text', placeholder: 'اكتب الكلمة الإنجليزية', 'aria-label': 'الكلمة الإنجليزية', lang: 'en', dir: 'ltr', onkeydown: (ev) => { if (ev.key === 'Enter') go(); } }); const go = () => { const v = en.value.trim(); if (v) searchOne(v, i); };
+        slot.append(h('div', { class: 'row gap', style: 'margin-top:.6rem' }, en, h('button', { class: 'btn', type: 'button', onclick: go }, [icon('search'), 'دوّر']))); }
     }
   }
   await Promise.all(terms.map((t, i) => searchOne(t, i)));
