@@ -1,6 +1,7 @@
 import { setAccent } from '../services/speechService.js';
 // Domain logic on top of IndexedDB: lists, learning states, notes, settings, activity, stats, backup.
 import { dbGet, dbAll, dbPut, dbDelete, dbClear, storeNames } from './db.js';
+import { isSensitiveTerm, hasSensitive } from '../data/sensitive.js';
 import { uid, todayKey, normalizeTerm, rankMeanings, arDays } from './utils.js';
 
 export const bus = new EventTarget();
@@ -70,8 +71,31 @@ export async function sentencesWith(term, limit = 3) {
 export async function textCount() { return ((await kvGet(TEXTS_KEY)) || []).length; }
 
 /* ---------- words (cached dictionary entries) ---------- */
-export const getWord = async (term) => rankMeanings(await dbGet('words', normalizeTerm(term)));
-export const saveWord = (entry) => dbPut('words', rankMeanings(entry));
+// أمثلة فيها كلمات حساسة بتتشال من أي كلمة، والكلمة الحساسة نفسها ملهاش صورة.
+export function cleanEntry(e) {
+  if (!e || !Array.isArray(e.meanings)) return e;
+  for (const m of e.meanings) if (Array.isArray(m.examples)) m.examples = m.examples.filter((x) => !hasSensitive((x && (x.en || x.ar)) || (typeof x === 'string' ? x : '')) && !hasSensitive(x && x.en) && !hasSensitive(x && x.ar));
+  if (isSensitiveTerm(e.term)) e.mainImage = null;
+  return e;
+}
+export const getWord = async (term) => cleanEntry(rankMeanings(await dbGet('words', normalizeTerm(term))));
+export const saveWord = (entry) => dbPut('words', rankMeanings(cleanEntry(entry)));
+// تنضيف مرة واحدة: صور محفوظة وصور مولّدة وصور المستخدم لأي كلمة حساسة بتتشال من القاموس والكاش.
+export async function purgeSensitive() {
+  const done = await kvGet('sensitivePurgeV'); if (done === 1) return { words: 0, images: 0, own: 0, examples: 0 };
+  let words = 0, images = 0, own = 0, examples = 0;
+  for (const w of await dbAll('words')) {
+    let ch = false;
+    if (isSensitiveTerm(w.term) && w.mainImage) { w.mainImage = null; ch = true; }
+    for (const m of w.meanings || []) { const b = (m.examples || []).length; if (b) { m.examples = m.examples.filter((x) => !hasSensitive(x && x.en) && !hasSensitive(x && x.ar) && !(typeof x === 'string' && hasSensitive(x))); if (m.examples.length !== b) { examples += b - m.examples.length; ch = true; } } }
+    if (ch) { await dbPut('words', w); words++; }
+  }
+  for (const r of await dbAll('images')) if (isSensitiveTerm(r.term)) { await dbDelete('images', r.key); images++; }
+  for (const w of await dbAll('words')) if (isSensitiveTerm(w.term) && await kvGet('photo:' + w.term)) { await dbDelete('kv', 'photo:' + w.term); own++; }
+  const dc = (await kvGet('distractorImages')) || {}; for (const k of Object.keys(dc)) if (isSensitiveTerm(k)) delete dc[k];
+  await kvSet('distractorImages', dc); await kvSet('sensitivePurgeV', 1);
+  return { words, images, own, examples };
+}
 export const getAllWords = () => dbAll('words');
 
 /* ---------- lists ---------- */
