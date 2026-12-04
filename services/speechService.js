@@ -2,7 +2,7 @@
 // played through a normal audio element; (2) only if no recording exists, the best available local browser voice.
 // The chosen accent ('us' | 'uk' | 'au' | 'in') applies to every spoken word and sentence in the app.
 let pref = 'us';
-const ACCENT_LANGS = { us: 'en-US', uk: 'en-GB', au: 'en-AU', in: 'en-IN' };
+const ACCENT_LANGS = { us: 'en-US', uk: 'en-GB', au: 'en-AU' };
 export const setAccent = (a) => { pref = a in ACCENT_LANGS ? a : 'us'; };
 export const getAccent = () => pref;
 export const langFor = (a) => ACCENT_LANGS[a] || 'en-US';
