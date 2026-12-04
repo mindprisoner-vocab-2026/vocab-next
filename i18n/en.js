@@ -610,4 +610,5 @@ export default {
   "search.long_listen": "Listen to the translation",
   "search.long_pick": "Pick words from the text",
   "search.long_copied": "Translation copied.",
+  "search.long_partial": "Only part of the text was translated ({done} of {total}) because the translator got busy. Try again in a moment.",
 };
