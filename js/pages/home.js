@@ -83,7 +83,7 @@ export async function render(host) {
   const due = stats.due || 0;
   const tile = (href, ic, n, label, cls = '') => h('a', { class: 'tile ' + cls, href }, h('span', { class: 'tile-ico' }, icon(ic)), h('span', { class: 'tile-n' }, String(n)), h('span', { class: 'tile-l' }, label));
   const today = h('section', { class: 'card today-card' },
-    h('div', { class: 'row between gap' }, h('h2', {}, [icon('flame'), 'النهاردة']), h('span', { class: 'muted small' }, new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }))),
+    h('div', { class: 'row between gap' }, h('h2', {}, [icon('flame'), 'النهاردة']), h('span', { class: 'muted small' }, new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'short' }))),
     h('div', { class: 'tile-row' },
       tile('#/progress', 'flame', stats.streak, 'يوم متتابع', 'streak'),
       tile('#/quiz', 'clock', due, 'مستحقة النهاردة', due ? 'due' : ''),
