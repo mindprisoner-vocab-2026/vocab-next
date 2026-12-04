@@ -9,7 +9,7 @@ export const notifyChange = () => bus.dispatchEvent(new Event('change'));
 
 /* ---------- settings ---------- */
 export const DEFAULT_SETTINGS = {
-  accent: 'us', palette: 'blue', learnThreshold: 3, theme: 'auto', photoProxyUrl: '', aiProxyUrl: '', font: 'system', fontAr: 'system', fs: 100, custom: null,
+  accent: 'us', palette: 'blue', learnThreshold: 3, theme: 'auto', font: 'system', fontAr: 'system', fs: 100, custom: null,
   radius: 'balanced', density: 'cozy', motion: 'on', knownWordsInText: false,
   reviewSchedules: [], notifications: false, wotd: { on: false, time: '09:00' }, dailyGoalWords: 5,
 };
@@ -340,10 +340,10 @@ export const blobToDataUrl = (blob) => new Promise((res, rej) => { const r = new
 
 // تنضيف إجباري مرة واحدة: كل صورة مش من الخريطة المنسّقة (كاش قديم، صور مولّدة، صور بحث، صور المستخدم) بتتمسح من الجهاز.
 export async function purgeExternalImages() {
-  if ((await kvGet('extImgPurgeV')) === 1) return 0;
-  const cur = (u) => typeof u === 'string' && u.startsWith('https://commons.wikimedia.org/wiki/Special:FilePath/'); let n = 0;
+  if ((await kvGet('extImgPurgeV')) === 2) return 0;
+  const cur = () => false; let n = 0; // الصور دلوقتي محلية بالكامل: أي صورة متخزنة قديمة (حتى من ويكيميديا) بتتمسح مرة واحدة
   for (const r of await dbAll('images')) if (!cur(r.url)) { await dbDelete('images', r.key); n++; }
   for (const w of await dbAll('words')) if (w.mainImage && !cur(w.mainImage.url)) { w.mainImage = null; await dbPut('words', w); n++; }
   for (const r of await dbAll('kv')) if (typeof r.key === 'string' && (r.key.startsWith('photo:') || r.key.startsWith('pq:') || r.key === 'distractorImages')) { await dbDelete('kv', r.key); n++; }
-  await kvSet('extImgPurgeV', 1); return n;
+  await kvSet('extImgPurgeV', 2); return n;
 }
