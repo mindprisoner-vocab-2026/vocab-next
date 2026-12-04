@@ -27,7 +27,7 @@ export async function render(host, { params }) {
     clear(area);
     area.append(h('div', { class: 'card' },
       friend ? h('div', {}, h('h2', {}, 'صاحبك تحدّاك'), h('p', {}, `Same 5 words. They scored ${Number(params.s) || 0}/5` + (Number(params.t) ? ` in ${Number(params.t)} seconds.` : '.') + ' Can you beat it?')) :
-        h('div', {}, h('h2', {}, '5 words in 1 minute'), h('p', { class: 'muted' }, 'بتشوف كلمة عربية. دوس على الكلمة الإنجليزية. بسرعة وبهدوء.'), doneToday ? h('p', {}, `Today you scored ${doneToday.score}/5 in ${doneToday.sec}s. You can play again for fun.`) : null),
+        h('div', {}, h('h2', {}, '٥ كلمات في دقيقة'), h('p', { class: 'muted' }, 'بتشوف كلمة عربية. دوس على الكلمة الإنجليزية. بسرعة وبهدوء.'), doneToday ? h('p', {}, `النهاردة جبت ${doneToday.score}/٥ في ${doneToday.sec} ثانية. تقدر تلعب تاني للتسلية.`) : null),
       h('button', { class: 'btn primary wide big', onclick: start }, [icon('play'), friend ? 'اقبل التحدي' : (doneToday ? 'العب تاني' : 'ابدأ')])));
   };
   async function start() {
