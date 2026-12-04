@@ -93,6 +93,7 @@ export async function render(host) {
     h('details', { class: 'card' }, h('summary', {}, 'إعدادات متقدمة (تقدر تتجاهلها)'), h('label', {}, 'عدد الإجابات الصح على التوالي علشان الكلمة تتحسب متعلمة', thr)),
     h('section', { class: 'card' }, h('h2', {}, [icon('image'), 'معرض الصور']), h('p', { class: 'muted small' }, 'تصفّح كل صور المكتبة وعلّم أي صورة مش مناسبة عشان تتشال من التطبيق.'), h('a', { class: 'btn primary', href: '#/gallery' }, 'افتح المعرض')),
     imageSources(),
+    h('section', { class: 'card' }, h('h2', {}, 'قانوني'), h('p', { class: 'small' }, h('a', { href: './privacy.html', target: '_blank', rel: 'noopener' }, 'سياسة الخصوصية'), ' · ', h('a', { href: './terms.html', target: '_blank', rel: 'noopener' }, 'الشروط والأحكام'), h('span', { class: 'muted' }, ' (عربي · English · Deutsch · Français)'))),
     h('section', { class: 'card' }, h('h2', {}, 'منطقة الخطر'), h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog('تمسح كل حاجة؟', 'كل القوايم والكلمات والملاحظات والإحصائيات على الجهاز ده هتتمسح. نزّل نسخة احتياطية الأول لو مش متأكد.', 'امسح الكل', true)) { await resetAll(); toast('كل البيانات اتمسحت.'); } } }, [icon('trash'), 'امسح كل البيانات'])));
 }
 
