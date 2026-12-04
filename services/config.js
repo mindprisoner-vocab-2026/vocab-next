@@ -3,7 +3,7 @@
 export const SERVICE_CONFIG = {
   dictionary: 'freeDictionary',   // swap provider here (see services/dictionaryService.js)
   translation: 'myMemory',        // free, keyless, rate-limited
-  photos: ['wikimedia', 'openverse'], // keyless; add 'proxy' to use Unsplash via your proxy
+  photos: ['openverse'], // keyless. Commons search removed: no safe-search filter there; add 'proxy' to use Unsplash via your proxy
   ai: 'proxy',                    // 'proxy' => disabled until a proxy URL is set in Settings
   requestTimeoutMs: 7000,
 };
