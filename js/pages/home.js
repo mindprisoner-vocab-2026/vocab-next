@@ -29,7 +29,7 @@ function voiceButton(input, submit) {
   const wrap = h('span', { class: 'voice-wrap' }, mic, tog, note); return wrap;
 }
 export function searchForm(initial = '') {
-  const input = h('input', { id: 'search-input', class: 'input search-input', type: 'search', value: initial, placeholder: 'Search in English or Arabic... ابحث بالعربي', 'aria-label': 'Search for a word or phrase', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' });
+  const input = h('input', { id: 'search-input', class: 'input search-input', type: 'search', value: initial, placeholder: 'Search a word in English or Arabic…', 'aria-label': 'Search for a word or phrase', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' });
   const form = h('form', { class: 'search-form', role: 'search', onsubmit: (e) => { e.preventDefault(); const t = parseTerms(input.value); if (!t.length) { input.focus(); return; } location.hash = '#/search/' + encodeURIComponent(t.join(', ')); } },
     input, voiceButton(input, () => form.requestSubmit()), h('button', { class: 'btn primary big', type: 'submit' }, [icon('search'), 'Search']));
   return form;
@@ -43,9 +43,9 @@ async function shareWordCard(t, m) {
     x.textAlign = 'center'; x.fillStyle = '#ffffff';
     x.font = 'bold 34px system-ui, sans-serif'; x.fillText('كلمة اليوم', 540, 260);
     x.font = 'bold 110px system-ui, sans-serif'; x.fillText(String(t).slice(0, 18), 540, 560);
-    x.font = '54px system-ui, sans-serif'; x.fillText(String(m.short_ar || '').slice(0, 22), 540, 700);
+    x.font = '54px system-ui, sans-serif'; x.fillText(String(m?.short_ar || '').slice(0, 22), 540, 700);
     x.font = '36px system-ui, sans-serif';
-    const words = String(m.def_en || '').split(' '); const lines = []; let line = '';
+    const words = String(m?.def_en || '').split(' '); const lines = []; let line = '';
     for (const w2 of words) { if ((line + ' ' + w2).trim().length > 34) { lines.push(line.trim()); line = w2; } else line += ' ' + w2; }
     if (line.trim()) lines.push(line.trim());
     lines.slice(0, 3).forEach((l, i) => x.fillText(l, 540, 810 + i * 52));
@@ -58,28 +58,75 @@ async function shareWordCard(t, m) {
   } catch (e) { console.warn(e); }
 }
 
+const greeting = () => {
+  const hh = new Date().getHours();
+  if (hh < 5) return 'سهران؟ يلا كلمة وخلاص';
+  if (hh < 12) return 'صباح الخير';
+  if (hh < 18) return 'إزيك النهاردة';
+  return 'مساء الخير';
+};
+
 export async function render(host) {
   const recent = (await kvGet('recent')) || []; const stats = await getStats();
-  const nav = (href, label) => h('a', { class: 'btn big nav-btn', href }, label);
+
+  // ---- search + greeting ----
+  const hero = h('section', { class: 'home-hero' },
+    h('div', { class: 'home-hi', dir: 'rtl' },
+      h('span', { class: 'home-eyebrow' }, 'كلمة'),
+      h('h1', { class: 'home-greet' }, greeting()),
+      h('p', { class: 'muted home-sub' }, 'ابحث عن أي كلمة، احفظها في قايمة، وراجعها في وقتها.')),
+    searchForm(),
+    recent.length ? h('div', { class: 'home-recent' }, h('span', { class: 'lbl' }, 'Recent'), recent.slice(0, 8).map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))) : null);
+
+  // ---- today ----
+  const todayN = (await todayTerms()).length;
+  const due = stats.due || 0;
+  const tile = (href, ic, n, label, cls = '') => h('a', { class: 'tile ' + cls, href }, h('span', { class: 'tile-ico' }, icon(ic)), h('span', { class: 'tile-n' }, String(n)), h('span', { class: 'tile-l' }, label));
+  const today = h('section', { class: 'card today-card' },
+    h('div', { class: 'row between gap' }, h('h2', {}, [icon('flame'), 'Today']), h('span', { class: 'muted small' }, new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }))),
+    h('div', { class: 'tile-row' },
+      tile('#/progress', 'flame', stats.streak, 'day streak', 'streak'),
+      tile('#/quiz', 'clock', due, 'due today', due ? 'due' : ''),
+      tile('#/progress', 'check', stats.learned, 'words learned')),
+    h('div', { class: 'row gap wrap today-actions' },
+      stats.learning + stats.learned ? h('a', { class: 'btn primary big grow', href: '#/quiz' }, [icon('play'), 'Start practice']) : h('a', { class: 'btn primary big grow', href: '#/' }, [icon('search'), 'Find your first word']),
+      todayN ? h('a', { class: 'btn', href: '#/quiz?mode=today' }, [icon('moon'), 'Bedtime review']) : null));
+
+  // ---- quick actions ----
+  const quick = h('nav', { class: 'quick-grid', 'aria-label': 'Go to' },
+    h('a', { class: 'quick-tile', href: '#/scan' }, h('span', { class: 'q-ico' }, icon('doc')), h('span', {}, 'Document'), h('small', { class: 'muted' }, 'Paste a text, tap words')),
+    h('a', { class: 'quick-tile', href: '#/lists' }, h('span', { class: 'q-ico' }, icon('star')), h('span', {}, 'My lists'), h('small', { class: 'muted' }, 'Your saved words')),
+    h('a', { class: 'quick-tile', href: '#/friends' }, h('span', { class: 'q-ico' }, icon('users')), h('span', {}, 'Friends'), h('small', { class: 'muted' }, 'Read and share together')),
+    h('a', { class: 'quick-tile', href: '#/progress' }, h('span', { class: 'q-ico' }, icon('chart')), h('span', {}, 'Progress'), h('small', { class: 'muted' }, 'What you really know')));
+
+  // ---- word of the day ----
   const wotdHost = h('section', { class: 'card wotd', hidden: true });
   wordOfTheDay().then(async (t) => {
     if (!t) return; const w = await getWord(t); const m = w?.meanings?.[0]; wotdHost.hidden = false;
     wotdHost.append(h('div', { class: 'lbl' }, [icon('bell'), 'Word of the day']), h('div', { class: 'row between wrap' },
       h('a', { class: 'word-link wotd-term', href: '#/word/' + encodeURIComponent(t) }, t), h('button', { class: 'icon-btn', 'aria-label': 'Listen to ' + t, onclick: () => speak(t, 'us', w?.audio || {}) }, icon('volume'))),
-      h('button', { class: 'btn', onclick: () => shareWordCard(t, m) }, 'شارك كارت'), m ? h('p', { class: 'muted' }, m.short_ar ? [h('span', { dir: 'rtl', lang: 'ar', class: 'ar' }, m.short_ar), ' · '] : '', (m.def_en || '').slice(0, 110)) : h('p', { class: 'muted small' }, 'Open it to download its meaning.'));
+      m ? h('p', { class: 'muted' }, m.short_ar ? [h('span', { dir: 'rtl', lang: 'ar', class: 'ar' }, m.short_ar), ' · '] : '', (m.def_en || '').slice(0, 110)) : h('p', { class: 'muted small' }, 'Open it to download its meaning.'),
+      h('button', { class: 'btn small', onclick: () => shareWordCard(t, m) }, [icon('share'), 'شارك كارت']));
   }).catch(() => {});
+
+  // ---- friends ----
   const socialHost = h('section', { class: 'card social-card', dir: 'rtl' });
-  (async () => { const C = await import('../../services/community.js'); const { icon: ic } = await import('../../components/icons.js');
+  (async () => {
+    const C = await import('../../services/community.js');
     const av = (p) => h('span', { class: 'k-av' }, p?.avatar_img ? h('img', { src: p.avatar_img, alt: '', style: 'width:100%;height:100%;border-radius:50%;object-fit:cover' }) : (p?.avatar || '🙂'));
     if (!C.signedIn()) { socialHost.append(h('strong', {}, 'أصحابك في كلمة'), h('p', { class: 'muted small' }, 'اعمل حساب، تابع أصحابك، وشاركوا نصوص وقوايم وتحدوا بعض. اختياري تماما.'), h('a', { class: 'btn primary', href: '#/friends' }, 'ابدأ')); return; }
     (async () => { try { const P = await import('../../services/push.js'); const { getAllStates, isDueState } = await import('../store.js'); const st = await getAllStates(); await P.syncReviewMeta(st.filter((x) => isDueState(x)).length); } catch { /* optional */ } })();
-    const [fo, ev] = await Promise.all([C.following(), C.feed()]); const strip = h('div', { class: 'social-strip' }, h('a', { class: 'add', href: '#/friends' }, h('span', { class: 'k-av' }, '+'), 'ضيف'));
+    const [fo, ev] = await Promise.all([C.following(), C.feed()]);
+    const strip = h('div', { class: 'social-strip' }, h('a', { class: 'add', href: '#/friends' }, h('span', { class: 'k-av' }, '+'), 'ضيف'));
     for (const x of fo.slice(0, 12)) strip.append(h('a', { href: '#/friends' }, av(x.profile), (x.profile.display_name || x.profile.username).slice(0, 10)));
-    socialHost.append(h('div', { class: 'row between' }, h('strong', {}, 'النشاط'), h('a', { class: 'small', href: '#/friends' }, 'الكل')), strip, h('div', { class: 'row gap wrap', style: 'margin:.6rem 0 .2rem' }, h('a', { class: 'btn', href: '#/sessions' }, '🎧 جلسات صوتية'), h('a', { class: 'btn', href: '#/ask' }, '❓ اسأل عن الكلمة')));
+    socialHost.append(h('div', { class: 'row between' }, h('strong', {}, 'النشاط'), h('a', { class: 'small', href: '#/friends' }, 'الكل')), strip,
+      h('div', { class: 'row gap wrap', style: 'margin:.6rem 0 .2rem' }, h('a', { class: 'btn small', href: '#/sessions' }, [icon('users'), 'جلسات صوتية']), h('a', { class: 'btn small', href: '#/ask' }, [icon('chat'), 'اسأل عن الكلمة'])));
     const txt = (e) => e.kind === 'challenge' ? `جاب ${e.payload.score}/${e.payload.total || 5} في التحدي` : e.kind === 'learned' ? `اتعلم ${e.payload.n} كلمة` : e.kind === 'list' ? 'نشر قايمة' : 'شارك نص';
     for (const e of ev.filter((e) => e.profile).slice(0, 3)) socialHost.append(h('div', { class: 'evl' }, av(e.profile), h('div', { class: 'grow small' }, h('strong', {}, e.profile.display_name || e.profile.username), ' ', txt(e))));
     if (!fo.length && !ev.length) socialHost.append(h('p', { class: 'muted small' }, 'لسه مفيش نشاط. تابع صاحبك بيوزرنيمه أو بلينك الدعوة.'));
   })().catch(() => { socialHost.hidden = true; });
+
+  // ---- migrate + tips ----
   const migHost = h('section', { class: 'card', dir: 'rtl', hidden: true });
   (async () => { if ((await getLists()).length) return; const M = await import('../../services/migrate.js'); const sum = await M.readOldSummary().catch(() => null); if (!sum || !(sum.words || sum.lists)) return; migHost.hidden = false;
     migHost.append(h('strong', {}, 'لقيت كلماتك في الموقع القديم'), h('p', { class: 'muted small' }, `${sum.lists} قايمة و${sum.words} كلمة. انقلهم بضغطة (نسخ بس، القديم مش بيتلمس).`), h('a', { class: 'btn primary', href: '#/settings' }, 'روح للنقل')); })().catch(() => {});
@@ -88,17 +135,6 @@ export async function render(host) {
     tipsHost.append(h('h2', {}, 'ابدأ من هنا'), h('ol', {}, h('li', {}, 'اكتب أي كلمة في الخانة فوق، وهتشوف صورتها ومعناها بالعربي.'), h('li', {}, 'دوس "أضف لقايمة" على الكلمة علشان تحفظها.'), h('li', {}, 'افتح "نص" والصق أي نص، ودوس على أي كلمة تسمعها وتترجمها.'), h('li', {}, 'اتمرن كل يوم. البرنامج بيعرض لك كل كلمة في وقتها.')),
       h('button', { class: 'btn primary', onclick: async () => { const { kvSet } = await import('../store.js'); await kvSet('tipsSeen', true); tipsHost.hidden = true; } }, 'تمام'));
   });
-  const todayHost = h('section', { class: 'card' });
-  const todayN = (await todayTerms()).length;
-  todayHost.append(h('h2', {}, [icon('flame'), 'Today']), h('div', { class: 'row gap wrap' },
-    h('span', { class: 'badge big' }, `Streak: ${stats.streak} day${stats.streak === 1 ? '' : 's'}`), h('a', { class: 'badge big due-badge', href: '#/quiz' }, `Due today: ${stats.due}`)),
-    h('div', { class: 'row gap wrap', style: 'margin-top:.7rem' },
-      stats.learning + stats.learned ? h('a', { class: 'btn primary', href: '#/quiz' }, [icon('quiz'), 'Start practice']) : null,
-      h('a', { class: 'btn', href: '#/coach' }, [icon('sparkles'), 'مساعد كلمتك']),
-      h('a', { class: 'btn', href: '#/challenge' }, [icon('sparkles'), 'Daily challenge']),
-      todayN ? h('a', { class: 'btn', href: '#/quiz?mode=today' }, [icon('moon'), 'Bedtime review']) : null));
-  host.append(
-    h('section', { class: 'hero' }, searchForm()),
-    recent.length ? h('div', { class: 'row gap wrap', style: 'margin:.2rem 0 .8rem' }, recent.slice(0, 8).map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))) : null,
-    socialHost, migHost, tipsHost, wotdHost, todayHost);
+
+  host.append(hero, today, quick, wotdHost, socialHost, migHost, tipsHost);
 }
