@@ -714,4 +714,7 @@ export default {
   "lists.remove_one_note": "Retirer «{w}» de cette liste ? Il reste dans ton dictionnaire.",
   "lists.removed_toast": "{n} retirés.",
   "search.long_retry": "Réessayer",
+  'st.busy_label': "Nombre de fois où le traducteur était occupé :",
+  'st.busy_note': "un simple chiffre sur cet appareil",
+  'search.long_fail_other': "Je n'ai pas pu traduire ce texte. Réessaie.",
 };
