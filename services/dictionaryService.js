@@ -64,12 +64,20 @@ async function partOfSpeechOrder(term) {
 // Datamuse has no tags for function-word classes (preposition, conjunction, pronoun...), so for the most common
 // function words its tag order reflects rare homographs ('of' -> verb from 'ave). Pin those words to their real class.
 const FUNCTION_POS = { of: 'preposition', the: 'determiner', a: 'determiner', an: 'determiner', and: 'conjunction', or: 'conjunction', but: 'conjunction', nor: 'conjunction', yet: 'conjunction', so: 'conjunction', if: 'conjunction', because: 'conjunction', although: 'conjunction', though: 'conjunction', unless: 'conjunction', whether: 'conjunction', while: 'conjunction', until: 'conjunction', since: 'conjunction', to: 'preposition', in: 'preposition', on: 'preposition', for: 'preposition', with: 'preposition', at: 'preposition', by: 'preposition', from: 'preposition', about: 'preposition', into: 'preposition', over: 'preposition', under: 'preposition', after: 'preposition', before: 'preposition', between: 'preposition', through: 'preposition', during: 'preposition', without: 'preposition', within: 'preposition', against: 'preposition', among: 'preposition', upon: 'preposition', towards: 'preposition', toward: 'preposition', onto: 'preposition', off: 'preposition', per: 'preposition', via: 'preposition', he: 'pronoun', she: 'pronoun', it: 'pronoun', they: 'pronoun', we: 'pronoun', i: 'pronoun', you: 'pronoun', who: 'pronoun', whom: 'pronoun', whose: 'pronoun', me: 'pronoun', him: 'pronoun', her: 'pronoun', us: 'pronoun', them: 'pronoun', my: 'determiner', your: 'determiner', his: 'determiner', its: 'determiner', our: 'determiner', their: 'determiner', this: 'determiner', that: 'determiner', these: 'determiner', those: 'determiner', each: 'determiner', every: 'determiner', all: 'determiner', both: 'determiner', either: 'determiner', neither: 'determiner', another: 'determiner', much: 'determiner', many: 'determiner' };
+// Dictionaries list the oldest sense of a word first, so 'record' taught 'قرص فونوغراف' before the everyday
+// meaning. Senses that name an old object, or that a dictionary itself marks as dated, go to the back.
+const DATED_SENSE = /\b(phonograph|gramophone|obsolete|archaic|dated|now rare|historical)\b/i;
+const isDated = (def) => DATED_SENSE.test(String(def || ''));
+function pushDatedLast(meanings) {
+  if (!Array.isArray(meanings)) return meanings;
+  return meanings.map((m, i) => ({ m, i })).sort((a, b) => (isDated(a.m.def_en) ? 1 : 0) - (isDated(b.m.def_en) ? 1 : 0) || a.i - b.i).map((x) => x.m);
+}
 function buildEntry(term, raw, posOrder) {
   const seen = {}; const fp = FUNCTION_POS[String(term).toLowerCase()];
   const posRank = (pos) => { const p = String(pos).toLowerCase(); if (fp) return p === fp || (fp === 'determiner' && p === 'article') ? 0 : 5; const k = posOrder.indexOf(p); return k < 0 ? 5 : k; };
   const all = raw.meanings.map((m, i) => { seen[m.pos] = (seen[m.pos] || 0) + 1; return { m, i, n: seen[m.pos] }; });
   const ranked = all.map(({ m, i, n }) => ({ m: { pos: m.pos, def_en: m.def_en, def_ar: '', short_ar: '', synonyms: m.synonyms || [], examples: (m.examples || []).map((e) => ({ en: e.en, ar: '' })) },
-    score: (n - 1) * 10 + posRank(m.pos) * 3 + i * 0.01 + (m.examples?.length ? 0 : 1) })).sort((a, b) => a.score - b.score).map((x) => x.m);
+    score: (n - 1) * 10 + posRank(m.pos) * 3 + i * 0.01 + (m.examples?.length ? 0 : 1) + (isDated(m.def_en) ? 40 : 0) })).sort((a, b) => a.score - b.score).map((x) => x.m);
   ranked.forEach((m, i) => { m.common = i < 4; });
   for (const m of ranked.slice(0, 4)) if (!m.examples.length) { const donor = ranked.slice(4).find((o) => o.pos === m.pos && o.examples.length); if (donor) m.examples.push({ ...donor.examples[0] }); }
   return { term, type: classifyTerm(term), phonetic: raw.phonetic || '', audio: raw.audio || { us: '', uk: '' }, meanings: ranked, source: raw.source, arabicPending: true };
@@ -87,6 +95,8 @@ export async function lookupWord(rawTerm, { force = false } = {}) {
   const term = normalizeTerm(rawTerm);
   if (!term) throw new NotFoundError('Please type a word or phrase.');
   if (!force) { const cached = await getWord(term); if (cached) {
+    // Older saved entries kept the dictionary's dated sense first: reorder it in place instead of re-downloading.
+    if (cached.meanings?.some((m) => isDated(m.def_en))) { cached.meanings = pushDatedLast(cached.meanings); cached.meanings.forEach((m, i) => { m.common = i < 4; }); await saveWord(cached); }
     const fp = FUNCTION_POS[term]; const firstPos = String(cached.meanings?.[0]?.pos || '').toLowerCase();
     if (fp && firstPos && firstPos !== fp && !(fp === 'determiner' && firstPos === 'article') && isOnline()) return lookupWord(term, { force: true }); // stale sense order from before the function-word fix
     return { entry: cached, fromCache: true, enrich: (cached.arabicPending || cached.arV !== 2 || cached.exV !== 2) && isOnline() ? enrichEntry(cached) : Promise.resolve(cached) };
