@@ -1005,3 +1005,4 @@ body.atom-lock { overflow: hidden; }
 .gal-more{display:grid;margin:1rem 0}.gal-more .btn{min-height:48px}
 .gal-big img{width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:rgba(120,130,150,.15)}
 .gal-seg .btn{padding:6px 4px;font-size:.9rem;white-space:nowrap}
+.toast-act{pointer-events:auto;margin-inline-start:14px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.15);color:#fff;font:inherit;font-weight:700;cursor:pointer}.toast:has(.toast-act){pointer-events:auto;display:flex;align-items:center}
