@@ -11,7 +11,7 @@ export async function render(host, { params }) {
   const source = h('select', { class: 'input', 'aria-label': 'مصدر التمرين' },
     h('option', { value: 'due' }, 'المستحق النهاردة (مراجعة متباعدة)'), h('option', { value: 'lists' }, 'اختار قوايم…'), h('option', { value: 'all' }, 'كل كلماتي'), h('option', { value: 'learning' }, 'كل الكلمات اللي بتتعلمها'), h('option', { value: 'learned' }, 'كل الكلمات اللي اتعلمتها'),
     lists.map((l) => h('option', { value: 'list:' + l.id }, `قايمة: ${l.name} (${l.terms.length})`)));
-  const count = h('select', { class: 'input', 'aria-label': 'عدد الأسئلة' }, [5, 10, 15, 20, 30].map((n) => h('option', { value: n, selected: n === 10 }, n + ' أسئلة')));
+  const count = h('select', { class: 'input', 'aria-label': 'عدد الأسئلة' }, [5, 10, 15, 20, 30].map((n) => h('option', { value: n, selected: n === 10 }, arNum(n) + ' أسئلة')));
   const kindBoxes = QUIZ_KINDS.map((k) => h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', checked: true, value: k }), KIND_LABELS[k]));
   const listChecks = h('div', { class: 'checks', hidden: true }, h('p', { class: 'muted small' }, 'علّم على قايمة أو أكتر. من غير تعليم = كل القوايم.'), lists.map((l) => h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', value: l.id }), h('span', { class: 'dueLbl', 'data-id': l.id }, `${l.name} (${l.terms.length})`))));
   source.addEventListener('change', () => (listChecks.hidden = !['lists', 'due'].includes(source.value)));
