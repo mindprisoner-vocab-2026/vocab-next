@@ -385,15 +385,32 @@ export async function render(host, ctx = {}) {
     h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', onchange: (e) => { hideShort = e.target.checked; textHost.classList.toggle('hide-short', hideShort); } }), 'اخفي الكلمات القصيرة/الشائعة'),
     h('span', { class: 'muted' }, 'المختار: ', counter), h('button', { class: 'btn', onclick: async () => { for (const w of [...selected]) { speak(w, accentNow, {}); await new Promise((r) => setTimeout(r, 1800)); } } }, [icon('volume'), 'اسمع المختار']), addBtn);
 
+  // البريفيو: بنصغّر الصورة على canvas وبعدها بنحوّلها data URL.
+  // ليه؟ لأن الصور الكبيرة (٤٠٠٠×٣٠٠٠) كانت بتفشل في التحميل أحيانًا (naturalWidth = 0) وساعتها
+  // كان بيظهر مكان الصورة أيقونة مكسورة. وكمان الصور اللي المتصفح مش بيفكها (HEIC مثلًا) بقت
+  // تتعامل بأدب: رسالة واضحة بدل الصورة المكسورة.
+  async function previewFromFile(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      if (!img.naturalWidth) return '';
+      const max = 1400;
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * k)), hh = Math.max(1, Math.round(img.naturalHeight * k));
+      const c = document.createElement('canvas'); c.width = w; c.height = hh;
+      const ctx = c.getContext('2d'); if (!ctx) return '';
+      ctx.drawImage(img, 0, 0, w, hh);
+      return c.toDataURL('image/jpeg', 0.85);
+    } catch { return ''; } finally { try { URL.revokeObjectURL(url); } catch { /* ignore */ } }
+  }
   async function handleFile(file) {
     if (!file) return;
-    // البريفيو لازم يفضل ظاهر بعد القراءة: بنستخدم data URL مش blob، لأن blob URL اللي جاي من
-    // input صورة بيتلغي في بعض المتصفحات (iOS خصوصًا) لما الحقل بيتفضّى بعد القراءة.
-    try {
-      const dataUrl = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.onerror = () => res(''); r.readAsDataURL(file); });
-      preview.src = dataUrl || URL.createObjectURL(file);
-    } catch { preview.src = URL.createObjectURL(file); }
-    preview.hidden = false; clear(status);
+    preview.hidden = true; preview.removeAttribute('src');
+    clear(status);
+    const shot = await previewFromFile(file);
+    if (shot) { preview.onerror = () => { preview.hidden = true; }; preview.src = shot; preview.hidden = false; }
+    else status.append(notice('مش عارف أعرض الصورة دي. جرّب صورة JPEG أو PNG تانية، أو الزق النص تحت.', 'warn'));
     const msg = h('span', {}, 'بقرا النص من الصورة…'); status.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), msg));
     try { const text = await recognizeImage(file, (s, p) => { msg.textContent = `بقرا النص… ${arNum(Math.round(p * 100))}٪`; }); clear(status); if (!text.trim()) status.append(notice('مفيش نص في الصورة. جرب صورة أوضح وإضاءتها أحسن.', 'warn')); else { lastText = ''; load(text); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
     catch (e) { clear(status); status.append(notice(e.message, 'error')); }
