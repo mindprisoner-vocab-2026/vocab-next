@@ -10,7 +10,7 @@ import { dbAll } from '../db.js';
 import { lookupWord } from '../../services/dictionaryService.js';
 import { openModal, promptDialog, confirmDialog } from '../../components/modal.js';
 import { toast } from '../../components/toast.js';
-import { parseTerms, normalizeTerm, downloadText, todayKey, clip } from '../utils.js';
+import { parseTerms, normalizeTerm, downloadText, todayKey, clip, arNum, arWords } from '../utils.js';
 import { speak } from '../../services/speechService.js';
 import { isOnline } from '../../services/network.js';
 import { listenMode } from '../../components/practice.js';
@@ -46,7 +46,7 @@ export async function render(host) {
     head.append(
       h('div', { class: 'grow' },
         h('h1', {}, [icon('star'), 'قوايمي']),
-        h('p', { class: 'muted' }, rows.length ? `${rows.length === 1 ? 'قايمة واحدة' : rows.length + ' قوايم'} · ${pl(counts.learning + counts.learned)} · ${counts.learned} متعلمة` : 'كلماتك مقسمة بالطريقة اللي تحبها.')),
+        h('p', { class: 'muted' }, rows.length ? `${rows.length === 1 ? 'قايمة واحدة' : arNum(rows.length) + ' قوايم'} · ${pl(counts.learning + counts.learned)} · ${arNum(counts.learned)} متعلمة` : 'كلماتك مقسمة بالطريقة اللي تحبها.')),
       h('button', { class: 'btn primary', onclick: newList }, [icon('plus'), 'قايمة جديدة']));
     clear(tools);
     tools.append(filter,
@@ -77,9 +77,9 @@ export async function render(host) {
         ring(pct)),
       h('div', { class: 'progress-bar' }, h('div', { style: `width:${pct}%` })),
       h('div', { class: 'row gap wrap lc-chips' },
-        l.due ? h('span', { class: 'chip due' }, l.due + ' مستحقة') : null,
-        l.fresh ? h('span', { class: 'chip new' }, l.fresh + ' جديدة') : null,
-        h('span', { class: 'chip' }, l.learning + ' بتتعلم')),
+        l.due ? h('span', { class: 'chip due' }, arNum(l.due) + ' مستحقة') : null,
+        l.fresh ? h('span', { class: 'chip new' }, arNum(l.fresh) + ' جديدة') : null,
+        h('span', { class: 'chip' }, arNum(l.learning) + ' بتتعلم')),
       h('div', { class: 'row gap wrap lc-actions' },
         h('a', { class: 'btn primary small', href: '#/list/' + l.id }, [icon('list'), 'افتح']),
         h('a', { class: 'btn small', href: '#/quiz?list=' + l.id }, [icon('quiz'), 'تمرين']),
