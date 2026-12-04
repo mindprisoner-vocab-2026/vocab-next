@@ -386,7 +386,14 @@ export async function render(host, ctx = {}) {
     h('span', { class: 'muted' }, 'المختار: ', counter), h('button', { class: 'btn', onclick: async () => { for (const w of [...selected]) { speak(w, accentNow, {}); await new Promise((r) => setTimeout(r, 1800)); } } }, [icon('volume'), 'اسمع المختار']), addBtn);
 
   async function handleFile(file) {
-    if (!file) return; preview.src = URL.createObjectURL(file); preview.hidden = false; clear(status);
+    if (!file) return;
+    // البريفيو لازم يفضل ظاهر بعد القراءة: بنستخدم data URL مش blob، لأن blob URL اللي جاي من
+    // input صورة بيتلغي في بعض المتصفحات (iOS خصوصًا) لما الحقل بيتفضّى بعد القراءة.
+    try {
+      const dataUrl = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.onerror = () => res(''); r.readAsDataURL(file); });
+      preview.src = dataUrl || URL.createObjectURL(file);
+    } catch { preview.src = URL.createObjectURL(file); }
+    preview.hidden = false; clear(status);
     const msg = h('span', {}, 'بقرا النص من الصورة…'); status.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), msg));
     try { const text = await recognizeImage(file, (s, p) => { msg.textContent = `Reading text… ${Math.round(p * 100)}%`; }); clear(status); if (!text.trim()) status.append(notice('مفيش نص في الصورة. جرب صورة أوضح وإضاءتها أحسن.', 'warn')); else { lastText = ''; load(text); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
     catch (e) { clear(status); status.append(notice(e.message, 'error')); }
@@ -396,7 +403,7 @@ export async function render(host, ctx = {}) {
 const onPick = (input) => { const f = input.files && input.files[0]; if (!f) return; Promise.resolve(handleFile(f)).finally(() => { try { input.value = ''; } catch { /* ignore */ } }); };
   camera.addEventListener('change', () => onPick(camera)); gallery.addEventListener('change', () => onPick(gallery));
   const pasteCard = h('section', { class: 'card paste-card' }, h('h2', {}, [icon('keyboard'), 'الصق أو اكتب نصك']), h('p', { class: 'muted small' }, 'الصق مقال كامل مهما كان طويل. دوس على أي كلمة تسمعها وتشوف ترجمتها بالعربي.'), paste,
-      h('div', { class: 'row gap wrap bar' }, h('button', { class: 'btn primary', onclick: () => runPaste() }, [icon('search'), 'وريني الكلمات']), h('button', { class: 'btn', onclick: () => { paste.value = ''; lastText = ''; kvSet('docDraft', null); modeBar.hidden = true; clear(textHost); clear(status); clear(sentOut); sentBar.hidden = true; tools.hidden = true; preview.hidden = true; selected.clear(); update(); paste.focus(); } }, 'امسح النص')));
+      h('div', { class: 'row gap wrap bar' }, h('button', { class: 'btn primary', onclick: () => runPaste() }, [icon('search'), 'وريني الكلمات']), h('button', { class: 'btn', onclick: () => { paste.value = ''; lastText = ''; kvSet('docDraft', null); modeBar.hidden = true; clear(textHost); clear(status); clear(sentOut); sentBar.hidden = true; tools.hidden = true; preview.hidden = true; preview.removeAttribute('src'); selected.clear(); update(); paste.focus(); } }, 'امسح النص')));
   // Article by link: read the page text through a free reader service, then optionally pick the hard words.
   const linkIn = h('input', { class: 'input', type: 'url', dir: 'ltr', placeholder: 'الصق لينك المقال هنا', 'aria-label': 'لينك مقال', inputmode: 'url' }); const linkOut = h('div', {});
   const stripMd = (t) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/[*_`>|]+/g, '').replace(/\n{3,}/g, '\n\n').trim();
