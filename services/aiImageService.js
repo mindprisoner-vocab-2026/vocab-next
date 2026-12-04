@@ -35,7 +35,8 @@ async function pollinations(prompt, signal, onStatus, tries = 0, seed = 1) {
   return { ok: true, image: url, blob };
 }
 export async function generateAiImage(prompt, onStatus, seed = 1) {
-  if (hasSensitive(prompt)) return { ok: false, blocked: true };
+  // الفحص على الكلمة والمعنى بس، مش على جملة الأمان اللي في آخر البرومبت (فيها no nudity)
+  if (hasSensitive(String(prompt).replace(/,?\s*family friendly.*$/is, ''))) return { ok: false, blocked: true };
   requireOnline('AI image generation');
   const { aiProxyUrl } = await getSettings();
   if (!aiProxyUrl) {
