@@ -39,7 +39,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     cloze: (e, m) => {
       const re0 = stemRe(e.term); const ex = m.examples.find((x) => x.mine || re0.test(x.en)); if (!ex) return null;
       const re = ex.mine ? new RegExp('\\b' + escapeRegExp(ex.hit) + '\\b', 'i') : re0; if (ex.mine && !re.test(ex.en)) return null;
-      return { prompt: ex.mine ? 'Complete the sentence (from your own text):' : 'Complete the sentence:', sentence: ex.en.replace(re, '_____'), options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term, reveal: ex.en };
+      return { prompt: ex.mine ? 'كمّل الجملة (من نصك):' : 'كمّل الجملة:', sentence: ex.en.replace(re, '_____'), options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term, reveal: ex.en };
     },
     translation: (e, m) => {
       if (!m.short_ar) return null;
