@@ -5,6 +5,7 @@ import * as C from '../../services/community.js';
 import { toast } from '../../components/toast.js';
 import { openModal, confirmDialog } from '../../components/modal.js';
 
+const copyText = async (t, ok = 'اتنسخ.') => { try { await navigator.clipboard.writeText(t); toast(ok, 'success'); } catch { prompt('انسخ:', t); } };
 const DEF_RULES = ['احترم بعض. ممنوع السب أو السخرية.', 'ممنوع الكلام في السياسة أو الدين.', 'ممنوع التسجيل من غير إذن من الكل.', 'اللي مش عنده دور يسمع بس.'];
 const msg = (e) => {
   const m = (e && e.message) || '';
@@ -26,16 +27,20 @@ function jitsi(room, listen, name) {
 }
 function openRoom(s, me, listen, live = true) {
   const url = jitsi(s.room, listen, me?.display_name || me?.username);
-  const frame = h('iframe', { src: url, allow: 'camera; microphone; fullscreen; display-capture; autoplay', style: 'flex:1;width:100%;border:0' });
+  // The voice server refuses to load inside an iframe on many phones, so the room opens in its own
+  // tab (the reliable path). The overlay explains that and keeps the link handy.
   const box = h('div', { class: 'room-overlay' },
-    h('div', { class: 'room-head' }, h('strong', {}, s.title),
-      h('span', { class: 'muted small' }, (listen ? 'داخل تسمع بس' : 'داخل بصوتك') + (live ? '' : ' · الجلسة لسه مبدأتش، تقدر تستنى جوه')),
-      h('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener' }, 'افتح في تاب جديد'),
-      h('button', { class: 'btn', onclick: () => { box.remove(); document.body.style.overflow = ''; } }, 'اقفل')),
-    frame);
+    h('div', { class: 'room-wrap' },
+      h('div', { class: 'room-head' }, h('strong', {}, s.title),
+        h('span', { class: 'muted small' }, (listen ? 'داخل تسمع بس' : 'داخل بصوتك') + (live ? '' : ' · الجلسة لسه مبدأتش، تقدر تستنى جوه'))),
+      h('div', { class: 'card room-card' },
+        h('p', {}, 'الجلسة بتفتح في تاب جديد. دوس الزرار تحت وسيب التطبيق مفتوح زي ما هو.'),
+        h('a', { class: 'btn primary big wide', href: url, target: '_blank', rel: 'noopener' }, [icon('users'), ' افتح الجلسة']),
+        h('p', { class: 'muted small', dir: 'ltr', style: 'word-break:break-all' }, url),
+        h('div', { class: 'row gap wrap', style: 'margin-top:8px' },
+          h('button', { class: 'btn', onclick: () => copyText(url, 'لينك الجلسة اتنسخ.') }, [icon('share'), ' انسخ اللينك']),
+          h('button', { class: 'btn', onclick: () => { box.remove(); document.body.style.overflow = ''; } }, 'اقفل')))));
   document.body.append(box); document.body.style.overflow = 'hidden';
-  // If the voice server cannot load inside the app, say so instead of showing an empty room.
-  setTimeout(() => { try { if (!frame.contentWindow || !frame.contentWindow.location.href) throw new Error('x'); } catch { /* cross-origin is normal */ } }, 1200);
 }
 function formModal(init, onSave) {
   const t = h('input', { class: 'input', placeholder: 'عنوان الجلسة (مثال: نتكلم إنجليزي مع بعض)', value: init.title || '', maxlength: 80 });
