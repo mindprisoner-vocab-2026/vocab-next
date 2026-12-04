@@ -144,13 +144,15 @@ export function listenMode(terms, getEntry, accent = 'us') {
   const title = h('div', { class: 'listen-word' }, ''); const sub = h('div', { class: 'muted' }, ''); const prog = h('div', { class: 'muted small' }, '');
   const pauseBtn = h('button', { class: 'btn', type: 'button' }, 'وقّف مؤقتًا'); const stopBtn = h('button', { class: 'btn danger-outline', type: 'button' }, [icon('x'), 'اقفل']);
   const prev = h('button', { class: 'btn', type: 'button', 'aria-label': 'الكلمة اللي قبل' }, '‹'); const next = h('button', { class: 'btn', type: 'button', 'aria-label': 'الكلمة اللي بعد' }, '›');
+  // The caller may hand us a plain lookup (words.get) instead of a promise: wrap it so .catch never blows up.
+  const safeGet = (t) => Promise.resolve().then(() => getEntry(t)).catch(() => null);
   const say = (text, l) => sayTts(text, l, 0.9);
   const hasAr = () => speechSynthesis.getVoices().some((v) => v.lang.toLowerCase().startsWith('ar'));
   async function play() {
     const me = ++run; speechSynthesis.cancel(); await new Promise((r) => setTimeout(r, 40));
     while (idx < terms.length && me === run) {
       if (paused) { await new Promise((r) => setTimeout(r, 300)); continue; }
-      const t = terms[idx]; const e = await getEntry(t).catch(() => null); if (idx + 1 < terms.length) getEntry(terms[idx + 1]).catch(() => null); const m = e?.meanings?.[0];
+      const t = terms[idx]; const e = await safeGet(t); if (idx + 1 < terms.length) safeGet(terms[idx + 1]); const m = e?.meanings?.[0];
       title.textContent = t; clear(sub); sub.append(h('span', { dir: 'rtl', lang: 'ar', class: 'ar' }, m?.short_ar || ''), m?.short_ar ? ' · ' : '', m?.def_en ? m.def_en.slice(0, 100) : 'المعنى لسه ما اتنزّلش');
       prog.textContent = `${arNum(idx + 1)} / ${arNum(terms.length)}`; const at = idx;
       await say(t, lang); if (me !== run || paused) { if (paused && me === run) continue; return; }
