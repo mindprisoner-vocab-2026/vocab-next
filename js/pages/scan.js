@@ -30,12 +30,12 @@ export async function render(host, ctx = {}) {
   const pickBar = h('div', { class: 'pick-bar', hidden: true, role: 'region', 'aria-label': 'الكلمات المختارة' },
     h('span', { class: 'pick-count' }, pickCount, ' selected'),
     h('button', { class: 'btn', type: 'button', onclick: async () => { for (const w of [...selected]) { if (!selected.size) break; speak(w, accentNow, {}); await new Promise((r) => setTimeout(r, 1800)); } } }, [icon('volume'), 'اسمع']),
-    h('button', { class: 'btn primary', type: 'button', onclick: () => { const terms = [...selected]; if (!terms.length) return; openAddToList(terms, { onDone: () => { clearSel(); markKnown(); if (isOnline()) { toast('بنزّل تفاصيل الكلمات في الخلفية…'); terms.reduce((pr, t) => pr.then(() => lookupWord(t).catch(() => {})), Promise.resolve()); } else toast('انت أوفلاين: التفاصيل هتتنزل لما النت يرجع.', 'info'); } }); } }, [icon('star'), 'ضيف لقايمة']),
+    h('button', { class: 'btn primary', type: 'button', onclick: () => { const terms = [...selected]; if (!terms.length) return; openAddToList(terms, { onDone: () => { clearSel(); markKnown(); toast('بنزّل تفاصيل الكلمات في الخلفية…'); terms.reduce((pr, t) => pr.then(() => lookupWord(t).catch((e) => { if (e && e.name === 'OfflineError') toast('انت أوفلاين: التفاصيل هتتنزل لما النت يرجع.', 'info'); })), Promise.resolve()); } }); } }, [icon('star'), 'ضيف لقايمة']),
     h('button', { class: 'btn', type: 'button', onclick: () => copyText([...selected].join(', ')) }, 'انسخ'),
     h('button', { class: 'btn', type: 'button', 'aria-label': 'شيل الاختيار', onclick: () => clearSel() }, [icon('x'), 'امسح']));
   const update = () => { counter.textContent = selected.size; pickCount.textContent = selected.size; pickBar.hidden = !(readMode && selected.size); addBtn.disabled = !selected.size; drawChips(); };
   const addBtn = h('button', { class: 'btn primary', disabled: true, onclick: async () => {
-    const terms = [...selected]; openAddToList(terms, { onDone: () => { if (isOnline()) { toast('بنزّل تفاصيل الكلمات في الخلفية…'); terms.reduce((p, t) => p.then(() => lookupWord(t).catch(() => {})), Promise.resolve()); } else toast('انت أوفلاين: التفاصيل هتتنزل لما النت يرجع.', 'info'); } });
+    const terms = [...selected]; openAddToList(terms, { onDone: () => { toast('بنزّل تفاصيل الكلمات في الخلفية…'); terms.reduce((p, t) => p.then(() => lookupWord(t).catch((e) => { if (e && e.name === 'OfflineError') toast('انت أوفلاين: التفاصيل هتتنزل لما النت يرجع.', 'info'); })), Promise.resolve()); } });
   } }, 'ضيف الكلمات المختارة');
 
   let dragMode = null, dragTok = null, dragMoved = false, readMode = false, activeTok = null;
@@ -444,4 +444,4 @@ export async function render(host, ctx = {}) {
     return;
   }
   kvGet('docDraft').then((d) => { if (d?.text && !lastText && !paste.value) { paste.value = d.text; load(d.text); toast('آخر نص رجع تاني.', 'info', 1800); } });
-}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              }
