@@ -1060,3 +1060,9 @@ html,body{overflow-x:clip;max-width:100%}
   radial-gradient(ellipse at 50% 50%, rgba(120,150,255,.12), transparent 65%); }
 .atom-empty { position: absolute; inset-inline: 1rem; inset-block-start: 50%; transform: translateY(-50%); text-align: center; z-index: 2; display: grid; gap: .6rem; justify-items: center; color: #dfe8f8; font-size: .9rem; pointer-events: none; }
 .atom-empty .btn { pointer-events: auto; }
+
+.tabs a{min-width:0}.tabs a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:not([lang=ar]) .tabs a span{font-size:.625rem}
+@media(max-width:380px){html:not([lang=ar]) .tabs a span{font-size:.58rem}}
+html[lang=de] .tabs a span{font-size:.56rem}
+@media(max-width:340px){html:not([lang=ar]) .tabs a span{font-size:.5rem;white-space:normal;text-overflow:clip;text-align:center;overflow-wrap:anywhere;hyphens:auto;line-height:1.1}html[lang=ar] .tabs a span{font-size:.58rem}}
