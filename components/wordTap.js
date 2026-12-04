@@ -1,6 +1,7 @@
 // Long-press an English word in chat or on the ask board: a small popup offers
 // حفظ (save to a list), نطق (hear it), ترجمة (translate it to Arabic inline).
 import { h } from '../js/dom.js';
+import { t as tr } from '../js/i18n.js';
 import { openAddToList } from './addToList.js';
 import { speak } from '../services/speechService.js';
 import { translateToArabic } from '../services/translationService.js';
@@ -26,19 +27,19 @@ function wordAt(x, y) {
 
 function showPop(word, x, y) {
   closePop();
-  const tr = h('div', { class: 'wt-tr muted small', hidden: true });
+  const out = h('div', { class: 'wt-tr muted small', hidden: true });
   const pop = h('div', { class: 'word-tap-pop', role: 'menu', dir: 'rtl' },
     h('div', { class: 'wt-word', dir: 'ltr' }, word),
     h('div', { class: 'row gap' },
-      h('button', { class: 'btn small', role: 'menuitem', onclick: () => { closePop(); openAddToList([word]); } }, 'حفظ'),
-      h('button', { class: 'btn small', role: 'menuitem', onclick: () => { if (!speak(word)) toast('النطق مش متاح في المتصفح ده.', 'error'); } }, 'نطق'),
+      h('button', { class: 'btn small', role: 'menuitem', onclick: () => { closePop(); openAddToList([word]); } }, tr('common.save')),
+      h('button', { class: 'btn small', role: 'menuitem', onclick: () => { if (!speak(word)) toast(tr('wt.no_speech'), 'error'); } }, tr('wt.speak')),
       h('button', { class: 'btn small', role: 'menuitem', onclick: async (e) => {
         const b = e.currentTarget; b.disabled = true; b.textContent = '…';
-        try { const a = await translateToArabic(word); if (a) { tr.textContent = a; tr.hidden = false; } else toast('مفيش ترجمة متاحة دلوقتي.', 'warn'); }
-        catch { toast('الترجمة مش متاحة دلوقتي.', 'error'); }
-        b.disabled = false; b.textContent = 'ترجمة';
-      } }, 'ترجمة')),
-    tr);
+        try { const a = await translateToArabic(word); if (a) { out.textContent = a; out.hidden = false; } else toast(tr('wt.no_translation'), 'warn'); }
+        catch { toast(tr('wt.translate_error'), 'error'); }
+        b.disabled = false; b.textContent = tr('wt.translate');
+      } }, tr('wt.translate'))),
+    out);
   document.body.append(pop); openPop = pop;
   const pw = pop.offsetWidth, ph = pop.offsetHeight;
   pop.style.left = Math.max(8, Math.min(x - pw / 2, window.innerWidth - pw - 8)) + 'px';
