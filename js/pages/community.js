@@ -30,9 +30,10 @@ const av = (p, big) => h('span', { class: 'k-av' + (big ? ' big' : '') }, p?.ava
 const nm = (p) => p?.display_name || p?.username || '؟';
 // My own follower/following numbers in the card at the top: they used to stay stale until a reload.
 let meCountsEl = null, meId = null;
+// The numbers come from the same queries that feed the two lists, so the card and the lists agree.
 async function refreshMeCounts() {
-  if (!meCountsEl || !meId) return;
-  try { const m = await C.followCounts([meId]); const c = m[meId]; if (c) meCountsEl.textContent = `${arNum(c.followers)} متابِع · بيتابع ${arNum(c.following)}`; } catch { /* offline */ }
+  if (!meCountsEl) return;
+  try { const [fo, fl] = await Promise.all([C.following(), C.followers()]); meCountsEl.textContent = `${arNum(fl.length)} متابِع · بيتابع ${arNum(fo.length)}`; } catch { /* offline */ }
 }
 // A blocked profile is not readable for everyone (the profile policy only shows people you follow),
 // so keep the name and avatar we already had at the moment of blocking.
@@ -92,7 +93,7 @@ function mainView(root, me, host) {
     const fresh = h('div', {}); body.replaceWith(fresh); body = fresh;
     ({ feed: feedTab, people: peopleTab, lists: listsTab, docs: docsTab, chat: chatTab })[tab](body, me, draw);
   };
-  const cnt = h('div', { class: 'muted small' }); meCountsEl = cnt; meId = me.id; C.followCounts([me.id]).then((m) => { const c = m[me.id]; if (c) cnt.textContent = `${arNum(c.followers)} متابِع · بيتابع ${arNum(c.following)}`; }).catch(() => {});
+  const cnt = h('div', { class: 'muted small' }); meCountsEl = cnt; meId = me.id; refreshMeCounts();
   // The action buttons live in their own row: five icons next to the name squeezed the name and the
   // follower counts into a column a few characters wide on a phone.
   const head = h('div', { class: 'card k-me' }, av(me, true), h('div', { class: 'grow k-me-info' }, h('div', { class: 'k-name' }, nm(me)), h('div', { class: 'muted small k-me-user', dir: 'ltr' }, '@' + me.username), cnt),
@@ -157,7 +158,8 @@ async function showProfile(p, redraw) {
   } catch (e) { clear(dlg); dlg.append(notice(msg(e), 'error'), h('button', { class: 'btn', onclick: () => dlg.close() }, 'قفل')); }
 }
 async function addByName(u, done) {
-  try { const p = await C.findUser(u); if (!p) { toast('مفيش حد بالاسم ده.', 'error'); return; }
+  let p = null;
+  try { p = await C.findUser(u); if (!p) { toast('مفيش حد بالاسم ده.', 'error'); return; }
     if (!(await confirmDialog('متابعة', `تتابع ${p.display_name || p.username} (@${p.username})؟`, 'تابع', false))) return;
     const st = await C.follow(p.id); toast(st === 'pending' ? 'اتبعت طلب المتابعة. مستني موافقته.' : 'بقيت بتتابعه.', 'success'); done?.(); } catch (e) { const bl = await C.blockedIds().catch(() => []); if (bl.includes(p.id)) toast('انت حاظر الشخص ده. ارفع الحظر الأول علشان تتابعه.', 'error'); else toast(e.status === 409 ? 'انت بتتابعه أصلا.' : msg(e), 'error'); }
 }
@@ -330,4 +332,4 @@ export async function renderAccount(host) {
       h('p', {}, 'كل حاجة عن حسابك: كود الاسترجاع، الخصوصية، الإشعارات، الباسورد، ومسح الحساب.'),
       h('button', { class: 'btn primary wide', type: 'button', onclick: async () => { try { await accountDialog(me); } catch (e) { toast('مش قادر أفتح إعدادات الحساب: ' + (e.message || ''), 'error'); } } }, [icon('settings'), ' افتح إعدادات الحساب'])),
     h('a', { class: 'btn', href: '#/settings', style: 'margin-top:.6rem' }, 'إعدادات التطبيق'));
-}
+               }
