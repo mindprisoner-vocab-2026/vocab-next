@@ -12,6 +12,15 @@ async function gtx(text, from, to) {
   return clean((j?.[0] || []).map((x) => x?.[0] || '').join(''));
 }
 
+// The proxy (and Google behind it) rate-limits bursts with a 429; a short backoff fixes almost all of them.
+async function gtxRetry(text, from, to) {
+  for (let i = 0; i < 3; i++) {
+    try { const out = await gtx(text, from, to); if (out) return out; } catch { /* try again */ }
+    await new Promise((r) => setTimeout(r, 500 * (i + 1)));
+  }
+  return '';
+}
+
 // to = 'en' or 'ar'. Returns '' when there is no usable translation (offline, blocked, or the same text back).
 export async function translateSentence(text, to) {
   const src = clean(text); if (!src) return '';
@@ -20,7 +29,7 @@ export async function translateSentence(text, to) {
   const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return '';
   let out = '';
-  try { out = await gtx(src, from, to); } catch { out = ''; }
+  out = await gtxRetry(src, from, to);
   const want = to === 'en' ? /[a-z]/i : /[\u0600-\u06FF]/;
   if (!out || !want.test(out) || out.toLowerCase() === src.toLowerCase()) return '';
   await kvSet(key, out);
@@ -43,16 +52,18 @@ function chunks(text) {
   return out;
 }
 
-// to = 'en' or 'ar'. onProgress(done, total). Returns '' if any chunk fails (offline or blocked).
+// to = 'en' or 'ar'. onProgress(done, total). Returns { text, done, total }: text keeps whatever
+// translated successfully, so a rate-limited chunk does not throw away the rest of the article.
 export async function translateLong(text, to, onProgress) {
-  const list = chunks(text); if (!list.length) return '';
+  const list = chunks(text); if (!list.length) return { text: '', done: 0, total: 0 };
   const res = [];
   for (let i = 0; i < list.length; i++) {
     if (onProgress) onProgress(i, list.length);
     const t = await translateSentence(list[i], to);
-    if (!t) return '';
+    if (!t) return { text: res.join('\n\n'), done: i, total: list.length };
     res.push(t);
+    if (i < list.length - 1) await new Promise((r) => setTimeout(r, 250)); // keep the proxy calm
   }
   if (onProgress) onProgress(list.length, list.length);
-  return res.join('\n\n');
+  return { text: res.join('\n\n'), done: list.length, total: list.length };
 }
