@@ -19,16 +19,16 @@ export async function render(host, { params }) {
   if (params.terms) return startReview(area, { count: 30, minutes: 0, source: 'custom', listIds: params.terms.split('|').filter(Boolean).slice(0, 60) });
   if (params.mode === 'type') return startReview(area, { count: 10, minutes: 0, source: 'learning', kinds: ['recall'] });
   if (params.mode === 'exam') {
-    area.append(spinner('Preparing the exam…')); const pool = await termsOfLists(null);
+    area.append(spinner('بنجهز الامتحان…')); const pool = await termsOfLists(null);
     const qs = await buildQuestions({ terms: sample(pool, 10), count: 10, kinds: QUIZ_KINDS, oneEach: true, hasAudio: speechSupported() }); clear(area);
     if (qs.length < 3) { area.append(notice('محتاج ٣ كلمات محفوظة على الأقل عشان تعمل امتحان.', 'warn')); return; }
-    area.append(h('p', { class: 'muted' }, `Exam: ${qs.length} questions · 5 minutes`)); const sub = h('div', {}); area.append(sub);
-    return runSession(sub, qs, { kind: 'quiz', title: 'Exam', timeLimitSec: 300, listIds: [], onExit: () => { location.hash = '#/progress'; } });
+    area.append(h('p', { class: 'muted' }, `امتحان: ${qs.length} أسئلة · ٥ دقايق`)); const sub = h('div', {}); area.append(sub);
+    return runSession(sub, qs, { kind: 'quiz', title: 'امتحان', timeLimitSec: 300, listIds: [], onExit: () => { location.hash = '#/progress'; } });
   }
   if (params.term) { // "Quiz this word": a few different questions about one word
-    area.append(spinner('Preparing…'));
+    area.append(spinner('بنجهز…'));
     const qs = await buildQuestions({ terms: [params.term], count: 3, kinds: REVIEW_KINDS, hasAudio: speechSupported() }); clear(area);
-    if (!qs.length) { area.append(notice('Could not build questions for this word yet. Open the word once while online, then try again.', 'warn')); return; }
+    if (!qs.length) { area.append(notice('لسه مقدرتش أجهز أسئلة للكلمة دي. افتح الكلمة مرة وانت متصل وبعدين جرب تاني.', 'warn')); return; }
     const sub = h('div', {}); area.append(sub); return runSession(sub, qs, { kind: 'quiz', title: params.term, listIds: [], onExit: () => { location.hash = '#/progress'; } });
   }
   const all = await termsOfLists(null);
@@ -36,8 +36,8 @@ export async function render(host, { params }) {
     area.append(h('div', { class: 'card empty-state' },
       h('div', { class: 'empty-ico' }, icon('quiz')),
       h('h3', {}, 'لسه مفيش كلمات تتمن عليها'),
-      h('p', { class: 'muted' }, 'Search a word and add it to a list, or paste a text in Document and save the words you want.'),
-      h('div', { class: 'row gap wrap center-row' }, h('a', { class: 'btn primary', href: '#/' }, [icon('search'), 'Search a word']), h('a', { class: 'btn', href: '#/scan' }, [icon('doc'), 'Open Document']))));
+      h('p', { class: 'muted' }, 'دوّر على كلمة وضيفها لقايمة، أو الصق نص في «نص» واحفظ الكلمات اللي تعجبك.'),
+      h('div', { class: 'row gap wrap center-row' }, h('a', { class: 'btn primary', href: '#/' }, [icon('search'), 'دوّر على كلمة']), h('a', { class: 'btn', href: '#/scan' }, [icon('doc'), 'افتح نص']))));
     return;
   }
   const dc = await dueCounts(null); const learning = (await sourceTerms('learning', null)).length;
@@ -45,15 +45,15 @@ export async function render(host, { params }) {
   const avail = defSource === 'due' ? dc.due + dc.fresh : defSource === 'learning' ? learning : all.length;
   const sourceSel = h('select', { class: 'input', 'aria-label': 'كلمات إيه' },
     h('option', { value: 'due' }, `مستحقة النهاردة وجديدة (${dc.due + dc.fresh})`), h('option', { value: 'learning' }, `كل كلماتي اللي بتعلمها (${learning})`), h('option', { value: 'all' }, `كل كلماتي (${all.length})`), h('option', { value: 'learned' }, 'الكلمات اللي اتعلمتها (مراجعة)'), h('option', { value: 'lists' }, 'قوايم معينة…'));
-  const listChecks = h('div', { class: 'checks', hidden: true }, h('p', { class: 'muted small' }, 'Tick the lists you want.'), lists.map((l) => h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', value: l.id }), `${l.name} (${l.terms.length})`)));
+  const listChecks = h('div', { class: 'checks', hidden: true }, h('p', { class: 'muted small' }, 'علّم على القوايم اللي عايزها.'), lists.map((l) => h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', value: l.id }), `${l.name} (${l.terms.length})`)));
   sourceSel.value = defSource; sourceSel.addEventListener('change', () => (listChecks.hidden = sourceSel.value !== 'lists'));
   const countSel = h('select', { class: 'input', 'aria-label': 'كام كلمة' }, [5, 10, 15, 20, 30].map((n) => h('option', { value: n }, `${n} كلمة`)));
   countSel.value = avail && avail < 10 ? '5' : '10';
-  const timeSel = h('select', { class: 'input', 'aria-label': 'Time limit' }, h('option', { value: 0 }, 'No time limit'), [5, 10, 15].map((m) => h('option', { value: m }, m + ' minutes')));
+  const timeSel = h('select', { class: 'input', 'aria-label': 'الوقت' }, h('option', { value: 0 }, 'من غير وقت'), [5, 10, 15].map((m) => h('option', { value: m }, m + ' دقايق')));
   const err = h('div', {});
   const go = (over = {}) => {
     clear(err); const source = over.source || sourceSel.value; const chosen = [...listChecks.querySelectorAll('input:checked')].map((i) => i.value);
-    if (source === 'lists' && !chosen.length) { err.append(notice('Tick at least one list.', 'warn')); return; }
+    if (source === 'lists' && !chosen.length) { err.append(notice('علّم على قايمة واحدة على الأقل.', 'warn')); return; }
     startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: source === 'lists' ? chosen : (over.listIds || null) });
   };
   const startN = Math.min(10, Math.max(1, avail));
@@ -65,17 +65,17 @@ export async function render(host, { params }) {
       h('div', { class: 'ph-top' },
         h('div', { class: 'ph-num' }, String(waiting)),
         h('div', { class: 'ph-txt' }, h('strong', {}, waiting ? 'كلمة مستنياك' : 'مفيش حاجة مستحقة دلوقتي'),
-          h('span', { class: 'muted small' }, `${dc.due} due · ${dc.fresh} new · ${learning} still learning`))),
-      h('button', { class: 'btn primary wide big', onclick: () => go({ source: defSource, count: startN }) }, [icon('play'), `Start practice · ${startN} word${startN === 1 ? '' : 's'}`]),
+          h('span', { class: 'muted small' }, `${dc.due} مستحقة · ${dc.fresh} جديدة · ${learning} لسه بتتعلم`))),
+      h('button', { class: 'btn primary wide big', onclick: () => go({ source: defSource, count: startN }) }, [icon('play'), `ابدأ التمرين · ${startN} كلمة`]),
       err),
     h('div', { class: 'mode-grid' },
-      modeTile('#/challenge', 'sparkles', 'Daily challenge', '5 quick questions'),
-      modeTile('#/quiz?mode=type', 'keyboard', 'Type the word', 'Recall it from memory'),
-      modeTile('#/quiz?mode=exam', 'clock', 'Exam', '10 questions · 5 min'),
+      modeTile('#/challenge', 'sparkles', 'تحدي اليوم', '٥ أسئلة سريعة'),
+      modeTile('#/quiz?mode=type', 'keyboard', 'اكتب الكلمة', 'افتكرها من دماغك'),
+      modeTile('#/quiz?mode=exam', 'clock', 'امتحان', '١٠ أسئلة · ٥ دقايق'),
       modeTile('#/quiz?mode=today', 'moon', 'مراجعة قبل النوم', 'كلمات النهاردة')),
-    h('details', { class: 'card' }, h('summary', {}, [icon('sliders'), 'Customise this session']),
+    h('details', { class: 'card' }, h('summary', {}, [icon('sliders'), 'ظبّط الجلسة']),
       h('label', {}, 'كلمات إيه', sourceSel), listChecks, h('label', {}, 'كام كلمة', countSel), h('label', {}, 'الوقت', timeSel),
-      h('button', { class: 'btn wide', onclick: () => go() }, 'Start with these settings')),
-    h('p', { class: 'muted small center' }, 'Questions mix meanings, sentences, pictures, listening and typing. Every answer updates the review schedule, so each word comes back at the right time.'));
+      h('button', { class: 'btn wide', onclick: () => go() }, 'ابدأ بالإعدادات دي')),
+    h('p', { class: 'muted small center' }, 'الأسئلة بتخلط معاني وجمل وصور وسماع وكتابة. كل إجابة بتحدّث مواعيد المراجعة، فكل كلمة بترجع في وقتها.'));
   if (params.list) { sourceSel.value = 'lists'; listChecks.hidden = false; listChecks.querySelectorAll('input').forEach((i) => (i.checked = i.value === params.list)); go(); }
 }
