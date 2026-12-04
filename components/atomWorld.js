@@ -101,15 +101,20 @@ function layout(shape, atoms, n) {
   const centers = Array.from({ length: n }, (_, gi) => groupCenter(gi, n, shape === 'atom' ? 2.3 : shape === 'neural' ? 2.2 : 1.95));
   const farSphere = (cnt, r0, r1, col, s0, s1, soft) => { for (let i = 0; i < cnt; i++) { const r = r0 + Math.random() * (r1 - r0), u = Math.random() * 6.283, v = Math.acos(2 * Math.random() - 1); const cc = col(); L.far.push({ pos: [r * Math.sin(v) * Math.cos(u), r * Math.cos(v), r * Math.sin(v) * Math.sin(u)], color: cc, size: s0 + Math.random() * (s1 - s0) }); } };
   if (shape === 'galaxy') {
-    L.pol = true; const ARMS = 2; const armTh = (arm, R) => arm * (6.283 / ARMS) + 0.35 + R * 1.05; const om = (R) => 0.07 / (1 + R * 0.08);
-    atoms.forEach((a) => { const R = 1.2 + a.rnd[0] * 3.4, arm = (a.gi + a.k) % ARMS; a.pol = [R, armTh(arm, R) + (a.rnd[1] - 0.5) * 0.22, (a.rnd[2] - 0.5) * 0.14 * (1 - R / 5), om(R)]; a.amp = 0; });
+    L.pol = true; const ARMS = clamp(Math.max(2, n), 2, 24); const om = (R) => 0.07 / (1 + R * 0.08);
+    // كل قايمة = ذراع. الزوايا متساوية، واللفّة بتتفاوت من ذراع لذراع (بتبان أكتر لما القوايم كتير).
+    const wind = (arm) => 1.05 * (n > 6 ? 0.72 + 0.56 * ((arm * 0.618034) % 1) : 1);
+    const armTh = (arm, R) => arm * (6.283 / ARMS) + 0.35 + R * wind(arm);
+    const tintOf = (arm) => { const H = ((arm * 137.508) % 360) / 60, C = 0.62, X = C * (1 - Math.abs((H % 2) - 1)), m = 0.38; const [r, g, b] = H < 1 ? [C, X, 0] : H < 2 ? [X, C, 0] : H < 3 ? [0, C, X] : H < 4 ? [0, X, C] : H < 5 ? [X, 0, C] : [C, 0, X]; return [r + m, g + m, b + m]; };
+    L.armTint = Array.from({ length: ARMS }, (_, i) => tintOf(i)); L.armFn = (gi, R, t) => armTh(gi % ARMS, R) + om(R) * t;
+    atoms.forEach((a) => { const R = 1.2 + a.rnd[0] * 3.4, arm = a.gi % ARMS; a.pol = [R, armTh(arm, R) + (a.rnd[1] - 0.5) * 0.22, (a.rnd[2] - 0.5) * 0.14 * (1 - R / 5), om(R)]; a.amp = 0; });
     const warm = [1, 0.88, 0.62], cool = [0.66, 0.8, 1], white = [1, 0.97, 0.92];
     const starC = (R) => { const k = Math.random(); const c = k < 0.3 ? white : mixc(warm, cool, clamp(R / 5 + (Math.random() - 0.5) * 0.5, 0, 1)); const q = 0.55 + Math.random() * 0.45; return c.map((x) => x * q); };
-    for (let i = 0; i < 10000; i++) { const R = 0.5 + Math.pow(Math.random(), 0.8) * 4.5, arm = (Math.random() * ARMS) | 0; const field = Math.random() < 0.12; const th = field ? Math.random() * 6.283 : armTh(arm, R) + gauss() * (0.12 + R * 0.04);
-      L.decor.push({ pol: [R, th, gauss() * 0.05 * (1.1 - R / 5.5), om(R)], color: starC(R), size: 3.2 + Math.random() * 2.6 }); }
+    for (let i = 0; i < 10000; i++) { const R = 0.5 + Math.pow(Math.random(), 0.8) * 4.5, arm = i % ARMS; const field = Math.random() < 0.12; const th = field ? Math.random() * 6.283 : armTh(arm, R) + gauss() * (0.12 + R * 0.04);
+      L.decor.push({ pol: [R, th, gauss() * 0.05 * (1.1 - R / 5.5), om(R)], color: field ? starC(R) : mixc(starC(R), L.armTint[arm], 0.5), size: 3.2 + Math.random() * 2.6 }); }
     for (let i = 0; i < 1800; i++) { const x = gauss() * 0.62, z = gauss() * 0.62, R = Math.hypot(x, z) + 0.03; L.decor.push({ pol: [R, Math.atan2(z, x), gauss() * 0.22, om(R)], color: [1, 0.93, 0.78].map((q) => q * (0.7 + Math.random() * 0.3)), size: 3.4 + Math.random() * 3.4 }); }
     L.soft.push({ pos: [0, 0, 0], color: [1, 0.82, 0.55], size: 190 }); L.soft.push({ pos: [0, 0, 0], color: [1, 0.95, 0.85], size: 110 });
-    for (let i = 0; i < 70; i++) { const R = 0.9 + Math.random() * 3.9, arm = i % ARMS; L.soft.push({ pol: [R, armTh(arm, R) + gauss() * 0.16, gauss() * 0.04, om(R)], color: (i % 3 ? [0.2, 0.12, 0.34] : [0.08, 0.16, 0.38]), size: 45 + Math.random() * 45 }); }
+    for (let i = 0; i < Math.max(70, ARMS * 8); i++) { const R = 0.9 + Math.random() * 3.9, arm = i % ARMS; L.soft.push({ pol: [R, armTh(arm, R) + gauss() * 0.16, gauss() * 0.04, om(R)], color: mixc(i % 3 ? [0.2, 0.12, 0.34] : [0.08, 0.16, 0.38], L.armTint[arm].map((x) => x * 0.45), 0.5), size: 45 + Math.random() * 45 }); }
     farSphere(520, 9, 24, () => { const k = Math.random(); return k < 0.2 ? [1, 0.88, 0.7] : k < 0.5 ? [0.75, 0.85, 1] : [0.95, 0.95, 1]; }, 2, 5.5);
     for (let i = 0; i < 9; i++) { const r = 14 + Math.random() * 8, u = Math.random() * 6.283, v = Math.acos(2 * Math.random() - 1); L.far.push({ pos: [r * Math.sin(v) * Math.cos(u), r * Math.cos(v), r * Math.sin(v) * Math.sin(u)], color: [0.3, 0.22, 0.45], size: 16 }); }
   } else if (shape === 'atom') {
@@ -186,7 +191,9 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   const themes = h('div', { class: 'atom-themes', role: 'dialog', 'aria-label': 'ثيمات العالم الذري' },
     h('div', { class: 'atom-sheet-grip' }), h('p', { class: 'atom-theme-t' }, 'شكل العالم'), shapeRow, h('p', { class: 'atom-theme-t' }, 'الألوان'), palRow,
     h('label', { class: 'atom-hue-l' }, h('span', {}, 'عدّل درجة اللون'), hueIn));
-  wrap.append(label, reset, hint, enterBtn, exitBtn, themeBtn, themes, sheet);
+  const armChips = groups.map((g, gi) => { if (!g.terms.length) return null; const nm = String(g.name || '').trim() || 'قايمة'; const c = h('button', { class: 'arm-chip', type: 'button', 'aria-label': 'ركّز على ذراع ' + nm, title: nm }, h('i', { class: 'arm-dot' }), h('span', {}, nm.length > 14 ? nm.slice(0, 13) + '…' : nm)); c.addEventListener('click', (e) => { e.stopPropagation(); focusArm(gi); }); return c; });
+  const armBox = h('div', { class: 'arm-chips', 'aria-hidden': 'false' }, armChips.filter(Boolean)); armBox.hidden = true;
+  wrap.append(armBox, label, reset, hint, enterBtn, exitBtn, themeBtn, themes, sheet);
   wrap.append(h('div', { class: 'atom-legend' },
     h('span', {}, h('i', { class: 'dot learned' }), ' متعلمة ', arNum(groups.reduce((a, g) => a + g.terms.filter((t) => t.learned).length, 0))),
     h('span', {}, h('i', { class: 'dot learning' }), ' بتتعلمها ', arNum(groups.reduce((a, g) => a + g.terms.filter((t) => !t.learned).length, 0))),
@@ -224,7 +231,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   function paintColors() {
     const base = pal.auto ? WORLDS[shapeId].pal : pal;
     palC = { learned: hueShift(base.learned, hue), learning: hueShift(base.learning, hue), link: hueShift(base.link, hue) };
-    atoms.forEach((a, i) => { colors.set(a.learned ? palC.learned : palC.learning, i * 3); sizes[i] = baseSize[i]; });
+    atoms.forEach((a, i) => { const bc = a.learned ? palC.learned : palC.learning; colors.set(shapeId === 'galaxy' && lay.armTint ? mixc(bc, lay.armTint[a.gi % lay.armTint.length], 0.16) : bc, i * 3); sizes[i] = baseSize[i]; });
     const rgb = (c, f) => c.map((x) => Math.round(clamp(x * f, 0, 1) * 255)).join(' ');
     wrap.style.setProperty('--ab1', rgb(palC.link, 0.78)); wrap.style.setProperty('--ab2', rgb(palC.learned, 0.7));
     bgBox.style.filter = hue ? `hue-rotate(${hue}deg)` : '';
@@ -375,6 +382,12 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     gl.uniform1f(uHaloP, 0.0); gl.uniform1f(uSizeMulP, 1.0); gl.uniform1f(uAlphaP, 1.0);
     gl.drawArrays(gl.POINTS, 0, N); // الكلمات بس هي الكرات المجسمة
 
+    if (shapeId === 'galaxy' && lay.armFn && rect) {
+      const k2 = canvas.width / (cssW || 1); armBox.hidden = false; armBox.classList.toggle('many', armChips.length > 8);
+      armChips.forEach((c, gi) => { if (!c) return; const cr = armChips.length <= 6 ? 2.5 : 2.2 + (gi % 3) * 0.7, th = lay.armFn(gi, cr, t), s2 = project(Math.cos(th) * cr, 0.08, Math.sin(th) * cr);
+        if (!s2) { c.style.opacity = '0'; return; } c.style.opacity = ''; c.style.transform = `translate(${(s2[0] / k2).toFixed(1)}px,${(s2[1] / k2).toFixed(1)}px) translate(-50%,-50%)`;
+        const col = lay.armTint[gi % lay.armTint.length]; c.style.setProperty('--arm', `rgb(${col.map((x) => Math.round(clamp(x, 0, 1) * 255)).join(',')})`); });
+    } else if (!armBox.hidden) armBox.hidden = true;
     // الكلمة اللي بتظهر عند الإشارة بتتحرك مع الذرة
     if (hoverIdx >= 0 && labelOn && rect) {
       const sx = screen[hoverIdx * 2], sy = screen[hoverIdx * 2 + 1];
@@ -403,6 +416,11 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
       label.classList.add('on'); labelOn = true;
       { const k2 = canvas.width / (cssW || 1); label.style.left = screen[i * 2] / k2 + 'px'; label.style.top = screen[i * 2 + 1] / k2 + 'px'; }
     } else hideLabel();
+  }
+  function focusArm(gi) {
+    if (!lay.armFn) return; const t = (performance.now() - t0) / 1000, th = lay.armFn(gi, 3.2, t); let y = th - Math.PI / 2;
+    const TWO = Math.PI * 2; y += Math.round((tgt.yaw - y) / TWO) * TWO; // أقرب لفّة للوضع الحالي
+    tgt.yaw = y; tgt.pitch = 0.62; tgt.dist = WORLDS.galaxy.dist * 0.62; tgt.panX = 0; tgt.panY = 0; idleUntil = nowMs() + 9000; hideLabel();
   }
   function hideLabel() { label.classList.remove('on'); labelOn = false; }
 
