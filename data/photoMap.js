@@ -1555,13 +1555,13 @@ export const IMAGE_MANIFEST = [
 {
 "word": "magazine",
 "file": "magazine.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Mr._%26_Ms._Tabloid_Magazine.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Cycling_magazines_-_bike_magazines.jpg",
 "license": "CC BY-SA 4.0",
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-"author": "Justinadriel",
-"note_ar": "إضافة جديدة",
-"set": "new",
-"author_clean": "Justinadriel"
+"author": "Alextredz",
+"note_ar": "استبدال",
+"author_clean": "Alextredz",
+"set": "new"
 },
 {
 "word": "mango",
@@ -1764,13 +1764,13 @@ export const IMAGE_MANIFEST = [
 {
 "word": "newspaper",
 "file": "newspaper.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:1916_-_Anunt_de_convocare_a_Consiliului_de_coroana_ziarul_Universul_din_13_august_1916_I.png",
+"source_page": "https://commons.wikimedia.org/wiki/File:NYTimes-Page1-11-11-1918.jpg",
 "license": "Public domain",
 "license_url": "",
-"author": "Legal entity (newspaper editor)",
-"note_ar": "إضافة جديدة",
-"set": "new",
-"author_clean": "Legal entity (newspaper editor)"
+"author": "Charles Ransom Miller",
+"note_ar": "استبدال",
+"author_clean": "Charles Ransom Miller",
+"set": "new"
 },
 {
 "word": "noodles",
@@ -1874,13 +1874,13 @@ export const IMAGE_MANIFEST = [
 {
 "word": "paper",
 "file": "paper.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Stack_of_brown_paper_bags_beneath_a_counter.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Nominet-2021-egm-members-list-on-paper-575-pages.jpg",
 "license": "CC BY 4.0",
 "license_url": "https://creativecommons.org/licenses/by/4.0",
-"author": "Tessa Bury",
-"note_ar": "إضافة جديدة",
-"set": "new",
-"author_clean": "Tessa Bury"
+"author": "Simon Blackler (Krystal Hosting t/a PublicBenefit.uk)",
+"note_ar": "استبدال",
+"author_clean": "Simon Blackler (Krystal Hosting t/a PublicBenefit.uk)",
+"set": "new"
 },
 {
 "word": "park",
@@ -2182,13 +2182,13 @@ export const IMAGE_MANIFEST = [
 {
 "word": "rake",
 "file": "rake.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Rake_-_11c_-_Rostov_kremlin_museum-reserve.jpg",
-"license": "CC0",
-"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-"author": "Лапоть",
-"note_ar": "إضافة جديدة",
-"set": "new",
-"author_clean": "Лапоть"
+"source_page": "https://commons.wikimedia.org/wiki/File:GrassRake.jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "AlbertCahalan",
+"note_ar": "استبدال",
+"author_clean": "AlbertCahalan",
+"set": "new"
 },
 {
 "word": "remote",
@@ -2369,13 +2369,13 @@ export const IMAGE_MANIFEST = [
 {
 "word": "screw",
 "file": "screw.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Sechskantschrauben_--_2020_--_3985-8.jpg",
-"license": "CC BY-SA 4.0",
-"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-"author": "Dietmar Rabich",
-"note_ar": "إضافة جديدة",
-"set": "new",
-"author_clean": "Dietmar Rabich"
+"source_page": "https://commons.wikimedia.org/wiki/File:4_SPAX_screws_with_partial_and_full_thread.jpg",
+"license": "CC BY 3.0",
+"license_url": "https://creativecommons.org/licenses/by/3.0",
+"author": "Unknown author",
+"note_ar": "استبدال",
+"author_clean": "Unknown author",
+"set": "new"
 },
 {
 "word": "screwdriver",
@@ -2413,13 +2413,13 @@ export const IMAGE_MANIFEST = [
 {
 "word": "shelf",
 "file": "shelf.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:13-11-02-olb-by-RalfR-03.jpg",
-"license": "CC BY 3.0",
-"license_url": "https://creativecommons.org/licenses/by/3.0",
-"author": "Ralf Roletschek",
-"note_ar": "إضافة جديدة",
-"set": "new",
-"author_clean": "Ralf Roletschek"
+"source_page": "https://commons.wikimedia.org/wiki/File:Wooden_shelf_with_wooden_brackets_affixed_to_wall_at_angle.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "Cupofjoy",
+"note_ar": "استبدال",
+"author_clean": "Cupofjoy",
+"set": "new"
 },
 {
 "word": "ship",
@@ -3036,6 +3036,248 @@ export const IMAGE_MANIFEST = [
 "note_ar": "إضافة جديدة",
 "set": "new",
 "author_clean": "Diego Delso"
+},
+{
+"word": "sun",
+"file": "sun.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Bright_Shades_Of_Sky_Ans_Sparkling_Sun_,_Aligarh.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Khanahmedsam",
+"note_ar": "إضافة جديدة",
+"author_clean": "Khanahmedsam",
+"set": "new"
+},
+{
+"word": "rain",
+"file": "rain.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Rain_drops_on_window_03_ies.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+"author": "Frank Vincentz",
+"note_ar": "إضافة جديدة",
+"author_clean": "Frank Vincentz",
+"set": "new"
+},
+{
+"word": "snow",
+"file": "snow.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Snow-covered_trees_on_the_summit_of_Obidowiec_in_the_Gorce_Mountains,_20260103_1202_6765.jpg",
+"license": "CC BY 4.0",
+"license_url": "https://creativecommons.org/licenses/by/4.0",
+"author": "Jakub Hałun",
+"note_ar": "إضافة جديدة",
+"author_clean": "Jakub Hałun",
+"set": "new"
+},
+{
+"word": "ice",
+"file": "ice.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Ice_cubes_openphoto.jpg",
+"license": "CC BY-SA 2.5",
+"license_url": "https://creativecommons.org/licenses/by-sa/2.5",
+"author": "Darren Hester",
+"note_ar": "إضافة جديدة",
+"author_clean": "Darren Hester",
+"set": "new"
+},
+{
+"word": "sky",
+"file": "sky.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Cirrus_uncinus_clouds_in_the_morning_sky.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "ADARSHluck",
+"note_ar": "إضافة جديدة",
+"author_clean": "ADARSHluck",
+"set": "new"
+},
+{
+"word": "wind",
+"file": "wind.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Wind-Bent_Tree_near_Woodcombe.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Partonez",
+"note_ar": "إضافة جديدة",
+"author_clean": "Partonez",
+"set": "new"
+},
+{
+"word": "grass",
+"file": "grass.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_M%C3%BChlenwegfriedhof_--_2012_--_8083.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Dietmar Rabich",
+"note_ar": "إضافة جديدة",
+"author_clean": "Dietmar Rabich",
+"set": "new"
+},
+{
+"word": "nurse",
+"file": "nurse.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Nurses_at_Hospital.jpg",
+"license": "CC0",
+"license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"author": "Beendy234",
+"note_ar": "ممرضة من الخلف بدون وجه",
+"author_clean": "Beendy234",
+"set": "new"
+},
+{
+"word": "farmer",
+"file": "farmer.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Farmer_harvesting_rice,_Kampung_Rawa_2014-06-20.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "Crisco 1492",
+"note_ar": "فلاح في الحقل",
+"author_clean": "Crisco 1492",
+"set": "new"
+},
+{
+"word": "chef",
+"file": "chef.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Preparing_Sushi_with_Chef_Eviatar_Churi_in_4Chef_Culinary_School_kitchen,_Israel.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "בר",
+"note_ar": "شيف في المطبخ",
+"author_clean": "בר",
+"set": "new"
+},
+{
+"word": "thermometer",
+"file": "thermometer.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:2023_Elektroniczny_termometr_lekarski.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Jacek Halicki",
+"note_ar": "إضافة جديدة",
+"author_clean": "Jacek Halicki",
+"set": "new"
+},
+{
+"word": "hospital bed",
+"file": "hospital-bed.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Inauguraci%C3%B3n_del_Hospital_Regional_de_Apatzing%C3%A1n._(20503993770).jpg",
+"license": "CC BY 2.0",
+"license_url": "https://creativecommons.org/licenses/by/2.0",
+"author": "Presidencia de la República Mexicana",
+"note_ar": "إضافة جديدة",
+"author_clean": "Presidencia de la República Mexicana",
+"set": "new"
+},
+{
+"word": "pill",
+"file": "pill.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:005915731lg_Baclofen_20_MG_Oral_Tablet.jpg",
+"license": "Public domain",
+"license_url": "",
+"author": "NLM",
+"note_ar": "إضافة جديدة",
+"author_clean": "NLM",
+"set": "new"
+},
+{
+"word": "jug",
+"file": "jug.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Water_jug.JPG",
+"license": "Public domain",
+"license_url": "",
+"author": "Antonio Borrillo",
+"note_ar": "إضافة جديدة",
+"author_clean": "Antonio Borrillo",
+"set": "new"
+},
+{
+"word": "teapot",
+"file": "teapot.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Teapot_and_cover_(AM_1985.425-2).jpg",
+"license": "CC BY 4.0",
+"license_url": "https://creativecommons.org/licenses/by/4.0",
+"author": "Kutani, Ko (old)",
+"note_ar": "إضافة جديدة",
+"author_clean": "Kutani, Ko (old)",
+"set": "new"
+},
+{
+"word": "mug",
+"file": "mug.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Mug_and_croissant_(11122076926).jpg",
+"license": "CC BY 2.0",
+"license_url": "https://creativecommons.org/licenses/by/2.0",
+"author": "kev-shine from Johannesburg, SouthAfrica",
+"note_ar": "إضافة جديدة",
+"author_clean": "kev-shine from Johannesburg, SouthAfrica",
+"set": "new"
+},
+{
+"word": "napkin",
+"file": "napkin.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Folded_napkin_01.jpg",
+"license": "CC BY 2.5",
+"license_url": "https://creativecommons.org/licenses/by/2.5",
+"author": "Tewy",
+"note_ar": "إضافة جديدة",
+"author_clean": "Tewy",
+"set": "new"
+},
+{
+"word": "needle",
+"file": "needle.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:A_spool_of_bright_red_polyester_thread,_a_sewing_needle,_and_a_needle_threader.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Salil Kumar Mukherjee",
+"note_ar": "إضافة جديدة",
+"author_clean": "Salil Kumar Mukherjee",
+"set": "new"
+},
+{
+"word": "stethoscope",
+"file": "stethoscope.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Doctors_stethoscope_1.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "Stethoscopes",
+"note_ar": "أداة طبية واضحة على خلفية بيضا",
+"author_clean": "Stethoscopes",
+"set": "new"
+},
+{
+"word": "brush",
+"file": "brush.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Pinceau_mural_bleu_(01).jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "M0tty",
+"note_ar": "فرشاة طلاء",
+"author_clean": "M0tty",
+"set": "new"
+},
+{
+"word": "ceiling",
+"file": "ceiling.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Ornate_lamp_in_Hotel_St._Olav,_Tallinn,_Estonia.jpg",
+"license": "CC BY-SA 3.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+"author": "JIP",
+"note_ar": "استبدال",
+"author_clean": "JIP",
+"set": "new"
+},
+{
+"word": "fan",
+"file": "fan.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Battery-powered_electric_fan_on_a_white_background_at_home.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Curpharar",
+"note_ar": "استبدال",
+"author_clean": "Curpharar",
+"set": "new"
 }
 ];
 export const PHOTO_MAP = Object.fromEntries(IMAGE_MANIFEST.map((e) => [e.word, e.file]));
