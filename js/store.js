@@ -33,6 +33,42 @@ export async function addContext(term, sentence, word) {
 }
 export async function removeContext(term, sentence) { const list = (await getContexts(term)).filter((x) => x.s !== sentence); await kvSet(ctxKey(term), list); }
 
+/* ---------- my texts: every text he pastes or scans, so a word can show where he met it ---------- */
+// Kept small and local: the last 40 texts, 6000 characters each. Nothing leaves the device.
+const TEXTS_KEY = 'texts:v1';
+const TEXT_CAP = 40;
+const TEXT_MAX = 6000;
+const sentenceParts = (t) => String(t).match(/[^.!?؟\n]+[.!?؟]*/g) || [];
+const escRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export async function addText(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX);
+  if (t.length < 12) return false;
+  const list = (await kvGet(TEXTS_KEY)) || [];
+  if (list.some((x) => x.t === t)) return false;
+  list.unshift({ t, at: Date.now() });
+  await kvSet(TEXTS_KEY, list.slice(0, TEXT_CAP));
+  return true;
+}
+// Sentences from his own texts that contain the word (any simple form: -s, -ed, -ing).
+export async function sentencesWith(term, limit = 3) {
+  const key = String(term || '').toLowerCase().trim();
+  if (key.length < 2) return [];
+  let re; try { re = new RegExp('(^|[^\\p{L}])' + escRe(key) + '[\\p{L}]*', 'iu'); } catch { return []; }
+  const list = (await kvGet(TEXTS_KEY)) || [];
+  const out = []; const seen = new Set();
+  for (const item of list) {
+    for (const raw of sentenceParts(item.t)) {
+      const sent = raw.trim(); if (!sent || sent.length > 300) continue;
+      if (!re.test(sent)) continue;
+      const k = sent.toLowerCase(); if (seen.has(k)) continue;
+      seen.add(k); out.push({ s: sent, at: item.at });
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+export async function textCount() { return ((await kvGet(TEXTS_KEY)) || []).length; }
+
 /* ---------- words (cached dictionary entries) ---------- */
 export const getWord = async (term) => rankMeanings(await dbGet('words', normalizeTerm(term)));
 export const saveWord = (entry) => dbPut('words', rankMeanings(entry));
