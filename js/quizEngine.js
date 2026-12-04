@@ -35,7 +35,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
 
   const makers = {
     meaning: (e, m) => ({ prompt: `يعني إيه «${e.term}»؟`, speak: e.term, options: mkOptions({ text: cut(m.def_en) }, wrongDefs(e, m.def_en)), answerText: m.def_en }),
-    word: (e, m) => ({ prompt: 'Which word or phrase matches this meaning?', sentence: m.def_en, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term }),
+    word: (e, m) => ({ prompt: 'اختار الكلمة أو التعبير اللي معناه كده', sentence: m.def_en, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term }),
     cloze: (e, m) => {
       const re0 = stemRe(e.term); const ex = m.examples.find((x) => x.mine || re0.test(x.en)); if (!ex) return null;
       const re = ex.mine ? new RegExp('\\b' + escapeRegExp(ex.hit) + '\\b', 'i') : re0; if (ex.mine && !re.test(ex.en)) return null;
@@ -43,11 +43,11 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     },
     translation: (e, m) => {
       if (!m.short_ar) return null;
-      if (Math.random() < 0.5) return { prompt: 'Choose the English word for:', arabic: m.short_ar, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
+      if (Math.random() < 0.5) return { prompt: 'اختار الكلمة الإنجليزية اللي معناها كده', arabic: m.short_ar, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
       const wr = sample(arPool.filter((a) => a !== m.short_ar), 3); if (wr.length < 3) return null;
-      return { prompt: `Choose the Arabic meaning of “${e.term}”:`, speak: e.term, options: mkOptions({ text: m.short_ar, ar: true }, wr.map((t) => ({ text: t, ar: true }))), answerText: m.short_ar };
+      return { prompt: `اختار المعنى العربي لكلمة «${e.term}»:`, speak: e.term, options: mkOptions({ text: m.short_ar, ar: true }, wr.map((t) => ({ text: t, ar: true }))), answerText: m.short_ar };
     },
-    listen: (e) => (hasAudio ? { prompt: 'Listen and choose the word you hear:', audio: e.term, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
+    listen: (e) => (hasAudio ? { prompt: 'اسمع واختار الكلمة اللي سمعتها', audio: e.term, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
     context: (e, m) => {
       const ex = m.examples.find((x) => !x.mine); if (!ex) return null; const re = stemRe(e.term);
       return { prompt: `يعني إيه «${e.term}» في الجملة دي؟`, sentence: ex.en.replace(re, (x) => `«${x}»`), options: mkOptions({ text: cut(m.def_en) }, [...e.meanings.filter((o) => o !== m).slice(0, 2).map((o) => ({ text: cut(o.def_en) })), ...wrongDefs(e, m.def_en)].slice(0, 3)), answerText: m.def_en };
@@ -56,7 +56,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       if (!imgMap.has(e.term)) return null;
       const others = [...imgMap.entries()].filter(([t]) => t !== e.term).map(([t, url]) => ({ img: url, text: t })).concat(distImgs.map((d) => ({ img: d.url, text: d.term })));
       if (others.length < 2) return null;
-      return { prompt: `Which picture matches “${e.term}”?`, speak: e.term, options: mkOptions({ img: imgMap.get(e.term), text: e.term }, sample(others, 2)), answerText: e.term };
+      return { prompt: `اختار الصورة اللي تطابق «${e.term}»`, speak: e.term, options: mkOptions({ img: imgMap.get(e.term), text: e.term }, sample(others, 2)), answerText: e.term };
     },
     recall: (e, m) => ({ prompt: 'اكتب الكلمة أو التعبير اللي معناه كده:', sentence: m.def_en, arabic: m.short_ar, hint: e.term[0] + ' ' + '_ '.repeat(Math.max(0, e.term.length - 1)).trim(), answerText: e.term, free: true }),
   };
