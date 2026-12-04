@@ -164,3 +164,4 @@ async function boot() {
 boot();
 window.__purge = () => import('./store.js').then((s) => s.purgeSensitive());
 window.__purge().catch(() => {});
+import('./store.js').then((s) => s.purgeExternalImages()).catch(() => {});
