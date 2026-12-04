@@ -154,7 +154,12 @@ export async function deleteAccount() { await rpc('delete_account'); save(null);
 
 export const blockedList = async () => {
   const me = load().user_id;
-  return rest('GET', `blocks?blocker=eq.${me}&select=blocked,profile:profiles!blocks_blocked_fkey(id,${PROF})`);
+  const rows = await rest('GET', `blocks?blocker=eq.${me}&select=blocked`);
+  const ids = (rows || []).map((r) => r.blocked).filter(Boolean);
+  if (!ids.length) return [];
+  const profs = await rest('GET', `profiles?id=in.(${ids.join(',')})&select=id,${PROF}`);
+  const byId = new Map((profs || []).map((p) => [p.id, p]));
+  return ids.map((id) => ({ blocked: id, profile: byId.get(id) || null }));
 };
 export const unblock = async (id) => {
   const me = load().user_id;
