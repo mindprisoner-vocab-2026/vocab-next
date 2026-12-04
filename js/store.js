@@ -164,10 +164,11 @@ export const getAllStates = () => dbAll('states');
 export const isNewState = (s) => !s || (!s.lastReviewed && !s.reps);
 export const isDueState = (s, end = endOfToday()) => !!s && !isNewState(s) && (s.due ?? 0) <= end;
 export function fmtDue(s) {
-  if (!s || isNewState(s)) return 'New: not reviewed yet';
+  if (!s || isNewState(s)) return 'جديدة: لسه ما تراجعتش';
   const d = new Date(s.due); const days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / DAY);
-  if (days <= 0) return 'Due today'; if (days === 1) return 'Next review: tomorrow';
-  return 'Next review: ' + d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' (in ' + days + ' days)';
+  if (days <= 0) return 'مستحقة النهاردة'; if (days === 1) return 'المراجعة الجاية: بكرة';
+  const ar = d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+  return 'المراجعة الجاية: ' + ar + ' (بعد ' + days + ' يوم)';
 }
 export async function setStatus(term, status) {
   const s = await ensureState(term); s.status = status; s.streak = 0;
