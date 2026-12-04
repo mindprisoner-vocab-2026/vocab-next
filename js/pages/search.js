@@ -9,11 +9,62 @@ import { kvGet, kvSet } from '../store.js';
 import { openAddToList } from '../../components/addToList.js';
 import { lemmaCandidates } from '../../services/lemma.js';
 import { isArabic, translateToEnglish } from '../../services/translationService.js';
-import { translateSentence } from '../../services/sentenceTranslate.js';
-import { t as tr } from '../i18n.js';
+import { translateSentence, translateLong } from '../../services/sentenceTranslate.js';
+import { isOnline } from '../../services/network.js';
+import { toast } from '../../components/toast.js';
+import { speak } from '../../services/speechService.js';
+import { t as tr, num } from '../i18n.js';
+
+const MODE_KEY = 'kalima-search-mode';
+
+// The long mode: paste a paragraph or a whole article and translate it all at once.
+function longBox(initial, autoRun) {
+  const wrap = h('div', { class: 'card' });
+  const ta = h('textarea', { class: 'input', rows: 8, dir: 'auto', placeholder: tr('search.long_ph'), 'aria-label': tr('search.long_ph') });
+  ta.value = initial || '';
+  const out = h('div', {});
+  const status = h('p', { class: 'muted small', hidden: true, role: 'status', 'aria-live': 'polite' });
+  const btn = h('button', { class: 'btn primary big', type: 'button', onclick: () => run() }, [icon('search'), tr('search.long_btn')]);
+  async function run() {
+    const text = ta.value.trim(); clear(out);
+    if (!text) { status.hidden = true; out.append(notice(tr('search.long_empty'), 'info')); return; }
+    if (!isOnline()) { status.hidden = true; out.append(notice(tr('search.long_offline'), 'warn')); return; }
+    const to = isArabic(text) ? 'en' : 'ar';
+    status.hidden = false; status.textContent = tr('search.long_translating'); btn.disabled = true;
+    try {
+      const res = await translateLong(text, to, (done, total) => { status.textContent = tr('search.long_progress', { done: num(done), total: num(total) }); });
+      status.hidden = true;
+      if (!res) { out.append(notice(tr('search.long_fail'), 'warn')); return; }
+      const srcDir = to === 'en' ? 'rtl' : 'ltr';
+      out.append(h('div', { class: 'ar-banner' },
+        h('div', { class: 'muted small' }, tr('search.long_orig')),
+        h('div', { dir: srcDir, lang: to === 'en' ? 'ar' : 'en', style: 'white-space:pre-wrap' }, text),
+        h('div', { class: 'muted small', style: 'margin-top:12px' }, tr('search.long_result')),
+        h('div', { class: 'big', dir: to === 'en' ? 'ltr' : 'rtl', lang: to, style: 'white-space:pre-wrap;margin-top:4px' }, res),
+        h('div', { class: 'row gap wrap', style: 'margin-top:12px' },
+          h('button', { class: 'btn', type: 'button', onclick: () => { try { navigator.clipboard.writeText(res).then(() => toast(tr('search.long_copied'), 'success', 1500), () => {}); } catch { /* ignore */ } } }, [icon('copy'), tr('search.long_copy')]),
+          h('button', { class: 'btn', type: 'button', onclick: () => speak(res, 'us', {}) }, [icon('volume'), tr('search.long_listen')]),
+          h('a', { class: 'btn', href: '#/scan' }, [icon('type'), tr('search.long_pick')]))));
+    } finally { btn.disabled = false; }
+  }
+  wrap.append(h('h3', {}, tr('search.long_title')), h('p', { class: 'muted small' }, tr('search.long_lead')), ta, h('div', { class: 'row gap wrap', style: 'margin-top:10px' }, btn), status, out);
+  if (autoRun && initial) setTimeout(() => run(), 400);
+  return wrap;
+}
 
 export async function render(host, { arg }) {
-  const terms = parseTerms(decodeURIComponent(arg || ''));
+  const raw = decodeURIComponent(arg || '').trim();
+  const terms = parseTerms(raw);
+  let stored = null; try { stored = localStorage.getItem(MODE_KEY); } catch { /* ignore */ }
+  // A long paste goes straight to the long mode the first time; after that the chosen mode sticks.
+  const autoLong = !stored && (terms.length > 4 || raw.length > 80);
+  const mode = autoLong ? 'long' : (stored === 'long' ? 'long' : 'words');
+  const setMode = (m) => { try { localStorage.setItem(MODE_KEY, m); } catch { /* ignore */ } clear(host); render(host, { arg: raw }); };
+  host.append(h('div', { class: 'tb mode-toggle', role: 'toolbar', 'aria-label': tr('search.mode_aria') },
+    h('div', { class: 'tb-seg', role: 'group' },
+      h('button', { type: 'button', 'aria-pressed': String(mode === 'words'), onclick: () => setMode('words') }, tr('search.mode_words')),
+      h('button', { type: 'button', 'aria-pressed': String(mode === 'long'), onclick: () => setMode('long') }, tr('search.mode_long')))));
+  if (mode === 'long') { host.append(longBox(raw, autoLong)); return; }
   host.append(searchForm(terms.join(', ')));
   if (!terms.length) { host.append(notice(tr('search.empty'))); return; }
   const grid = h('div', { class: 'cards-grid' + (terms.length === 1 ? ' single' : '') });
