@@ -191,7 +191,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   const hintX = h('button', { class: 'atom-hint-x', type: 'button', 'aria-label': 'اقفل التلميح' }, '×');
   const hint = h('div', { class: 'atom-hint off', role: 'note' }, h('span', {}, 'اسحب للف · اعصر بإصبعين للتقريب · دوس على ذرة تفتح تفسيرها'), hintX);
   let hintSeen = true; import('../js/store.js').then((m) => m.kvGet('atomHintSeen')).then((v) => { hintSeen = !!v; }).catch(() => {});
-  const emptyBox = atoms.length < 8 ? h('div', { class: 'atom-empty' }, h('p', {}, atoms.length ? 'عالمك لسه صغير. ضيف كلمات علشان يكبر' : 'عالمك فاضي. ضيف كلمات وهتشوفها بتتحول لذرات'), h('a', { class: 'btn', href: '#/' }, 'ضيف كلمات')) : null;
+  const emptyBox = atoms.length < 8 ? h('div', { class: 'atom-empty' }, h('p', {}, atoms.length ? 'عالمك لسه صغير. ضيف كلمات علشان يكبر' : 'عالمك فاضي. ضيف كلمات وهتشوفها بتتحول لذرات'), h('a', { class: 'btn', href: '#/', onclick: () => { sessionStorage.setItem('kFocusAdd', '1'); } }, 'ضيف كلمات')) : null;
   if (emptyBox) wrap.classList.add('is-sparse');
   const enterBtn = h('button', { class: 'atom-enter', type: 'button' }, [h('span', { class: 'atom-enter-ring', 'aria-hidden': 'true' }), 'ادخل العالم']);
   const exitBtn = h('button', { class: 'atom-exit', type: 'button', 'aria-label': 'اطلع من العالم' }, 'خروج');
