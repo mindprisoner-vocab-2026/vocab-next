@@ -34,7 +34,7 @@ const routes = {
   gallery: () => import('./pages/gallery.js').then((m) => m.render),
   settings: () => import('./pages/settings.js').then((m) => m.render),
 };
-const TITLES = { '': 'الرئيسية', home: 'الرئيسية', word: 'كلمة', list: 'قايمة', lists: 'قوايمي', quiz: 'تمرين', review: 'مراجعة', practice: 'تدريب', progress: 'تقدمي', sessions: 'جلسات', community: 'أصحابي', friends: 'أصحابي', scan: 'نص', doc: 'نص', account: 'حسابي', ask: 'أسئلة', coach: 'مدرب', challenge: 'تحدي', appearance: 'الشكل', gallery: 'معرض الصور', help: 'مساعدة' };
+const TITLES = {'': 'title.home', home: 'title.home', word: 'title.word', list: 'title.list', lists: 'title.lists', quiz: 'title.quiz', review: 'title.review', practice: 'title.practice', progress: 'title.progress', sessions: 'title.sessions', community: 'title.friends', friends: 'title.friends', scan: 'title.text', doc: 'title.text', account: 'title.account', ask: 'title.ask', coach: 'title.coach', challenge: 'title.challenge', appearance: 'title.appearance', gallery: 'title.gallery', help: 'title.help'};
 const main = () => document.getElementById('app');
 let renderToken = 0;
 export function parseHash() {
@@ -45,13 +45,13 @@ async function route() {
   const token = ++renderToken; const { name, arg, params } = parseHash(); const host = main();
   document.querySelectorAll('nav.tabs a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href').slice(2).split('/')[0] === (name === 'list' ? 'lists' : name === 'word' ? '' : name === 'review' ? 'quiz' : name)));
   document.body.classList.remove('k-chat-open');
-  clear(host); const loader = routes[name]; if (!loader) { host.append(notice('الصفحة دي مش موجودة.', 'error'), h('a', { class: 'btn', href: '#/' }, 'الرئيسية')); return; }
-  host.append(spinner('ثواني، بنحضّر الصفحة…'));
+  clear(host); const loader = routes[name]; if (!loader) { host.append(notice(t('err.page_missing'), 'error'), h('a', { class: 'btn', href: '#/' }, t('nav.home'))); return; }
+  host.append(spinner(t('loading.page')));
   try {
     const render = await loader(); if (token !== renderToken) return; clear(host);
     await render(host, { arg, params });
-    if (token === renderToken) { window.scrollTo(0, 0); document.title = 'كلمة · ' + (TITLES[name] || 'الرئيسية'); host.focus({ preventScroll: true }); host.classList.add('enter'); setTimeout(() => host.classList.remove('enter'), 700); }
-  } catch (e) { console.error(e); if (token === renderToken) { clear(host); host.append(notice('حصلت مشكلة في تحميل الصفحة. جرب تاني بعد شوية.', 'error')); } }
+    if (token === renderToken) { window.scrollTo(0, 0); document.title = t('app.name') + ' · ' + t(TITLES[name] || 'title.home'); host.focus({ preventScroll: true }); host.classList.add('enter'); setTimeout(() => host.classList.remove('enter'), 700); }
+  } catch (e) { console.error(e); if (token === renderToken) { clear(host); host.append(notice(t('err.page_load'), 'error')); } }
 }
 const APP_FONTS = { system: '', serif: 'Georgia,"Times New Roman","Noto Naskh Arabic",serif', rounded: 'ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif', naskh: '"Traditional Arabic","Noto Naskh Arabic","Amiri",serif', mono: 'ui-monospace,"SF Mono",Menlo,Consolas,monospace' };
 const AR_FONTS = { system: '', naskh: '"Noto Naskh Arabic","Traditional Arabic",serif', classic: '"Traditional Arabic","Amiri","Noto Naskh Arabic",serif', sans: '"Noto Sans Arabic","Segoe UI",Tahoma,sans-serif' };
@@ -101,7 +101,7 @@ export async function applyTheme() {
 
 function mountNetworkIndicator() {
   const el = document.getElementById('net-status'); const banner = document.getElementById('offline-banner');
-  const set = (on) => { el.textContent = on ? 'متصل' : 'مش متصل'; el.className = 'net ' + (on ? 'on' : 'off'); el.setAttribute('aria-label', on ? 'متصل' : 'مش متصل'); banner.hidden = on; if (on) backfill(); };
+  const set = (on) => { el.textContent = on ? t('net.on') : t('net.off'); el.className = 'net ' + (on ? 'on' : 'off'); el.setAttribute('aria-label', on ? t('net.on') : t('net.off')); banner.hidden = on; if (on) backfill(); };
   onNetworkChange(set); set(isOnline());
 }
 // Download details for list words that were added while offline.
@@ -112,7 +112,7 @@ async function backfill() {
 // Daily review reminders (in-app banner; optional system notification).
 function startScheduler() {
   const check = async () => {
-    import('../services/features.js').then((f) => f.maybeFireWotd((t, body) => { const host = document.getElementById('reminder'); clear(host); host.hidden = false; host.append(h('span', {}, 'كلمة اليوم: ' + t + ' · ' + body), h('a', { class: 'btn primary small', href: '#/word/' + encodeURIComponent(t), onclick: () => (host.hidden = true) }, 'افتح'), h('button', { class: 'icon-btn', 'aria-label': 'Dismiss', onclick: () => (host.hidden = true) }, '×')); })).catch(() => {});
+    import('../services/features.js').then((f) => f.maybeFireWotd((wt, body) => { const host = document.getElementById('reminder'); clear(host); host.hidden = false; host.append(h('span', {}, t('wotd.label') + ': ' + wt + ' · ' + body), h('a', { class: 'btn primary small', href: '#/word/' + encodeURIComponent(wt), onclick: () => (host.hidden = true) }, t('common.open')), h('button', { class: 'icon-btn', 'aria-label': t('common.close'), onclick: () => (host.hidden = true) }, '×')); })).catch(() => {});
     const s = await getSettings(); const now = new Date(); const today = todayKey(now);
     for (const sc of s.reviewSchedules) {
       const [hh, mm] = sc.time.split(':').map(Number); const due = new Date(now); due.setHours(hh, mm, 0, 0);
@@ -133,14 +133,14 @@ async function showReminder(sc, notify) {
 // Never fail silently: surface unexpected errors in a visible toast.
 async function installErrorSurface() {
   const { toast } = await import('../components/toast.js');
-  let last = 0; const show = (m) => { if (Date.now() - last > 3000) { last = Date.now(); toast('حصلت مشكلة. جرب تاني بعد شوية.', 'error', 6000); } };
+  let last = 0; const show = (m) => { if (Date.now() - last > 3000) { last = Date.now(); toast(t('err.generic'), 'error', 6000); } };
   window.addEventListener('error', (e) => show(e.message)); window.addEventListener('unhandledrejection', (e) => show(e.reason?.message || e.reason));
 }
 async function boot() {
   await initI18n(); document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
   installErrorSurface();
   await getSettings(); await applyTheme(); mountCounterBar(document.getElementById('counter')); mountNetworkIndicator(); startScheduler(); import('../components/themePicker.js').then((m) => m.mountThemePicker(applyTheme)).catch(() => {});
-  if (/[?&](code|error)=/.test(location.search)) { try { const C = await import('../services/community.js'); const r = await C.googleFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast('معرفتش أدخلك بجوجل. جرب تاني.', 'error'); } } catch { /* ignore */ } }
+  if (/[?&](code|error)=/.test(location.search)) { try { const C = await import('../services/community.js'); const r = await C.googleFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('err.google'), 'error'); } } catch { /* ignore */ } }
   window.addEventListener('hashchange', route); route(); setTimeout(() => import('../services/cloudBackup.js').then((m) => m.autoBackupIfDue()).catch(() => {}), 8000);
   document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = document.getElementById('search-input'); if (i) { e.preventDefault(); i.focus(); } else location.hash = '#/'; } });
   if ('serviceWorker' in navigator) {
