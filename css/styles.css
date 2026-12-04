@@ -689,3 +689,21 @@ body.sheet-open{overflow:hidden}
 .tabs a .ico{width:22px;height:22px}
 .tabs a span{font-size:11.5px;line-height:1.7;padding-bottom:2px;white-space:nowrap;letter-spacing:0;font-weight:700}
 @media(max-width:355px){.tabs a span{font-size:10.5px}}
+
+/* chat: own scroll area that never hides under the bottom bar, capped media */
+.k-chatpage{display:flex;flex-direction:column;gap:8px;height:calc(100dvh - var(--topbar-h,56px) - 108px);min-height:320px}
+.k-chatpage .k-chat{flex:1 1 auto;max-height:none;min-height:0;overflow:auto;padding:.4rem 2px 12px}
+.k-chatpage .k-send{position:static;bottom:auto;background:transparent;padding:0}
+.k-msg img,.k-msg video{max-width:100%;max-height:min(320px,40vh);width:auto;height:auto;object-fit:contain;border-radius:10px;display:block}
+.k-msg audio{max-width:100%;height:34px}
+
+/* row menus open upward so actions never land under the bottom bar */
+.more-menu .menu{top:auto;bottom:calc(100% + 4px);max-height:60vh;overflow:auto}
+.head-actions .more-menu .menu{top:calc(100% + 4px);bottom:auto}
+
+/* voice room: opens in its own tab, this overlay is the hand-off */
+.room-overlay{justify-content:center;align-items:center;padding:16px}
+.room-wrap{width:100%;max-width:460px;display:grid;gap:10px}
+.room-head{background:transparent;padding:0 4px;flex-direction:column;align-items:flex-start;gap:2px}
+.room-card{display:grid;gap:10px;text-align:center}
+.room-card .btn.big.wide{justify-content:center}
