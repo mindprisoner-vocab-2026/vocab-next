@@ -304,3 +304,18 @@ body{padding-bottom:96px}
 .tok.ra-cur{outline:2px solid var(--accent,#4f8cff);border-radius:6px}
 .ra-out{margin:8px 0}
 .ra-result{display:flex;flex-direction:column;gap:4px}
+.wm-overlay{position:fixed;inset:0;z-index:80;background:var(--bg);overflow-y:auto;padding:16px 16px 90px}
+.wm-wrap{max-width:640px;margin:0 auto}
+.wm-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wm-target{direction:ltr;text-align:left;line-height:2.1;font-size:1.1rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin:10px 0}
+.wm-w{border-radius:4px;padding:0 1px}
+.wm-w.ok{color:var(--ok);background:rgba(31,138,91,.12)}
+.wm-w.bad{color:var(--bad);background:rgba(201,60,60,.14);text-decoration:underline}
+.wm-w.cur{outline:2px solid var(--primary)}
+.wm-stats{position:sticky;bottom:8px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:8px 14px;margin-top:10px;box-shadow:var(--shadow)}
+.wm-ta{width:100%;margin-top:8px}
+.wm-modes{display:grid;gap:10px;margin:14px 0}
+.wm-mode{display:grid;justify-items:start;text-align:start;gap:3px}
+.ra-unsure{background:#7a5200;color:#fff6e0;border-radius:6px}
+.accent-pick{width:auto;min-height:38px;padding:4px 8px;border-radius:99px}
+.mode-bar{flex-wrap:wrap;overflow:visible}
