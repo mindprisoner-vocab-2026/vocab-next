@@ -3,6 +3,16 @@
 // كل سطر: v = نفس VERSION في js/version.js، وitems بأربع لغات.
 export const CHANGELOG = [
   {
+    v: '2026.12.05',
+    date: '2026-12-04',
+    items: {
+      ar: ['كل الطلبات اللي برّه (القاموس والترجمة والتدقيق والمقالات) بقت تعدّي على سيرفرنا، فمفيش خدمة خارجية بتشوف عنوان الـIP بتاعك.'],
+      en: ['Every outside request (dictionary, translation, grammar check, articles) now goes through our own server, so no outside service sees your IP address.'],
+      de: ['Alle Anfragen nach außen (Wörterbuch, Übersetzung, Rechtschreibprüfung, Artikel) laufen jetzt über unseren Server. Kein fremder Dienst sieht deine IP-Adresse.'],
+      fr: ['Toutes les requêtes externes (dictionnaire, traduction, correction, articles) passent maintenant par notre serveur : aucun service extérieur ne voit ton adresse IP.'],
+    },
+  },
+  {
     v: '2026.12.04',
     date: '2026-12-04',
     items: {
