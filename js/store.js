@@ -1,7 +1,7 @@
 import { setAccent } from '../services/speechService.js';
 // Domain logic on top of IndexedDB: lists, learning states, notes, settings, activity, stats, backup.
 import { dbGet, dbAll, dbPut, dbDelete, dbClear, storeNames } from './db.js';
-import { uid, todayKey, normalizeTerm, rankMeanings } from './utils.js';
+import { uid, todayKey, normalizeTerm, rankMeanings, arDays } from './utils.js';
 
 export const bus = new EventTarget();
 export const notifyChange = () => bus.dispatchEvent(new Event('change'));
@@ -168,7 +168,7 @@ export function fmtDue(s) {
   const d = new Date(s.due); const days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / DAY);
   if (days <= 0) return 'مستحقة النهاردة'; if (days === 1) return 'المراجعة الجاية: بكرة';
   const ar = d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
-  return 'المراجعة الجاية: ' + ar + ' (بعد ' + days + ' يوم)';
+  return 'المراجعة الجاية: ' + ar + ' (بعد ' + arDays(days) + ')';
 }
 export async function setStatus(term, status) {
   const s = await ensureState(term); s.status = status; s.streak = 0;
