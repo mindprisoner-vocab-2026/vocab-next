@@ -8,13 +8,31 @@ import { toast } from '../../components/toast.js';
 import { promptDialog, confirmDialog } from '../../components/modal.js';
 import { attachWordTools } from '../../components/wordTap.js';
 
-const ERR = { bad_username: 'اليوزرنيم 3 إلى 20 حرف إنجليزي صغير أو أرقام أو _', 'User already registered': 'اليوزرنيم ده مأخوذ. جرب غيره.', 'Invalid login credentials': 'اليوزرنيم أو الباسورد غلط.', 'too many lookups': 'دوّرت على يوزرنيمات كتير. استنى شوية وجرب تاني.', 'Password should be at least 8 characters.': 'الباسورد لازم 8 حروف على الأقل.' };
-const msg = (e) => ERR[e.message] || (e.status === 429 ? 'محاولات كتير. استنى شوية وجرب تاني.' : (navigator.onLine === false ? 'مفيش إنترنت.' : 'حصلت مشكلة: ' + (e.message || '').slice(0, 80)));
+const ERR = { bad_username: 'اليوزرنيم 3 إلى 20 حرف إنجليزي صغير أو أرقام أو _', 'User already registered': 'اليوزرنيم ده مأخوذ. جرب غيره.', 'Invalid login credentials': 'اليوزرنيم أو الباسورد غلط.', 'too many lookups': 'دوّرت على يوزرنيمات كتير. استنى شوية وجرب تاني.', 'Password should be at least 8 characters.': 'الباسورد لازم 8 حروف على الأقل.',
+  'New password should be different from the old password.': 'الباسورد الجديد لازم يختلف عن القديم.',
+  'New password should be different from the old password': 'الباسورد الجديد لازم يختلف عن القديم.',
+  'Password is too short': 'الباسورد قصير.',
+  'Email not confirmed': 'الإيميل لسه ما اتأكدش.',
+  'User not found': 'مفيش حساب بالاسم ده.',
+  'Signups not allowed for this instance': 'التسجيل مقفول دلوقتي.',
+  'Failed to fetch': 'مش قادر أوصل للسيرفر. اتأكد من النت وجرب تاني.',
+  'NetworkError when attempting to fetch resource.': 'مش قادر أوصل للسيرفر. اتأكد من النت وجرب تاني.',
+  'JWT expired': 'الجلسة خلصت. سجّل دخول تاني.',
+};
+const msg = (e) => { if (!ERR[e.message] && e?.status !== 429 && navigator.onLine !== false) rawLog(e); return ERR[e.message] || (e.status === 429 ? 'محاولات كتير. استنى شوية وجرب تاني.' : (navigator.onLine === false ? 'مفيش إنترنت.' : 'حصلت مشكلة. جرب تاني بعد شوية.')); };
+// The raw text stays in the console for debugging; the screen is Arabic only.
+const rawLog = (e) => { try { if (e && e.message) console.warn('[community]', e.message); } catch { /* ignore */ } };
 const inviteLink = (u) => location.origin + location.pathname + '#/friends?add=' + u;
 async function copy(t, ok = 'اتنسخ.') { try { await navigator.clipboard.writeText(t); toast(ok, 'success'); } catch { prompt('انسخ:', t); } }
 const ago = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'دلوقتي' : m < 60 ? `من ${m} دقيقة` : m < 1440 ? `من ${Math.round(m / 60)} ساعة` : `من ${Math.round(m / 1440)} يوم`; };
 const av = (p, big) => h('span', { class: 'k-av' + (big ? ' big' : '') }, p?.avatar_img ? h('img', { src: p.avatar_img, alt: '', style: 'width:100%;height:100%;border-radius:50%;object-fit:cover' }) : (p?.avatar || '🙂'));
 const nm = (p) => p?.display_name || p?.username || '؟';
+// A blocked profile is not readable for everyone (the profile policy only shows people you follow),
+// so keep the name and avatar we already had at the moment of blocking.
+async function rememberBlocked(p) {
+  if (!p?.id) return;
+  try { const m = (await kvGet('blockedNames')) || {}; m[p.id] = { username: p.username || '', display_name: p.display_name || '', avatar: p.avatar || '', avatar_img: p.avatar_img || '' }; await kvSet('blockedNames', m); } catch { /* storage full or blocked */ }
+}
 
 export async function render(host, { params }) {
   const root = h('div', { class: 'community', dir: 'rtl', lang: 'ar' }); host.append(root);
@@ -68,12 +86,15 @@ function mainView(root, me, host) {
     ({ feed: feedTab, people: peopleTab, lists: listsTab, docs: docsTab, chat: chatTab })[tab](body, me, draw);
   };
   const cnt = h('div', { class: 'muted small' }); C.followCounts([me.id]).then((m) => { const c = m[me.id]; if (c) cnt.textContent = `${c.followers} متابِع · بيتابع ${c.following}`; }).catch(() => {});
-  const head = h('div', { class: 'card k-me' }, av(me, true), h('div', { class: 'grow' }, h('div', { class: 'k-name' }, nm(me)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + me.username), cnt),
-    h('button', { class: 'icon-btn', 'aria-label': 'نسخ لينك الدعوة', onclick: () => copy(inviteLink(me.username), 'لينك الدعوة اتنسخ. ابعته لصاحبك.') }, icon('share')),
-    ...photoBtn(me),
-    h('button', { class: 'icon-btn', 'aria-label': 'تعديل الملف', onclick: () => editProfile(me, host) }, icon('edit')),
-    h('button', { class: 'icon-btn', 'aria-label': 'حسابي', onclick: () => accountDialog(me) }, icon('settings')),
-    h('button', { class: 'icon-btn', 'aria-label': 'خروج', onclick: async () => { if (await confirmDialog('خروج؟', 'تقدر تدخل تاني في أي وقت.', 'خروج', false)) { C.signOut(); location.reload(); } } }, icon('x')));
+  // The action buttons live in their own row: five icons next to the name squeezed the name and the
+  // follower counts into a column a few characters wide on a phone.
+  const head = h('div', { class: 'card k-me' }, av(me, true), h('div', { class: 'grow k-me-info' }, h('div', { class: 'k-name' }, nm(me)), h('div', { class: 'muted small k-me-user', dir: 'ltr' }, '@' + me.username), cnt),
+    h('div', { class: 'k-me-actions' },
+      h('button', { class: 'icon-btn', 'aria-label': 'نسخ لينك الدعوة', onclick: () => copy(inviteLink(me.username), 'لينك الدعوة اتنسخ. ابعته لصاحبك.') }, icon('share')),
+      ...photoBtn(me),
+      h('button', { class: 'icon-btn', 'aria-label': 'تعديل الملف', onclick: () => editProfile(me, host) }, icon('edit')),
+      h('button', { class: 'icon-btn', 'aria-label': 'حسابي', onclick: () => accountDialog(me) }, icon('settings')),
+      h('button', { class: 'icon-btn', 'aria-label': 'خروج', onclick: async () => { if (await confirmDialog('خروج؟', 'تقدر تدخل تاني في أي وقت.', 'خروج', false)) { C.signOut(); location.reload(); } } }, icon('x'))));
   root.append(head, tabs, body); draw(); syncStats(me);
   const kd = sessionStorage.getItem('kDoc'); if (kd) { sessionStorage.removeItem('kDoc'); location.hash = '#/doc/' + kd; return; }
   const pending = sessionStorage.getItem('kAdd'); if (pending && pending !== me.username) { sessionStorage.removeItem('kAdd'); addByName(pending, () => { tab = 'people'; draw(); }); } else sessionStorage.removeItem('kAdd');
@@ -170,7 +191,14 @@ async function peopleTab(box, me, redraw) {
       h('button', { class: 'btn primary', onclick: async () => { try { await C.respondFollow(x.follower, true); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'قبول'), h('button', { class: 'btn', onclick: async () => { try { await C.respondFollow(x.follower, false); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'رفض'))));
     if (pout.length) list.append(h('h3', {}, `بانتظار موافقتهم (${pout.length})`), pout.map((x) => h('div', { class: 'card k-row' }, av(x.profile), h('div', { class: 'grow' }, h('div', {}, nm(x.profile)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + x.profile.username)), h('button', { class: 'btn', onclick: async () => { await C.unfollow(x.followee); redraw(); } }, 'إلغاء الطلب'))));
     const bl = await C.blockedList().catch(() => []);
-    if (bl.length) list.append(h('h3', {}, `محظورين (${bl.length})`), bl.map((x) => h('div', { class: 'card k-row' }, av(x.profile), h('div', { class: 'grow' }, h('div', { class: 'person-name' }, nm(x.profile)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + (x.profile?.username || ''))), h('button', { class: 'btn', onclick: async () => { try { await C.unblock(x.blocked); toast('اتشال الحظر.', 'success'); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'إلغاء الحظر'))));
+    if (bl.length) {
+      const remembered = (await kvGet('blockedNames')) || {};
+      list.append(h('h3', {}, `محظورين (${bl.length})`), bl.map((x) => {
+        const pr = x.profile || remembered[x.blocked] || null;
+        return h('div', { class: 'card k-row' }, av(pr), h('div', { class: 'grow' }, h('div', { class: 'person-name' }, nm(pr)), h('div', { class: 'muted small', dir: 'ltr' }, pr?.username ? '@' + pr.username : '')),
+          h('button', { class: 'btn', onclick: async () => { try { await C.unblock(x.blocked); toast('اتشال الحظر.', 'success'); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'إلغاء الحظر'));
+      }));
+    }
     list.append(h('h3', {}, `بتتابعهم (${fo.length})`), fo.length ? fo.map((x) => personRow(x.profile, redraw, true, false, cm[x.followee])) : h('p', { class: 'muted' }, 'لسه مش بتتابع حد.'),
       h('h3', {}, `بيتابعوك (${fl.filter((x) => !mineIds.has(x.follower)).length})`), fl.filter((x) => !mineIds.has(x.follower)).length ? fl.filter((x) => !mineIds.has(x.follower)).map((x) => personRow(x.profile, redraw, false, false, cm[x.follower])) : h('p', { class: 'muted' }, 'لسه محدش.'));
   } catch (e) { clear(list); list.append(notice(msg(e), 'error')); }
@@ -179,7 +207,7 @@ function personRow(p, redraw, isFollowing, alreadyFollow, c) {
   const act = isFollowing ? h('button', { class: 'btn', onclick: async () => { await C.unfollow(p.id); redraw(); } }, 'إلغاء المتابعة') : (alreadyFollow ? h('span', { class: 'badge' }, 'بتتابعه') : h('button', { class: 'btn primary', onclick: async () => { try { await C.follow(p.id); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'تابعه'));
   const menu = h('details', { class: 'more-menu' }, h('summary', { class: 'btn', 'aria-label': 'المزيد' }, icon('more')), h('div', { class: 'menu' },
     h('button', { type: 'button', onclick: async () => { const r = await promptDialog('بلاغ', 'ليه بتبلغ عن @' + p.username + '؟'); if (r) { await C.report(p.username, r).then(() => toast('اتبعت البلاغ. شكرا.', 'success')).catch((e) => toast(msg(e), 'error')); } } }, 'بلاغ'),
-    h('button', { type: 'button', class: 'danger', onclick: async () => { if (await confirmDialog('حظر', `تحظر @${p.username}؟ مش هيقدر يتابعك.`, 'حظر', true)) { await C.block(p.id); redraw(); } } }, 'حظر')));
+    h('button', { type: 'button', class: 'danger', onclick: async () => { if (await confirmDialog('حظر', `تحظر @${p.username}؟ مش هيقدر يتابعك.`, 'حظر', true)) { await C.block(p.id); await rememberBlocked(p); redraw(); } } }, 'حظر')));
   return h('div', { class: 'card k-row' }, h('span', { style: 'cursor:pointer', onclick: () => showProfile(p, redraw) }, av(p)),
     h('div', { class: 'grow', style: 'cursor:pointer', onclick: () => showProfile(p, redraw) }, h('div', { class: 'person-name' }, nm(p)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + p.username), c ? h('div', { class: 'muted small' }, `${c.followers} متابِع · بيتابع ${c.following}`) : null),
     h('button', { class: 'icon-btn', 'aria-label': 'الملف الشخصي', onclick: () => showProfile(p, redraw) }, icon('user')), act, menu);
