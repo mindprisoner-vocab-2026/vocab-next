@@ -713,4 +713,5 @@ export default {
   "lists.remove_n_note": "{n} werden aus dieser Liste entfernt. Sie bleiben in deinem Wörterbuch.",
   "lists.remove_one_note": "«{w}» aus dieser Liste entfernen? Es bleibt in deinem Wörterbuch.",
   "lists.removed_toast": "{n} entfernt.",
+  "search.long_retry": "Noch einmal versuchen",
 };
