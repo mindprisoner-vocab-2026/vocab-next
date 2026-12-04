@@ -112,16 +112,6 @@ export const IMAGE_MANIFEST = [
 "set": "old"
 },
 {
-"word": "battery",
-"file": "battery.jpg",
-"source_page": "https://www.rawpixel.com/image/7375920/image-public-domain-illustrations-free",
-"license": "CC0 1.0",
-"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-"author": "rawpixel (CC0)",
-"note_ar": "رسم توضيحي لبطارية قلوية، CC0، من غير أي ماركة",
-"set": "new"
-},
-{
 "word": "beach",
 "file": "beach.jpg",
 "source_page": "https://commons.wikimedia.org/wiki/File:Beach_at_Fort_Lauderdale.jpg",
@@ -144,12 +134,12 @@ export const IMAGE_MANIFEST = [
 {
 "word": "bed",
 "file": "bed.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:2008-04-12_Freilichtmuseum_Detmold_(11).jpg",
-"license": "CC BY-SA 3.0",
-"license_url": "https://creativecommons.org/licenses/by-sa/3.0",
-"author": "R-E-AL (talk | contribs | Gallery)  (German Wikipedia)",
-"note_ar": "",
-"set": "old"
+"source_page": "https://commons.wikimedia.org/wiki/File:Cozy_bedroom_with_a_large_bed_and_simple_decor_in_a_modern_home.jpg",
+"license": "CC BY 2.0",
+"license_url": "https://creativecommons.org/licenses/by/2.0",
+"author": "Shixart1985",
+"note_ar": "سرير واضح مفروش نضيف",
+"set": "new"
 },
 {
 "word": "bee",
@@ -614,12 +604,12 @@ export const IMAGE_MANIFEST = [
 {
 "word": "farm",
 "file": "farm.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Church_Farm,_Stockton,_Norfolk_-_geograph.org.uk_-_1968544.jpg",
-"license": "CC BY-SA 2.0",
-"license_url": "https://creativecommons.org/licenses/by-sa/2.0",
-"author": "Adrian S Pye",
-"note_ar": "",
-"set": "old"
+"source_page": "https://commons.wikimedia.org/wiki/File:Elmwood_Stock_Farm_Barn_Douglas_Co_KS_east_and_south_elevations.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "SharonPapierdreams",
+"note_ar": "حظيرة مزرعة في أرض زراعية",
+"set": "new"
 },
 {
 "word": "fence",
@@ -874,12 +864,12 @@ export const IMAGE_MANIFEST = [
 {
 "word": "jacket",
 "file": "jacket.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:95-76-K_Uniform,_Working_Khaki,_Aviation_Midshipman,Jacket_(5476583616).jpg",
-"license": "CC BY 2.0",
-"license_url": "https://creativecommons.org/licenses/by/2.0",
-"author": "Naval History &amp; Heritage Command from Washington, DC, USA",
-"note_ar": "",
-"set": "old"
+"source_page": "https://commons.wikimedia.org/wiki/File:Mode-goth-p1010539.jpg",
+"license": "CC BY-SA 2.0 fr",
+"license_url": "https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en",
+"author": "Rama",
+"note_ar": "جواكيت جلد معلقة على شماعة، مش على مانيكان",
+"set": "new"
 },
 {
 "word": "kettle",
@@ -1414,12 +1404,12 @@ export const IMAGE_MANIFEST = [
 {
 "word": "shirt",
 "file": "shirt.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Charvet_shirt.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Camisade_pu%C3%B1o_doble.jpg",
 "license": "CC BY-SA 3.0",
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
-"author": "Author of the photograph unknown.",
-"note_ar": "",
-"set": "old"
+"author": "Incal",
+"note_ar": "قميص مطوي على خلفية بيضا",
+"set": "new"
 },
 {
 "word": "shoe",
@@ -1614,12 +1604,12 @@ export const IMAGE_MANIFEST = [
 {
 "word": "tea",
 "file": "tea.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Longjing_tea_steeping_in_gaiwan.jpg",
+"source_page": "https://commons.wikimedia.org/wiki/File:Cup_of_black_tea.JPG",
 "license": "CC BY-SA 4.0",
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-"author": "Difference engine",
-"note_ar": "",
-"set": "old"
+"author": "AntanO",
+"note_ar": "كوباية شاي زجاج بلون الشاي",
+"set": "new"
 },
 {
 "word": "telephone",
@@ -1634,12 +1624,12 @@ export const IMAGE_MANIFEST = [
 {
 "word": "ticket",
 "file": "ticket.jpg",
-"source_page": "https://commons.wikimedia.org/wiki/File:Ticket_(unseparated)_Kurkino-Berchtesgaden.JPG",
-"license": "CC BY-SA 3.0",
-"license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
-"author": "Andreas -horn- Hornig",
-"note_ar": "",
-"set": "old"
+"source_page": "https://commons.wikimedia.org/wiki/File:Parasite_De_Klinker_cinema_ticket,_Winschoten_(2020)_01.jpg",
+"license": "CC BY-SA 4.0",
+"license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+"author": "Donald Trung Quoc Don",
+"note_ar": "تذكرة سينما بنص إنجليزي",
+"set": "new"
 },
 {
 "word": "tiger",
