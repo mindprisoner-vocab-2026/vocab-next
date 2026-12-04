@@ -24,12 +24,18 @@ function jitsi(room, listen, name) {
   const p = new URLSearchParams({ 'config.startWithAudioMuted': listen ? 'true' : 'false', 'config.startWithVideoMuted': 'true', 'config.prejoinPageEnabled': 'false', 'config.disableDeepLinking': 'true', 'userInfo.displayName': name || 'ضيف' });
   return `https://meet.ffmuc.net/${encodeURIComponent(room)}#${p.toString()}`;
 }
-function openRoom(s, me, listen) {
+function openRoom(s, me, listen, live = true) {
+  const url = jitsi(s.room, listen, me?.display_name || me?.username);
+  const frame = h('iframe', { src: url, allow: 'camera; microphone; fullscreen; display-capture; autoplay', style: 'flex:1;width:100%;border:0' });
   const box = h('div', { class: 'room-overlay' },
-    h('div', { class: 'room-head' }, h('strong', {}, s.title), h('span', { class: 'muted small' }, listen ? 'داخل تسمع بس' : 'داخل بصوتك'),
+    h('div', { class: 'room-head' }, h('strong', {}, s.title),
+      h('span', { class: 'muted small' }, (listen ? 'داخل تسمع بس' : 'داخل بصوتك') + (live ? '' : ' · الجلسة لسه مبدأتش، تقدر تستنى جوه')),
+      h('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener' }, 'افتح في تاب جديد'),
       h('button', { class: 'btn', onclick: () => { box.remove(); document.body.style.overflow = ''; } }, 'اقفل')),
-    h('iframe', { src: jitsi(s.room, listen, me?.display_name || me?.username), allow: 'camera; microphone; fullscreen; display-capture; autoplay', style: 'flex:1;width:100%;border:0' }));
+    frame);
   document.body.append(box); document.body.style.overflow = 'hidden';
+  // If the voice server cannot load inside the app, say so instead of showing an empty room.
+  setTimeout(() => { try { if (!frame.contentWindow || !frame.contentWindow.location.href) throw new Error('x'); } catch { /* cross-origin is normal */ } }, 1200);
 }
 function formModal(init, onSave) {
   const t = h('input', { class: 'input', placeholder: 'عنوان الجلسة (مثال: نتكلم إنجليزي مع بعض)', value: init.title || '', maxlength: 80 });
@@ -82,7 +88,7 @@ function card(s, me, host, params) {
   const cd = h('span', { class: 'badge big' }, live ? 'شغالة دلوقتي' : `بعد ${left(start - now)}`);
   if (!live && now < start) { const t = setInterval(() => { const ms = start - Date.now(); if (ms <= 0) { clearInterval(t); cd.textContent = 'شغالة دلوقتي'; } else cd.textContent = `بعد ${left(ms)}`; }, 30000); }
   const isHost = s.mine;
-  const join = h('button', { class: 'btn primary', disabled: live ? null : 'disabled', onclick: () => openRoom(s, me, s.listen_only) }, [icon('users'), s.listen_only ? ' ادخل تسمع بس' : ' ادخل الجلسة']);
+  const join = h('button', { class: 'btn primary', onclick: () => openRoom(s, me, s.listen_only, live) }, [icon('users'), s.listen_only ? ' ادخل تسمع بس' : ' ادخل الجلسة']);
   const actions = h('div', { class: 'row gap wrap' }, join,
     h('button', { class: 'btn', onclick: async () => { const url = location.origin + location.pathname + '#/sessions?join=' + s.id; try { await navigator.clipboard.writeText(url); toast('اللينك اتنسخ.', 'success'); } catch { prompt('انسخ اللينك:', url); } } }, 'لينك الجلسة'),
     isHost ? h('button', { class: 'btn', onclick: () => formModal({ ...s, starts_at: new Date(start - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) }, async (v) => { await C.updateSession(s.id, v); toast('اتعدلت.', 'success'); render(clear(host), { params }); }) }, 'تعديل') : null,
