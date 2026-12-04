@@ -27,9 +27,17 @@ function jitsi(room, listen, name) {
 }
 function openRoom(s, me, listen, live = true) {
   const url = jitsi(s.room, listen, me?.display_name || me?.username);
+  // Declared before the markup: the close button below closes over it.
+  let box = null;
+  const closeRoom = () => {
+    if (box) box.remove();
+    document.body.style.overflow = '';
+    window.removeEventListener('hashchange', closeRoom);
+    window.removeEventListener('pagehide', closeRoom);
+  };
   // The voice server refuses to load inside an iframe on many phones, so the room opens in its own
   // tab (the reliable path). The overlay explains that and keeps the link handy.
-  const box = h('div', { class: 'room-overlay' },
+  box = h('div', { class: 'room-overlay' },
     h('div', { class: 'room-wrap' },
       h('div', { class: 'room-head' }, h('strong', {}, s.title),
         h('span', { class: 'muted small' }, (listen ? 'داخل تسمع بس' : 'داخل بصوتك') + (live ? '' : ' · الجلسة لسه مبدأتش، تقدر تستنى جوه'))),
@@ -41,7 +49,6 @@ function openRoom(s, me, listen, live = true) {
           h('button', { class: 'btn', onclick: () => copyText(url, 'لينك الجلسة اتنسخ.') }, [icon('share'), ' انسخ اللينك']),
           h('button', { class: 'btn', onclick: closeRoom }, 'اقفل')))));
   document.body.append(box); document.body.style.overflow = 'hidden';
-  const closeRoom = () => { box.remove(); document.body.style.overflow = ''; window.removeEventListener('hashchange', closeRoom); window.removeEventListener('pagehide', closeRoom); };
   window.addEventListener('hashchange', closeRoom);
   window.addEventListener('pagehide', closeRoom);
 }
