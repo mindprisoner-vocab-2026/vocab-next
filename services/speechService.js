@@ -1,9 +1,19 @@
 // Pronunciation. Order: (1) real recorded audio (from the saved word, else fetched from dictionaryapi.dev, US/UK where available),
 // played through a normal audio element; (2) only if no recording exists, the best available local browser voice.
-// The chosen accent ('us' | 'uk') applies to every spoken word and sentence in the app.
+// The chosen accent ('us' | 'uk' | 'au' | 'in') applies to every spoken word and sentence in the app.
 let pref = 'us';
-export const setAccent = (a) => { pref = a === 'uk' ? 'uk' : 'us'; };
+const ACCENT_LANGS = { us: 'en-US', uk: 'en-GB', au: 'en-AU', in: 'en-IN' };
+export const setAccent = (a) => { pref = a in ACCENT_LANGS ? a : 'us'; };
 export const getAccent = () => pref;
+export const langFor = (a) => ACCENT_LANGS[a] || 'en-US';
+export const accentLang = () => langFor(pref);
+// Spelling differences between accents fold to one form, so reading "colour" with an American setting still counts.
+const VARIANT_PAIRS = [['colour','color'],['colours','colors'],['colouring','coloring'],['coloured','colored'],['favourite','favorite'],['favourites','favorites'],['honour','honor'],['honours','honors'],['honoured','honored'],['behaviour','behavior'],['neighbour','neighbor'],['neighbours','neighbors'],['flavour','flavor'],['favour','favor'],['labour','labor'],['centre','center'],['centres','centers'],['theatre','theater'],['theatres','theaters'],['metre','meter'],['metres','meters'],['litre','liter'],['litres','liters'],['fibre','fiber'],['grey','gray'],['defence','defense'],['offence','offense'],['licence','license'],['practise','practice'],['travelled','traveled'],['travelling','traveling'],['traveller','traveler'],['cancelled','canceled'],['labelled','labeled'],['organise','organize'],['organised','organized'],['organisation','organization'],['realise','realize'],['realised','realized'],['recognise','recognize'],['recognised','recognized'],['apologise','apologize'],['analyse','analyze'],['paralyse','paralyze'],['catalogue','catalog'],['dialogue','dialog'],['programme','program'],['cheque','check'],['mum','mom'],['mummy','mommy']];
+const VARIANT_MAP = new Map(VARIANT_PAIRS);
+export function accentFold(s) { return String(s || '').toLowerCase().split(/(\s+)/).map((w) => VARIANT_MAP.get(w) || w).join(''); }
+// Coarse sound skeleton: folds the confusions Egyptian speakers and recognizers mix up most
+// (th->s/z, p->b, v/w, ph->f, z->s) so a near-pronunciation still counts.
+export function egSkel(s) { return String(s || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z']/g, '').replace(/th/g, 's').replace(/ph/g, 'f').replace(/v/g, 'w').replace(/p/g, 'b').replace(/z/g, 's'); }
 export const speechSupported = () => 'speechSynthesis' in window;
 let voices = [];
 function loadVoices() { voices = speechSynthesis.getVoices(); }
@@ -46,9 +56,9 @@ function warmAudio(src) {
 }
 // Call when a word is shown: makes its next tap instant.
 export function prewarm(word, _accent, audio = {}) {
-  const accent = pref;
-  const src = audio?.[accent] || audio?.us || audio?.uk; if (src) { warmAudio(src); return; }
-  recordedAudio(word).then((a) => { const s = a && (a[accent] || a.any || a.us || a.uk); if (s) warmAudio(s); }).catch(() => {});
+  const accent = pref; const recKey = accent === 'us' ? 'us' : 'uk';
+  const src = audio?.[recKey] || audio?.us || audio?.uk; if (src) { warmAudio(src); return; }
+  recordedAudio(word).then((a) => { const s = a && (a[recKey] || a.any || a.us || a.uk); if (s) warmAudio(s); }).catch(() => {});
 }
 // Unlock speech on the first touch (phones block audio until a tap happened).
 let unlocked = false;
@@ -66,7 +76,7 @@ function ttsNow(text, lang, rate = 0.92) {
 const tts = ttsNow;
 // Speak one utterance and resolve when it ends (or after a safe timeout). Used by listen mode.
 export function say(text, lang = 'en-US', rate = 0.9) {
-  if (lang.toLowerCase().startsWith('en')) lang = pref === 'uk' ? 'en-GB' : 'en-US';
+  if (lang.toLowerCase().startsWith('en')) lang = accentLang();
   return new Promise((res) => {
     if (!speechSupported()) return res();
     const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = rate;
@@ -86,9 +96,10 @@ function play(src, onFail) {
 }
 export function speak(text, _accent, audio = {}) {
   const accent = pref;
-  const lang = accent === 'uk' ? 'en-GB' : 'en-US'; const isWord = !/\s/.test(String(text).trim());
+  const recKey = accent === 'us' ? 'us' : 'uk'; // recordings exist in US/UK only; AU/IN take the UK one
+  const lang = accentLang(); const isWord = !/\s/.test(String(text).trim());
   if (!isWord) { token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
-  const w = String(text).trim().toLowerCase(); const known = audio?.[accent] || audio?.us || audio?.uk || (() => { const a = audioCache.get(w) || stored(w); return a && (a[accent] || a.any || a.us || a.uk); })();
+  const w = String(text).trim().toLowerCase(); const known = audio?.[recKey] || audio?.us || audio?.uk || (() => { const a = audioCache.get(w) || stored(w); return a && (a[recKey] || a.any || a.us || a.uk); })();
   if (known && navigator.onLine !== false) return play(known, () => tts(text, lang));
   // Nothing ready yet: answer instantly with the local voice, and fetch the real recording for next time.
   token++; try { current?.pause(); } catch { /* ignore */ }
@@ -97,7 +108,7 @@ export function speak(text, _accent, audio = {}) {
 
 // Read several sentences one after another with the best local voice. Returns { stop }.
 export function speakSequence(texts, _accent, onStep) {
-  const accent = pref; let stopped = false; const lang = accent === 'uk' ? 'en-GB' : 'en-US';
+  const accent = pref; let stopped = false; const lang = accentLang();
   if (!speechSupported()) return { stop() {}, supported: false };
   speechSynthesis.cancel();
   const items = [...texts];
@@ -132,16 +143,20 @@ function levDist(a, b) {
 const normSpoken = (s) => String(s || '').toLowerCase().replace(/[^a-z'\s]/g, ' ').replace(/\s+/g, ' ').trim();
 // Score 0-100: how close the best heard alternative is to the target.
 export function pronScore(target, alts) {
-  const t = normSpoken(target); if (!t || !alts?.length) return 0;
-  const tWords = t.split(' ');
+  const t = accentFold(normSpoken(target)); if (!t || !alts?.length) return 0;
+  const tWords = t.split(' '); const tSkel = egSkel(t);
   let best = 0;
   for (const a of alts) {
-    const s = normSpoken(a.transcript); if (!s) continue;
+    const s = accentFold(normSpoken(a.transcript)); if (!s) continue;
     const sim = 1 - levDist(t, s) / Math.max(t.length, s.length);
     let sc = sim;
     if (s === t) sc = 1;
     else if (s.split(' ').some((w) => w === t)) sc = Math.max(sc, 0.92);
     else if (tWords.length === 1 && s.includes(t)) sc = Math.max(sc, 0.85);
+    // Egyptian-ear tier: same coarse sound skeleton counts as near-perfect.
+    const sSkel = egSkel(s);
+    if (sSkel && sSkel === tSkel) sc = Math.max(sc, 0.94);
+    else if (tWords.length === 1 && sSkel && levDist(sSkel, tSkel) <= 1) sc = Math.max(sc, 0.8);
     best = Math.max(best, sc * (0.7 + 0.3 * (a.confidence ?? 0.8)));
   }
   return Math.round(Math.max(0, Math.min(1, best)) * 100);
