@@ -5,7 +5,7 @@ const LIGHT_VERBS = new Set(['make', 'take', 'have', 'do', 'give', 'get', 'pay',
 const COMMON_VERBS = new Set([...LIGHT_VERBS, 'look', 'turn', 'bring', 'carry', 'figure', 'find', 'pick', 'show', 'work', 'call', 'check', 'fill', 'cut', 'drop', 'end', 'hang', 'let', 'pass', 'point', 'pull', 'push', 'sort', 'stand', 'throw', 'wake', 'sit', 'cheer', 'back', 'clean', 'close', 'cool', 'deal', 'dress', 'eat', 'fall', 'fight', 'grow', 'hand', 'hurry', 'join', 'knock', 'lay', 'log', 'move', 'open', 'sign', 'slow', 'speak', 'try', 'wash', 'watch', 'write']);
 const IDIOM_HINTS = ['piece of cake', 'break the ice', 'spill the beans', 'under the weather', 'once in a blue moon', 'hit the nail on the head', 'cost an arm and a leg', 'let the cat out of the bag', 'the ball is in your court', 'bite the bullet', 'call it a day', 'kill two birds with one stone', 'on the fence', 'beat around the bush', 'cut corners', 'a blessing in disguise'];
 const EXPRESSION_HINTS = ['by the way', 'as soon as possible', 'no problem', 'of course', 'in fact', 'as a result', 'at least', 'in order to', 'good luck', 'how are you', 'excuse me', 'never mind', 'you are welcome', "you're welcome", 'thank you', 'see you later', 'take care'];
-export const TYPE_LABELS = { word: 'كلمة', phrase: 'عبارة', phrasal_verb: 'فعل مركب', idiom: 'تعبير اصطلاحي', expression: 'تعبير' };
+export const TYPE_LABELS = { word: 'wc.word', phrase: 'pos.phrase', phrasal_verb: 'pos.phrasal_verb', idiom: 'type.idiom', expression: 'type.expression' }; // i18n keys
 export function classifyTerm(raw) {
   const term = normalizeTerm(raw); const words = term.split(' ');
   if (words.length === 1) return 'word';
