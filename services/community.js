@@ -149,7 +149,18 @@ export async function avatarFromFile(file, size = 192) {
 export const profileOf = async (id) => { const r = await rest('GET', `profiles?id=eq.${id}&select=id,username,display_name,avatar,avatar_img,bio,show_stats,stat_words,stat_streak,is_private`); return r[0] || null; };
 
 export async function newRecoveryCode() { const code = newCode(); await rpc('save_recovery', { p_hash: await sha(code.replace(/-/g, '')) }); return code; }
-export async function changePassword(pw) { if (String(pw).length < 8) throw new Error('الباسورد 8 حروف على الأقل'); return raw('/auth/v1/user', { method: 'PUT', token: await token(), body: { password: pw } }); }
+export async function changePassword(pw) {
+  if (String(pw).length < 8) throw new Error('الباسورد 8 حروف على الأقل');
+  try {
+    return await raw('/auth/v1/user', { method: 'PUT', token: await token(), body: { password: pw } });
+  } catch (e) {
+    const m = String(e.message || '');
+    if (/different from the old/i.test(m)) throw new Error('الباسورد الجديد لازم يكون مختلف عن القديم.');
+    if (/weak|strength/i.test(m)) throw new Error('الباسورد ضعيف. جرّب واحد أطول.');
+    if (/rate limit|too many/i.test(m)) throw new Error('حاولت كتير. استنى شوية وجرب تاني.');
+    throw new Error('مش قادر أغير الباسورد دلوقتي. جرب تاني.');
+  }
+}
 export async function deleteAccount() { await rpc('delete_account'); save(null); }
 
 export const blockedList = async () => {
