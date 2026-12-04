@@ -43,7 +43,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
         const b = h('button', { class: 'option', 'aria-label': `اختيار ${i + 1}: ${o.text || 'صورة'}`, onclick: () => {
           if (answered) return; host.querySelectorAll('.option').forEach((x, j) => { x.disabled = true; if (q.options[j].correct) x.classList.add('right'); });
           if (!o.correct) b.classList.add('wrongpick'); done(o.correct, o.text);
-        } }, h('span', { class: 'num' }, i + 1), o.img ? h('img', { src: o.img, alt: 'صورة اختيار ' + (i + 1) }) : (o.ar ? ar(o.text) : h('span', {}, o.text)));
+        } }, h('span', { class: 'num' }, arNum(i + 1)), o.img ? h('img', { src: o.img, alt: 'صورة اختيار ' + arNum(i + 1) }) : (o.ar ? ar(o.text) : h('span', {}, o.text)));
         return b;
       }));
     }
