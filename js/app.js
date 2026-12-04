@@ -147,6 +147,9 @@ async function boot() {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
       const ask = () => { if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' }); };
       ask(); reg.addEventListener('updatefound', ask);
+      const warm = () => { const w = reg.active || navigator.serviceWorker.controller; if (w) w.postMessage({ type: 'WARM_IMAGES' }); };
+      navigator.serviceWorker.ready.then(warm).catch(() => {}); navigator.serviceWorker.addEventListener('message', (m) => { if (m.data && m.data.type === 'IMAGES_STATUS') window.__imgStatus = m.data; });
+      try { navigator.storage?.persist?.(); } catch { /* ignore */ }
       reg.update().catch(() => {});
       setInterval(() => { reg.update().catch(() => {}); ask(); }, 5 * 60 * 1000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) { reg.update().catch(() => {}); ask(); } });
