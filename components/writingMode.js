@@ -69,7 +69,7 @@ export function openWritingMode(text) {
     clear(overlay);
     overlay.append(h('div', { class: 'wm-wrap' },
       h('div', { class: 'wm-top' }, h('h1', {}, [icon('edit'), ' كتابة']), h('button', { class: 'icon-btn', 'aria-label': 'اقفل', onclick: close }, icon('x'))),
-      h('p', { class: 'muted' }, `النص فيه ${targetWords.length} كلمة. اختار طريقة الكتابة:`),
+      h('p', { class: 'muted' }, `النص فيه ${arNum(targetWords.length)} كلمة. اختار طريقة الكتابة:`),
       h('div', { class: 'wm-modes' }, bCopy, bDict),
       h('label', { class: 'row gap' }, h('span', {}, 'التايمر:'), durSel),
       h('button', { class: 'btn primary wide big', style: 'margin-top:14px', onclick: () => start(mode, +durSel.value) }, [icon('play'), 'ابدأ'])));
