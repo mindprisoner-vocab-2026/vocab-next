@@ -966,4 +966,5 @@ export default {
   'pos.modal_verb': "verbe modal",
   'pos.proper_noun': "nom propre",
   'pos.article': "article",
+  'search.not_found': "Aucun résultat trouvé.",
 };
