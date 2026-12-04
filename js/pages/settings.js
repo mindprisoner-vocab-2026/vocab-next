@@ -30,7 +30,7 @@ export async function render(host) {
     } catch (e) { msg.append(notice(e.message?.startsWith('الملف ده') || e.message?.startsWith('نسخة احتياطية') ? e.message : 'مش قادر أقرا الملف ده. اختار ملف JSON اللي نزّلته من التطبيق.', 'error')); }
     file.value = '';
   });
-  const accentSel = h('select', { class: 'input', 'aria-label': 'لهجة النطق', onchange: async (e) => { await saveSettings({ accent: e.target.value }); speak('hello', e.target.value, {}); } }, [['us', 'أمريكي'], ['uk', 'بريطاني'], ['au', 'أسترالي'], ['in', 'هندي']].map(([v, l]) => h('option', { value: v, selected: (s.accent || 'us') === v }, l)));
+  const accentSel = h('select', { class: 'input', 'aria-label': 'لهجة النطق', onchange: async (e) => { await saveSettings({ accent: e.target.value }); speak('hello', e.target.value, {}); } }, [['us', 'أمريكي'], ['uk', 'بريطاني'], ['au', 'أسترالي']].map(([v, l]) => h('option', { value: v, selected: (s.accent || 'us') === v }, l)));
   const thr = h('input', { class: 'input', type: 'number', min: 1, max: 10, value: s.learnThreshold, 'aria-label': 'إجابات صح متتالية عشان الكلمة تتحسب متعلمة', onchange: (e) => saveSettings({ learnThreshold: Math.max(1, +e.target.value || 3) }) });
   const wc = s.wotd || { on: false, time: '09:00' }; const wmsg = h('p', { class: 'muted small', role: 'status' });
   const wTime = h('input', { class: 'input', type: 'time', value: wc.time || '09:00', 'aria-label': 'وقت التنبيه', onchange: async (e) => { const cur = (await getSettings()).wotd || {}; await saveSettings({ wotd: { ...cur, time: e.target.value || '09:00', lastFired: '' } }); } });
@@ -91,6 +91,7 @@ export async function render(host) {
     h('section', { class: 'card' }, h('h2', {}, [icon('sparkles'), 'نصايح يومية']), h('p', { class: 'muted small' }, 'نصيحة واحدة بس في اليوم، تظهر في الصفحة الرئيسية وتختفي لوحدها لبكرة.'), h('label', { class: 'row gap' }, tipsOn, ' نصيحة واحدة في اليوم')),
     whatsNew(),
     h('details', { class: 'card' }, h('summary', {}, 'إعدادات متقدمة (تقدر تتجاهلها)'), h('label', {}, 'عدد الإجابات الصح على التوالي علشان الكلمة تتحسب متعلمة', thr)),
+    h('section', { class: 'card' }, h('h2', {}, [icon('image'), 'معرض الصور']), h('p', { class: 'muted small' }, 'تصفّح كل صور المكتبة وعلّم أي صورة مش مناسبة عشان تتشال من التطبيق.'), h('a', { class: 'btn primary', href: '#/gallery' }, 'افتح المعرض')),
     imageSources(),
     h('section', { class: 'card' }, h('h2', {}, 'منطقة الخطر'), h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog('تمسح كل حاجة؟', 'كل القوايم والكلمات والملاحظات والإحصائيات على الجهاز ده هتتمسح. نزّل نسخة احتياطية الأول لو مش متأكد.', 'امسح الكل', true)) { await resetAll(); toast('كل البيانات اتمسحت.'); } } }, [icon('trash'), 'امسح كل البيانات'])));
 }
