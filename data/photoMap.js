@@ -4418,9 +4418,9 @@ export const IMAGE_MANIFEST = [
 "source_page": "https://commons.wikimedia.org/wiki/File:Tie_dimple.jpg",
 "license": "CC BY 2.5",
 "license_url": "https://creativecommons.org/licenses/by/2.5",
-"author": "",
+"author": "Pumbaa80",
 "note_ar": "منتج لوحده على خلفية نضيفة",
-"author_clean": "Wikimedia Commons contributor",
+"author_clean": "Pumbaa80",
 "set": "new"
 },
 {
