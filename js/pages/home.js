@@ -76,7 +76,7 @@ export async function render(host) {
       h('h1', { class: 'home-greet' }, greeting()),
       h('p', { class: 'muted home-sub' }, 'ابحث عن أي كلمة، احفظها في قايمة، وراجعها في وقتها.')),
     searchForm(),
-    recent.length ? h('div', { class: 'home-recent' }, h('span', { class: 'lbl' }, 'Recent'), recent.slice(0, 8).map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))) : null);
+    recent.length ? h('div', { class: 'home-recent' }, h('span', { class: 'lbl' }, 'آخر اللي بحثت عنه'), recent.slice(0, 8).map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))) : null);
 
   // ---- today ----
   const todayN = (await todayTerms()).length;
