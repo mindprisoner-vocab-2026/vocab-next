@@ -141,7 +141,7 @@ export function listenMode(terms, getEntry, accent = 'us') {
   const lang = accent === 'uk' ? 'en-GB' : 'en-US';
   const box = h('section', { class: 'card listen-box' }); let run = 0; let paused = false; let idx = 0;
   if (!('speechSynthesis' in window)) { box.append(h('p', { class: 'notice error' }, 'المتصفح ده مش بيقرا بصوت.')); return box; }
-  const title = h('div', { class: 'listen-word' }, ''); const sub = h('div', { class: 'muted' }, ''); const prog = h('div', { class: 'muted small' }, '');
+  const title = h('div', { class: 'listen-word', lang: 'en', dir: 'ltr' }, ''); const sub = h('div', { class: 'muted' }, ''); const prog = h('div', { class: 'muted small' }, '');
   const pauseBtn = h('button', { class: 'btn', type: 'button' }, 'وقّف مؤقتًا'); const stopBtn = h('button', { class: 'btn danger-outline', type: 'button' }, [icon('x'), 'اقفل']);
   const prev = h('button', { class: 'btn', type: 'button', 'aria-label': 'الكلمة اللي قبل' }, '‹'); const next = h('button', { class: 'btn', type: 'button', 'aria-label': 'الكلمة اللي بعد' }, '›');
   // The caller may hand us a plain lookup (words.get) instead of a promise: wrap it so .catch never blows up.
