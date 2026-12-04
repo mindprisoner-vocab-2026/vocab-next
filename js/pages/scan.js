@@ -17,7 +17,7 @@ export async function render(host, ctx = {}) {
   const counter = h('strong', {}, '0'); let hideShort = false;
   const camera = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'visually-hidden', id: 'cam-input' });
   const gallery = h('input', { type: 'file', accept: 'image/*', class: 'visually-hidden', id: 'file-input' });
-  const paste = h('textarea', { class: 'input', rows: 8, placeholder: 'الصق أو اكتب نصك هنا…', 'aria-label': 'الصق نص تختار منه كلمات' });
+  const paste = h('textarea', { class: 'input', rows: 8, dir: 'auto', placeholder: 'الصق أو اكتب نصك هنا…', 'aria-label': 'الصق نص تختار منه كلمات' });
   const preview = h('img', { class: 'scan-preview', alt: 'الصفحة المختارة', hidden: true });
   const chips = h('div', { class: 'sel-chips', 'aria-label': 'الكلمات المختارة' });
   const drawChips = () => { clear(chips); const acc = accentNow; for (const w of selected) chips.append(h('span', { class: 'sel-chip' }, h('span', {}, w), h('button', { type: 'button', class: 'icon-btn small', 'aria-label': 'اسمع ' + w, onclick: () => { if (!speak(w, acc, {})) toast('النطق مش متاح على الجهاز ده.', 'info'); } }, icon('volume')), h('button', { type: 'button', class: 'icon-btn small', 'aria-label': 'شيل ' + w, onclick: () => { const t = textHost.querySelector(`.tok[data-w="${CSS.escape(w)}"]`); if (t) toggle(t, false); else { selected.delete(w); update(); } } }, icon('x')))); };
@@ -398,7 +398,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   const pasteCard = h('section', { class: 'card paste-card' }, h('h2', {}, [icon('keyboard'), 'الصق أو اكتب نصك']), h('p', { class: 'muted small' }, 'الصق مقال كامل مهما كان طويل. دوس على أي كلمة تسمعها وتشوف ترجمتها بالعربي.'), paste,
       h('div', { class: 'row gap wrap bar' }, h('button', { class: 'btn primary', onclick: () => runPaste() }, [icon('search'), 'وريني الكلمات']), h('button', { class: 'btn', onclick: () => { paste.value = ''; lastText = ''; kvSet('docDraft', null); modeBar.hidden = true; clear(textHost); clear(status); clear(sentOut); sentBar.hidden = true; tools.hidden = true; preview.hidden = true; selected.clear(); update(); paste.focus(); } }, 'امسح النص')));
   // Article by link: read the page text through a free reader service, then optionally pick the hard words.
-  const linkIn = h('input', { class: 'input', type: 'url', placeholder: 'https://… link to an article', 'aria-label': 'لينك مقال', inputmode: 'url' }); const linkOut = h('div', {});
+  const linkIn = h('input', { class: 'input', type: 'url', dir: 'ltr', placeholder: 'الصق لينك المقال هنا', 'aria-label': 'لينك مقال', inputmode: 'url' }); const linkOut = h('div', {});
   const stripMd = (t) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/[*_`>|]+/g, '').replace(/\n{3,}/g, '\n\n').trim();
   async function fetchArticle(url) {
     const tries = [() => fetch('https://r.jina.ai/' + url).then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => stripMd(t.replace(/^Title:.*\n|^URL Source:.*\n|^Markdown Content:\n/gm, ''))),
