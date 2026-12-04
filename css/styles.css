@@ -887,3 +887,5 @@ body.k-chat-open .k-chatpage{top:var(--topbar-h,56px)}
   .atom-wrap.is-entering .atom-canvas, .atom-wrap.is-leaving .atom-canvas { transform: none; filter: none; }
 }
 [hidden] { display: none !important; }
+.home-recent .recent-clear { font: inherit; cursor: pointer; opacity: .75; border-style: dashed; }
+.home-recent .badge, .wed-row { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
