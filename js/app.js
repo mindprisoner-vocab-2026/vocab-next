@@ -32,6 +32,7 @@ const routes = {
   challenge: () => import('./pages/challenge.js').then((m) => m.render),
   settings: () => import('./pages/settings.js').then((m) => m.render),
 };
+const TITLES = { '': 'الرئيسية', home: 'الرئيسية', word: 'كلمة', list: 'قايمة', lists: 'قوايمي', quiz: 'تمرين', review: 'مراجعة', practice: 'تدريب', progress: 'تقدمي', sessions: 'جلسات', community: 'أصحابي', friends: 'أصحابي', scan: 'نص', doc: 'نص', account: 'حسابي', ask: 'أسئلة', coach: 'مدرب', challenge: 'تحدي', appearance: 'الشكل', help: 'مساعدة' };
 const main = () => document.getElementById('app');
 let renderToken = 0;
 export function parseHash() {
@@ -41,12 +42,13 @@ export function parseHash() {
 async function route() {
   const token = ++renderToken; const { name, arg, params } = parseHash(); const host = main();
   document.querySelectorAll('nav.tabs a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href').slice(2).split('/')[0] === (name === 'list' ? 'lists' : name === 'word' ? '' : name === 'review' ? 'quiz' : name)));
+  document.body.classList.remove('k-chat-open');
   clear(host); const loader = routes[name]; if (!loader) { host.append(notice('Page not found.', 'error'), h('a', { class: 'btn', href: '#/' }, 'Go home')); return; }
   host.append(spinner('Loading...'));
   try {
     const render = await loader(); if (token !== renderToken) return; clear(host);
     await render(host, { arg, params });
-    if (token === renderToken) { window.scrollTo(0, 0); document.title = 'كلمة · ' + (name || 'Home'); host.focus({ preventScroll: true }); host.classList.add('enter'); setTimeout(() => host.classList.remove('enter'), 700); }
+    if (token === renderToken) { window.scrollTo(0, 0); document.title = 'كلمة · ' + (TITLES[name] || 'الرئيسية'); host.focus({ preventScroll: true }); host.classList.add('enter'); setTimeout(() => host.classList.remove('enter'), 700); }
   } catch (e) { console.error(e); if (token === renderToken) { clear(host); host.append(notice('Something went wrong loading this page. ' + (e.message || ''), 'error')); } }
 }
 const APP_FONTS = { system: '', serif: 'Georgia,"Times New Roman","Noto Naskh Arabic",serif', rounded: 'ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif', naskh: '"Traditional Arabic","Noto Naskh Arabic","Amiri",serif', mono: 'ui-monospace,"SF Mono",Menlo,Consolas,monospace' };
