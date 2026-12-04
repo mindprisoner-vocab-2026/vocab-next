@@ -81,7 +81,7 @@ const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a
 // كل ثيم عالم كامل: خلفية، جزيئات، وهج، عمق، وحركة.
 export const WORLDS = {
   cluster: { name: 'كلاسيك', dist: 6.2, pitch: 0.18, halo: [3.2, 0.26], size: [13, 12], line: 0.2, pal: { learned: [0.55, 0.82, 1.0], learning: [1.0, 0.78, 0.36], link: [0.42, 0.55, 0.82] } },
-  galaxy: { name: 'مجرة', dist: 17, pitch: 0.85, halo: [4.4, 0.36], size: [24, 22], line: 0, pal: { learned: [0.72, 0.86, 1.0], learning: [1.0, 0.8, 0.5], link: [0.6, 0.5, 0.9] } },
+  galaxy: { name: 'مجرة', dist: 12.5, pitch: 0.7, halo: [4.4, 0.36], size: [19, 17], line: 0, pal: { learned: [0.3, 1.0, 0.75], learning: [1.0, 0.38, 0.72], link: [0.6, 0.5, 0.9] } },
   neural: { name: 'خلية عصبية', dist: 6.8, pitch: 0.25, halo: [5.2, 0.3], size: [17, 16], line: 0.5, pal: { learned: [0.55, 0.85, 1.0], learning: [1.0, 0.52, 0.6], link: [0.66, 0.52, 0.95] } },
   atom: { name: 'ذرة بور', dist: 11.5, pitch: 1.0, halo: [3.4, 0.3], size: [14, 13], line: 0.85, pal: { learned: [0.45, 0.88, 1.0], learning: [1.0, 0.78, 0.42], link: [0.38, 0.72, 0.95] } },
   ocean: { name: 'أعماق البحر', dist: 7.6, pitch: 0.06, halo: [6.4, 0.3], size: [16, 15], line: 0.45, pal: { learned: [0.42, 1.0, 0.88], learning: [0.9, 0.62, 1.0], link: [0.4, 0.85, 0.95] } },
@@ -101,14 +101,15 @@ function layout(shape, atoms, n) {
   const centers = Array.from({ length: n }, (_, gi) => groupCenter(gi, n, shape === 'atom' ? 2.3 : shape === 'neural' ? 2.2 : 1.95));
   const farSphere = (cnt, r0, r1, col, s0, s1, soft) => { for (let i = 0; i < cnt; i++) { const r = r0 + Math.random() * (r1 - r0), u = Math.random() * 6.283, v = Math.acos(2 * Math.random() - 1); const cc = col(); L.far.push({ pos: [r * Math.sin(v) * Math.cos(u), r * Math.cos(v), r * Math.sin(v) * Math.sin(u)], color: cc, size: s0 + Math.random() * (s1 - s0) }); } };
   if (shape === 'galaxy') {
-    L.pol = true; const ARMS = 3; const armTh = (arm, R) => arm * (6.283 / ARMS) + R * 0.95; const om = (R) => 0.2 / (0.6 + R * 0.55);
-    atoms.forEach((a) => { const R = 0.9 + a.rnd[0] * 3.6, arm = (a.gi + a.k) % ARMS; a.pol = [R, armTh(arm, R) + (a.rnd[1] - 0.5) * 0.32, (a.rnd[2] - 0.5) * 0.22 * (1 - R / 5), om(R)]; a.amp = 0; });
-    const warm = [1, 0.86, 0.62], cool = [0.62, 0.78, 1], pink = [1, 0.55, 0.78];
-    for (let i = 0; i < 3400; i++) { const R = 0.3 + Math.pow(Math.random(), 0.85) * 4.7, arm = (Math.random() * ARMS) | 0; const th = armTh(arm, R) + gauss() * (0.14 + R * 0.03);
-      const c = Math.random() < 0.08 ? pink : mixc(warm, cool, clamp(R / 5, 0, 1)); L.decor.push({ pol: [R, th, gauss() * 0.1 * (1.1 - R / 5.5), om(R)], color: c.map((x) => x * (0.8 + Math.random() * 0.2)), size: 4.2 + Math.random() * 3.2 }); }
-    for (let i = 0; i < 90; i++) { const x = gauss() * 0.55, z = gauss() * 0.55, R = Math.hypot(x, z) + 0.05; L.decor.push({ pol: [R, Math.atan2(z, x), gauss() * 0.28, om(R)], color: warm.map((q) => q * (0.8 + Math.random() * 0.2)), size: 2.6 + Math.random() * 3 }); }
-    L.soft.push({ pos: [0, 0, 0], color: [0.75, 0.5, 0.28], size: 170 });
-    for (let i = 0; i < 38; i++) { const R = 0.8 + Math.random() * 3.6, arm = (Math.random() * ARMS) | 0; L.soft.push({ pol: [R, armTh(arm, R) + gauss() * 0.25, gauss() * 0.06, om(R)], color: (i % 3 ? [0.4, 0.1, 0.3] : [0.1, 0.2, 0.5]), size: 60 + Math.random() * 60 }); }
+    L.pol = true; const ARMS = 2; const armTh = (arm, R) => arm * (6.283 / ARMS) + 0.35 + R * 1.05; const om = (R) => 0.07 / (1 + R * 0.08);
+    atoms.forEach((a) => { const R = 1.2 + a.rnd[0] * 3.4, arm = (a.gi + a.k) % ARMS; a.pol = [R, armTh(arm, R) + (a.rnd[1] - 0.5) * 0.22, (a.rnd[2] - 0.5) * 0.14 * (1 - R / 5), om(R)]; a.amp = 0; });
+    const warm = [1, 0.88, 0.62], cool = [0.66, 0.8, 1], white = [1, 0.97, 0.92];
+    const starC = (R) => { const k = Math.random(); const c = k < 0.3 ? white : mixc(warm, cool, clamp(R / 5 + (Math.random() - 0.5) * 0.5, 0, 1)); const q = 0.55 + Math.random() * 0.45; return c.map((x) => x * q); };
+    for (let i = 0; i < 10000; i++) { const R = 0.5 + Math.pow(Math.random(), 0.8) * 4.5, arm = (Math.random() * ARMS) | 0; const field = Math.random() < 0.12; const th = field ? Math.random() * 6.283 : armTh(arm, R) + gauss() * (0.12 + R * 0.04);
+      L.decor.push({ pol: [R, th, gauss() * 0.05 * (1.1 - R / 5.5), om(R)], color: starC(R), size: 3.2 + Math.random() * 2.6 }); }
+    for (let i = 0; i < 1800; i++) { const x = gauss() * 0.62, z = gauss() * 0.62, R = Math.hypot(x, z) + 0.03; L.decor.push({ pol: [R, Math.atan2(z, x), gauss() * 0.22, om(R)], color: [1, 0.93, 0.78].map((q) => q * (0.7 + Math.random() * 0.3)), size: 3.4 + Math.random() * 3.4 }); }
+    L.soft.push({ pos: [0, 0, 0], color: [1, 0.82, 0.55], size: 190 }); L.soft.push({ pos: [0, 0, 0], color: [1, 0.95, 0.85], size: 110 });
+    for (let i = 0; i < 70; i++) { const R = 0.9 + Math.random() * 3.9, arm = i % ARMS; L.soft.push({ pol: [R, armTh(arm, R) + gauss() * 0.16, gauss() * 0.04, om(R)], color: (i % 3 ? [0.2, 0.12, 0.34] : [0.08, 0.16, 0.38]), size: 45 + Math.random() * 45 }); }
     farSphere(520, 9, 24, () => { const k = Math.random(); return k < 0.2 ? [1, 0.88, 0.7] : k < 0.5 ? [0.75, 0.85, 1] : [0.95, 0.95, 1]; }, 2, 5.5);
     for (let i = 0; i < 9; i++) { const r = 14 + Math.random() * 8, u = Math.random() * 6.283, v = Math.acos(2 * Math.random() - 1); L.far.push({ pos: [r * Math.sin(v) * Math.cos(u), r * Math.cos(v), r * Math.sin(v) * Math.sin(u)], color: [0.3, 0.22, 0.45], size: 16 }); }
   } else if (shape === 'atom') {
@@ -202,7 +203,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   const aPosL = gl.getAttribLocation(progL, 'aPos'), uMVPL = gl.getUniformLocation(progL, 'uMVP'), uColorL = gl.getUniformLocation(progL, 'uColor'), uAlphaL = gl.getUniformLocation(progL, 'uAlpha');
 
   const posBuf = gl.createBuffer(), colBuf = gl.createBuffer(), sizeBuf = gl.createBuffer(), lineBuf = gl.createBuffer();
-  const N = atoms.length, CAP = N + 4200;
+  const N = atoms.length, CAP = N + 16500;
   const FCAP = 560; const farBufs = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
   const positions = new Float32Array(CAP * 3), colors = new Float32Array(CAP * 3), sizes = new Float32Array(CAP);
   const farPos = new Float32Array(FCAP * 3), farCol = new Float32Array(FCAP * 3), farSize = new Float32Array(FCAP);
