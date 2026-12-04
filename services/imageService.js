@@ -1,7 +1,7 @@
 // الصور: مكتبة منسّقة محفوظة جوه التطبيق (assets/words). مفيش أي طلب صورة لبره، ومفيش بحث ولا AI ولا رفع.
 // الكلمة اللي مش في المكتبة بتظهر من غير صورة.
 import { PHOTO_MAP, IMAGE_MANIFEST } from '../data/photoMap.js';
-import { isSensitiveTerm } from '../data/sensitive.js';
+import { isSensitiveTerm, isBodyPartTerm } from '../data/sensitive.js';
 import { isImageHidden, loadImagePrefs } from './imagePrefs.js';
 loadImagePrefs();
 
@@ -13,7 +13,7 @@ const baseForms = (t) => { const w = String(t || '').toLowerCase().trim(); const
 const BY_WORD = new Map(IMAGE_MANIFEST.map((e) => [e.word, e]));
 const localUrl = (file) => new URL('../assets/words/' + file, import.meta.url).href;
 export function curatedPhoto(term) {
-  if (isSensitiveTerm(term)) return null;
+  if (isSensitiveTerm(term) || isBodyPartTerm(term)) return null;
   for (const f of baseForms(term)) { const e = BY_WORD.get(f); if (e && PHOTO_MAP[f] && !isImageHidden(f)) return { url: localUrl(e.file), word: f, credit: (e.author_clean || '') + (e.license ? ' · ' + e.license : '') }; }
   return null;
 }
@@ -25,7 +25,7 @@ export async function getMainImageUrl(entry) { await loadImagePrefs(); return en
 export async function getDistractorImages(n, exclude = []) {
   await loadImagePrefs();
   const ex = new Set(exclude.map((x) => String(x).toLowerCase()));
-  const pool = IMAGE_MANIFEST.filter((e) => !ex.has(e.word) && !isSensitiveTerm(e.word) && !isImageHidden(e.word));
+  const pool = IMAGE_MANIFEST.filter((e) => !ex.has(e.word) && !isSensitiveTerm(e.word) && !isBodyPartTerm(e.word) && !isImageHidden(e.word));
   const seen = new Set(); const out = [];
   for (let i = pool.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
   for (const e of pool) { if (out.length >= n) break; if (seen.has(e.file)) continue; seen.add(e.file); out.push({ term: e.word, url: localUrl(e.file) }); }
