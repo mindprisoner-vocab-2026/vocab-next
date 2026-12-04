@@ -2,6 +2,7 @@ import { h, clear } from '../js/dom.js';
 import { openModal } from './modal.js';
 import { toast } from './toast.js';
 import { getLists, createList, addTermsToList } from '../js/store.js';
+import { arNum } from '../js/utils.js';
 
 // Add to List dialog: pick one or more lists and/or create a new one. terms: string[]
 export async function openAddToList(terms, { onDone } = {}) {
@@ -13,7 +14,7 @@ export async function openAddToList(terms, { onDone } = {}) {
     for (const l of lists) {
       const already = terms.length === 1 && l.terms.includes(terms[0]);
       const cb = h('input', { type: 'checkbox', checked: selected.has(l.id) || already, disabled: already, onchange: (e) => (e.target.checked ? selected.add(l.id) : selected.delete(l.id)) });
-      box.append(h('label', { class: 'check-row' }, cb, h('span', {}, l.name), h('span', { class: 'muted' }, `${l.terms.length} كلمة${already ? ' · متضافة أصلاً' : ''}`)));
+      box.append(h('label', { class: 'check-row' }, cb, h('span', {}, l.name), h('span', { class: 'muted' }, `${arNum(l.terms.length)} كلمة${already ? ' · متضافة أصلاً' : ''}`)));
     }
   }
   const createBtn = h('button', { class: 'btn', onclick: async () => {
