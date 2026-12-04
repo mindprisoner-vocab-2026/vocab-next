@@ -7,7 +7,7 @@ import { fillArabic, saveEntry, lookupWord } from '../services/dictionaryService
 import { findMainImage, searchPhotos, meaningHint, saveImageLocally, saveBlobLocally, getMainImageUrl, getSavedImageBlobUrl, placeholderImage } from '../services/imageService.js';
 import { generateAiImage, buildAiPrompt, aiSeed } from '../services/aiImageService.js';
 import { isOnline } from '../services/network.js';
-import { getSettings, saveSettings, getNote, saveNote, getContexts, removeContext, listsContaining, getState, setStatus, bus, fmtDue, kvGet, kvSet } from '../js/store.js';
+import { getSettings, saveSettings, getNote, saveNote, getContexts, removeContext, sentencesWith, listsContaining, getState, setStatus, bus, fmtDue, kvGet, kvSet } from '../js/store.js';
 import { dbAll } from '../js/db.js';
 import { openAddToList } from './addToList.js';
 import { openModal } from './modal.js';
@@ -153,7 +153,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
         if (showAll && isOnline() && rest.some((m) => !m.def_ar)) { await fillArabic(entry); await saveEntry(entry); draw(); }
       } }, showAll ? 'اخفي المعاني الزيادة' : `اعرض كل معاني القاموس (${arNum(rest.length)} كمان)`) : null,
       h('div', { class: 'actions-row' }, actionsBlock()),
-      contextBlock(), (practiceEl ||= practiceBlock(entry, accent)), noteBlock());
+      contextBlock(), seenBlock(), (practiceEl ||= practiceBlock(entry, accent)), noteBlock());
   }
 
   const statusHost = h('span', { class: 'row gap' });
@@ -183,6 +183,22 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       }
     }
     draw(); return host;
+  }
+  // Where else he met this word: every sentence from his own texts that contains it.
+  function seenBlock() {
+    const host = h('details', { class: 'card ctx-card fold', hidden: true, 'aria-label': 'شفت الكلمة دي فين قبل كده' });
+    async function draw() {
+      const list = await sentencesWith(entry.term, 3); clear(host); host.hidden = !list.length; if (!list.length) return;
+      host.append(h('summary', {}, 'شفتها في نصوصك (' + arNum(list.length) + ')'));
+      host.append(h('p', { class: 'muted small' }, 'جمل من النصوص اللي انت لزقتها أو صوّرتها، فيها نفس الكلمة.'));
+      for (const c of list) {
+        const i = c.s.toLowerCase().indexOf(String(entry.term).toLowerCase());
+        const line = i < 0 ? [c.s] : [c.s.slice(0, i), h('mark', {}, c.s.slice(i, i + entry.term.length)), c.s.slice(i + entry.term.length)];
+        host.append(h('div', { class: 'example' }, h('button', { class: 'icon-btn', 'aria-label': 'اسمع الجملة', onclick: () => speak(c.s, accent, {}) }, icon('volume')), h('div', { class: 'ex-en grow', dir: 'ltr', lang: 'en' }, line)));
+      }
+    }
+    draw().catch(() => {});
+    return host;
   }
   function noteBlock() {
     const ta = h('textarea', { class: 'input', rows: 3, placeholder: 'اكتب ملاحظتك (اختياري)…', 'aria-label': 'ملاحظاتي عن ' + entry.term });
