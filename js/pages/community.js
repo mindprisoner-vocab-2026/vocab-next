@@ -49,6 +49,7 @@ export async function render(host, { params }) {
   await C.loadHiddenImages();
   root.append(spinner('بحمّل…'));
   let me; try { me = await C.myProfile(); } catch (e) { clear(root); root.append(notice(msg(e), 'error'), h('button', { class: 'btn', onclick: () => { C.signOut(); render(clear(host), { params }); } }, 'خروج')); return; }
+  if (!me && C.isGoogleSession()) return googleUsernameView(clear(root));
   if (!me) { C.signOut(); return authView(clear(root)); }
   clear(root); mainView(root, me, host);
 }
@@ -67,13 +68,24 @@ function authView(root) {
         await C.signIn(u.value, p.value); location.reload();
       } catch (x) { err.append(notice(x.message === 'الباسورد قصير' ? 'الباسورد لازم 8 حروف على الأقل.' : msg(x), 'error')); go.disabled = false; }
     } }, u, mode === 'up' ? d : null, p, go, err);
-    box.append(form, h('p', { class: 'center' }, h('button', { class: 'link-btn', type: 'button', onclick: () => { mode = mode === 'up' ? 'in' : 'up'; draw(); } }, mode === 'up' ? 'عندي حساب. دخول' : 'معنديش حساب. اعمل واحد'),
+    const gbtn = h('button', { class: 'btn wide big', type: 'button', hidden: true, style: 'margin-top:8px;display:none', onclick: () => C.googleStart() }, [h('span', { 'aria-hidden': 'true', style: 'font-weight:800;margin-inline-end:.5rem;color:#4285f4' }, 'G'), 'كمّل بحساب جوجل']);
+    C.googleEnabled().then((ok) => { if (ok) { gbtn.hidden = false; gbtn.style.display = ''; } });
+    box.append(form, gbtn, h('p', { class: 'center' }, h('button', { class: 'link-btn', type: 'button', onclick: () => { mode = mode === 'up' ? 'in' : 'up'; draw(); } }, mode === 'up' ? 'عندي حساب. دخول' : 'معنديش حساب. اعمل واحد'),
       mode === 'in' ? [' · ', h('button', { class: 'link-btn', type: 'button', onclick: () => recoverView(root) }, 'نسيت الباسورد')] : null));
   };
   root.append(h('div', { class: 'card k-hero' }, h('div', { class: 'k-hero-ico' }, icon('users')), h('h1', {}, 'أصحابك في كلمة'),
     h('p', { class: 'muted' }, 'اعمل حساب علشان تتابع أصحابك، تشوف نشاطهم، تتحداهم، وتشارك قوايم ونصوص تقروها سوا. التطبيق كله شغال من غير حساب. ده اختياري.'), box,
+    h('p', { class: 'muted small' }, 'باستخدامك الحساب انت موافق على ', h('a', { href: './terms.html', target: '_blank', rel: 'noopener' }, 'الشروط'), ' و', h('a', { href: './privacy.html', target: '_blank', rel: 'noopener' }, 'سياسة الخصوصية'), '.'),
     sessionStorage.getItem('kAdd') ? h('p', { class: 'muted small' }, `هتتابع @${sessionStorage.getItem('kAdd')} بعد ما تدخل.`) : null));
   draw();
+}
+function googleUsernameView(root) {
+  const u = h('input', { class: 'input', placeholder: 'اليوزرنيم (إنجليزي صغير وأرقام)', autocapitalize: 'none', maxlength: 20, 'aria-label': 'اليوزرنيم', dir: 'ltr' });
+  const d = h('input', { class: 'input', placeholder: 'اسمك اللي يظهر لأصحابك', maxlength: 40, 'aria-label': 'الاسم' });
+  const err = h('div', {}); const go = h('button', { class: 'btn primary wide big', type: 'submit' }, 'كمّل');
+  root.append(h('div', { class: 'card' }, h('h2', {}, 'اختار اسمك في كلمة'), h('p', { class: 'muted' }, 'دخلت بجوجل. اختار يوزرنيم يعرفك بيه أصحابك. إيميل جوجل بتاعك مش بيظهر لحد.'),
+    h('form', { onsubmit: async (e) => { e.preventDefault(); clear(err); go.disabled = true; try { await C.createProfileForSession(u.value, d.value); location.reload(); } catch (x) { err.append(notice(msg(x), 'error')); go.disabled = false; } } }, u, d, go, err),
+    h('p', { class: 'center' }, h('button', { class: 'link-btn', type: 'button', onclick: () => { C.signOut(); location.reload(); } }, 'خروج'))));
 }
 function codeView(root, code) {
   clear(root); root.append(h('div', { class: 'card' }, h('h2', {}, 'حسابك اتعمل 🎉'), h('p', {}, 'ده كود الاسترجاع. لو نسيت الباسورد هو الطريقة الوحيدة ترجع بيها لحسابك. احفظه في مكان آمن. مش هيظهر تاني.'),
