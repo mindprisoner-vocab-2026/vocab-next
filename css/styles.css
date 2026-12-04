@@ -732,3 +732,15 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 /* chat: the page itself must not scroll; only the message list does */
 .k-chatpage{position:fixed;left:0;right:0;top:calc(var(--topbar-h,56px));bottom:calc(92px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;padding:8px 12px;background:var(--bg);z-index:16;overflow:hidden;height:auto}
 .k-chatpage .k-chat{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:.4rem 2px 8px}
+
+/* dialogs: never squeeze text into a vertical stack */
+dialog.card{width:92vw;max-width:380px;box-sizing:border-box}
+dialog .k-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+dialog p.muted.small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* appearance sheet: tabs and rows fit the screen instead of scrolling sideways */
+.ap-tabs{overflow:visible;flex-wrap:wrap;gap:6px}
+.ap-tabs .ap-tab, .ap-tabs button{flex:1 1 auto;min-width:0;white-space:nowrap;font-size:.85rem;padding:8px 6px}
+.ap-row{min-width:0}
+.ap-row .row, .ap-row .ap-seg{flex-wrap:wrap;min-width:0}
+.ap-sheet, .ap-body{overflow-x:hidden}
