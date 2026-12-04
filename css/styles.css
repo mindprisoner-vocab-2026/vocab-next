@@ -1066,3 +1066,4 @@ html:not([lang=ar]) .tabs a span{font-size:.625rem}
 @media(max-width:380px){html:not([lang=ar]) .tabs a span{font-size:.58rem}}
 html[lang=de] .tabs a span{font-size:.56rem}
 @media(max-width:340px){html:not([lang=ar]) .tabs a span{font-size:.5rem;white-space:normal;text-overflow:clip;text-align:center;overflow-wrap:anywhere;hyphens:auto;line-height:1.1}html[lang=ar] .tabs a span{font-size:.58rem}}
+@media(max-width:380px){html[lang=ar] .tabs a span{font-size:.6rem}}
