@@ -1051,3 +1051,12 @@ html,body{overflow-x:clip;max-width:100%}
 .home-eyebrow{color:var(--primary-text,var(--primary));opacity:1}
 .tabs a[aria-current]{color:var(--primary-text,var(--primary))}
 .reminder,.reminder .icon-btn,.read-mode .tok.sel,.tb-seg button[aria-pressed=true],.tb-btn.primary{color:var(--on-primary,#fff)}
+
+.atom-hint { display: flex; align-items: center; gap: .4rem; }
+.atom-hint-x { background: none; border: 0; color: inherit; font-size: 1rem; line-height: 1; padding: 0 .2rem; min-width: 28px; min-height: 28px; cursor: pointer; }
+.atom-wrap.is-sparse::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background: radial-gradient(circle at 22% 30%, rgba(140,170,255,.28) 0 3px, transparent 4px), radial-gradient(circle at 70% 24%, rgba(140,255,210,.25) 0 4px, transparent 5px),
+  radial-gradient(circle at 58% 70%, rgba(255,200,140,.25) 0 3px, transparent 4px), radial-gradient(circle at 30% 76%, rgba(200,160,255,.25) 0 5px, transparent 6px),
+  radial-gradient(ellipse at 50% 50%, rgba(120,150,255,.12), transparent 65%); }
+.atom-empty { position: absolute; inset-inline: 1rem; inset-block-start: 50%; transform: translateY(-50%); text-align: center; z-index: 2; display: grid; gap: .6rem; justify-items: center; color: #dfe8f8; font-size: .9rem; pointer-events: none; }
+.atom-empty .btn { pointer-events: auto; }
