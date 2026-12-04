@@ -44,7 +44,8 @@ export async function render(host) {
     view = v; kvSet('progressView', v);
     toggle.querySelectorAll('.seg-btn').forEach((b, i) => { const on = (i === 0 && v === 'atoms') || (i === 1 && v === 'numbers'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     atomsHost.hidden = v !== 'atoms'; numsHost.hidden = v !== 'numbers';
-    if (v === 'atoms') buildAtoms(); else { const c = atomsHost.querySelector('.atom-wrap'); if (c) c.dispatchEvent(new Event('atom:stop')); }
+    if (v === 'atoms') { atomsHost.hidden = false; buildAtoms(); const c = atomsHost.querySelector('.atom-wrap'); if (c) c.dispatchEvent(new Event('atom:enter')); }
+    else { const c = atomsHost.querySelector('.atom-wrap'); if (c && !atomsHost.hidden) { c.dispatchEvent(new Event('atom:exit')); setTimeout(() => { atomsHost.hidden = true; }, 430); } else atomsHost.hidden = true; }
   }
   host.append(h('h1', {}, [icon('chart'), 'تقدّمي']), toggle, atomsHost, numsHost);
   numsHost.append(weekCard,
