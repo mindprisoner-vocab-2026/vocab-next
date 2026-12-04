@@ -13,14 +13,22 @@ async function gtx(text, from, to) {
 }
 
 // The proxy (and Google behind it) rate-limits bursts with a 429; a short backoff fixes almost all of them.
+// True when the last failed translation failed because the translator was busy (429).
+let lastBusy = false;
+export function wasBusy() { return lastBusy; }
+
 async function gtxRetry(text, from, to) {
+  lastBusy = false;
+  let lastErr = null;
   for (let i = 0; i < 4; i++) {
     try { const out = await gtx(text, from, to); if (out) return out; } catch (e) {
+      lastErr = e;
       // 429 = the translator is throttling us: wait longer before the next try.
       const busy = /429/.test(String(e && e.message));
       await new Promise((r) => setTimeout(r, busy ? 1200 * (i + 1) : 400 * (i + 1)));
     }
   }
+  lastBusy = /429/.test(String(lastErr && lastErr.message));
   return '';
 }
 
