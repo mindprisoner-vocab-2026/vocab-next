@@ -162,3 +162,5 @@ async function boot() {
   setTimeout(backfill, 3000);
 }
 boot();
+window.__purge = () => import('./store.js').then((s) => s.purgeSensitive());
+window.__purge().catch(() => {});
