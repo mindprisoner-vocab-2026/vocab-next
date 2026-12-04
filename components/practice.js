@@ -24,12 +24,12 @@ async function languageTool(text) {
 
 export function sentenceCheck(entry, accent = 'us') {
   const term = entry.term;
-  const ta = h('textarea', { class: 'input', rows: 2, placeholder: `Write a sentence using “${term}”…`, 'aria-label': 'Your sentence with ' + term });
+  const ta = h('textarea', { class: 'input', rows: 2, placeholder: `اكتب جملة فيها «${term}»…`, 'aria-label': 'جملتك بـ' + term });
   const out = h('div', { class: 'check-out', role: 'status', 'aria-live': 'polite' });
-  const btn = h('button', { class: 'btn primary', type: 'button' }, [icon('check'), 'Check my sentence']);
+  const btn = h('button', { class: 'btn primary', type: 'button' }, [icon('check'), 'صحّح جملتي']);
   btn.addEventListener('click', async () => {
     const text = ta.value.trim(); clear(out);
-    if (!text) { out.append(h('p', { class: 'notice error' }, 'Write a sentence first.')); return; }
+    if (!text) { out.append(h('p', { class: 'notice error' }, 'اكتب جملة الأول.')); return; }
     const issues = []; const good = [];
     if (usesTerm(text, term)) good.push(`Uses “${term}”.`); else issues.push(`The sentence does not seem to contain “${term}” (or a form of it).`);
     if (words(text).length < 4) issues.push('Try a longer sentence (at least 4 words).');
@@ -38,7 +38,7 @@ export function sentenceCheck(entry, accent = 'us') {
     if (/\bi\b/.test(text)) issues.push('Write “I” with a capital letter.');
     let online = null; btn.disabled = true; btn.textContent = 'Checking…';
     if (isOnline()) { try { online = await languageTool(text); } catch { online = null; } }
-    btn.disabled = false; clear(btn); btn.append(icon('check'), 'Check my sentence');
+    btn.disabled = false; clear(btn); btn.append(icon('check'), 'صحّح جملتي');
     const grammar = online || [];
     const ok = !issues.length && !grammar.length;
     out.append(h('div', { class: 'notice ' + (ok ? 'success' : 'info') }, ok ? [icon('check'), online ? ' Looks correct!' : ' Looks right. (Grammar check needs internet; only the basic checks ran.)'] : ' Almost. See the notes below:'));
@@ -66,8 +66,8 @@ export function pronunciationCompare(entry, accent = 'us') {
   const out = h('div', { class: 'check-out', role: 'status', 'aria-live': 'polite' });
   const canvas = h('canvas', { width: 300, height: 56, class: 'wave', 'aria-label': 'Waveform of your recording', hidden: true });
   let mine = null; let rec = null; let stream = null; let t0 = 0; let stopTimer; let sr = null; let heard = null; let srEnd = Promise.resolve();
-  const recBtn = h('button', { class: 'btn primary', type: 'button' }, [icon('mic'), 'Record yourself']);
-  const dictBtn = h('button', { class: 'btn', type: 'button', onclick: () => speak(entry.term, accent, entry.audio || {}) }, [icon('volume'), 'Dictionary']);
+  const recBtn = h('button', { class: 'btn primary', type: 'button' }, [icon('mic'), 'سجّل صوتك']);
+  const dictBtn = h('button', { class: 'btn', type: 'button', onclick: () => speak(entry.term, accent, entry.audio || {}) }, [icon('volume'), 'القاموس']);
   const myBtn = h('button', { class: 'btn', type: 'button', hidden: true }, [icon('volume'), 'My voice']);
   const bothBtn = h('button', { class: 'btn', type: 'button', hidden: true }, [icon('refresh'), 'Compare both']);
   const label = (txt) => { clear(recBtn); recBtn.append(icon('mic'), txt); };
@@ -104,14 +104,14 @@ export function pronunciationCompare(entry, accent = 'us') {
     };
     heard = null; sr = null; srEnd = Promise.resolve(); const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SRC) { try { sr = new SRC(); sr.lang = accent === 'uk' ? 'en-GB' : 'en-US'; sr.maxAlternatives = 5; sr.interimResults = false; srEnd = new Promise((res) => { sr.onresult = (e) => { heard = [...e.results[0]].map((x) => ({ t: x.transcript, c: x.confidence })); }; sr.onend = res; sr.onerror = res; }); sr.start(); } catch { sr = null; } }
-    t0 = Date.now(); rec.start(); recBtn.dataset.state = 'rec'; recBtn.classList.remove('primary'); label('Stop'); stopTimer = setTimeout(() => { try { rec.stop(); } catch { /* ignore */ } }, 6000);
+    t0 = Date.now(); rec.start(); recBtn.dataset.state = 'rec'; recBtn.classList.remove('primary'); label('وقف'); stopTimer = setTimeout(() => { try { rec.stop(); } catch { /* ignore */ } }, 6000);
   });
-  return h('div', { class: 'practice-box' }, h('div', { class: 'lbl' }, 'Pronunciation'), h('p', { class: 'muted small' }, 'Say the word, then compare it with the dictionary. Your recording stays on your phone.'),
+  return h('div', { class: 'practice-box' }, h('div', { class: 'lbl' }, 'النطق'), h('p', { class: 'muted small' }, 'قول الكلمة، وبعدين قارنها بالقاموس. التسجيل بيفضل على تليفونك.'),
     h('div', { class: 'row gap wrap' }, dictBtn, recBtn, myBtn, bothBtn), canvas, out);
 }
 
 export function practiceBlock(entry, accent) {
-  return h('details', { class: 'card practice' }, h('summary', {}, [icon('edit'), 'Practice this word']), sentenceCheck(entry, accent), pronunciationCompare(entry, accent));
+  return h('details', { class: 'card practice' }, h('summary', {}, [icon('edit'), 'اتدرّب على الكلمة دي']), sentenceCheck(entry, accent), pronunciationCompare(entry, accent));
 }
 
 // Listen mode: reads each word, then its Arabic meaning, then its short English meaning.
