@@ -33,7 +33,7 @@ const providers = {
   openverse: {
     name: 'Openverse', needsKey: false,
     async search(term, { limit = 12 } = {}) {
-      const j = await fetchJson('https://api.openverse.org/v1/images/?mature=false&category=photograph&page_size=' + Math.min(30, limit * 2) + '&q=' + encodeURIComponent(term), { timeout: 6000 });
+      const j = await fetchJson('https://api.openverse.org/v1/images/?mature=false&category=photograph&page_size=' + Math.min(20, limit * 2) + '&q=' + encodeURIComponent(term), { timeout: 6000 });
       return (j.results || []).map((r) => ({ url: r.thumbnail || r.url, thumb: r.thumbnail || r.url, credit: ((r.creator || 'Unknown') + ' (' + (r.source || 'Openverse') + ', ' + String(r.license || '').toUpperCase() + ')').slice(0, 80),
         source: 'Openverse', title: r.title, tags: (r.tags || []).map((t) => t.name), photo: true }));
     },
@@ -68,11 +68,18 @@ const providers = {
     async search(term, { limit = 12 } = {}) {
       const photoProxyUrl = await proxyUrl();
       if (!photoProxyUrl) return [];
-      const json = await fetchJson(photoProxyUrl.replace(/\/$/, '') + '/photos?q=' + encodeURIComponent(term) + '&limit=' + limit + '&content_filter=high&safe=1&safesearch=strict');
+      if (proxyLimited()) { const e = new Error('limit'); e.status = 429; throw e; }
+      let json; try { json = await fetchJson(photoProxyUrl.replace(/\/$/, '') + '/photos?q=' + encodeURIComponent(term) + '&limit=' + limit + '&content_filter=high&safe=1&safesearch=strict'); }
+      catch (e) { if (e.status === 429 || e.status === 403) markProxyLimited(); throw e; }
+      if (json && /limit/i.test(String(json.error || json.message || ''))) { markProxyLimited(); const e = new Error('limit'); e.status = 429; throw e; }
       return (json.results || []).map((r) => ({ url: r.url, thumb: r.thumb || r.url, credit: r.credit || '', source: r.source || 'proxy', title: r.title || term, tags: r.tags || [term], download: r.download || '' }));
     },
   },
 };
+// لو بروكسي الصور وصل للحد بنوقف نسأله 30 دقيقة ونكمل على المزوّد التاني.
+const LIM_KEY = 'photoProxyLimitedUntil';
+const proxyLimited = () => { try { return +localStorage.getItem(LIM_KEY) > Date.now(); } catch { return false; } };
+const markProxyLimited = () => { try { localStorage.setItem(LIM_KEY, String(Date.now() + 30 * 60 * 1000)); } catch { /* ignore */ } };
 export function registerPhotoProvider(id, p) { providers[id] = p; }
 
 export function placeholderImage() { // quiet neutral placeholder: no word, no poster
@@ -84,6 +91,13 @@ export async function searchPhotos(term, opts = {}) {
   requireOnline('Finding new photos');
   const ids = SERVICE_CONFIG.photos.concat((await proxyUrl()) && !SERVICE_CONFIG.photos.includes('proxy') ? ['proxy'] : []);
   const q = opts.hint ? term + ' ' + opts.hint : term;
+  const ck = 'pq:' + term.toLowerCase() + '|' + (opts.hint || ''); const { kvGet, kvSet } = await import('../js/store.js');
+  const hit = await kvGet(ck).catch(() => null); if (hit && Date.now() - hit.at < 3 * 24 * 3600 * 1000 && hit.items?.length) return hit.items.filter((x) => !hasSensitive((x.title || '') + ' ' + (x.tags || []).join(' ')));
+  const found = await searchPhotosFresh(term, q, ids, opts);
+  if (found.length) kvSet(ck, { at: Date.now(), items: found }).catch(() => {});
+  return found;
+}
+async function searchPhotosFresh(term, q, ids, opts) {
   const r1 = await searchPhotosRaw(term, q, ids, opts);
   if (opts.hint && r1.length < 3) { const r2 = await searchPhotosRaw(term, term, ids, opts).catch(() => []); return r1.concat(r2.filter((x) => !r1.some((y) => y.url === x.url))).slice(0, opts.limit || 12); }
   return r1;
@@ -98,7 +112,7 @@ async function searchPhotosRaw(term, query, ids, opts) {
   let lastErr; const settled = await Promise.all(ids.map((id) => providers[id].search(query, opts).catch((e) => { lastErr = e; return []; })));
   const all = []; const seen = new Set();
   for (const c of settled.flat()) { if (!c.url || seen.has(c.url)) continue; seen.add(c.url); c.score = scorePhoto(term, c); if (c.score > -100) all.push(c); }
-  if (!all.length && lastErr) throw new Error('The photo service is not responding. Please try again later.');
+  if (!all.length && lastErr) throw new Error(lastErr.status === 429 || proxyLimited() ? 'خدمة الصور وصلت للحد المسموح دلوقتي. جرّب بعد شوية، أو ارفع صورة من جهازك.' : 'خدمة الصور مش بتردّ دلوقتي. جرّب تاني بعد شوية.');
   const good = all.filter((c) => c.score >= 30).sort((a, b) => b.score - a.score);
   return (good.length ? good : all).slice(0, opts.limit || 12);
 }
