@@ -13,12 +13,24 @@ function usesTerm(sentence, term) {
   if (parts.length === 1) { const p = parts[0]; const stem = p.endsWith('e') ? p.slice(0, -1) : p; return tokForms.some((f) => f.has(p)) || toks.some((t) => t.length >= p.length && t.startsWith(stem) && t.length - stem.length <= 4); }
   return parts.every((p) => { const stem = p.length > 4 ? p.slice(0, -1) : p; return toks.some((t) => t === p || t.startsWith(stem)); });
 }
+// LanguageTool answers in English. Map the issue types people actually hit to one short Arabic line.
+const LT_KIND = { spelling: 'فيها غلطة إملائية', misspelling: 'فيها غلطة إملائية', grammar: 'فيها غلطة في القواعد', punctuation: 'فيها غلطة في الترقيم', typography: 'فيها علامة ترقيم غلط', style: 'الأسلوب ممكن يكون أوضح', duplication: 'فيها كلمة مكررة', typo: 'فيها غلطة كتابة', casing: 'حروف كبيرة/صغيرة مش مظبوطة', whitespace: 'فيها مسافة زيادة', redundancy: 'فيها كلمة زيادة', colloquialisms: 'الأسلوب عامي شوية' };
+function ltArabic(g) {
+  const kind = LT_KIND[String(g.kind || '').toLowerCase()];
+  if (kind) return kind;
+  const m = String(g.msg || '').toLowerCase();
+  if (m.includes('spell')) return LT_KIND.spelling;
+  if (m.includes('punct') || m.includes('comma') || m.includes('period')) return LT_KIND.punctuation;
+  if (m.includes('repeat') || m.includes('duplicate')) return LT_KIND.duplication;
+  if (m.includes('capital')) return LT_KIND.casing;
+  return 'فيها حاجة محتاجة تصحيح';
+}
 async function languageTool(text) {
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 9000);
   try {
     const r = await fetch('https://api.languagetool.org/v2/check', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ language: 'en-US', text }) });
     if (!r.ok) throw new Error('http ' + r.status); const j = await r.json();
-    return (j.matches || []).map((m) => ({ msg: m.message, bad: text.slice(m.offset, m.offset + m.length), fix: (m.replacements || []).slice(0, 3).map((x) => x.value) }));
+    return (j.matches || []).map((m) => ({ msg: m.message, bad: text.slice(m.offset, m.offset + m.length), fix: (m.replacements || []).slice(0, 1).map((x) => x.value), kind: m.rule && m.rule.issueType }));
   } finally { clearTimeout(timer); }
 }
 
@@ -31,10 +43,10 @@ export function sentenceCheck(entry, accent = 'us') {
     const text = ta.value.trim(); clear(out);
     if (!text) { out.append(h('p', { class: 'notice error' }, 'اكتب جملة الأول.')); return; }
     const issues = []; const good = [];
-    if (usesTerm(text, term)) good.push(`Uses “${term}”.`); else issues.push(`The sentence does not seem to contain “${term}” (or a form of it).`);
-    if (words(text).length < 4) issues.push('Try a longer sentence (at least 4 words).');
-    if (/^[a-z]/.test(text)) issues.push('Start the sentence with a capital letter.');
-    if (!/[.!?]["”']?$/.test(text)) issues.push('End the sentence with . ! or ?');
+    if (usesTerm(text, term)) good.push(`الجملة فيها «${term}».`); else issues.push(`الجملة مفيهاهاش «${term}» ولا شكل من أشكاله.`);
+    if (words(text).length < 4) issues.push('اكتب جملة أطول (٤ كلمات على الأقل).');
+    if (/^[a-z]/.test(text)) issues.push('ابدأ الجملة بحرف كبير.');
+    if (!/[.!?]["”']?$/.test(text)) issues.push('اقفل الجملة بنقطة أو علامة تعجب أو سؤال.');
     if (/\bi\b/.test(text)) issues.push('Write “I” with a capital letter.');
     let online = null; btn.disabled = true; btn.textContent = 'بيدقق…';
     if (isOnline()) { try { online = await languageTool(text); } catch { online = null; } }
@@ -44,10 +56,10 @@ export function sentenceCheck(entry, accent = 'us') {
     out.append(h('div', { class: 'notice ' + (ok ? 'success' : 'info') }, ok ? [icon('check'), online ? ' شكلها صح!' : ' شكلها مظبوطة. (تدقيق القواعد محتاج نت، فاتعملت الفحوصات الأساسية بس.)'] : ' قريبة. شوف الملاحظات تحت:'));
     for (const g of good) out.append(h('p', { class: 'muted small' }, '✓ ' + g));
     for (const i of issues) out.append(h('p', {}, '• ' + i));
-    for (const g of grammar) out.append(h('p', {}, '• ' + g.msg, g.bad ? [' ', h('b', {}, `“${g.bad}”`)] : '', g.fix.length ? ' → ' + g.fix.join(' / ') : ''));
+    for (const g of grammar) out.append(h('p', {}, '• ' + ltArabic(g), g.fix.length && g.bad ? ` — تصحيح مقترح: «${g.fix[0]}» بدل «${g.bad}»` : ''));
     if (online === null && isOnline()) out.append(h('p', { class: 'muted small' }, 'خدمة القواعد مردتش، فاتعملت الفحوصات الأساسية بس. جرب تاني بعد شوية.'));
     if (!isOnline()) out.append(h('p', { class: 'muted small' }, 'Offline: only the basic checks ran.'));
-    if (ok || (usesTerm(text, term) && !grammar.length)) out.append(h('button', { class: 'btn small', type: 'button', onclick: () => speak(text, accent, {}) }, [icon('volume'), 'Listen to it']));
+    if (ok || (usesTerm(text, term) && !grammar.length)) out.append(h('button', { class: 'btn small', type: 'button', onclick: () => speak(text, accent, {}) }, [icon('volume'), 'اسمعها']));
   });
   return h('div', { class: 'practice-box' }, h('div', { class: 'lbl' }, 'اكتب جملة'), ta, h('div', { class: 'row gap' }, btn), out);
 }
