@@ -75,7 +75,9 @@ export async function textCount() { return ((await kvGet(TEXTS_KEY)) || []).leng
 export function cleanEntry(e) {
   if (!e || !Array.isArray(e.meanings)) return e;
   for (const m of e.meanings) if (Array.isArray(m.examples)) m.examples = m.examples.filter((x) => !hasSensitive((x && (x.en || x.ar)) || (typeof x === 'string' ? x : '')) && !hasSensitive(x && x.en) && !hasSensitive(x && x.ar));
-  if (isSensitiveTerm(e.term)) e.mainImage = null;
+  const bad = isSensitiveTerm(e.term);
+  for (const m of e.meanings) { if (bad || hasSensitive(m.def_en)) { m.def_en = ''; m.examples = []; m.synonyms = (m.synonyms || []).filter((x) => !hasSensitive(x)); } if (bad && m.def_ar) m.def_ar = ''; }
+  if (bad) e.mainImage = null;
   return e;
 }
 export const getWord = async (term) => cleanEntry(rankMeanings(await dbGet('words', normalizeTerm(term))));
