@@ -5,8 +5,8 @@ import { shuffle, sample, escapeRegExp } from './utils.js';
 
 export const QUIZ_KINDS = ['meaning', 'cloze', 'picture', 'word', 'listen', 'translation', 'context'];
 export const REVIEW_KINDS = ['word', 'meaning', 'cloze', 'picture', 'listen', 'context', 'recall'];
-export const KIND_LABELS = { meaning: 'Choose the correct meaning', cloze: 'Complete the sentence', picture: 'Choose the correct picture', word: 'Choose the correct word',
-  listen: 'Listen and choose', translation: 'Translation', context: 'Meaning in context', recall: 'Recall: type the word' };
+export const KIND_LABELS = { meaning: 'اختار المعنى الصح', cloze: 'كمّل الجملة', picture: 'اختار الصورة الصح', word: 'اختار الكلمة الصح',
+  listen: 'اسمع واختار', translation: 'ترجمة', context: 'المعنى في السياق', recall: 'افتكر: اكتب الكلمة' };
 let distractorPool;
 async function pool() { if (!distractorPool) { try { distractorPool = await (await fetch('./data/distractors.json')).json(); } catch { distractorPool = []; } } return distractorPool; }
 const cut = (s, n = 95) => (s.length > n ? s.slice(0, n - 1).trim() + '…' : s);
