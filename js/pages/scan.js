@@ -9,7 +9,7 @@ import { normalizeTerm, arNum } from '../utils.js';
 import { translateToArabic } from '../../services/translationService.js';
 import { lemmaCandidates } from '../../services/lemma.js';
 import { speak, speakSequence, stopSpeaking, accentFold, egSkel, langFor } from '../../services/speechService.js';
-import { getSettings, saveSettings, addContext, addText, kvGet, kvSet, getAllStates, termsOfLists } from '../store.js';
+import { getSettings, saveSettings, addContext, addText, kvGet, kvSet, getAllStates, termsOfLists, isDueState } from '../store.js';
 
 const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'is', 'it', 'on', 'at', 'for', 'be', 'as', 'by']);
 export async function render(host, ctx = {}) {
@@ -119,8 +119,9 @@ export async function render(host, ctx = {}) {
   // Words already in his lists are underlined (dotted = learning, solid green = learned).
   async function markKnown() {
     try {
-      const terms = new Set(await termsOfLists(null)); if (!terms.size) return; const st = new Map((await getAllStates()).map((s) => [s.term, s.status]));
-      textHost.querySelectorAll('.tok').forEach((t) => { const w = t.dataset.w; const hit = [w, ...lemmaCandidates(w)].find((c) => terms.has(c)); t.classList.toggle('known', !!hit); t.classList.toggle('known-learned', !!hit && st.get(hit) === 'learned'); });
+      const terms = new Set(await termsOfLists(null)); if (!terms.size) return; const st = new Map((await getAllStates()).map((s) => [s.term, s]));
+      // المستحق النهاردة بيبان بخط منقّط كهرماني، عشان تعرف من النص نفسه إيه اللي مستني مراجعة.
+      textHost.querySelectorAll('.tok').forEach((t) => { const w = t.dataset.w; const hit = [w, ...lemmaCandidates(w)].find((c) => terms.has(c)); const s2 = hit ? st.get(hit) : null; t.classList.toggle('known', !!hit); t.classList.toggle('known-learned', !!hit && s2?.status === 'learned'); t.classList.toggle('due-tok', !!hit && isDueState(s2)); });
     } catch { /* marking is optional */ }
   }
   function showText(text, opts = {}) {
