@@ -1,7 +1,7 @@
 import { speak } from '../../services/speechService.js';
 import { icon } from '../../components/icons.js';
 import { h, notice } from '../dom.js';
-import { getSettings, saveSettings, exportAll, importAll, validateBackup, resetAll } from '../store.js';
+import { getSettings, saveSettings, exportAll, importAll, validateBackup, resetAll, getLists, termsOfLists, getWord } from '../store.js';
 import { downloadText, todayKey } from '../utils.js';
 import { confirmDialog } from '../../components/modal.js';
 import { toast } from '../../components/toast.js';
@@ -45,10 +45,27 @@ export async function render(host) {
     h('section', { class: 'card' }, h('h2', {}, [icon('bell'), 'كلمة اليوم']), h('p', { class: 'muted' }, 'كلمة من قوايمك كل يوم في الصفحة الرئيسية. وتقدر كمان يوصلك إشعار بيها (بيظهر والتطبيق مفتوح أو شغال في الخلفية على تليفونك).'), wotdRow),
     h('section', { class: 'card' }, h('h2', {}, 'نسخة احتياطية / استرجاع'), h('p', { class: 'muted' }, 'كل حاجة على الجهاز ده. نزّل ملف JSON تحتفظ بنسخة أو تنقل بيها لجهاز تاني.'),
       h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: async () => { downloadText(`vocab-backup-${todayKey()}.json`, await exportAll()); toast('النسخة اتنزلت.', 'success'); } }, [icon('download'), 'نزّل نسخة (JSON)']),
+        h('button', { class: 'btn', onclick: async () => { try { downloadText(`kalima-words-${todayKey()}.csv`, await wordsCsv()); toast('ملف الكلمات اتنزل. يفتح في Excel أو Anki.', 'success'); } catch (e) { toast('معرفتش أعمل الملف: ' + (e.message || ''), 'error'); } } }, [icon('download'), 'نزّل الكلمات (CSV/Anki)']),
         h('label', { class: 'btn', for: 'restore-input', role: 'button', tabindex: 0 }, [icon('upload'), 'استرجع من ملف']), file), msg),
     reminders,
     h('details', { class: 'card' }, h('summary', {}, 'إعدادات متقدمة (تقدر تتجاهلها)'), h('label', {}, 'عدد الإجابات الصح على التوالي علشان الكلمة تتحسب متعلمة', thr),
       h('h3', {}, 'خدمات إنترنت اختيارية'), h('p', { class: 'muted' }, 'التطبيق شغال بالكامل من غيرها. الصق لينك البروكسي بتاعك انت (بيخلي مفاتيح الـAPI على السيرفر). شوف README.'),
       field('لينك بروكسي الصور (Unsplash)', 'photoProxyUrl', 'https://vocab-photos.beinglost2.workers.dev (default)'), field('لينك بروكسي صور الـAI', 'aiProxyUrl', 'https://your-proxy.example.workers.dev')),
     h('section', { class: 'card' }, h('h2', {}, 'منطقة الخطر'), h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog('تمسح كل حاجة؟', 'كل القوايم والكلمات والملاحظات والإحصائيات على الجهاز ده هتتمسح. نزّل نسخة احتياطية الأول لو مش متأكد.', 'امسح الكل', true)) { await resetAll(); toast('كل البيانات اتمسحت.'); } } }, [icon('trash'), 'امسح كل البيانات'])));
+}
+
+// Words as a CSV that opens in Excel and imports into Anki (front = word, back = meaning + example).
+async function wordsCsv() {
+  const lists = await getLists();
+  const byTerm = new Map();
+  for (const l of lists) for (const t of l.terms || []) { if (!byTerm.has(t)) byTerm.set(t, []); byTerm.get(t).push(l.name); }
+  const all = await termsOfLists(null);
+  const cell = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"';
+  const rows = [['word', 'meaning_ar', 'meaning_en', 'example', 'lists'].map(cell).join(',')];
+  for (const t of all) {
+    const w = await getWord(t).catch(() => null);
+    const m = w?.meanings?.[0];
+    rows.push([t, m?.short_ar || '', m?.def_en || '', (m?.examples && m.examples[0] && m.examples[0].en) || '', (byTerm.get(t) || []).join(' · ')].map(cell).join(','));
+  }
+  return '\uFEFF' + rows.join('\n');
 }
