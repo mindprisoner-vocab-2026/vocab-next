@@ -24,7 +24,7 @@ export function pickVoice(lang) {
   if (!voices.length && speechSupported()) loadVoices();
   const l = lang.toLowerCase(); const cand = voices.filter((v) => v.lang.replace('_', '-').toLowerCase() === l && !BAD.test(v.name));
   const pool = cand.length ? cand : voices.filter((v) => v.lang.toLowerCase().startsWith('en') && !BAD.test(v.name));
-  const score = (v) => (GOOD.test(v.name) ? 4 : 0) + (v.lang.replace('_', '-').toLowerCase() === l ? 2 : 0) + (/online|neural|natural/i.test(v.name) ? 2 : 0) + (v.localService ? 0.5 : 0);
+  const score = (v) => (GOOD.test(v.name) ? 4 : 0) + (v.lang.replace('_', '-').toLowerCase() === l ? 2 : 0) + (/online|neural|natural/i.test(v.name) ? 2 : 0) + (v.localService ? 3 : 0);
   return pool.sort((a, b) => score(b) - score(a))[0];
 }
 const audioCache = new Map(); let current = null; let token = 0;
@@ -71,6 +71,8 @@ function ttsNow(text, lang, rate = 0.92) {
   try { speechSynthesis.cancel(); if (speechSynthesis.paused) speechSynthesis.resume(); } catch { /* ignore */ }
   const u = new SpeechSynthesisUtterance(text); u.lang = lang; const v = pickVoice(lang); if (v) u.voice = v; u.rate = rate;
   // Chrome drops an utterance queued in the same tick as cancel(): wait one beat.
+  const busy = speechSynthesis.speaking || speechSynthesis.pending;
+  if (!busy) { try { speechSynthesis.speak(u); } catch { /* ignore */ } return true; }
   setTimeout(() => { try { speechSynthesis.speak(u); } catch { /* ignore */ } }, 30); return true;
 }
 const tts = ttsNow;
@@ -100,7 +102,7 @@ export function speak(text, _accent, audio = {}) {
   const lang = accentLang(); const isWord = !/\s/.test(String(text).trim());
   if (!isWord) { token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
   const w = String(text).trim().toLowerCase(); const known = audio?.[recKey] || audio?.us || audio?.uk || (() => { const a = audioCache.get(w) || stored(w); return a && (a[recKey] || a.any || a.us || a.uk); })();
-  if (known && navigator.onLine !== false) return play(known, () => tts(text, lang));
+  if (known && navigator.onLine !== false) { const wa = warmAudio(known); if (wa.readyState >= 3) return play(known, () => tts(text, lang)); /* not buffered yet: instant local voice now, recording ready next tap */ token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
   // Nothing ready yet: answer instantly with the local voice, and fetch the real recording for next time.
   token++; try { current?.pause(); } catch { /* ignore */ }
   prewarm(w, accent, audio); return tts(text, lang);
