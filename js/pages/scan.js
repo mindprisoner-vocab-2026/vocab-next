@@ -22,7 +22,7 @@ export async function render(host, ctx = {}) {
   const chips = h('div', { class: 'sel-chips', 'aria-label': 'الكلمات المختارة' });
   const drawChips = () => { clear(chips); const acc = accentNow; for (const w of selected) chips.append(h('span', { class: 'sel-chip' }, h('span', {}, w), h('button', { type: 'button', class: 'icon-btn small', 'aria-label': 'اسمع ' + w, onclick: () => { if (!speak(w, acc, {})) toast('النطق مش متاح على الجهاز ده.', 'info'); } }, icon('volume')), h('button', { type: 'button', class: 'icon-btn small', 'aria-label': 'شيل ' + w, onclick: () => { const t = textHost.querySelector(`.tok[data-w="${CSS.escape(w)}"]`); if (t) toggle(t, false); else { selected.delete(w); update(); } } }, icon('x')))); };
   let accentNow = 'us'; getSettings().then((st) => { accentNow = st.accent || 'us'; });
-  const hint = h('p', { class: 'muted small', hidden: true }, 'Tap a word to hear and translate it. Press and hold to select words, then add them to a list. Underlined words are already in your lists.');
+  const hint = h('p', { class: 'muted small', hidden: true }, 'دوس على أي كلمة تسمعها وتشوف ترجمتها. اضغط مطول تختار كلمات وتضيفها لقايمة. الكلمات اللي تحتها خط موجودة في قوايمك.');
   const pickCount = h('strong', {}, '0');
   const clearSel = () => { selected.clear(); textHost.querySelectorAll('.tok.sel').forEach((t) => { t.classList.remove('sel'); t.setAttribute('aria-pressed', 'false'); }); update(); };
   const POS_AR = { noun: 'اسم', verb: 'فعل', adjective: 'صفة', adverb: 'ظرف', pronoun: 'ضمير', preposition: 'حرف جر', conjunction: 'حرف ربط', interjection: 'تعجب', determiner: 'أداة', numeral: 'عدد', phrase: 'عبارة', idiom: 'تعبير', word: 'كلمة' };
@@ -444,4 +444,4 @@ export async function render(host, ctx = {}) {
     return;
   }
   kvGet('docDraft').then((d) => { if (d?.text && !lastText && !paste.value) { paste.value = d.text; load(d.text); toast('آخر نص رجع تاني.', 'info', 1800); } });
-}
+    }
