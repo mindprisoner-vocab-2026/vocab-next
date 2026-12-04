@@ -5,7 +5,7 @@ import { requireOnline } from './network.js';
 import { getSettings, kvGet } from '../js/store.js';
 import { dbGet, dbPut } from '../js/db.js';
 import { PHOTO_MAP } from '../data/photoMap.js';
-import { isSensitiveTerm, hasSensitive } from '../data/sensitive.js';
+import { isSensitiveTerm, hasSensitive, isRiskyBodyTerm, hasRiskyPhotoText } from '../data/sensitive.js';
 
 const IMG_RE = /\.(jpe?g|png)(\?|$)/i;
 const stripTags = (x) => String(x || '').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ');
@@ -15,6 +15,7 @@ const forms = (term) => { const w = term.toLowerCase().trim(); return [w, w + 's
 /* How well does a candidate photo depict `term`? Title/tags/categories must actually contain the word; loose keyword hits score 0. */
 const UNSAFE = /\b(nude|naked|nsfw|sexy|sex|erotic|lingerie|underwear|bikini|topless|boudoir|fetish|porn|adult|escort|stripper|crossdress|satin|glamou?r|seductive|hot girls?|babe|breasts?|nipple|corpse|gore|blood|dead|murder|weapon)\b/i;
 export function scorePhoto(term, c) {
+  if (hasRiskyPhotoText(stripTags(c.title) + ' ' + (c.tags || []).join(' ') + ' ' + (c.categories || '') + ' ' + (c.url || ''))) return -100;
   if (isSensitiveTerm(term) || hasSensitive(stripTags(c.title) + ' ' + (c.tags || []).join(' ') + ' ' + (c.categories || '') + ' ' + (c.url || ''))) return -100;
   if (UNSAFE.test(stripTags(c.title) + ' ' + (c.tags || []).join(' ') + ' ' + (c.categories || ''))) return -100;
   const fs = forms(term); const multi = term.includes(' ');
@@ -114,7 +115,8 @@ async function searchPhotosRaw(term, query, ids, opts) {
   for (const c of settled.flat()) { if (!c.url || seen.has(c.url)) continue; seen.add(c.url); c.score = scorePhoto(term, c); if (c.score > -100) all.push(c); }
   if (!all.length && lastErr) throw new Error(lastErr.status === 429 || proxyLimited() ? 'خدمة الصور وصلت للحد المسموح دلوقتي. جرّب بعد شوية، أو ارفع صورة من جهازك.' : 'خدمة الصور مش بتردّ دلوقتي. جرّب تاني بعد شوية.');
   const good = all.filter((c) => c.score >= 30).sort((a, b) => b.score - a.score);
-  return (good.length ? good : all).slice(0, opts.limit || 12);
+  // كلمات اللبس/الجسم الحساسة: صورة واحدة بس، مفيش معرض
+  return (good.length ? good : all).slice(0, isRiskyBodyTerm(term) ? 1 : (opts.limit || 12));
 }
 const baseForms = (t) => { const w = t.toLowerCase().trim(); const o = [w]; if (/ies$/.test(w)) o.push(w.slice(0, -3) + 'y'); if (/(ses|xes|ches|shes)$/.test(w)) o.push(w.slice(0, -2)); if (/s$/.test(w)) o.push(w.slice(0, -1)); return o; };
 export function curatedPhoto(term) {
