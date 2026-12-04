@@ -18,10 +18,11 @@ export function shuffle(arr) {
 export const sample = (arr, n) => shuffle(arr).slice(0, n);
 export const fmtDuration = (sec) => {
   sec = Math.round(sec || 0);
-  if (sec < 60) return `${sec}s`;
+  const d = (n) => String(n).replace(/[0-9]/g, (x) => '٠١٢٣٤٥٦٧٨٩'[+x]);
+  if (sec < 60) return `${d(sec)} ثانية`;
   const m = Math.floor(sec / 60);
-  if (m < 60) return `${m}m ${sec % 60}s`;
-  return `${Math.floor(m / 60)}h ${m % 60}m`;
+  if (m < 60) return `${d(m)} دقيقة${sec % 60 ? ' و' + d(sec % 60) + ' ثانية' : ''}`;
+  return `${d(Math.floor(m / 60))} ساعة${m % 60 ? ' و' + d(m % 60) + ' دقيقة' : ''}`;
 };
 // Cut text at a word boundary so a definition never ends mid-word ("…incaut").
 export function clip(text, n = 90) {
@@ -58,5 +59,5 @@ export function arCount(n, one, two, few, many) {
   const word = v === 1 ? one : v === 2 ? two : v >= 3 && v <= 10 ? few : many;
   return `${arNum(v)} ${word}`;
 }
-export const arDays = (n) => arCount(n, 'يوم', 'يومين', 'أيام', 'يوم');
-export const arWords = (n) => arCount(n, 'كلمة', 'كلمتين', 'كلمات', 'كلمة');
+export const arDays = (n) => (Number(n) === 2 ? 'يومين' : arCount(n, 'يوم', 'يومين', 'أيام', 'يوم'));
+export const arWords = (n) => (Number(n) === 2 ? 'كلمتين' : arCount(n, 'كلمة', 'كلمتين', 'كلمات', 'كلمة'));
