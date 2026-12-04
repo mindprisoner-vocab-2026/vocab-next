@@ -77,14 +77,16 @@ export async function render(host) {
       h('p', { class: 'muted home-sub' }, 'ابحث عن أي كلمة، احفظها في قايمة، وراجعها في وقتها.')),
     searchForm(),
     recent.length ? h('div', { class: 'home-recent' }, h('span', { class: 'lbl' }, 'آخر اللي بحثت عنه'), recent.slice(0, 8).map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))) : null);
-  // نصيحة واحدة في اليوم (واحد بالكتير، ومعه زر إيقاف)
+  // نصيحة واحدة في اليوم. بتتحط بعد كارت «النهاردة» مش جوه الهيرو، عشان الزرار الأساسي
+  // يفضل ظاهر فوق التَب بار على شاشة صغيرة.
   const tip = await dailyTip().catch(() => null);
+  let tipStrip = null;
   if (tip) {
-    const strip = h('div', { class: 'home-tip', role: 'note' },
-      h('span', { class: 'home-tip-txt' }, tip.text),
-      h('a', { class: 'home-tip-go', href: '#/' + tip.i }, 'وريني'),
-      h('button', { class: 'icon-btn home-tip-x', type: 'button', 'aria-label': 'مش عايز نصايح تاني', title: 'مش عايز نصايح تاني', onclick: async () => { strip.remove(); await saveSettings({ tips: false }); } }, '✕'));
-    hero.append(strip);
+    tipStrip = h('section', { class: 'card home-tip-card', role: 'note' },
+      h('div', { class: 'home-tip' },
+        h('span', { class: 'home-tip-txt' }, tip.text),
+        h('a', { class: 'home-tip-go', href: '#/' + tip.i }, 'وريني'),
+        h('button', { class: 'icon-btn home-tip-x', type: 'button', 'aria-label': 'مش عايز نصايح تاني', title: 'مش عايز نصايح تاني', onclick: async () => { tipStrip.remove(); await saveSettings({ tips: false }); } }, '✕')));
   }
 
   // ---- today ----
@@ -146,5 +148,5 @@ export async function render(host) {
       h('button', { class: 'btn primary', onclick: async () => { const { kvSet } = await import('../store.js'); await kvSet('tipsSeen', true); tipsHost.hidden = true; } }, 'تمام'));
   });
 
-  host.append(hero, today, quick, wotdHost, socialHost, migHost, tipsHost);
+  host.append(hero, today, tipStrip, quick, wotdHost, socialHost, migHost, tipsHost);
 }
