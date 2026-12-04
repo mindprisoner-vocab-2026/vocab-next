@@ -2,7 +2,7 @@ import { icon, dot } from './icons.js';
 import { h, ar, clear, spinner, notice } from '../js/dom.js';
 import { speak, prewarm, listenSupported, listenOnce, pronScore, langFor } from '../services/speechService.js';
 import { TYPE_LABELS } from '../services/phraseClassifier.js';
-import { fillArabic, saveEntry } from '../services/dictionaryService.js';
+import { fillArabic, saveEntry, lookupWord } from '../services/dictionaryService.js';
 import { findMainImage, searchPhotos, meaningHint, saveImageLocally, saveBlobLocally, getMainImageUrl, getSavedImageBlobUrl, placeholderImage } from '../services/imageService.js';
 import { generateAiImage, buildAiPrompt, aiSeed } from '../services/aiImageService.js';
 import { isOnline } from '../services/network.js';
@@ -16,6 +16,26 @@ import { practiceBlock } from './practice.js';
 // Parts of speech come from the dictionary data in English.
 const POS_AR = { noun: 'اسم', verb: 'فعل', adjective: 'صفة', adverb: 'ظرف', pronoun: 'ضمير', preposition: 'حرف جر', conjunction: 'حرف ربط', interjection: 'تعجب', determiner: 'أداة', numeral: 'عدد', phrase: 'عبارة', idiom: 'تعبير', 'phrasal verb': 'فعل مركب', 'auxiliary verb': 'فعل مساعد' };
 const posAr = (p) => POS_AR[String(p || '').toLowerCase().trim()] || p || '';
+
+// Some stored definitions were saved cut off ("…without being incaut"). When one shows up, fetch the
+// word again and replace the clipped text with the full sentence.
+async function repairClipped(entry) {
+  if (!isOnline()) return false;
+  const clipped = entry.meanings.filter((m) => m.def_en && m.def_en.trim().length >= 80 && !/[.!?;:»"')]$/.test(m.def_en.trim()));
+  if (!clipped.length) return false;
+  try {
+    const fresh = await lookupWord(entry.term);
+    if (!fresh || !fresh.meanings || !fresh.meanings.length) return false;
+    let changed = false;
+    for (const bad of clipped) {
+      const same = fresh.meanings.find((m) => m.pos === bad.pos && m.def_en && m.def_en.length > bad.def_en.length);
+      const any = same || fresh.meanings.find((m) => m.def_en && m.def_en.length > bad.def_en.length);
+      if (any) { bad.def_en = any.def_en; changed = true; }
+    }
+    if (changed) await saveEntry(entry);
+    return changed;
+  } catch { return false; }
+}
 export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const root = h('article', { class: 'card word-card', 'aria-label': 'كارت الكلمة: ' + entry.term });
   let showAll = false; let accent = 'us'; let imgUrl = null; let translated = false; let practiceEl = null; let myPhoto = null;
@@ -100,6 +120,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       (() => { const syn = (m.synonyms || []).filter((x) => !CRUDE.test(x)); return syn.length ? h('p', { class: 'muted small' }, 'قريب منها: ' + syn.join('، ')) : null; })());
   }
 
+  let repaired = false;
   function draw() {
     clear(root);
     const common = entry.meanings.filter((m) => m.common); const rest = entry.meanings.filter((m) => !m.common);
@@ -113,7 +134,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
         h('a', { class: 'btn small', href: '#/word/' + encodeURIComponent(entry.term) }, 'افتح')),
       listenButtons(),
       h('figure', { class: 'hero-img' }, h('img', { src: imgUrl || placeholderImage(entry.term), alt: 'صورة ' + entry.term, class: imgUrl ? 'zoomable' : '', title: imgUrl ? 'دوس تكبّرها' : '', onclick: imgUrl ? () => openLightbox(imgUrl, entry.term, entry.mainImage?.credit) : null }),
-        h('figcaption', { class: 'muted small' }, imgUrl && entry.mainImage ? 'صورة: ' + (entry.mainImage.credit || entry.mainImage.source || '') : (isOnline() ? 'مفيش صورة للكلمة دي لسه.' : 'أوفلاين: الصور محتاجة نت.'))),
+        h('figcaption', { class: 'muted small' }, imgUrl && entry.mainImage ? 'صورة: ' + ((entry.mainImage.credit === 'AI generated' ? 'مولّدة بـAI' : entry.mainImage.credit) || entry.mainImage.source || '') : (isOnline() ? 'مفيش صورة للكلمة دي لسه.' : 'أوفلاين: الصور محتاجة نت.'))),
       (() => { const d = h('details', { class: 'more-menu pic-menu' }, h('summary', { class: 'link-btn' }, [icon('camera'), 'غيّر الصورة']),
         h('div', { class: 'menu' }, h('button', { type: 'button', onclick: () => { d.open = false; pickMyPhoto(); } }, [icon('image'), 'صورتي']),
           myPhoto ? h('button', { type: 'button', onclick: async () => { d.open = false; await kvSet('photo:' + entry.term, null); imgUrl = null; ensureImage(); } }, [icon('trash'), 'شيل صورتي']) : null,
@@ -171,6 +192,8 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     return wrap;
   }
   draw(); ensureImage();
+  // One repair pass for definitions that were stored cut off.
+  repairClipped(entry).then((ok) => { if (ok) draw(); }).catch(() => {});
   if (enrich) enrich.then(() => { if (root.isConnected) draw(); });
   else if ((entry.arabicPending || entry.arV !== 2) && isOnline() && !translated) { translated = true; fillArabic(entry).then(async () => { await saveEntry(entry); if (root.isConnected) draw(); }); }
   return root;
