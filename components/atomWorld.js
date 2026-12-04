@@ -123,7 +123,8 @@ function layout(shape, atoms, n, S = 1) {
     for (let i = 0; i < 9; i++) { const r = 14 + Math.random() * 8, u = Math.random() * 6.283, v = Math.acos(2 * Math.random() - 1); L.far.push({ pos: [r * Math.sin(v) * Math.cos(u), r * Math.cos(v), r * Math.sin(v) * Math.sin(u)], color: [0.3, 0.22, 0.45], size: 16 }); }
   } else if (shape === 'atom') {
     L.orbit = true; const ringsSegs = []; const ringA = []; const shN = (gi) => clamp(Math.ceil((gcnt[gi] || 1) / 11), 3, 7); // كل 11 كلمة تقريبًا = مدار جديد
-    atoms.forEach((a) => { const o = a.k % shN(a.gi); a.orb = { c: centers[a.gi], r: 0.42 * gk(a.gi) + o * 0.34 * Math.sqrt(gk(a.gi)) + (n === 1 ? 0.45 : 0), ang: a.rnd[0] * 6.283, sp: (0.7 - o * 0.2) * (a.k % 2 ? 1 : 1), tl: (a.gi % 3) * 0.28 - 0.2, o }; a.amp = 0; });
+    /* المتعلَّمة في المدارات الجوّانية */ const rank = {}; { const byG = {}; atoms.forEach((a, i) => { (byG[a.gi] = byG[a.gi] || []).push(i); }); Object.values(byG).forEach((ix) => { ix.slice().sort((p, q) => (atoms[q].learned - atoms[p].learned) || (p - q)).forEach((i, r) => { rank[i] = r; }); }); }
+    atoms.forEach((a, ai) => { const per = Math.ceil((gcnt[a.gi] || 1) / shN(a.gi)); const o = Math.min(shN(a.gi) - 1, Math.floor(rank[ai] / per)); a.orb = { c: centers[a.gi], r: 0.42 * gk(a.gi) + o * 0.34 * Math.sqrt(gk(a.gi)) + (n === 1 ? 0.45 : 0), ang: a.rnd[0] * 6.283, sp: (0.7 - o * 0.2) * (a.k % 2 ? 1 : 1), tl: (a.gi % 3) * 0.28 - 0.2, o }; a.amp = 0; });
     centers.forEach((c, gi) => {
       for (let i = 0; i < 11; i++) L.decor.push({ pos: [c[0] + gauss() * 0.09, c[1] + gauss() * 0.09, c[2] + gauss() * 0.09], color: i % 2 ? [1, 0.42, 0.32] : [0.55, 0.68, 1], size: 6.5 });
       L.soft.push({ pos: c, color: [0.6, 0.42, 0.2], size: n === 1 ? 70 : 46 });
@@ -155,13 +156,16 @@ function layout(shape, atoms, n, S = 1) {
     farSphere(90, 9, 20, () => [0.55, 0.25, 0.5], 14, 30);
   } else if (shape === 'ocean') {
     L.tent = atoms.length <= 150;
-    atoms.forEach((a) => { const c = centers[a.gi]; const u = a.rnd[0] * 6.283, v = Math.acos(2 * a.rnd[1] - 1), r = (0.3 + a.rnd[2] * 1.2) * gk(a.gi); a.base = [c[0] + Math.sin(v) * Math.cos(u) * r * 1.3, c[1] + Math.cos(v) * r, c[2] + Math.sin(v) * Math.sin(u) * r * 1.3]; a.amp = 0.16; });
+    atoms.forEach((a) => { const c = centers[a.gi]; const u = a.rnd[0] * 6.283, v = Math.acos(2 * a.rnd[1] - 1), r = (0.3 + a.rnd[2] * 1.2) * gk(a.gi); a.base = [c[0] + Math.sin(v) * Math.cos(u) * r * 1.3, c[1] + Math.cos(v) * r, c[2] + Math.sin(v) * Math.sin(u) * r * 1.3]; a.amp = 0.16; a.base[1] += a.learned ? 0.7 : -0.5; });
     for (let i = 0; i < 45; i++) L.decor.push({ rise: [(Math.random() - 0.5) * 8, Math.random() * 8 - 4, (Math.random() - 0.5) * 8, 0.12 + Math.random() * 0.25, Math.random() * 6.28], color: [0.75, 0.97, 1], size: 1.4 + Math.random() * 2.2 });
     for (let i = 0; i < 16; i++) L.soft.push({ pos: [(Math.random() - 0.5) * 9, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 9], color: [0.05, 0.3, 0.32], size: 80 + Math.random() * 80 });
     farSphere(240, 8, 22, () => [0.55, 0.9, 0.95], 1.6, 4);
+    for (let i = 0; i < 6; i++) L.soft.push({ pos: [(Math.random() - 0.5) * 7, 3.6 + Math.random() * 0.6, (Math.random() - 0.5) * 7], color: [0.5, 0.95, 0.9], size: 120 + Math.random() * 60 }); // ضوء السطح فوق
   } else {
     atoms.forEach((a) => { const c = centers[a.gi]; const u = a.rnd[0] * 6.283, v = Math.acos(2 * a.rnd[1] - 1), r = (0.3 + a.rnd[2] * 0.42) * gk(a.gi); a.base = [c[0] + Math.sin(v) * Math.cos(u) * r, c[1] + Math.cos(v) * r, c[2] + Math.sin(v) * Math.sin(u) * r]; a.amp = 0.05 + Math.random() * 0.05; });
     const cl = []; for (let i = 0; i < centers.length; i++) for (let j = i + 1; j < centers.length; j++) cl.push([centers[i], centers[j]]); L.lines.push({ segs: cl, a: 0.2, c: 'link' });
+    const cons = []; atoms.forEach((a, i) => { let bj = -1, bd = 1e9; atoms.forEach((b, j) => { if (j === i || b.gi !== a.gi) return; const d = Math.hypot(a.base[0] - b.base[0], a.base[1] - b.base[1], a.base[2] - b.base[2]); if (d < bd) { bd = d; bj = j; } }); if (bj > i || (bj >= 0 && bj < i && atoms[bj].k > a.k)) cons.push([a.base, atoms[bj].base]); });
+    if (cons.length) L.lines.push({ segs: cons, a: 0.34, c: 'link' }); // كوكبات: كل كلمة متوصّلة بأقرب جارة في قايمتها
     farSphere(130, 10, 22, () => [0.6, 0.72, 1], 1.8, 4);
   }
   return L;
@@ -210,7 +214,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     h('span', {}, h('i', { class: 'dot learned' }), ' متعلمة ', arNum(groups.reduce((a, g) => a + g.terms.filter((t) => t.learned).length, 0))),
     h('span', {}, h('i', { class: 'dot learning' }), ' بتتعلمها ', arNum(groups.reduce((a, g) => a + g.terms.filter((t) => !t.learned).length, 0))),
     shown < total ? h('span', { class: 'atom-count' }, `بنعرض ${arNum(shown)} من ${arNum(total)} ذرة`) : null));
-  if (!atoms.length) { wrap.classList.remove('is-entering'); enterBtn.remove(); return wrap; }
+  if (!atoms.length) { wrap.classList.remove('is-entering'); enterBtn.remove(); wrap.querySelector('.atom-legend')?.remove(); return wrap; }
 
   const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false }) || canvas.getContext('experimental-webgl');
   if (!gl) { wrap.classList.remove('is-entering'); wrap.append(h('p', { class: 'muted' }, 'المتصفح ده مش بيدعم WebGL، فمش هنقدر نعرض عالم الذرات. الأرقام تحت شغالة عادي.')); return wrap; }
@@ -550,7 +554,8 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   /* ---------- تاب الكلمة جوه العالم ---------- */
   let sheetTerm = '';
   const say = () => { if (sheetTerm) import('../services/speechService.js').then((m) => m.speak(sheetTerm, 'us')).catch(() => {}); };
-  async function openSheet(i) {
+  function recall(i) { if (shapeId !== 'neural') return; const a = atoms[i]; const near = atoms.map((b, j) => [Math.hypot(a.base[0] - b.base[0], a.base[1] - b.base[1], a.base[2] - b.base[2]), j]).filter((x) => x[1] !== i).sort((x, y) => x[0] - y[0]).slice(0, 4); flash[i] = 1; near.forEach(([, j], q) => setTimeout(() => { flash[j] = 1; }, 160 + q * 140)); }
+  async function openSheet(i) { recall(i);
     const t = atoms[i].term; sheetTerm = t; sWord.textContent = t; sPos.textContent = ''; sAr.textContent = ''; sDef.textContent = '';
     closeThemes(); sheet.classList.add('on');
     try {
