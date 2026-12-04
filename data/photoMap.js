@@ -9,7 +9,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "A S M Jobaer",
 "note_ar": "نفس صورة airplane (مرادف)",
-"set": "new"
+"set": "new",
+"author_clean": "A S M Jobaer"
 },
 {
 "word": "airplane",
@@ -19,7 +20,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "A S M Jobaer",
 "note_ar": "طيارة ركاب في السما، من غير لاڤري ولا براند (سيلويت)",
-"set": "new"
+"set": "new",
+"author_clean": "A S M Jobaer"
 },
 {
 "word": "airport",
@@ -29,7 +31,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
 "author": "G B_NZ",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "G B_NZ"
 },
 {
 "word": "apple",
@@ -39,7 +42,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
 "author": "fir0002  flagstaffotos [at] gmail.com\n\t\tCanon 20D + Sigma 150mm f/2.8",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Fir0002"
 },
 {
 "word": "automobile",
@@ -49,7 +53,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Daniel Lu (User:dllu)",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Daniel Lu"
 },
 {
 "word": "backpack",
@@ -59,7 +64,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "SGrabarczuk (WMF)",
 "note_ar": "شنطة ظهر مع عصي مشي",
-"set": "new"
+"set": "new",
+"author_clean": "SGrabarczuk"
 },
 {
 "word": "bag",
@@ -69,7 +75,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Bolsapubli",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Bolsapubli"
 },
 {
 "word": "ball",
@@ -79,7 +86,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "author": "Conrad 7",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Conrad 7"
 },
 {
 "word": "banana",
@@ -89,7 +97,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
 "author": "TimothyPilgrim",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "TimothyPilgrim"
 },
 {
 "word": "bank",
@@ -99,7 +108,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Adrian Pingstone",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Adrian Pingstone"
 },
 {
 "word": "bathroom",
@@ -109,7 +119,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/3.0",
 "author": "AguyfromacityinNL",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "AguyfromacityinNL"
 },
 {
 "word": "beach",
@@ -119,7 +130,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.0",
 "author": "Daniel Dudek",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Daniel Dudek"
 },
 {
 "word": "bear",
@@ -129,7 +141,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://artlibre.org/licence/lal/en",
 "author": "Jean-noël Lafargue",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Jean-noël Lafargue"
 },
 {
 "word": "bed",
@@ -139,7 +152,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.0",
 "author": "Shixart1985",
 "note_ar": "سرير واضح مفروش نضيف",
-"set": "new"
+"set": "new",
+"author_clean": "Shixart1985"
 },
 {
 "word": "bee",
@@ -149,7 +163,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.0",
 "author": "Graham Wise from Brisbane, Australia",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Graham Wise"
 },
 {
 "word": "bicycle",
@@ -159,7 +174,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.0",
 "author": "齐健 from Peking, People's Republic of China",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "齐健"
 },
 {
 "word": "bike",
@@ -169,7 +185,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.0",
 "author": "齐健 from Peking, People's Republic of China",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "齐健"
 },
 {
 "word": "bird",
@@ -179,7 +196,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "C. Robiller / naturlichter.de (Hyla meridionalis)",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "C. Robiller"
 },
 {
 "word": "blanket",
@@ -189,7 +207,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Durova",
 "note_ar": "بطانية كروشيه بيضا مفرودة، من غير كتابة",
-"set": "new"
+"set": "new",
+"author_clean": "Durova"
 },
 {
 "word": "boat",
@@ -199,7 +218,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Kondicherry",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Kondicherry"
 },
 {
 "word": "book",
@@ -209,7 +229,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
 "author": "NYC Wanderer (Kevin Eng)",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "NYC Wanderer"
 },
 {
 "word": "bottle",
@@ -219,7 +240,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Aurélien Mole",
 "note_ar": "زجاجة زجاج خضراء فاضية، خلفية بيضا، من غير أي كتابة",
-"set": "new"
+"set": "new",
+"author_clean": "Aurélien Mole"
 },
 {
 "word": "box",
@@ -229,7 +251,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Unknown authorUnknown author",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Unknown author"
 },
 {
 "word": "bread",
@@ -239,7 +262,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "3268zauber",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "3268zauber"
 },
 {
 "word": "bridge",
@@ -249,7 +273,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://www.gnu.org/copyleft/fdl.html",
 "author": "Dantla from de.wikipedia",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Dantla"
 },
 {
 "word": "broom",
@@ -259,7 +284,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "عارون",
 "note_ar": "مكنسة قش على أرضية خشب",
-"set": "new"
+"set": "new",
+"author_clean": "عارون"
 },
 {
 "word": "bucket",
@@ -269,7 +295,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Baral",
 "note_ar": "سطل صفيح بمقبض",
-"set": "new"
+"set": "new",
+"author_clean": "Baral"
 },
 {
 "word": "bus",
@@ -279,7 +306,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "SIA321",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "SIA321"
 },
 {
 "word": "butterfly",
@@ -289,7 +317,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.0",
 "author": "fesoj",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "fesoj"
 },
 {
 "word": "cake",
@@ -299,7 +328,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Scheinwerfermann",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Scheinwerfermann"
 },
 {
 "word": "calculator",
@@ -309,7 +339,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Coyau",
 "note_ar": "آلة حاسبة إلكترونية",
-"set": "new"
+"set": "new",
+"author_clean": "Coyau"
 },
 {
 "word": "camera",
@@ -319,7 +350,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Kameraprojekt Graz 2015",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Kameraprojekt Graz 2015"
 },
 {
 "word": "car",
@@ -329,7 +361,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Daniel Lu (User:dllu)",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Daniel Lu"
 },
 {
 "word": "carrot",
@@ -339,7 +372,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Evan-Amos",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Evan-Amos"
 },
 {
 "word": "cat",
@@ -349,7 +383,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
 "author": "Karin Langner-Bahmann, upload von Martin Bahmann",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Karin Langner-Bahmann"
 },
 {
 "word": "chair",
@@ -359,7 +394,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Dietmar Rabich",
 "note_ar": "كراسي مقهى بجانب البحر",
-"set": "new"
+"set": "new",
+"author_clean": "Dietmar Rabich"
 },
 {
 "word": "cheese",
@@ -369,7 +405,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.0",
 "author": "Tim Reckmann",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Tim Reckmann"
 },
 {
 "word": "chicken",
@@ -379,7 +416,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
 "author": "Andrei Niemimäki from Turku, Finland",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Andrei Niemimäki"
 },
 {
 "word": "chocolate",
@@ -389,7 +427,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Lynnereal",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Lynnereal"
 },
 {
 "word": "church",
@@ -399,7 +438,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "author": "Atleett",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Atleett"
 },
 {
 "word": "city",
@@ -409,7 +449,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "John.wp.phillips",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "John.wp.phillips"
 },
 {
 "word": "clock",
@@ -419,7 +460,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "author": "Christoph Braun",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Christoph Braun"
 },
 {
 "word": "cloud",
@@ -429,7 +471,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "ADARSHluck",
 "note_ar": "سحب ريشية في السما",
-"set": "new"
+"set": "new",
+"author_clean": "ADARSHluck"
 },
 {
 "word": "coffee",
@@ -439,7 +482,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.0",
 "author": "Bex Walton",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Bex Walton"
 },
 {
 "word": "comb",
@@ -449,7 +493,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Crisco 1492",
 "note_ar": "مشط أسود على أبيض",
-"set": "new"
+"set": "new",
+"author_clean": "Crisco 1492"
 },
 {
 "word": "computer",
@@ -459,7 +504,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "author": "최광모 (Choe Kwangmo)",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "최광모"
 },
 {
 "word": "cow",
@@ -469,7 +515,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Kim Hansen",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Kim Hansen"
 },
 {
 "word": "cup",
@@ -479,7 +526,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
 "author": "Julius Schorzman",
 "note_ar": "فنجان قهوة وصحن",
-"set": "new"
+"set": "new",
+"author_clean": "Julius Schorzman"
 },
 {
 "word": "curtain",
@@ -489,7 +537,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Rj1979",
 "note_ar": "ستارة خفيفة على شباك يطل على البحر",
-"set": "new"
+"set": "new",
+"author_clean": "Rj1979"
 },
 {
 "word": "desert",
@@ -499,7 +548,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Nepenthes",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Nepenthes"
 },
 {
 "word": "dog",
@@ -509,7 +559,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.0",
 "author": "M. Rehemtulla",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "M. Rehemtulla"
 },
 {
 "word": "door",
@@ -519,7 +570,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Kwameghana",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Kwameghana"
 },
 {
 "word": "dress",
@@ -529,7 +581,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "author": "Wikimedia Commons",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "The Metropolitan Museum of Art"
 },
 {
 "word": "duck",
@@ -539,7 +592,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
 "author": "Mdf",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Mdf"
 },
 {
 "word": "ear",
@@ -549,7 +603,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Genusfotografen (Tomas Gunnarsson) / Wikimedia Sverige",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Tomas Gunnarsson"
 },
 {
 "word": "egg",
@@ -559,7 +614,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Horacio Cambeiro",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Horacio Cambeiro"
 },
 {
 "word": "elephant",
@@ -569,7 +625,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
 "author": "Muhammad Mahdi Karim Facebook\n\n\n\n\n\nThe making of this document was supported by Wikimedia CH. (Submit your project!)\nFor all the files concerned, please see the category Supported by Wikimedia CH.\n\n\nالعربية ∙ বাংলা ∙ čeština ∙ Deutsch ∙ English ∙ Esperanto ∙ español ∙ français ∙ galego ∙ हिन्दी ∙ magyar ∙ italiano ∙ 日本語 ∙ македонски ∙ Nederlands ∙ português do Brasil ∙ rumantsch ∙ русский ∙ sicilianu ∙ slovenščina ∙ தமிழ் ∙ українська ∙ 中文 ∙ +/−",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Muhammad Mahdi Karim"
 },
 {
 "word": "envelope",
@@ -579,7 +636,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://web.archive.org/web/20230926203737/https://creativecommons.org/licenses/publicdoma",
 "author": "Martin Vorel",
 "note_ar": "كوّمة أظرف ورقية بيضاء",
-"set": "new"
+"set": "new",
+"author_clean": "Martin Vorel"
 },
 {
 "word": "eraser",
@@ -589,7 +647,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "ZooFari",
 "note_ar": "أستيكة وردية",
-"set": "new"
+"set": "new",
+"author_clean": "ZooFari"
 },
 {
 "word": "eye",
@@ -599,7 +658,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "ROTFLOLEB",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "ROTFLOLEB"
 },
 {
 "word": "farm",
@@ -609,7 +669,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "SharonPapierdreams",
 "note_ar": "حظيرة مزرعة في أرض زراعية",
-"set": "new"
+"set": "new",
+"author_clean": "SharonPapierdreams"
 },
 {
 "word": "fence",
@@ -619,7 +680,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Basile Morin",
 "note_ar": "سور خشبي",
-"set": "new"
+"set": "new",
+"author_clean": "Basile Morin"
 },
 {
 "word": "fire",
@@ -629,7 +691,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
 "author": "Fir0002",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Fir0002"
 },
 {
 "word": "fish",
@@ -639,7 +702,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "H. Zell",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "H. Zell"
 },
 {
 "word": "flower",
@@ -649,7 +713,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Ianaré Sévi",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Ianaré Sévi"
 },
 {
 "word": "food",
@@ -659,7 +724,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Unknown authorUnknown author",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Unknown author"
 },
 {
 "word": "foot",
@@ -669,7 +735,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Genusfotografen (Tomas Gunnarsson) / Wikimedia",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Tomas Gunnarsson"
 },
 {
 "word": "forest",
@@ -679,7 +746,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
 "author": "lubasi",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "lubasi"
 },
 {
 "word": "fork",
@@ -689,7 +757,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Franz van Duns",
 "note_ar": "شوكة مع سكين وملعقة",
-"set": "new"
+"set": "new",
+"author_clean": "Franz van Duns"
 },
 {
 "word": "fridge",
@@ -699,7 +768,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "author": "Tomwsulcer",
 "note_ar": "تلاجة ستانلس في مطبخ",
-"set": "new"
+"set": "new",
+"author_clean": "Tomwsulcer"
 },
 {
 "word": "garage",
@@ -709,7 +779,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Velvet",
 "note_ar": "جراج في واجهة بيت",
-"set": "new"
+"set": "new",
+"author_clean": "Velvet"
 },
 {
 "word": "garden",
@@ -719,7 +790,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Johnalanbarr",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Johnalanbarr"
 },
 {
 "word": "gate",
@@ -729,7 +801,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "author": "Simon Cobb",
 "note_ar": "بوابة جنينة حجرية",
-"set": "new"
+"set": "new",
+"author_clean": "Simon Cobb"
 },
 {
 "word": "glasses",
@@ -739,7 +812,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Jacek Halicki",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Jacek Halicki"
 },
 {
 "word": "glove",
@@ -749,7 +823,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Frzzl",
 "note_ar": "جوانتي شغل جلد أبيض",
-"set": "new"
+"set": "new",
+"author_clean": "Frzzl"
 },
 {
 "word": "grape",
@@ -759,7 +834,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Vijay Kumar Soren",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Vijay Kumar Soren"
 },
 {
 "word": "guitar",
@@ -769,7 +845,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/2.0/de/deed.en",
 "author": "User:Martin Möller Talk",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Martin Möller"
 },
 {
 "word": "hammer",
@@ -779,7 +856,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "author": "B137",
 "note_ar": "مطرقة على جذع شجرة",
-"set": "new"
+"set": "new",
+"author_clean": "B137"
 },
 {
 "word": "hand",
@@ -789,7 +867,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Genusfotografen (Tomas Gunnarsson) / Wikimedia",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Tomas Gunnarsson"
 },
 {
 "word": "hat",
@@ -799,7 +878,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
 "author": "Michael Coghlan from Adelaide, Australia",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Michael Coghlan"
 },
 {
 "word": "headphone",
@@ -809,7 +889,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
 "author": "No machine-readable author provided. PJ assumed (based on copyright claims).",
 "note_ar": "هيدفون على أبيض",
-"set": "new"
+"set": "new",
+"author_clean": "PJ"
 },
 {
 "word": "horse",
@@ -819,7 +900,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
 "author": "Nokota_Horses.jpg: François Marchal\nderivative work: Dana boomer (talk)",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "François Marchal"
 },
 {
 "word": "hospital",
@@ -829,7 +911,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "H501zalc",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "H501zalc"
 },
 {
 "word": "hotel",
@@ -839,7 +922,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Terragio67",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Terragio67"
 },
 {
 "word": "house",
@@ -849,7 +933,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Emlekmegörzö",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Emlekmegörzö"
 },
 {
 "word": "island",
@@ -859,7 +944,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Glinard",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Glinard"
 },
 {
 "word": "jacket",
@@ -869,7 +955,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/2.0/fr/deed.en",
 "author": "Rama",
 "note_ar": "جواكيت جلد معلقة على شماعة، مش على مانيكان",
-"set": "new"
+"set": "new",
+"author_clean": "Rama"
 },
 {
 "word": "kettle",
@@ -879,7 +966,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.0",
 "author": "Didriks",
 "note_ar": "كاتيل ستانلس على بوتاجاز",
-"set": "new"
+"set": "new",
+"author_clean": "Didriks"
 },
 {
 "word": "key",
@@ -889,7 +977,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/4.0",
 "author": "Trougnouf",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Trougnouf"
 },
 {
 "word": "keyboard",
@@ -899,7 +988,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "MichaelMaggs",
 "note_ar": "كيبورد كمبيوتر",
-"set": "new"
+"set": "new",
+"author_clean": "MichaelMaggs"
 },
 {
 "word": "kitchen",
@@ -909,7 +999,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "RadioFan (talk)",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "RadioFan"
 },
 {
 "word": "knife",
@@ -919,7 +1010,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Frank Schulenburg",
 "note_ar": "سكين مطبخ",
-"set": "new"
+"set": "new",
+"author_clean": "Frank Schulenburg"
 },
 {
 "word": "lake",
@@ -929,7 +1021,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
 "author": "No machine-readable author provided. Marius~commonswiki assumed (based on copyright claims).",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Marius"
 },
 {
 "word": "lamp",
@@ -939,7 +1032,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Hidalgo944",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Hidalgo944"
 },
 {
 "word": "leaf",
@@ -949,7 +1043,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
 "author": "Photo by and (c)2007 Derek Ramsey (Ram-Man)",
 "note_ar": "ورقة خضراء عليها دعسوقة",
-"set": "new"
+"set": "new",
+"author_clean": "Derek Ramsey"
 },
 {
 "word": "lemon",
@@ -959,7 +1054,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Elena Chochkova",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Elena Chochkova"
 },
 {
 "word": "library",
@@ -969,7 +1065,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.0",
 "author": "Joe Crawford from Moorpark, California, USA",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Joe Crawford"
 },
 {
 "word": "lion",
@@ -979,7 +1076,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Giles Laurent",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Giles Laurent"
 },
 {
 "word": "market",
@@ -989,7 +1087,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Lasthib",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Lasthib"
 },
 {
 "word": "meat",
@@ -999,7 +1098,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Unknown photographer",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Unknown photographer"
 },
 {
 "word": "milk",
@@ -1009,7 +1109,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.0",
 "author": "NIAID",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "NIAID"
 },
 {
 "word": "mirror",
@@ -1019,7 +1120,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
 "author": "Cgs",
 "note_ar": "مرايا بإطار خشب واقفة بتعكس الأصيص، المرايا هي الموضوع",
-"set": "new"
+"set": "new",
+"author_clean": "Cgs"
 },
 {
 "word": "money",
@@ -1029,7 +1131,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Avij (talk · contribs)",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Avij"
 },
 {
 "word": "monkey",
@@ -1039,7 +1142,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Deerpeter",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Deerpeter"
 },
 {
 "word": "moon",
@@ -1049,7 +1153,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
 "author": "Fir0002",
 "note_ar": "القمر بين السحب",
-"set": "new"
+"set": "new",
+"author_clean": "Fir0002"
 },
 {
 "word": "mosque",
@@ -1059,7 +1164,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "King Eliot",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "King Eliot"
 },
 {
 "word": "mountain",
@@ -1069,7 +1175,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/2.5",
 "author": "Luca Galuzzi (Lucag)",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Luca Galuzzi"
 },
 {
 "word": "museum",
@@ -1079,7 +1186,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "LuisCG11",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "LuisCG11"
 },
 {
 "word": "nose",
@@ -1089,7 +1197,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
 "author": "Franco Folini",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Franco Folini"
 },
 {
 "word": "notebook",
@@ -1099,7 +1208,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Jairus Monilla",
 "note_ar": "نوتة مفتوحة بخط يد",
-"set": "new"
+"set": "new",
+"author_clean": "Jairus Monilla"
 },
 {
 "word": "onion",
@@ -1109,7 +1219,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Colin",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Colin"
 },
 {
 "word": "orange",
@@ -1119,7 +1230,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Ivar Leidus",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Ivar Leidus"
 },
 {
 "word": "oven",
@@ -1129,7 +1241,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Donald Trung",
 "note_ar": "فرن مدمج في مطبخ",
-"set": "new"
+"set": "new",
+"author_clean": "Donald Trung Quoc Don"
 },
 {
 "word": "pan",
@@ -1139,7 +1252,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.0",
 "author": "Rene Ehrhardt",
 "note_ar": "طاسة بها سجق على النار",
-"set": "new"
+"set": "new",
+"author_clean": "Rene Ehrhardt"
 },
 {
 "word": "park",
@@ -1149,7 +1263,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "File:Halleyparknovember.jpg: Celco85\nderivative work: Georgfotoart",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Celco85"
 },
 {
 "word": "pen",
@@ -1159,7 +1274,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Vadim Zhuravlev",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Vadim Zhuravlev"
 },
 {
 "word": "pencil",
@@ -1169,7 +1285,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/3.0",
 "author": "Original uploader was Dmgerman at en.wikipedia",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Dmgerman"
 },
 {
 "word": "phone",
@@ -1179,7 +1296,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Berthold Werner",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Berthold Werner"
 },
 {
 "word": "pig",
@@ -1189,7 +1307,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "kallerna",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "kallerna"
 },
 {
 "word": "pillow",
@@ -1199,7 +1318,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Lpinaye",
 "note_ar": "وسادات على سرير",
-"set": "new"
+"set": "new",
+"author_clean": "Lpinaye"
 },
 {
 "word": "pizza",
@@ -1209,7 +1329,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "author": "igorovsyannykov",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "igorovsyannykov"
 },
 {
 "word": "plane",
@@ -1219,7 +1340,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "A S M Jobaer",
 "note_ar": "نفس صورة airplane (مرادف)",
-"set": "new"
+"set": "new",
+"author_clean": "A S M Jobaer"
 },
 {
 "word": "plate",
@@ -1229,7 +1351,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Globetrotter19",
 "note_ar": "طبق خزف مزخرف فاضي",
-"set": "new"
+"set": "new",
+"author_clean": "Globetrotter19"
 },
 {
 "word": "pot",
@@ -1239,7 +1362,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.0",
 "author": "Auckland Museum Collections from Auckland, Aotearoa New Zealand",
 "note_ar": "حلة حديد زهر",
-"set": "new"
+"set": "new",
+"author_clean": "Auckland Museum Collections"
 },
 {
 "word": "potato",
@@ -1249,7 +1373,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Scott Bauer, USDA ARS",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Scott Bauer, USDA ARS"
 },
 {
 "word": "rabbit",
@@ -1259,7 +1384,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/3.0",
 "author": "JM Ligero Loarte",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "JM Ligero Loarte"
 },
 {
 "word": "rainbow",
@@ -1269,7 +1395,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Rhododendrites",
 "note_ar": "قوس قزح فوق البحر",
-"set": "new"
+"set": "new",
+"author_clean": "Rhododendrites"
 },
 {
 "word": "restaurant",
@@ -1279,7 +1406,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Mcg2132",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Mcg2132"
 },
 {
 "word": "rice",
@@ -1289,7 +1417,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "author": "Judgefloro",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Judgefloro"
 },
 {
 "word": "river",
@@ -1299,7 +1428,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Basile Morin",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Basile Morin"
 },
 {
 "word": "road",
@@ -1309,7 +1439,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Ermell",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Ermell"
 },
 {
 "word": "roof",
@@ -1319,7 +1450,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/3.0",
 "author": "Foto: Jonn Leffmann",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Jonn Leffmann"
 },
 {
 "word": "salad",
@@ -1329,7 +1461,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
 "author": "fir0002  flagstaffotos [at] gmail.com\n\t\tCanon 20D + Canon 17-40mm f/4 L",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Fir0002"
 },
 {
 "word": "salt",
@@ -1339,7 +1472,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Poyraz 72",
 "note_ar": "ملح ناعم في كومة وجنبه مملحة",
-"set": "new"
+"set": "new",
+"author_clean": "Poyraz 72"
 },
 {
 "word": "school",
@@ -1349,7 +1483,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/4.0",
 "author": "S. Kleinmichel",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "S. Kleinmichel"
 },
 {
 "word": "scissors",
@@ -1359,7 +1494,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "ZooFari",
 "note_ar": "مقص أزرق",
-"set": "new"
+"set": "new",
+"author_clean": "ZooFari"
 },
 {
 "word": "screwdriver",
@@ -1369,7 +1505,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "J.C. Fields (Talk) (Uploads)",
 "note_ar": "مفك بمقبض أصفر وأزرق",
-"set": "new"
+"set": "new",
+"author_clean": "J.C. Fields"
 },
 {
 "word": "sea",
@@ -1379,7 +1516,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "author": "Nicole Vanlimbeek",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Nicole Vanlimbeek"
 },
 {
 "word": "sheep",
@@ -1389,7 +1527,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Keith Weller",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Keith Weller"
 },
 {
 "word": "ship",
@@ -1399,7 +1538,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
 "author": "Ajepbah",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Ajepbah"
 },
 {
 "word": "shirt",
@@ -1409,7 +1549,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Incal",
 "note_ar": "قميص مطوي على خلفية بيضا",
-"set": "new"
+"set": "new",
+"author_clean": "Incal"
 },
 {
 "word": "shoe",
@@ -1419,7 +1560,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/3.0/no/deed.en",
 "author": "Wikimedia Commons",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Nordiska museet"
 },
 {
 "word": "shop",
@@ -1429,7 +1571,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Diego Delso",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Diego Delso"
 },
 {
 "word": "snake",
@@ -1439,7 +1582,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
 "author": "Rushenb",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Rushenb"
 },
 {
 "word": "soap",
@@ -1449,7 +1593,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Bernard Gagnon",
 "note_ar": "قوالب صابون حلبي",
-"set": "new"
+"set": "new",
+"author_clean": "Bernard Gagnon"
 },
 {
 "word": "sock",
@@ -1459,7 +1604,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Loggie-log",
 "note_ar": "شراب صوف أبيض نضيف على رجل",
-"set": "new"
+"set": "new",
+"author_clean": "Loggie-log"
 },
 {
 "word": "sofa",
@@ -1469,7 +1615,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "author": "Auguste Émile Leprince-Ringuet",
 "note_ar": "كنبة كلاسيكية منمقة",
-"set": "new"
+"set": "new",
+"author_clean": "Auguste Émile Leprince-Ringuet"
 },
 {
 "word": "soup",
@@ -1479,7 +1626,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Petar Milošević",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Petar Milošević"
 },
 {
 "word": "spoon",
@@ -1489,7 +1637,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Robert,,Ace\"Krampl",
 "note_ar": "ملعقة على خلفية سوداء",
-"set": "new"
+"set": "new",
+"author_clean": "Robert Krampl"
 },
 {
 "word": "stairs",
@@ -1499,7 +1648,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Petar Milošević",
 "note_ar": "سلم حلزوني خشبي",
-"set": "new"
+"set": "new",
+"author_clean": "Petar Milošević"
 },
 {
 "word": "stamp",
@@ -1509,7 +1659,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Unknown authorUnknown author",
 "note_ar": "طابع بريد قديم - النص جزء من الطابع",
-"set": "new"
+"set": "new",
+"author_clean": "Unknown author"
 },
 {
 "word": "star",
@@ -1519,7 +1670,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Michael J. Bennett",
 "note_ar": "سماء ليل مليانة نجوم",
-"set": "new"
+"set": "new",
+"author_clean": "Michael J. Bennett"
 },
 {
 "word": "station",
@@ -1529,7 +1681,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Minseong Kim",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Minseong Kim"
 },
 {
 "word": "stone",
@@ -1539,7 +1692,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "EvanS",
 "note_ar": "حجر كبير واحد (Balanced Rock) من غير أشخاص",
-"set": "new"
+"set": "new",
+"author_clean": "EvanS"
 },
 {
 "word": "strawberry",
@@ -1549,7 +1703,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Ivar Leidus",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Ivar Leidus"
 },
 {
 "word": "street",
@@ -1559,7 +1714,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.5",
 "author": "Onofre_Bouvila.",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Onofre_Bouvila."
 },
 {
 "word": "sugar",
@@ -1569,7 +1725,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Romain Behar",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Romain Behar"
 },
 {
 "word": "suitcase",
@@ -1579,7 +1736,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Sandrine Z",
 "note_ar": "شنطة سفر كلاسيكية",
-"set": "new"
+"set": "new",
+"author_clean": "Sandrine Z"
 },
 {
 "word": "table",
@@ -1589,7 +1747,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "author": "Siobhan Leachman",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Siobhan Leachman"
 },
 {
 "word": "taxi",
@@ -1599,7 +1758,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "author": "Retired electrician",
 "note_ar": "تاكسي أصفر حقيقي بعلامة صغيرة على الباب، من غير نص كبير",
-"set": "new"
+"set": "new",
+"author_clean": "Retired electrician"
 },
 {
 "word": "tea",
@@ -1609,7 +1769,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "AntanO",
 "note_ar": "كوباية شاي زجاج بلون الشاي",
-"set": "new"
+"set": "new",
+"author_clean": "AntanO"
 },
 {
 "word": "telephone",
@@ -1619,7 +1780,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Berthold Werner",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Berthold Werner"
 },
 {
 "word": "ticket",
@@ -1629,7 +1791,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Donald Trung Quoc Don",
 "note_ar": "تذكرة سينما بنص إنجليزي",
-"set": "new"
+"set": "new",
+"author_clean": "Donald Trung Quoc Don"
 },
 {
 "word": "tiger",
@@ -1639,7 +1802,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Charles J. Sharp",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Charles J. Sharp"
 },
 {
 "word": "tomato",
@@ -1649,7 +1813,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
 "author": "Softeis",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Softeis"
 },
 {
 "word": "toothbrush",
@@ -1659,7 +1824,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "Jonas Bergsten",
 "note_ar": "ثلاث فرش أسنان",
-"set": "new"
+"set": "new",
+"author_clean": "Jonas Bergsten"
 },
 {
 "word": "towel",
@@ -1669,7 +1835,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.5",
 "author": "Jessica F.",
 "note_ar": "منشفة قطنية معلقة",
-"set": "new"
+"set": "new",
+"author_clean": "Jessica F."
 },
 {
 "word": "train",
@@ -1679,7 +1846,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
 "author": "Алексей Задонский",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Алексей Задонский"
 },
 {
 "word": "tree",
@@ -1689,7 +1857,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "menergo",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "menergo"
 },
 {
 "word": "tunnel",
@@ -1699,7 +1868,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/4.0",
 "author": "Trougnouf",
 "note_ar": "نفق طريق مضاء بالليل",
-"set": "new"
+"set": "new",
+"author_clean": "Trougnouf"
 },
 {
 "word": "umbrella",
@@ -1709,7 +1879,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "MONNIN Jacques",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "MONNIN Jacques"
 },
 {
 "word": "village",
@@ -1719,7 +1890,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Bin im Garten",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Bin im Garten"
 },
 {
 "word": "wallet",
@@ -1729,7 +1901,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
 "author": "The original uploader was TheArmadillo at English Wikipedia.. Uploaded to Commons by Körne",
 "note_ar": "محفظة جلد مفتوحة فيها فلوس وكارنيه، من غير ماركة",
-"set": "new"
+"set": "new",
+"author_clean": "TheArmadillo"
 },
 {
 "word": "watch",
@@ -1739,7 +1912,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
 "author": "Camwolf12",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Camwolf12"
 },
 {
 "word": "water",
@@ -1749,7 +1923,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "",
 "author": "[1]",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Unknown (public domain)"
 },
 {
 "word": "waterfall",
@@ -1759,7 +1934,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
 "author": "Khunkay",
 "note_ar": "شلال بين الصخور",
-"set": "new"
+"set": "new",
+"author_clean": "Khunkay"
 },
 {
 "word": "window",
@@ -1769,7 +1945,8 @@ export const IMAGE_MANIFEST = [
 "license_url": "https://creativecommons.org/licenses/by/2.0",
 "author": "Edna Winti",
 "note_ar": "",
-"set": "old"
+"set": "old",
+"author_clean": "Edna Winti"
 }
 ];
 export const PHOTO_MAP = Object.fromEntries(IMAGE_MANIFEST.map((e) => [e.word, e.file]));
