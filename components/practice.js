@@ -30,7 +30,16 @@ async function languageTool(text) {
   try {
     const r = await fetch('https://api.languagetool.org/v2/check', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ language: 'en-US', text }) });
     if (!r.ok) throw new Error('http ' + r.status); const j = await r.json();
-    return (j.matches || []).map((m) => ({ msg: m.message, bad: text.slice(m.offset, m.offset + m.length), fix: (m.replacements || []).slice(0, 1).map((x) => x.value), kind: m.rule && m.rule.issueType }));
+    // LanguageTool sends every replacement for the exact span. Some are odd splits of the same fix
+    // ('ap played' for 'applayed'), so prefer a candidate whose word count matches the original.
+    const pickFix = (bad, reps) => {
+      const list = (reps || []).map((x) => String(x.value || '')).filter(Boolean);
+      if (!list.length) return [];
+      const want = (bad.match(/\s+/g) || []).length;
+      const score = (v) => Math.abs((v.match(/\s+/g) || []).length - want) * 10 + (v === bad ? 5 : 0) + v.length * 0.001;
+      return [list.slice().sort((a, b) => score(a) - score(b))[0]];
+    };
+    return (j.matches || []).map((m) => { const bad = text.slice(m.offset, m.offset + m.length); return { msg: m.message, bad, fix: pickFix(bad, m.replacements), kind: m.rule && m.rule.issueType }; });
   } finally { clearTimeout(timer); }
 }
 
@@ -80,8 +89,8 @@ export function pronunciationCompare(entry, accent = 'us') {
   let mine = null; let rec = null; let stream = null; let t0 = 0; let stopTimer; let sr = null; let heard = null; let srEnd = Promise.resolve();
   const recBtn = h('button', { class: 'btn primary', type: 'button' }, [icon('mic'), 'سجّل صوتك']);
   const dictBtn = h('button', { class: 'btn', type: 'button', onclick: () => speak(entry.term, accent, entry.audio || {}) }, [icon('volume'), 'القاموس']);
-  const myBtn = h('button', { class: 'btn', type: 'button', hidden: true }, [icon('volume'), 'My voice']);
-  const bothBtn = h('button', { class: 'btn', type: 'button', hidden: true }, [icon('refresh'), 'Compare both']);
+  const myBtn = h('button', { class: 'btn', type: 'button', hidden: true }, [icon('volume'), 'صوتي']);
+  const bothBtn = h('button', { class: 'btn', type: 'button', hidden: true }, [icon('refresh'), 'قارن الاتنين']);
   const label = (txt) => { clear(recBtn); recBtn.append(icon('mic'), txt); };
   function drawWave(buf) {
     const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height); const d = buf.getChannelData(0); const step = Math.floor(d.length / canvas.width) || 1;
