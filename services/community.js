@@ -19,6 +19,7 @@ async function raw(path, { method = 'GET', body, token, headers = {} } = {}) {
   return data;
 }
 const store = (d) => { const s = { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000, user_id: d.user?.id || load()?.user_id, username: load()?.username || '' }; save(s); return s; };
+export async function accessToken() { return token(); }
 async function token() {
   let s = load(); if (!s) throw Object.assign(new Error('not signed in'), { status: 401 });
   if (s.expires_at - Date.now() < 60000) { try { s = store(await raw('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token } })); } catch (e) { if (e.status === 400 || e.status === 401) save(null); throw e; } }
