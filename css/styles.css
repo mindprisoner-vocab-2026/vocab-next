@@ -728,3 +728,7 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 .k-chatpage > .card.k-row{padding:6px 10px;min-height:0;gap:8px;margin:0}
 .k-chatpage > .card.k-row .k-av{width:32px;height:32px;font-size:1rem}
 .k-chatpage > .card.k-row .k-name{font-size:.95rem}
+
+/* chat: the page itself must not scroll; only the message list does */
+.k-chatpage{position:fixed;left:0;right:0;top:calc(var(--topbar-h,56px));bottom:calc(92px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;padding:8px 12px;background:var(--bg);z-index:16;overflow:hidden;height:auto}
+.k-chatpage .k-chat{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:.4rem 2px 8px}
