@@ -241,6 +241,9 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     palC = { learned: hueShift(base.learned, hue), learning: hueShift(base.learning, hue), link: hueShift(base.link, hue) };
     atoms.forEach((a, i) => { const bc = a.learned ? palC.learned : palC.learning; colors.set(shapeId === 'galaxy' && lay.armTint ? mixc(bc, lay.armTint[a.gi % lay.armTint.length], 0.16) : bc, i * 3); sizes[i] = baseSize[i]; });
     const rgb = (c, f) => c.map((x) => Math.round(clamp(x * f, 0, 1) * 255)).join(' ');
+    // الألوان في الليجند وعينات الألوان لازم تطابق اللي على الشاشة بالظبط (العالم + الباليت + درجة اللون).
+    const hx = (c) => rgbToHex(c); wrap.style.setProperty('--lc1', hx(palC.learned)); wrap.style.setProperty('--lc2', hx(palC.learning));
+    try { PALETTES.forEach((pp, i) => { const sw = palBtns[i] && palBtns[i].querySelector('.sw'); if (!sw) return; const b2 = pp.auto ? WORLDS[shapeId].pal : pp; sw.style.background = `linear-gradient(135deg,${hx(hueShift(b2.learned, hue))},${hx(hueShift(b2.learning, hue))})`; }); } catch { /* الأزرار لسه متعملتش */ }
     wrap.style.setProperty('--ab1', rgb(palC.link, 0.78)); wrap.style.setProperty('--ab2', rgb(palC.learned, 0.7));
     bgBox.style.filter = hue ? `hue-rotate(${hue}deg)` : '';
     lay.decor.forEach((d, j) => colors.set(hueShift(d.color, hue).map((x) => x * 0.6), (N + j) * 3));
