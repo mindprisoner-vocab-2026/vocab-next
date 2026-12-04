@@ -31,6 +31,7 @@ function jitsi(room, listen) {
     'config.prejoinPageEnabled=true',
     'config.requireDisplayName=true',
     'config.disableDeepLinking=true',
+    'config.p2p.enabled=false', // media goes via the server, not directly between phones
   ];
   return `https://meet.ffmuc.net/${encodeURIComponent(room)}#${parts.join('&')}`;
 }
