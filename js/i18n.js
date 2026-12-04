@@ -1,0 +1,43 @@
+// نظام الترجمة: مفتاح لكل نص، جمع صحيح، تنسيق أرقام وتواريخ لكل لغة. اللغة محفوظة على الجهاز.
+export const LANGS = [
+  { id: 'ar', name: 'العربية', dir: 'rtl', locale: 'ar-EG' },
+  { id: 'en', name: 'English', dir: 'ltr', locale: 'en-GB' },
+  { id: 'de', name: 'Deutsch', dir: 'ltr', locale: 'de-DE' },
+  { id: 'fr', name: 'Français', dir: 'ltr', locale: 'fr-FR' },
+];
+const KEY = 'kalima-ui-lang';
+let lang = 'ar'; let dict = {}; let base = {}; let plural = new Intl.PluralRules('ar');
+const info = () => LANGS.find((l) => l.id === lang) || LANGS[0];
+export const getLang = () => lang;
+export const isRtl = () => info().dir === 'rtl';
+export const locale = () => info().locale;
+function detect() {
+  try { const s = localStorage.getItem(KEY); if (LANGS.some((l) => l.id === s)) return s; } catch { /* ignore */ }
+  return 'ar'; // التطبيق عربي أولا. اللغة الافتراضية مش بتتخمّن من المتصفح.
+}
+async function load(id) { return (await import(`../i18n/${id}.js`)).default; }
+function apply() {
+  const el = document.documentElement; el.lang = lang; el.dir = info().dir;
+  try { document.title = t('app.name'); } catch { /* ignore */ }
+}
+export async function initI18n() {
+  lang = detect(); base = await load('ar'); dict = lang === 'ar' ? base : await load(lang);
+  plural = new Intl.PluralRules(info().locale); apply();
+}
+export async function setLang(id) {
+  if (!LANGS.some((l) => l.id === id)) return;
+  try { localStorage.setItem(KEY, id); } catch { /* ignore */ }
+  location.reload(); // أبسط وأضمن: كل الصفحات بتتبني من الأول باللغة الجديدة
+}
+const fmtParams = (s, p) => s.replace(/\{(\w+)\}/g, (m, k) => (p && p[k] !== undefined ? String(p[k]) : m));
+// t('key', { n: 3 }) — لو القيمة كائن فيه one/other.. بنختار حسب p.n
+export function t(key, p) {
+  let v = dict[key]; if (v === undefined) v = base[key];
+  if (v === undefined) { if (typeof console !== 'undefined') console.warn('i18n missing', key); return key; }
+  if (v && typeof v === 'object') { const cat = p && p.n !== undefined ? plural.select(+p.n) : 'other'; v = v[cat] ?? v.other ?? ''; }
+  return fmtParams(v, p ? { ...p, ...(p.n !== undefined ? { n: num(p.n) } : {}) } : p);
+}
+const DIG = '٠١٢٣٤٥٦٧٨٩';
+export const num = (n) => { const s = new Intl.NumberFormat(info().locale === 'ar-EG' ? 'en-US' : info().locale).format(+n); return lang === 'ar' ? s.replace(/[0-9]/g, (d) => DIG[+d]).replace(/,/g, '٬') : s; };
+export const fmtDate = (d, opts = { day: 'numeric', month: 'short' }) => new Date(d).toLocaleDateString(info().locale, opts);
+export const fmtDateTime = (d, opts = { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) => new Date(d).toLocaleString(info().locale, opts);
