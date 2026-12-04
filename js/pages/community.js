@@ -177,7 +177,7 @@ async function feedTab(box, me) {
   });
   const week = Date.now() - 7 * 864e5; const best = new Map();
   for (const e of ev) if (e.kind === 'challenge' && new Date(e.created_at) >= week) { const k = e.user_id; const s = e.payload?.score || 0; if (!best.has(k) || s > best.get(k).s) best.set(k, { s, p: e.profile }); }
-  if (best.size > 1) box.append(h('div', { class: 'card' }, h('h3', {}, '🏆 ترتيب التحدي الأسبوع ده'), [...best.values()].sort((a, b) => b.s - a.s).slice(0, 5).map((x, i) => h('div', { class: 'k-row' }, h('span', { class: 'k-rank' }, i + 1), av(x.p), h('span', { class: 'grow' }, nm(x.p)), h('strong', {}, x.s + '/5')))));
+  if (best.size > 1) box.append(h('div', { class: 'card' }, h('h3', {}, '🏆 ترتيب التحدي الأسبوع ده'), [...best.values()].sort((a, b) => b.s - a.s).slice(0, 5).map((x, i) => h('div', { class: 'k-row' }, h('span', { class: 'k-rank' }, arNum(i + 1)), av(x.p), h('span', { class: 'grow' }, nm(x.p)), h('strong', {}, arNum(x.s) + '/٥')))));
   if (!fr.length && !ev.length) { box.append(h('div', { class: 'card empty' }, h('h3', {}, 'لسه مفيش نشاط'), h('p', { class: 'muted' }, 'تابع أصحابك علشان تشوف نشاطهم هنا. ابعتلهم لينك الدعوة بتاعك.'), h('button', { class: 'btn primary', onclick: () => copy(inviteLink(me.username), 'لينك الدعوة اتنسخ.') }, [icon('share'), 'انسخ لينك الدعوة']))); return; }
   for (const e of ev) {
     const t = e.kind === 'challenge' ? `جاب ${arNum(e.payload.score)}/${arNum(e.payload.total || 5)} في تحدي الكلمات (${arNum(e.payload.sec)} ثانية)` : e.kind === 'learned' ? `اتعلم ${arWords(e.payload.n)} الأسبوع ده` : e.kind === 'list' ? `شارك قايمة «${String(e.payload.name || '').slice(0, 60)}» (${arWords(e.payload.n)})` : 'نشاط جديد';
