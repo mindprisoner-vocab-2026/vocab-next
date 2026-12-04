@@ -144,7 +144,7 @@ async function showProfile(p, redraw) {
         : h('button', { class: 'btn primary', onclick: async () => { try { const st = await C.follow(p.id); toast(st === 'pending' ? 'اتبعت طلب المتابعة. مستني موافقته.' : 'بقيت بتتابعه.', 'success'); dlg.close(); redraw?.(); } catch (e) { const bl = await C.blockedIds().catch(() => []); if (bl.includes(p.id)) toast('انت حاجز الشخص ده. ارفع الحظر الأول علشان تتابعه.', 'error'); else toast(msg(e), 'error'); } } }, [icon('user'), ' تابع']));
       if (followsMe && !iFollow) act.append(h('button', { class: 'btn', onclick: async () => { try { const st = await C.follow(p.id); toast(st === 'pending' ? 'اتبعت طلب المتابعة. مستني موافقته.' : 'بقيتوا بتتابعوا بعض.', 'success'); dlg.close(); redraw?.(); } catch (e) { const bl = await C.blockedIds().catch(() => []); if (bl.includes(p.id)) toast('انت حاجز الشخص ده. ارفع الحظر الأول علشان تتابعه.', 'error'); else toast(msg(e), 'error'); } } }, 'تابعه بالمثل'));
       act.append(h('button', { class: 'btn', onclick: async () => { const r = await promptDialog('بلاغ', 'ليه بتبلغ عن @' + f.username + '؟'); if (r) { await C.report(f.username, r).then(() => toast('اتبعت البلاغ. شكرا.', 'success')).catch((e) => toast(msg(e), 'error')); } } }, 'بلاغ'));
-      act.append(h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog('حظر', 'تحظر @' + f.username + '؟ مش هيقدر يتابعك ولا تبعتلك رسايل.', 'حظر', true)) { await C.block(p.id); toast('اتحظر.', 'success'); dlg.close(); redraw?.(); } } }, 'حظر'));
+      act.append(h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog('حظر', 'تحظر @' + f.username + '؟ مش هيقدر يتابعك ولا تبعتلك رسايل.', 'حظر', true)) { await C.block(p.id); toast('اتحظر.', 'success'); await refreshMeCounts(); dlg.close(); redraw?.(); } } }, 'حظر'));
     }
     dlg.append(
       h('div', { style: 'text-align:center' }, av(f, true), h('div', { class: 'k-name' }, nm(f)),
@@ -205,7 +205,7 @@ async function peopleTab(box, me, redraw) {
       list.append(h('h3', {}, `محظورين (${arNum(bl.length)})`), bl.map((x) => {
         const pr = x.profile || remembered[x.blocked] || null;
         return h('div', { class: 'card k-row' }, av(pr), h('div', { class: 'grow' }, h('div', { class: 'person-name' }, nm(pr)), h('div', { class: 'muted small', dir: 'ltr' }, pr?.username ? '@' + pr.username : '')),
-          h('button', { class: 'btn', onclick: async () => { try { await C.unblock(x.blocked); toast('اتشال الحظر.', 'success'); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'إلغاء الحظر'));
+          h('button', { class: 'btn', onclick: async () => { try { await C.unblock(x.blocked); toast('اتشال الحظر.', 'success'); await refreshMeCounts(); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, 'إلغاء الحظر'));
       }));
     }
     list.append(h('h3', {}, `بتتابعهم (${arNum(fo.length)})`), fo.length ? fo.map((x) => personRow(x.profile, redraw, true, false, cm[x.followee])) : h('p', { class: 'muted' }, 'لسه مش بتتابع حد.'),
@@ -219,7 +219,7 @@ function personRow(p, redraw, isFollowing, alreadyFollow, c, pendingOut = false)
       : (alreadyFollow ? h('span', { class: 'badge' }, 'بتتابعه') : followBtn));
   const menu = h('details', { class: 'more-menu' }, h('summary', { class: 'btn', 'aria-label': 'المزيد' }, icon('more')), h('div', { class: 'menu' },
     h('button', { type: 'button', onclick: async () => { const r = await promptDialog('بلاغ', 'ليه بتبلغ عن @' + p.username + '؟'); if (r) { await C.report(p.username, r).then(() => toast('اتبعت البلاغ. شكرا.', 'success')).catch((e) => toast(msg(e), 'error')); } } }, 'بلاغ'),
-    h('button', { type: 'button', class: 'danger', onclick: async () => { if (await confirmDialog('حظر', `تحظر @${p.username}؟ مش هيقدر يتابعك.`, 'حظر', true)) { await C.block(p.id); await rememberBlocked(p); redraw(); } } }, 'حظر')));
+    h('button', { type: 'button', class: 'danger', onclick: async () => { if (await confirmDialog('حظر', `تحظر @${p.username}؟ مش هيقدر يتابعك.`, 'حظر', true)) { await C.block(p.id); await rememberBlocked(p); await refreshMeCounts(); redraw(); } } }, 'حظر')));
   return h('div', { class: 'card k-row' }, h('span', { style: 'cursor:pointer', onclick: () => showProfile(p, redraw) }, av(p)),
     h('div', { class: 'grow', style: 'cursor:pointer', onclick: () => showProfile(p, redraw) }, h('div', { class: 'person-name' }, nm(p)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + p.username), c ? h('div', { class: 'muted small' }, `${arNum(c.followers)} متابِع · بيتابع ${arNum(c.following)}`) : null),
     h('button', { class: 'icon-btn', 'aria-label': 'الملف الشخصي', onclick: () => showProfile(p, redraw) }, icon('user')), act, menu);
@@ -316,6 +316,7 @@ async function accountDialog(me) {
     pushOn ? row('ابعتلي إشعار تجربة 🔔', 'هيوصلك إشعار تجريبي على الجهاز ده خلال ثواني لو الإشعارات شغالة صح.', async () => { try { await C.testPush(); toast('اتبعت. لو موصلش خلال دقيقة، قفل وشغّل الإشعارات تاني.', 'info', 4000); } catch (e) { toast(msg(e), 'error'); } }) : null,
     row('تغيير الباسورد', '8 حروف على الأقل.', async () => { const pw = await promptDialog('باسورد جديد', '8 حروف على الأقل', ''); if (!pw) return; try { await C.changePassword(pw); toast('الباسورد اتغير.', 'success'); } catch (e) { toast(msg(e), 'error'); } }),
     row('مسح حسابي وبياناتي', 'بيمسح حسابك ومتابعاتك ونشاطك ورسايلك ونصوصك المشتركة من السيرفر نهائيا. كلماتك على جهازك مش بتتمسح.', async () => { const t = await promptDialog('تأكيد المسح', 'اكتب يوزرنيمك (' + me.username + ') للتأكيد', ''); if (t !== me.username) { if (t) toast('اليوزرنيم مش مطابق.', 'error'); return; } try { await C.deleteAccount(); location.reload(); } catch (e) { toast(msg(e), 'error'); } }, 'btn danger-outline'),
+    row('خروج من الحساب', 'كلماتك على الجهاز هتفضل زي ما هي. تقدر تدخل تاني في أي وقت.', async () => { if (!(await confirmDialog('خروج؟', 'هتخرج من حسابك على الجهاز ده. كلماتك محفوظة.', 'خروج', false))) return; C.signOut(); location.reload(); }, 'btn'),
     out, h('button', { class: 'btn', style: 'width:100%;margin-top:.5rem', onclick: () => dlg.close() }, 'قفل'));
   dlg.showModal();
 }
@@ -333,5 +334,6 @@ export async function renderAccount(host) {
     h('div', { class: 'card' },
       h('p', {}, 'كل حاجة عن حسابك: كود الاسترجاع، الخصوصية، الإشعارات، الباسورد، ومسح الحساب.'),
       h('button', { class: 'btn primary wide', type: 'button', onclick: async () => { try { await accountDialog(me); } catch (e) { toast('مش قادر أفتح إعدادات الحساب: ' + (e.message || ''), 'error'); } } }, [icon('settings'), ' افتح إعدادات الحساب'])),
-    h('a', { class: 'btn', href: '#/settings', style: 'margin-top:.6rem' }, 'إعدادات التطبيق'));
+    h('div', { class: 'row gap wrap', style: 'margin-top:.6rem' }, h('a', { class: 'btn', href: '#/settings' }, 'إعدادات التطبيق'),
+      h('button', { class: 'btn', type: 'button', onclick: async () => { if (!(await confirmDialog('خروج؟', 'هتخرج من حسابك على الجهاز ده. كلماتك محفوظة.', 'خروج', false))) return; C.signOut(); location.reload(); } }, 'خروج من الحساب')));
 }
