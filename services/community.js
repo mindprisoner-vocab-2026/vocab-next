@@ -113,15 +113,15 @@ export const leaveDoc = (id) => rest('DELETE', `doc_members?doc_id=eq.${id}&user
 // Chat: server only allows messages between two accounts that follow each other (and neither blocked the other).
 export const purgeChat = () => rpc('purge_old_chat');
 export const testPush = () => rpc('push_test');
-export async function purgeOwnMedia() {
-  const me = load().user_id; const cut = Date.now() - 30 * 864e5;
+export async function purgeOwnMedia(all = false) {
+  const me = load().user_id; const cut = all ? Infinity : Date.now() - 30 * 864e5;
   const H = async () => ({ apikey: KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' });
   const ls = async (prefix) => { const r = await fetch(`${URL_}/storage/v1/object/list/chat`, { method: 'POST', headers: await H(), body: JSON.stringify({ prefix, limit: 1000 }) }); return r.ok ? r.json() : []; };
   const heads = await ls(me + '/');
   for (const d of heads || []) {
     if (!d.name || d.id) continue;
     for (const f of await ls(me + '/' + d.name + '/')) {
-      if (f.id && Date.parse(f.created_at) < cut) await fetch(`${URL_}/storage/v1/object/chat/${me}/${d.name}/${f.name}`, { method: 'DELETE', headers: await H() });
+      if (f.id && (all || Date.parse(f.created_at) < cut)) await fetch(`${URL_}/storage/v1/object/chat/${me}/${d.name}/${f.name}`, { method: 'DELETE', headers: await H() });
     }
   }
 }
@@ -174,7 +174,7 @@ export async function changePassword(pw) {
     throw new Error('مش قادر أغير الباسورد دلوقتي. جرب تاني.');
   }
 }
-export async function deleteAccount() { await rpc('delete_account'); save(null); }
+export async function deleteAccount() { try { await purgeOwnMedia(true); } catch { /* نكمّل مسح الحساب */ } await rpc('delete_account'); save(null); localStorage.removeItem('kalima-hidden-img'); }
 
 export const blockedList = async () => {
   const me = load().user_id;
@@ -202,4 +202,42 @@ export async function loadHiddenImages() {
 export async function reportImage(kind, uid, mid, reason) {
   await rest('POST', 'image_reports', { reporter: load().user_id, kind, target_user: uid, message_id: mid || null, reason: String(reason).slice(0, 300) }, 'return=minimal').catch((e) => { if (!/duplicate|23505|409/i.test(String(e?.message || e) + (e?.status || ''))) throw e; });
   HIDDEN.add(hkey(kind, uid, mid)); try { localStorage.setItem('kalima-hidden-img', JSON.stringify([...HIDDEN])); } catch { /* full */ }
+}
+
+// تسجيل الدخول بجوجل (Supabase Auth + PKCE). الحسابات القديمة باليوزرنيم والباسورد مش بتتغير.
+const PKCE = 'kalima:pkce';
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const appUrl = () => location.origin + location.pathname;
+let gEnabled = null;
+export async function googleEnabled() {
+  if (gEnabled !== null) return gEnabled;
+  try { const r = await fetch(URL_ + '/auth/v1/settings', { headers: { apikey: KEY } }); const d = await r.json(); gEnabled = !!(d && d.external && d.external.google); } catch { gEnabled = false; }
+  return gEnabled;
+}
+export async function googleStart() {
+  const ver = b64u(crypto.getRandomValues(new Uint8Array(48)));
+  const chal = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)));
+  localStorage.setItem(PKCE, ver);
+  location.href = `${URL_}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(appUrl())}&code_challenge=${chal}&code_challenge_method=s256`;
+}
+// بيتنادى أول ما التطبيق يفتح لو الرابط فيه code (راجع من جوجل). بيرجّع 'ok' أو 'error' أو null لو مفيش حاجة.
+export async function googleFinish() {
+  const q = new URLSearchParams(location.search); const code = q.get('code'); const err = q.get('error_description') || q.get('error');
+  if (!code && !err) return null;
+  const clean = () => { try { history.replaceState(null, '', appUrl() + location.hash); } catch { /* ignore */ } };
+  const ver = localStorage.getItem(PKCE); localStorage.removeItem(PKCE);
+  if (err || !code || !ver) { clean(); return err ? 'error' : null; }
+  try {
+    const d = await raw('/auth/v1/token?grant_type=pkce', { method: 'POST', body: { auth_code: code, code_verifier: ver } });
+    save({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000, user_id: d.user.id, username: '', provider: 'google', email: d.user.email || '' });
+    clean(); return 'ok';
+  } catch { clean(); return 'error'; }
+}
+export const isGoogleSession = () => load()?.provider === 'google';
+export const googleEmail = () => load()?.email || '';
+export async function createProfileForSession(username, display) {
+  username = String(username).toLowerCase().trim(); if (!validUsername(username)) throw new Error('bad_username');
+  const s = load(); if (!s) throw new Error('not signed in');
+  await rest('POST', 'profiles', { id: s.user_id, username, display_name: (display || username).slice(0, 40) });
+  save({ ...s, username });
 }
