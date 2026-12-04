@@ -2,13 +2,21 @@ import { speak } from '../../services/speechService.js';
 import { arNum } from '../utils.js';
 import { icon } from '../../components/icons.js';
 import { h, notice } from '../dom.js';
-import { getSettings, saveSettings, exportAll, importAll, validateBackup, resetAll, getLists, termsOfLists, getWord } from '../store.js';
+import { getSettings, saveSettings, exportAll, importAll, validateBackup, resetAll, getLists, termsOfLists, getWord, kvGet, kvSet } from '../store.js';
 import { downloadText, todayKey } from '../utils.js';
 import { confirmDialog } from '../../components/modal.js';
 import { toast } from '../../components/toast.js';
 import { applyTheme } from '../app.js';
 
+// A backup nobody takes is the same as no backup, so the page always says when the last one was.
+let lastAt = null;
+function lastLine() {
+  if (!lastAt) return 'لسه معملتش نسخة احتياطية. لو مسحت بيانات المتصفح أو غيرت تليفونك، كلماتك تضيع.';
+  const days = Math.floor((Date.now() - lastAt) / 864e5);
+  return days <= 0 ? 'آخر نسخة اتعملت النهاردة.' : days === 1 ? 'آخر نسخة اتعملت إمبارح.' : 'آخر نسخة اتعملت من ' + arNum(days) + ' يوم.';
+}
 export async function render(host) {
+  try { lastAt = (await kvGet('lastBackup')) || null; } catch { lastAt = null; }
   const s = await getSettings(); const msg = h('div', {});
   const field = (label, key, ph) => { const i = h('input', { class: 'input', type: 'url', value: s[key], placeholder: ph, 'aria-label': label }); i.addEventListener('change', () => { saveSettings({ [key]: i.value.trim() }); toast('اتحفظ.', 'success'); }); return h('label', {}, label, i); };
   const file = h('input', { type: 'file', accept: 'application/json,.json', class: 'visually-hidden', id: 'restore-input' });
@@ -45,7 +53,7 @@ export async function render(host) {
       h('p', { class: 'muted small' }, 'الثيمات وألوانك انت والخط وحجم الكتابة والزوايا والمسافات: كلها في لوحة واحدة من الزر اللي تحت أو من أيقونة الألوان اللي فوق.'), h('button', { class: 'btn primary', type: 'button', onclick: () => document.getElementById('theme-btn')?.click() }, [icon('palette'), 'افتح المظهر'])),
     h('section', { class: 'card' }, h('h2', {}, [icon('bell'), 'كلمة اليوم']), h('p', { class: 'muted' }, 'كلمة من قوايمك كل يوم في الصفحة الرئيسية. وتقدر كمان يوصلك إشعار بيها (بيظهر والتطبيق مفتوح أو شغال في الخلفية على تليفونك).'), wotdRow),
     h('section', { class: 'card' }, h('h2', {}, 'نسخة احتياطية / استرجاع'), h('p', { class: 'muted' }, 'كل حاجة على الجهاز ده. نزّل ملف JSON تحتفظ بنسخة أو تنقل بيها لجهاز تاني.'),
-      h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: async () => { downloadText(`vocab-backup-${todayKey()}.json`, await exportAll()); toast('النسخة اتنزلت.', 'success'); } }, [icon('download'), 'نزّل نسخة (JSON)']),
+      h('p', { class: 'muted small', id: 'last-backup' }, lastLine()), h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: async () => { downloadText(`vocab-backup-${todayKey()}.json`, await exportAll()); await kvSet('lastBackup', Date.now()); lastAt = Date.now(); const el = document.getElementById('last-backup'); if (el) el.textContent = lastLine(); toast('النسخة اتنزلت. احتفظ بالملف في مكان آمن (درايف أو واتساب لنفسك).', 'success', 5000); } }, [icon('download'), 'نزّل نسخة (JSON)']),
         h('button', { class: 'btn', onclick: async () => { try { downloadText(`kalima-words-${todayKey()}.csv`, await wordsCsv()); toast('ملف الكلمات اتنزل. يفتح في Excel أو Anki.', 'success'); } catch (e) { toast('معرفتش أعمل الملف: ' + (e.message || ''), 'error'); } } }, [icon('download'), 'نزّل الكلمات (CSV/Anki)']),
         h('label', { class: 'btn', for: 'restore-input', role: 'button', tabindex: 0 }, [icon('upload'), 'استرجع من ملف']), file), msg),
     reminders,
