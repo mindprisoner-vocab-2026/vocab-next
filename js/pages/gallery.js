@@ -63,5 +63,7 @@ export async function render(host) {
   host.append(h('a', { href: '#/settings', class: 'muted' }, '‹ الإعدادات'), h('h1', {}, [icon('image'), 'معرض الصور']),
     h('p', { class: 'muted small' }, 'اتفرج على كل صور المكتبة. أي صورة مش مناسبة اضغط «مش مناسبة» وهتختفي من التطبيق فورًا (والكلمة تفضل من غير صورة).'),
     counter, input, seg, grid, more);
+  const stick = () => { const c = document.getElementById('counter'); seg.style.top = Math.round(c ? c.getBoundingClientRect().bottom + window.scrollY * 0 : 0) + 'px'; };
+  stick(); window.addEventListener('resize', stick); setTimeout(stick, 400);
   draw();
 }
