@@ -1,6 +1,6 @@
 import { icon, dot } from '../../components/icons.js';
 import { h, ar, clear, notice } from '../dom.js';
-import { getLists, createList, renameList, deleteList, getCounts, getState, setStatus, removeTermFromList, addTermsToList, getWord, bus, isDueState, isNewState, fmtDue } from '../store.js';
+import { getLists, createList, renameList, deleteList, getCounts, getState, setStatus, removeTermFromList, addTermsToList, getWord, getContexts, bus, isDueState, isNewState, fmtDue } from '../store.js';
 import { lookupWord } from '../../services/dictionaryService.js';
 import { openModal, promptDialog, confirmDialog } from '../../components/modal.js';
 import { toast } from '../../components/toast.js';
@@ -60,9 +60,12 @@ export async function renderDetail(host, { arg }) {
     if (!cur.terms.length) body.append(h('div', { class: 'card empty' }, 'This list is empty. Add words above or from a search result.'));
     for (const [i, t] of cur.terms.entries()) {
       const w = await getWord(t); const st = states[i]; const isLearned = st?.status === 'learned';
+      const ownSentence = (await getContexts(t))[0]?.s;
+      const dictExample = w?.meanings?.flatMap((m) => m.examples || []).find((x) => x.en)?.en;
+      const exLine = ownSentence || dictExample;
       body.append(h('div', { class: 'card word-row' },
         h('div', { class: 'grow' }, h('a', { class: 'word-link', href: '#/word/' + encodeURIComponent(t) }, t), w?.meanings?.[0]?.short_ar ? h('span', {}, ' · ', ar(w.meanings[0].short_ar)) : null,
-          !w ? h('div', { class: 'muted small' }, 'Not downloaded yet. It will load when you are online.') : h('div', { class: 'muted small' }, w.meanings[0]?.def_en.slice(0, 80)), h('div', { class: 'muted small due-txt' }, fmtDue(st))),
+          !w ? h('div', { class: 'muted small' }, 'Not downloaded yet. It will load when you are online.') : h('div', { class: 'muted small' }, w.meanings[0]?.def_en.slice(0, 80)), h('div', { class: 'muted small due-txt' }, fmtDue(st)), exLine ? h('div', { class: 'ex-line', dir: 'ltr', lang: 'en' }, exLine) : null),
         h('div', { class: 'row gap wrap' }, h('button', { class: 'icon-btn', 'aria-label': 'Listen to ' + t, onclick: () => speak(t, 'us', w?.audio || {}) }, icon('volume')),
           h('button', { class: 'icon-btn', 'aria-label': 'Move ' + t + ' to another list', title: 'Move to another list', onclick: () => moveWord(t) }, icon('list')),
           h('button', { class: 'btn pill status ' + (isLearned ? 'learned' : 'learning'), 'aria-label': `Status of ${t}: ${isLearned ? 'Learned' : 'Learning'}. Tap to change`, onclick: async () => { await setStatus(t, isLearned ? 'learning' : 'learned'); draw(); } }, isLearned ? [dot('learned'), 'Learned'] : [dot('learning'), 'Learning']),
