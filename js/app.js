@@ -6,6 +6,7 @@ import { getSettings, saveSettings, termsOfLists, bus } from './store.js';
 import { isOnline, onNetworkChange } from '../services/network.js';
 import { lookupWord } from '../services/dictionaryService.js';
 import { todayKey } from './utils.js';
+import { PALETTES, paletteById, isDarkNow, mixHex, hexA, readableOn } from '../components/themeChooser.js';
 
 const routes = {
   '': () => import('./pages/home.js').then((m) => m.render),
@@ -43,38 +44,45 @@ async function route() {
   try {
     const render = await loader(); if (token !== renderToken) return; clear(host);
     await render(host, { arg, params });
-    if (token === renderToken) { window.scrollTo(0, 0); document.title = 'كلمة · ' + (name || 'Home'); host.focus({ preventScroll: true }); }
+    if (token === renderToken) { window.scrollTo(0, 0); document.title = 'كلمة · ' + (name || 'Home'); host.focus({ preventScroll: true }); host.classList.add('enter'); setTimeout(() => host.classList.remove('enter'), 700); }
   } catch (e) { console.error(e); if (token === renderToken) { clear(host); host.append(notice('Something went wrong loading this page. ' + (e.message || ''), 'error')); } }
 }
-const mixHex = (a, b, t) => {
-  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
-  const r = Math.round(((pa >> 16) & 255) * (1 - t) + ((pb >> 16) & 255) * t);
-  const g = Math.round(((pa >> 8) & 255) * (1 - t) + ((pb >> 8) & 255) * t);
-  const bl = Math.round((pa & 255) * (1 - t) + (pb & 255) * t);
-  return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
-};
-const APP_FONTS = { system: '', serif: 'Georgia,"Times New Roman","Noto Naskh Arabic",serif', rounded: 'ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif', naskh: '"Traditional Arabic","Noto Naskh Arabic","Amiri",serif' };
+const APP_FONTS = { system: '', serif: 'Georgia,"Times New Roman","Noto Naskh Arabic",serif', rounded: 'ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif', naskh: '"Traditional Arabic","Noto Naskh Arabic","Amiri",serif', mono: 'ui-monospace,"SF Mono",Menlo,Consolas,monospace' };
+const AR_FONTS = { system: '', naskh: '"Noto Naskh Arabic","Traditional Arabic",serif', classic: '"Traditional Arabic","Amiri","Noto Naskh Arabic",serif', sans: '"Noto Sans Arabic","Segoe UI",Tahoma,sans-serif' };
+const RADII = { square: 4, soft: 12, balanced: 18, round: 26 };
+// One function paints the whole app: palette (or the user's own colours), corners, spacing, fonts and text size.
 export async function applyTheme() {
   const s = await getSettings(); const root = document.documentElement;
   root.dataset.theme = s.theme === 'auto' ? '' : s.theme;
-  root.dataset.palette = s.palette && s.palette !== 'blue' ? s.palette : '';
-  const st = root.style;
-  ['--primary', '--primary-d', '--bg', '--text', '--surface', '--border', '--muted'].forEach((v) => st.removeProperty(v));
+  const dark = isDarkNow(s.theme);
+  const pal = paletteById(s.palette || 'blue');
+  root.dataset.palette = pal.id === 'blue' && s.palette !== 'custom' ? '' : pal.id;
+  const base = dark ? pal.d : pal.l;
+  let p = base.p, bg = base.bg, text = base.text, surf = base.surf, border = base.border;
   if (s.palette === 'custom' && s.custom?.p && s.custom?.bg && s.custom?.text) {
-    const dark = root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-    const { p, bg, text } = s.custom;
-    st.setProperty('--primary', p);
-    st.setProperty('--primary-d', mixHex(p, '#000000', 0.2));
-    st.setProperty('--bg', bg);
-    st.setProperty('--text', text);
-    st.setProperty('--surface', dark ? mixHex(bg, '#ffffff', 0.09) : mixHex(bg, '#ffffff', 0.65));
-    st.setProperty('--border', mixHex(bg, text, dark ? 0.25 : 0.14));
-    st.setProperty('--muted', mixHex(bg, text, 0.55));
+    p = s.custom.p; bg = s.custom.bg; text = s.custom.text;
+    surf = dark ? mixHex(bg, '#ffffff', 0.09) : mixHex(bg, '#ffffff', 0.66);
+    border = mixHex(bg, text, dark ? 0.26 : 0.13);
   }
+  const st = root.style;
+  st.setProperty('--primary', p);
+  st.setProperty('--primary-d', mixHex(p, dark ? '#ffffff' : '#000000', 0.18));
+  st.setProperty('--primary-soft', hexA(p, dark ? 0.24 : 0.13));
+  st.setProperty('--on-primary', readableOn(p));
+  st.setProperty('--bg', bg);
+  st.setProperty('--text', text);
+  st.setProperty('--surface', surf);
+  st.setProperty('--border', border);
+  st.setProperty('--muted', mixHex(bg, text, dark ? 0.62 : 0.52));
+  st.setProperty('--radius', (RADII[s.radius] ?? RADII.balanced) + 'px');
+  root.dataset.density = s.density || 'cozy';
+  root.dataset.motion = s.motion === 'off' ? 'off' : 'on';
   const f = APP_FONTS[s.font || 'system'] || '';
   if (f) st.setProperty('--app-font', f); else st.removeProperty('--app-font');
+  const af = AR_FONTS[s.fontAr || 'system'] || '';
+  if (af) st.setProperty('--ar-font', af); else st.removeProperty('--ar-font');
   st.setProperty('--fs-base', ((+s.fs || 100) / 100) + 'rem');
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(root).getPropertyValue('--primary').trim() || '#2f5bd8';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = p;
 }
 
 function mountNetworkIndicator() {
