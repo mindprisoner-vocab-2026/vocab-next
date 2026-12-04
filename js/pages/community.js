@@ -28,12 +28,15 @@ async function copy(t, ok = 'اتنسخ.') { try { await navigator.clipboard.wri
 const ago = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'دلوقتي' : m < 60 ? `من ${arNum(m)} دقيقة` : m < 1440 ? `من ${arNum(Math.round(m / 60))} ساعة` : `من ${arDays(Math.round(m / 1440))}`; };
 const av = (p, big, uid) => h('span', { class: 'k-av' + (big ? ' big' : '') }, (p?.avatar_img && !C.isImageHiddenFor('avatar', p.id || uid)) ? h('img', { src: p.avatar_img, alt: '', style: 'width:100%;height:100%;border-radius:50%;object-fit:cover' }) : (p?.avatar || '🙂'));
 const nm = (p) => p?.display_name || p?.username || '؟';
+// عربي سليم للأعداد: واحد / اتنين / ٣-١٠ / ١١+ (بدل «١ متابِع» و«٢ متابِع»).
+const arCount = (n, f) => (n === 1 ? f.one : n === 2 ? f.two : `${arNum(n)} ${n <= 10 ? f.few : f.many}`);
+const followTxt = (fl, fo) => `${arCount(fl, { one: 'متابع واحد', two: 'متابعين', few: 'متابعين', many: 'متابع' })} · بيتابع ${arNum(fo)}`;
 // My own follower/following numbers in the card at the top: they used to stay stale until a reload.
 let meCountsEl = null, meId = null;
 // The numbers come from the same queries that feed the two lists, so the card and the lists agree.
 async function refreshMeCounts() {
   if (!meCountsEl) return;
-  try { const [fo, fl] = await Promise.all([C.following(), C.followers()]); meCountsEl.textContent = `${arNum(fl.length)} متابِع · بيتابع ${arNum(fo.length)}`; } catch { /* offline */ }
+  try { const [fo, fl] = await Promise.all([C.following(), C.followers()]); meCountsEl.textContent = followTxt(fl.length, fo.length); } catch { /* offline */ }
 }
 // A blocked profile is not readable for everyone (the profile policy only shows people you follow),
 // so keep the name and avatar we already had at the moment of blocking.
@@ -163,7 +166,7 @@ async function showProfile(p, redraw) {
     dlg.append(
       h('div', { style: 'text-align:center' }, av(f, true), h('div', { class: 'k-name' }, nm(f)),
         h('div', { class: 'muted small', dir: 'ltr' }, '@' + f.username), f.bio ? h('p', {}, f.bio) : null,
-        (isMe ? h('p', { class: 'muted small' }, `${arNum(fl.length)} متابِع · بيتابع ${arNum(fo.length)}`) : (c ? h('p', { class: 'muted small' }, `${arNum(c.followers)} متابِع · بيتابع ${arNum(c.following)}`) : null)),
+        (isMe ? h('p', { class: 'muted small' }, followTxt(fl.length, fo.length)) : (c ? h('p', { class: 'muted small' }, followTxt(c.followers, c.following)) : null)),
         f.show_stats ? h('p', {}, `📚 ${arNum(f.stat_words || 0)} كلمة · 🔥 ${arNum(f.stat_streak || 0)} يوم متتالي`) : null),
       act,
       h('div', { class: 'row gap wrap', style: 'justify-content:center' },
@@ -241,7 +244,7 @@ function personRow(p, redraw, isFollowing, alreadyFollow, c, pendingOut = false)
     h('button', { type: 'button', onclick: async () => { const r = await promptDialog('بلاغ', 'ليه بتبلغ عن @' + p.username + '؟'); if (r) { await C.report(p.username, r).then(() => toast('اتبعت البلاغ. شكرا.', 'success')).catch((e) => toast(msg(e), 'error')); } } }, 'بلاغ'),
     h('button', { type: 'button', class: 'danger', onclick: async () => { if (await confirmDialog('حظر', `تحظر @${p.username}؟ مش هيقدر يتابعك.`, 'حظر', true)) { await C.block(p.id); await rememberBlocked(p); await refreshMeCounts(); redraw(); } } }, 'حظر')));
   return h('div', { class: 'card k-row k-person' }, h('span', { style: 'cursor:pointer', onclick: () => showProfile(p, redraw) }, av(p)),
-    h('div', { class: 'grow', style: 'cursor:pointer', onclick: () => showProfile(p, redraw) }, h('div', { class: 'person-name' }, nm(p)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + p.username), c ? h('div', { class: 'muted small' }, `${arNum(c.followers)} متابِع · بيتابع ${arNum(c.following)}`) : null),
+    h('div', { class: 'grow', style: 'cursor:pointer', onclick: () => showProfile(p, redraw) }, h('div', { class: 'person-name' }, nm(p)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + p.username), c ? h('div', { class: 'muted small' }, followTxt(c.followers, c.following)) : null),
     h('button', { class: 'icon-btn', 'aria-label': 'الملف الشخصي', onclick: () => showProfile(p, redraw) }, icon('user')), act, menu);
 }
 async function listsTab(box, me) {
