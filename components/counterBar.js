@@ -5,16 +5,16 @@ import { getCounts, bus } from '../js/store.js';
 export function mountCounterBar(host) {
   let open = false;
   const panel = h('div', { class: 'counter-panel', id: 'counter-panel', hidden: true });
-  const btn = h('button', { class: 'expand-btn', 'aria-expanded': 'false', 'aria-controls': 'counter-panel', 'aria-label': 'Show my lists and word counts', onclick: () => { open = !open; panel.hidden = !open; btn.setAttribute('aria-expanded', open); btn.textContent = open ? 'Hide ▴' : 'My lists ▾'; } }, 'My lists ▾');
+  const btn = h('button', { class: 'expand-btn', 'aria-expanded': 'false', 'aria-controls': 'counter-panel', 'aria-label': 'اعرض قوايمي وعدد كلماتها', onclick: () => { open = !open; panel.hidden = !open; btn.setAttribute('aria-expanded', open); btn.textContent = open ? 'اقفل ▴' : 'قوايمي ▾'; } }, 'قوايمي ▾');
   const learning = h('strong', { id: 'cnt-learning' }, '0'); const learned = h('strong', { id: 'cnt-learned' }, '0');
   host.append(h('div', { class: 'counter-row' },
-    h('span', { class: 'chip learning', 'aria-label': 'Words learning' }, [dot('learning'), 'Learning '], learning),
-    h('span', { class: 'chip learned', 'aria-label': 'Words learned' }, [dot('learned'), 'Learned '], learned), btn), panel);
+    h('span', { class: 'chip learning', 'aria-label': 'كلمات بتتعلمها' }, [dot('learning'), 'بتتعلم '], learning),
+    h('span', { class: 'chip learned', 'aria-label': 'كلمات متعلمة' }, [dot('learned'), 'متعلمة '], learned), btn), panel);
   async function refresh() {
     const c = await getCounts(); learning.textContent = c.learning; learned.textContent = c.learned;
     clear(panel);
-    if (!c.perList.length) panel.append(h('p', { class: 'muted' }, 'No lists yet. Create one from My Lists.'));
-    for (const l of c.perList) panel.append(h('a', { class: 'panel-row', href: '#/list/' + l.id }, h('span', {}, l.name), h('span', { class: 'muted' }, `${l.count} words · ${l.learning} · ${l.learned}`)));
+    if (!c.perList.length) panel.append(h('p', { class: 'muted' }, 'مفيش قوايم لسه. اعمل واحدة من «قوايمي».'));
+    for (const l of c.perList) panel.append(h('a', { class: 'panel-row', href: '#/list/' + l.id }, h('span', {}, l.name), h('span', { class: 'muted' }, `${l.count} كلمة · ${l.learning} بتتعلم · ${l.learned} متعلمة`)));
   }
   bus.addEventListener('change', refresh); refresh();
 }
