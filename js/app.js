@@ -91,7 +91,7 @@ export async function applyTheme() {
 
 function mountNetworkIndicator() {
   const el = document.getElementById('net-status'); const banner = document.getElementById('offline-banner');
-  const set = (on) => { el.textContent = on ? 'Online' : 'Offline'; el.className = 'net ' + (on ? 'on' : 'off'); el.setAttribute('aria-label', on ? 'Online' : 'Offline'); banner.hidden = on; if (on) backfill(); };
+  const set = (on) => { el.textContent = on ? 'متصل' : 'مش متصل'; el.className = 'net ' + (on ? 'on' : 'off'); el.setAttribute('aria-label', on ? 'متصل' : 'مش متصل'); banner.hidden = on; if (on) backfill(); };
   onNetworkChange(set); set(isOnline());
 }
 // Download details for list words that were added while offline.
