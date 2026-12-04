@@ -10,6 +10,7 @@ import { PALETTES, paletteById, isDarkNow, mixHex, hexA, readableOn } from '../c
 
 const routes = {
   '': () => import('./pages/home.js').then((m) => m.render),
+  home: () => import('./pages/home.js').then((m) => m.render),
   search: () => import('./pages/search.js').then((m) => m.render),
   word: () => import('./pages/search.js').then((m) => m.render),
   lists: () => import('./pages/lists.js').then((m) => m.render),
@@ -81,7 +82,9 @@ export async function applyTheme() {
   if (f) st.setProperty('--app-font', f); else st.removeProperty('--app-font');
   const af = AR_FONTS[s.fontAr || 'system'] || '';
   if (af) st.setProperty('--ar-font', af); else st.removeProperty('--ar-font');
-  st.setProperty('--fs-base', ((+s.fs || 100) / 100) + 'rem');
+  // Scale the root font size so every rem-based size (text, buttons, icons) really grows.
+  root.style.fontSize = (16 * (+s.fs || 100) / 100) + 'px';
+  st.setProperty('--fs-base', '1rem');
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = p;
 }
 
@@ -128,13 +131,25 @@ async function boot() {
   window.addEventListener('hashchange', route); route();
   document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = document.getElementById('search-input'); if (i) { e.preventDefault(); i.focus(); } else location.hash = '#/'; } });
   if ('serviceWorker' in navigator) {
-    const hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) location.reload(); });
-    navigator.serviceWorker.register('./sw.js').then((reg) => {
-      setInterval(() => reg.update(), 5 * 60 * 1000);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+    // One-time cleanup: drop any worker registered for this app that is not the current script.
+    navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => {
+      const active = r.active || r.waiting || r.installing;
+      if (active && r.scope.includes('/vocab-next/') && !String(active.scriptURL).includes('/vocab-next/sw.js')) r.unregister().catch(() => {});
+    })).catch(() => {});
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloaded) return; reloaded = true; location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+      const ask = () => { if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' }); };
+      ask(); reg.addEventListener('updatefound', ask);
+      reg.update().catch(() => {});
+      setInterval(() => { reg.update().catch(() => {}); ask(); }, 5 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) { reg.update().catch(() => {}); ask(); } });
     }).catch((e) => console.warn('SW registration failed', e));
   }
+  const setTop = () => document.documentElement.style.setProperty('--topbar-h', ((document.querySelector('.topbar')?.offsetHeight || 56)) + 'px');
+  setTop(); window.addEventListener('resize', setTop);
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   setTimeout(backfill, 3000);
 }
