@@ -714,4 +714,7 @@ export default {
   "lists.remove_one_note": "«{w}» aus dieser Liste entfernen? Es bleibt in deinem Wörterbuch.",
   "lists.removed_toast": "{n} entfernt.",
   "search.long_retry": "Noch einmal versuchen",
+  'st.busy_label': "Wie oft der Übersetzer ausgelastet war:",
+  'st.busy_note': "nur eine Zahl auf diesem Gerät",
+  'search.long_fail_other': "Ich konnte diesen Text nicht übersetzen. Versuch es noch einmal.",
 };
