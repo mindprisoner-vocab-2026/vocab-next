@@ -273,7 +273,7 @@ main:focus,main:focus-visible{outline:none}
 .input{border-radius:14px;background:var(--surface)}
 h1{font-size:1.5rem;font-weight:800}
 .topbar{background:var(--surface);border-bottom:0;box-shadow:0 1px 0 var(--border)}
-.counter{box-shadow:none;background:transparent;border-bottom:0}
+.counter{box-shadow:none;background:var(--surface);border-bottom:1px solid var(--border)}
 .chip{border:0;background:var(--surface);box-shadow:var(--shadow)}
 .tabs{left:10px;right:10px;bottom:8px;border:0;border-radius:26px;box-shadow:0 6px 24px rgba(30,45,100,.18);padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:var(--surface)}
 .tabs a{min-height:52px;border-radius:18px;margin:0 2px;transition:background .15s,color .15s}
