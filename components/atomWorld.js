@@ -20,6 +20,7 @@ void main(){
 const FS_POINT = `precision mediump float; varying vec3 vColor; varying float vFade; uniform float uAlpha; uniform float uHalo;
 void main(){
   vec2 d = (gl_PointCoord - vec2(0.5)) * 2.0; float r2 = dot(d, d); if (r2 > 1.0) discard;
+  if (uHalo > 1.5) { gl_FragColor = vec4(vColor, smoothstep(1.0, 0.25, sqrt(r2)) * uAlpha * vFade); return; }
   if (uHalo > 0.5) { gl_FragColor = vec4(vColor, smoothstep(1.0, 0.0, sqrt(r2)) * uAlpha * vFade); return; }
   float z = sqrt(1.0 - r2); vec3 n = vec3(d.x, -d.y, z);
   vec3 l = normalize(vec3(-0.45, 0.55, 0.7));
@@ -103,8 +104,8 @@ function layout(shape, atoms, n) {
     L.pol = true; const ARMS = 3; const armTh = (arm, R) => arm * (6.283 / ARMS) + R * 0.95; const om = (R) => 0.2 / (0.6 + R * 0.55);
     atoms.forEach((a) => { const R = 0.9 + a.rnd[0] * 3.6, arm = (a.gi + a.k) % ARMS; a.pol = [R, armTh(arm, R) + (a.rnd[1] - 0.5) * 0.32, (a.rnd[2] - 0.5) * 0.22 * (1 - R / 5), om(R)]; a.amp = 0; });
     const warm = [1, 0.86, 0.62], cool = [0.62, 0.78, 1], pink = [1, 0.55, 0.78];
-    for (let i = 0; i < 850; i++) { const R = 0.3 + Math.pow(Math.random(), 0.85) * 4.7, arm = (Math.random() * ARMS) | 0; const th = armTh(arm, R) + gauss() * (0.14 + R * 0.03);
-      const c = Math.random() < 0.08 ? pink : mixc(warm, cool, clamp(R / 5, 0, 1)); L.decor.push({ pol: [R, th, gauss() * 0.1 * (1.1 - R / 5.5), om(R)], color: c.map((x) => x * (0.8 + Math.random() * 0.2)), size: 3.2 + Math.random() * 2.6 }); }
+    for (let i = 0; i < 3400; i++) { const R = 0.3 + Math.pow(Math.random(), 0.85) * 4.7, arm = (Math.random() * ARMS) | 0; const th = armTh(arm, R) + gauss() * (0.14 + R * 0.03);
+      const c = Math.random() < 0.08 ? pink : mixc(warm, cool, clamp(R / 5, 0, 1)); L.decor.push({ pol: [R, th, gauss() * 0.1 * (1.1 - R / 5.5), om(R)], color: c.map((x) => x * (0.8 + Math.random() * 0.2)), size: 4.2 + Math.random() * 3.2 }); }
     for (let i = 0; i < 90; i++) { const x = gauss() * 0.55, z = gauss() * 0.55, R = Math.hypot(x, z) + 0.05; L.decor.push({ pol: [R, Math.atan2(z, x), gauss() * 0.28, om(R)], color: warm.map((q) => q * (0.8 + Math.random() * 0.2)), size: 2.6 + Math.random() * 3 }); }
     L.soft.push({ pos: [0, 0, 0], color: [0.75, 0.5, 0.28], size: 170 });
     for (let i = 0; i < 38; i++) { const R = 0.8 + Math.random() * 3.6, arm = (Math.random() * ARMS) | 0; L.soft.push({ pol: [R, armTh(arm, R) + gauss() * 0.25, gauss() * 0.06, om(R)], color: (i % 3 ? [0.4, 0.1, 0.3] : [0.1, 0.2, 0.5]), size: 60 + Math.random() * 60 }); }
@@ -201,7 +202,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   const aPosL = gl.getAttribLocation(progL, 'aPos'), uMVPL = gl.getUniformLocation(progL, 'uMVP'), uColorL = gl.getUniformLocation(progL, 'uColor'), uAlphaL = gl.getUniformLocation(progL, 'uAlpha');
 
   const posBuf = gl.createBuffer(), colBuf = gl.createBuffer(), sizeBuf = gl.createBuffer(), lineBuf = gl.createBuffer();
-  const N = atoms.length, CAP = N + 1700;
+  const N = atoms.length, CAP = N + 4200;
   const FCAP = 560; const farBufs = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
   const positions = new Float32Array(CAP * 3), colors = new Float32Array(CAP * 3), sizes = new Float32Array(CAP);
   const farPos = new Float32Array(FCAP * 3), farCol = new Float32Array(FCAP * 3), farSize = new Float32Array(FCAP);
@@ -368,7 +369,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     gl.uniform1f(uHaloP, 1.0); gl.uniform1f(uSizeMulP, W.halo[0]); gl.uniform1f(uAlphaP, W.halo[1]);
     gl.drawArrays(gl.POINTS, 0, N);
     // الديكور (نجوم/جزيئات/نبضات): نقط ناعمة باهتة، مش كرات مجسمة، عشان متتلخبطش مع الكلمات
-    gl.uniform1f(uSizeMulP, 1.5); gl.uniform1f(uAlphaP, 0.75); gl.drawArrays(gl.POINTS, N, nD + nP);
+    gl.uniform1f(uHaloP, 2.0); gl.uniform1f(uSizeMulP, 1.0); gl.uniform1f(uAlphaP, 1.0); gl.drawArrays(gl.POINTS, N, nD + nP);
     gl.depthMask(true); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.uniform1f(uHaloP, 0.0); gl.uniform1f(uSizeMulP, 1.0); gl.uniform1f(uAlphaP, 1.0);
     gl.drawArrays(gl.POINTS, 0, N); // الكلمات بس هي الكرات المجسمة
