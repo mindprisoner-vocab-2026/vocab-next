@@ -4,8 +4,7 @@ import { speak, prewarm, listenSupported, listenOnce, pronScore, langFor } from 
 import { TYPE_LABELS } from '../services/phraseClassifier.js';
 import { arNum } from '../js/utils.js';
 import { fillArabic, saveEntry, lookupWord } from '../services/dictionaryService.js';
-import { findMainImage, searchPhotos, meaningHint, saveImageLocally, saveBlobLocally, getMainImageUrl, getSavedImageBlobUrl, placeholderImage } from '../services/imageService.js';
-import { generateAiImage, buildAiPrompt, aiSeed } from '../services/aiImageService.js';
+import { getMainImageUrl, imageCredit } from '../services/imageService.js';
 import { isOnline } from '../services/network.js';
 import { getSettings, saveSettings, getNote, saveNote, getContexts, removeContext, sentencesWith, listsContaining, getState, setStatus, bus, fmtDue, kvGet, kvSet } from '../js/store.js';
 import { dbAll } from '../js/db.js';
@@ -40,44 +39,16 @@ async function repairClipped(entry) {
 }
 export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const root = h('article', { class: 'card word-card', 'aria-label': 'كارت الكلمة: ' + entry.term });
-  let showAll = false; let accent = 'us'; let imgUrl = null; let translated = false; let practiceEl = null; let myPhoto = null;
+  let showAll = false; let accent = 'us'; let imgUrl = null; let translated = false; let practiceEl = null; let credit = '';
   getSettings().then((s) => { accent = s.accent; draw(); prewarm(entry.term, accent, entry.audio || {}); });
   const onSet = () => { if (!root.isConnected) return bus.removeEventListener('change', onSet); getSettings().then((s) => { if (s.accent !== accent) { accent = s.accent; draw(); } }); }; bus.addEventListener('change', onSet);
 
   const blockedImg = isSensitiveTerm(entry.term);
   async function ensureImage() {
-    if (blockedImg) { imgUrl = null; myPhoto = null; return; }
-    const mp = null; myPhoto = null; // قفل طارئ: بنعرض الخريطة المنسّقة بس if (mp) { imgUrl = mp; draw(); return; }
-    const stale = entry.mainImage && !entry.mainImage.chosen && entry.mainImage.v !== 2; // picked by the older, less accurate search
-    if ((!entry.mainImage || stale) && isOnline() && (entry.imageV !== 2 || (!entry.mainImage && (!entry.aiFailedAt || Date.now() - entry.aiFailedAt > 600000)))) {
-      entry.imageV = 2;
-      try {
-        const found = await findMainImage(entry.term, (entry.meanings[0]?.pos || 'noun').toLowerCase());
-        if (found) { found.v = 2; try { await saveImageLocally(entry.term, found.url, { credit: found.credit }); } catch { /* still usable online */ } entry.mainImage = found; }
-        else if (stale) entry.mainImage = null;
-        if (false && !found && !entry.mainImage && (!entry.aiFailedAt || Date.now() - entry.aiFailedAt > 600000) && entry.meanings[0]) { // no verified photo: one automatic AI picture, cached per word + meaning
-          const m0 = entry.meanings[0]; const r = await generateAiImage(buildAiPrompt(entry.term, m0.pos, m0.def_en), null, aiSeed(entry.term, m0.pos, m0.def_en)).catch(() => ({ ok: false }));
-          if (r.ok && r.blob) { await saveBlobLocally(entry.term, r.image, r.blob, { ai: true, credit: 'مولّدة بـAI' }); entry.mainImage = { url: r.image, credit: 'مولّدة بـAI', source: 'ai', v: 2 }; entry.aiFailedAt = 0; } else entry.aiFailedAt = Date.now();
-        }
-      } catch { /* keep what we have; placeholder is shown if nothing */ }
-      await saveEntry(entry);
-    }
-    imgUrl = (await getMainImageUrl(entry)) || null; draw();
+    if (blockedImg) { imgUrl = null; return; }
+    imgUrl = (await getMainImageUrl(entry)) || null; credit = imageCredit(entry.term); draw();
   }
 
-  function pickMyPhoto() {
-    const inp = h('input', { type: 'file', accept: 'image/*', style: 'display:none' }); document.body.append(inp);
-    inp.addEventListener('change', async () => {
-      const f = inp.files?.[0]; inp.remove(); if (!f) return;
-      try {
-        const url = URL.createObjectURL(f); const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
-        const k = Math.min(1, 600 / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-        await kvSet('photo:' + entry.term, c.toDataURL('image/jpeg', 0.82)); toast('صورتك اتحفظت للكلمة دي.', 'success'); ensureImage();
-      } catch { toast('مقدرتش أستخدم الصورة دي. جرب صورة تانية.', 'error'); }
-    });
-    inp.click();
-  }
   function listenButtons() {
     const set = async (a) => { accent = a; await saveSettings({ accent: a }); speak(entry.term, a, entry.audio); draw(); };
     return h('div', { class: 'row gap wrap', role: 'group', 'aria-label': 'النطق' },
@@ -138,13 +109,8 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
         h('a', { class: 'btn small', href: '#/word/' + encodeURIComponent(entry.term) }, 'افتح')),
       listenButtons(),
       // مفيش صورة = مفيش صندوق خالص (الصندوق الرمادي الفاضي كان بيبان كأنه صورة مكسورة).
-      blockedImg ? h('p', { class: 'muted small no-img' }, 'مفيش صور للكلمة دي.') : imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: 'صورة ' + entry.term, class: 'zoomable', title: 'دوس تكبّرها', onclick: () => openLightbox(imgUrl, entry.term, entry.mainImage?.credit) }),
-        h('figcaption', { class: 'muted small' }, 'صورة: ' + ((entry.mainImage?.credit === 'AI generated' ? 'مولّدة بـAI' : entry.mainImage?.credit) || entry.mainImage?.source || ''))) : null,
-      true ? null : (() => { const d = h('details', { class: 'more-menu pic-menu' }, h('summary', { class: 'link-btn' }, [icon('camera'), imgUrl ? 'غيّر الصورة' : 'ضيف صورة']),
-        h('div', { class: 'menu' }, h('button', { type: 'button', onclick: () => { d.open = false; pickMyPhoto(); } }, [icon('image'), 'صورتي']),
-          myPhoto ? h('button', { type: 'button', onclick: async () => { d.open = false; await kvSet('photo:' + entry.term, null); imgUrl = null; ensureImage(); } }, [icon('trash'), 'شيل صورتي']) : null,
-          h('button', { type: 'button', onclick: () => { d.open = false; openGallery(entry, async () => { await kvSet('photo:' + entry.term, null); imgUrl = null; ensureImage(); }); } }, [icon('camera'), 'صور أكتر']),
-          h('button', { type: 'button', onclick: () => { d.open = false; openAi(entry, async () => { await kvSet('photo:' + entry.term, null); imgUrl = null; ensureImage(); }); } }, [icon('sparkles'), 'صورة AI']))); return d; })(),
+      blockedImg ? h('p', { class: 'muted small no-img' }, 'مفيش صور للكلمة دي.') : imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: 'صورة ' + entry.term, class: 'zoomable', title: 'دوس تكبّرها', onclick: () => openLightbox(imgUrl, entry.term, credit) }),
+        h('figcaption', { class: 'muted small' }, 'صورة: ' + credit)) : null,
       first ? h('div', { class: 'summary' },
         first.short_ar ? h('div', { class: 'short-ar big' }, ar(first.short_ar)) : null,
         first.def_en ? h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, 'الشرح بالإنجليزي'), first.def_en) : null,
@@ -218,50 +184,6 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   if (enrich) enrich.then(() => { if (root.isConnected) draw(); });
   else if ((entry.arabicPending || entry.arV !== 2) && isOnline() && !translated) { translated = true; fillArabic(entry).then(async () => { await saveEntry(entry); if (root.isConnected) draw(); }); }
   return root;
-}
-
-async function openGallery(entry, onChanged) {
-  const body = h('div', {}); const grid = h('div', { class: 'gallery' });
-  const status = h('div', {});
-  body.append(status, grid, h('h3', {}, 'الصور المحفوظة'), savedHost());
-  function savedHost() { const el = h('div', { class: 'gallery', id: 'saved-gal' }); loadSaved(el); return el; }
-  async function loadSaved(el) {
-    const rows = (await dbAll('images')).filter((r) => r.term === entry.term && r.blob); clear(el);
-    if (!rows.length) el.append(h('p', { class: 'muted' }, 'مفيش صور محفوظة لسه.'));
-    for (const r of rows) el.append(h('button', { class: 'thumb-btn', 'aria-label': 'استخدم الصورة دي كصورة أساسية', onclick: async () => { entry.mainImage = { url: r.url, credit: r.credit || '', source: 'saved', chosen: true, v: 2 }; await saveEntry(entry); toast('اتظبطت كصورة أساسية.', 'success'); onChanged(); } }, h('img', { src: URL.createObjectURL(r.blob), alt: 'صورة محفوظة لـ ' + entry.term })));
-  }
-  openModal({ title: 'صور أكتر: ' + entry.term, body });
-  if (!isOnline()) { status.append(notice('جلب صور جديدة محتاج نت. صورك المحفوظة موجودة تحت.', 'warn')); return; }
-  status.append(spinner('بدوّر على صور…'));
-  try {
-    const photos = await searchPhotos(entry.term, { limit: 12, hint: meaningHint(entry.term, entry.meanings?.[0]?.def_en) }); clear(status);
-    if (!photos.length) { status.append(notice('مفيش نتايج.')); return; }
-    status.append(h('p', { class: 'muted small' }, 'الأقرب الأول. دوس على صورة تخليها الأساسية.'));
-    for (const p of photos) grid.append(h('button', { class: 'thumb-btn', 'aria-label': 'استخدم الصورة دي (تصوير ' + p.credit + ')', onclick: async () => {
-      if (p.download && /^https:/.test(p.download)) fetch(p.download).catch(() => {}); // Unsplash guideline: report the download
-      let saved = true; try { await saveImageLocally(entry.term, p.url, { credit: p.credit }); } catch { saved = false; }
-      entry.mainImage = { url: p.url, credit: p.credit, source: p.source, chosen: true, v: 2 }; await saveEntry(entry);
-      toast(saved ? 'اتحفظت واتظبطت كصورة أساسية.' : 'اتظبطت كصورة أساسية (مش محفوظة أوفلاين).', 'success'); loadSaved(document.getElementById('saved-gal')); onChanged(); } }, h('img', { src: p.thumb, alt: 'صورة ' + entry.term, loading: 'lazy' })));
-  } catch (e) { clear(status); status.append(notice(e.message, 'error')); }
-}
-
-async function openAi(entry, onChanged) {
-  const body = h('div', {}); const out = h('div', {});
-  const sel = h('select', { class: 'input', 'aria-label': 'أي معنى نوضّحه' }, entry.meanings.slice(0, 5).map((m, i) => h('option', { value: i }, `Meaning ${i + 1}: ${m.def_en.slice(0, 60)}`)));
-  body.append(h('p', { class: 'muted' }, 'Create an AI picture for this meaning. It can take 10 to 40 seconds. The picture may not be perfect, so check it before using it.'), sel,
-    h('button', { class: 'btn primary wide', onclick: async () => {
-      clear(out); const spin = spinner('بجهز صورة AI… ممكن تاخد لحد دقيقة'); out.append(spin); const say = (t) => { const sp = spin.querySelector('span:not(.spin)'); if (sp) sp.textContent = t; };
-      const m = entry.meanings[+sel.value];
-      let r;
-      try { r = await generateAiImage(buildAiPrompt(entry.term, m.pos, m.def_en), say, aiSeed(entry.term, m.pos, m.def_en)); }
-      catch (e) { r = { ok: false, message: e.message }; }
-      clear(out);
-      if (!r.ok) { out.append(notice(r.message, 'warn')); return; }
-      const shown = r.blob ? URL.createObjectURL(r.blob) : r.image;
-      out.append(h('img', { src: shown, alt: 'صورة AI لـ ' + entry.term, class: 'ai-result' }),
-        h('button', { class: 'btn', onclick: async () => { try { if (r.blob) await saveBlobLocally(entry.term, r.image, r.blob, { ai: true, credit: 'مولّدة بـAI' }); else await saveImageLocally(entry.term, r.image, { ai: true, credit: 'مولّدة بـAI' }); entry.mainImage = { url: r.image, credit: 'مولّدة بـAI', source: 'ai', chosen: true, v: 2 }; await saveEntry(entry); toast('اتحفظت كصورة أساسية.', 'success'); onChanged(); } catch { toast('مقدرتش أحفظ الصورة.', 'error'); } } }, 'خليها الصورة الأساسية'));
-    } }, [icon('sparkles'), 'اعمل صورة']), out);
-  openModal({ title: 'صورة AI: ' + entry.term, body });
 }
 
 function openLightbox(src, title, credit) {
