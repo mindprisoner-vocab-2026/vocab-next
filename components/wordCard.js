@@ -2,7 +2,7 @@ import { icon, dot } from './icons.js';
 import { h, ar, clear, spinner, notice } from '../js/dom.js';
 import { speak, prewarm, listenSupported, listenOnce, pronScore, langFor } from '../services/speechService.js';
 import { TYPE_LABELS } from '../services/phraseClassifier.js';
-import { arNum } from '../js/utils.js';
+import { t as tr, num } from '../js/i18n.js';
 import { fillArabic, saveEntry, lookupWord } from '../services/dictionaryService.js';
 import { getMainImageUrl, imageCredit } from '../services/imageService.js';
 import { isOnline } from '../services/network.js';
@@ -15,8 +15,8 @@ import { toast } from './toast.js';
 import { practiceBlock } from './practice.js';
 
 // Parts of speech come from the dictionary data in English.
-const POS_AR = { noun: 'اسم', verb: 'فعل', adjective: 'صفة', adverb: 'ظرف', pronoun: 'ضمير', preposition: 'حرف جر', conjunction: 'حرف ربط', interjection: 'تعجب', determiner: 'أداة', numeral: 'عدد', phrase: 'عبارة', idiom: 'تعبير', 'phrasal verb': 'فعل مركب', 'auxiliary verb': 'فعل مساعد' };
-const posAr = (p) => POS_AR[String(p || '').toLowerCase().trim()] || p || '';
+const POS_KEY = { noun: 'pos.noun', verb: 'pos.verb', adjective: 'pos.adjective', adverb: 'pos.adverb', pronoun: 'pos.pronoun', preposition: 'pos.preposition', conjunction: 'pos.conjunction', interjection: 'pos.interjection', determiner: 'pos.determiner', numeral: 'pos.numeral', phrase: 'pos.phrase', idiom: 'pos.idiom', 'phrasal verb': 'pos.phrasal_verb', 'auxiliary verb': 'pos.auxiliary_verb' };
+const posAr = (p) => { const k = POS_KEY[String(p || '').toLowerCase().trim()]; return k ? tr(k) : (p || ''); };
 
 // Some stored definitions were saved cut off ("…without being incaut"). When one shows up, fetch the
 // word again and replace the clipped text with the full sentence.
@@ -38,7 +38,7 @@ async function repairClipped(entry) {
   } catch { return false; }
 }
 export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
-  const root = h('article', { class: 'card word-card', 'aria-label': 'كارت الكلمة: ' + entry.term });
+  const root = h('article', { class: 'card word-card', 'aria-label': tr('wc.card_aria', { w: entry.term }) });
   let showAll = false; let accent = 'us'; let imgUrl = null; let translated = false; let practiceEl = null; let credit = '';
   getSettings().then((s) => { accent = s.accent; draw(); prewarm(entry.term, accent, entry.audio || {}); });
   const onSet = () => { if (!root.isConnected) return bus.removeEventListener('change', onSet); getSettings().then((s) => { if (s.accent !== accent) { accent = s.accent; draw(); } }); }; bus.addEventListener('change', onSet);
@@ -51,47 +51,47 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
 
   function listenButtons() {
     const set = async (a) => { accent = a; await saveSettings({ accent: a }); speak(entry.term, a, entry.audio); draw(); };
-    return h('div', { class: 'row gap wrap', role: 'group', 'aria-label': 'النطق' },
-      h('button', { class: 'btn primary', 'aria-label': 'اسمع النطق', onclick: () => { if (!speak(entry.term, accent, entry.audio)) toast('النطق مش مدعوم في المتصفح ده.', 'error'); } }, [icon('volume'), 'اسمع']),
+    return h('div', { class: 'row gap wrap', role: 'group', 'aria-label': tr('wc.pron_aria') },
+      h('button', { class: 'btn primary', 'aria-label': tr('wc.listen_aria'), onclick: () => { if (!speak(entry.term, accent, entry.audio)) toast(tr('wc.no_speech_api'), 'error'); } }, [icon('volume'), tr('wc.listen')]),
       sayItButton(),
-      h('button', { class: 'btn pill', 'aria-pressed': accent === 'us', onclick: () => set('us') }, 'أمريكي'),
-      h('button', { class: 'btn pill', 'aria-pressed': accent === 'uk', onclick: () => set('uk') }, 'بريطاني'),
-      h('button', { class: 'btn pill', 'aria-pressed': accent === 'au', onclick: () => set('au') }, 'أسترالي'));
+      h('button', { class: 'btn pill', 'aria-pressed': accent === 'us', onclick: () => set('us') }, tr('accent.us')),
+      h('button', { class: 'btn pill', 'aria-pressed': accent === 'uk', onclick: () => set('uk') }, tr('accent.uk')),
+      h('button', { class: 'btn pill', 'aria-pressed': accent === 'au', onclick: () => set('au') }, tr('accent.au')));
   }
 
   function sayItButton() {
     if (!listenSupported()) return null; // no speech recognition in this browser: hide rather than show a dead button
     let busy = false;
-    return h('button', { class: 'btn', 'aria-label': 'قول الكلمة وخد درجة على نطقك', onclick: async (e) => {
-      if (busy) return; busy = true; const btn = e.currentTarget; const old = btn.textContent; btn.textContent = 'بسمع…'; btn.disabled = true;
+    return h('button', { class: 'btn', 'aria-label': tr('wc.say_aria'), onclick: async (e) => {
+      if (busy) return; busy = true; const btn = e.currentTarget; const old = btn.textContent; btn.textContent = tr('wc.listening'); btn.disabled = true;
       try {
         const alts = await listenOnce(langFor(accent));
         const score = pronScore(entry.term, alts);
         const heard = alts[0]?.transcript ? ` (heard: "${alts[0].transcript}")` : '';
-        if (score >= 85) toast(`نطقك ممتاز! ${score}%${heard}`, 'success');
-        else if (score >= 60) toast(`حلو، كمّل! ${score}%${heard}`, 'success');
-        else if (score >= 40) toast(`قريب! ${score}%${heard}. المتعرّف مش متأكد، جرب مرة كمان.`, 'warn');
-        else toast(`${score}%${heard}. اسمعها وجرب تاني.`, 'warn');
+        if (score >= 85) toast(tr('wc.pron_excellent', { s: num(score), h: heard }), 'success');
+        else if (score >= 60) toast(tr('wc.pron_good', { s: num(score), h: heard }), 'success');
+        else if (score >= 40) toast(tr('wc.pron_near', { s: num(score), h: heard }), 'warn');
+        else toast(tr('wc.pron_low', { s: num(score), h: heard }), 'warn');
       } catch (err) {
-        if (err.message === 'not-allowed') toast('الميكروفون متقفل. اسمح بيه من إعدادات المتصفح وجرب تاني.', 'error');
-        else if (err.message === 'no-speech') toast('مسمعتش حاجة. جرب تاني بصوت أعلى شوية.', 'warn');
-        else toast('فحص النطق مش متاح دلوقتي.', 'error');
+        if (err.message === 'not-allowed') toast(tr('wc.mic_blocked'), 'error');
+        else if (err.message === 'no-speech') toast(tr('wc.mic_nospeech'), 'warn');
+        else toast(tr('wc.pron_na'), 'error');
       } finally { busy = false; btn.disabled = false; btn.textContent = old; }
-    } }, [icon('mic'), 'قولها']);
+    } }, [icon('mic'), tr('wc.say')]);
   }
 
   const CRUDE = /f+u+c+k|shit|cunt|\bdick|\bcock|pussy|bitch|bastard|\bass(hole)?\b|\barse|piss|whore|slut|prick|twat|wank|bollock|nigg|\bfag|retard|bugger/i;
   function meaningBlock(m, i) {
     const isFirst = m === (entry.meanings.find((x) => x.common) || entry.meanings[0]); // its Arabic + English are already in the summary above
-    return h('section', { class: 'meaning', 'aria-label': 'المعنى ' + (i + 1) },
-      h('div', { class: 'meaning-head' }, h('h3', {}, 'المعنى ' + (i + 1)), h('span', { class: 'badge' }, posAr(m.pos)), i > 0 ? h('span', { class: 'badge diff' }, 'معنى مختلف') : null),
-      isFirst ? null : (m.short_ar ? h('div', { class: 'short-ar' }, ar(m.short_ar)) : h('div', { class: 'muted small' }, entry.arV === 2 ? 'مفيش ترجمة عربية موثوقة للمعنى ده.' : 'المعنى العربي مش متاح لسه.')),
-      (isFirst || !m.def_en) ? null : h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, 'الإنجليزي'), m.def_en),
-      m.def_ar ? h('p', { class: 'ar-def' }, h('span', { class: 'lbl' }, 'العربية'), ar(m.def_ar)) : null,
-      m.examples.length ? h('details', { class: 'examples fold' }, h('summary', {}, `أمثلة (${arNum(m.examples.length)})`), m.examples.map((ex) => h('div', { class: 'example' },
-        h('button', { class: 'icon-btn', 'aria-label': 'اسمع المثال', onclick: () => speak(ex.en, accent, {}) }, icon('volume')),
-        h('div', {}, h('div', { class: 'ex-en' }, ex.en), ex.ar ? h('div', { class: 'ex-ar' }, ar(ex.ar)) : null)))) : h('p', { class: 'muted small' }, 'مفيش مثال للمعنى ده.'),
-      (() => { const syn = (m.synonyms || []).filter((x) => !CRUDE.test(x)); return syn.length ? h('p', { class: 'muted small' }, 'قريب منها: ' + syn.join('، ')) : null; })());
+    return h('section', { class: 'meaning', 'aria-label': tr('wc.meaning_n', { n: i + 1 }) },
+      h('div', { class: 'meaning-head' }, h('h3', {}, tr('wc.meaning_n', { n: i + 1 })), h('span', { class: 'badge' }, posAr(m.pos)), i > 0 ? h('span', { class: 'badge diff' }, tr('wc.other_meaning')) : null),
+      isFirst ? null : (m.short_ar ? h('div', { class: 'short-ar' }, ar(m.short_ar)) : h('div', { class: 'muted small' }, entry.arV === 2 ? tr('wc.no_ar_reliable') : tr('wc.no_ar_yet'))),
+      (isFirst || !m.def_en) ? null : h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, tr('wc.en')), m.def_en),
+      m.def_ar ? h('p', { class: 'ar-def' }, h('span', { class: 'lbl' }, tr('wc.ar')), ar(m.def_ar)) : null,
+      m.examples.length ? h('details', { class: 'examples fold' }, h('summary', {}, tr('wc.examples', { n: m.examples.length })), m.examples.map((ex) => h('div', { class: 'example' },
+        h('button', { class: 'icon-btn', 'aria-label': tr('wc.listen_example'), onclick: () => speak(ex.en, accent, {}) }, icon('volume')),
+        h('div', {}, h('div', { class: 'ex-en' }, ex.en), ex.ar ? h('div', { class: 'ex-ar' }, ar(ex.ar)) : null)))) : h('p', { class: 'muted small' }, tr('wc.no_example')),
+      (() => { const syn = (m.synonyms || []).filter((x) => !CRUDE.test(x)); return syn.length ? h('p', { class: 'muted small' }, tr('wc.synonyms', { list: syn.join(tr('wc.list_sep')) })) : null; })());
   }
 
   let repaired = false;
@@ -102,25 +102,25 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     const pos = [...new Set(entry.meanings.map((m) => m.pos))].slice(0, 4);
     root.append(
       h('header', { class: 'wc-head' }, h('div', {}, h('h2', { class: 'word-title' }, entry.term),
-        h('div', { class: 'row gap wrap' }, h('span', { class: 'badge type-' + entry.type }, TYPE_LABELS[entry.type] || 'كلمة'),
+        h('div', { class: 'row gap wrap' }, h('span', { class: 'badge type-' + entry.type }, tr(TYPE_LABELS[entry.type] || 'wc.word')),
           entry.type === 'word' ? pos.map((p) => h('span', { class: 'badge' }, posAr(p))) : null,
-          entry.phonetic ? h('span', { class: 'phonetic', 'aria-label': 'النطق الصوتي' }, entry.phonetic) : null)),
-        h('a', { class: 'btn small', href: '#/word/' + encodeURIComponent(entry.term) }, 'افتح')),
+          entry.phonetic ? h('span', { class: 'phonetic', 'aria-label': tr('wc.phonetic_aria') }, entry.phonetic) : null)),
+        h('a', { class: 'btn small', href: '#/word/' + encodeURIComponent(entry.term) }, tr('common.open'))),
       listenButtons(),
       // مفيش صورة = مفيش صندوق خالص (الصندوق الرمادي الفاضي كان بيبان كأنه صورة مكسورة).
-      blockedImg ? h('p', { class: 'muted small no-img' }, 'مفيش صور للكلمة دي.') : imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: 'صورة ' + entry.term, class: 'zoomable', title: 'دوس تكبّرها', onclick: () => openLightbox(imgUrl, entry.term, credit) }),
-        h('figcaption', { class: 'muted small img-credit', title: credit }, 'صورة: ' + credit)) : null,
+      blockedImg ? h('p', { class: 'muted small no-img' }, tr('wc.no_image')) : imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: tr('wc.image_alt', { w: entry.term }), class: 'zoomable', title: tr('wc.zoom_hint'), onclick: () => openLightbox(imgUrl, entry.term, credit) }),
+        h('figcaption', { class: 'muted small img-credit', title: credit }, tr('wc.image_credit', { c: credit }))) : null,
       first ? h('div', { class: 'summary' },
         first.short_ar ? h('div', { class: 'short-ar big' }, ar(first.short_ar)) : null,
-        first.def_en ? h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, 'الشرح بالإنجليزي'), first.def_en) : null,
+        first.def_en ? h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en) : null,
         null) : null,
-      entry.arabicPending && isOnline() ? h('p', { class: 'muted small' }, 'الترجمة العربية بتتحمل أو مش متاحة دلوقتي.') : null,
+      entry.arabicPending && isOnline() ? h('p', { class: 'muted small' }, tr('wc.ar_loading')) : null,
       common.map((m, i) => meaningBlock(m, i)),
       showAll ? rest.map((m, i) => meaningBlock(m, common.length + i)) : null,
       rest.length ? h('button', { class: 'btn wide', 'aria-expanded': showAll, onclick: async () => {
         showAll = !showAll; draw();
         if (showAll && isOnline() && rest.some((m) => !m.def_ar)) { await fillArabic(entry); await saveEntry(entry); draw(); }
-      } }, showAll ? 'اخفي المعاني الزيادة' : `اعرض كل معاني القاموس (${arNum(rest.length)} كمان)`) : null,
+      } }, showAll ? tr('wc.show_less') : tr('wc.show_more', { n: rest.length })) : null,
       h('div', { class: 'actions-row' }, actionsBlock()),
       contextBlock(), seenBlock(), (practiceEl ||= practiceBlock(entry, accent)), noteBlock());
   }
@@ -132,49 +132,49 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     const st = inLists.length ? await getState(entry.term) : null;
     if (my !== statusSeq) return; // a newer refresh is in flight: only the latest one may draw (concurrent calls used to append duplicates)
     clear(statusHost); if (!inLists.length) return; const learned = st?.status === 'learned';
-    statusHost.append(h('span', { class: 'badge due-badge', id: 'due-badge' }, fmtDue(st)), h('button', { class: 'btn pill status ' + (learned ? 'learned' : 'learning'), 'aria-label': 'غيّر الحالة. دلوقتي ' + (learned ? 'متعلمة' : 'بتتعلم'),
-      onclick: async () => { await setStatus(entry.term, learned ? 'learning' : 'learned'); } }, learned ? [dot('learned'), 'متعلمة'] : [dot('learning'), 'بتتعلم']));
+    statusHost.append(h('span', { class: 'badge due-badge', id: 'due-badge' }, fmtDue(st)), h('button', { class: 'btn pill status ' + (learned ? 'learned' : 'learning'), 'aria-label': tr('wc.status_aria', { s: learned ? tr('counter.learned') : tr('counter.learning') }),
+      onclick: async () => { await setStatus(entry.term, learned ? 'learning' : 'learned'); } }, learned ? [dot('learned'), tr('counter.learned')] : [dot('learning'), tr('counter.learning')]));
   }
   const onBus = () => { if (root.isConnected) refreshStatus(); else bus.removeEventListener('change', onBus); };
   bus.addEventListener('change', onBus);
 
   function actionsBlock() {
     refreshStatus();
-    return [h('button', { class: 'btn primary', onclick: () => openAddToList([entry.term]) }, [icon('star'), 'ضيف لقايمة']),
-      h('a', { class: 'btn', href: '#/quiz?term=' + encodeURIComponent(entry.term) }, [icon('quiz'), 'تمرين على الكلمة دي']), statusHost];
+    return [h('button', { class: 'btn primary', onclick: () => openAddToList([entry.term]) }, [icon('star'), tr('wc.add_to_list')]),
+      h('a', { class: 'btn', href: '#/quiz?term=' + encodeURIComponent(entry.term) }, [icon('quiz'), tr('wc.practice_word')]), statusHost];
   }
   function contextBlock() {
-    const host = h('details', { class: 'card ctx-card fold', hidden: true, 'aria-label': 'من نصوصك' });
+    const host = h('details', { class: 'card ctx-card fold', hidden: true, 'aria-label': tr('wc.contexts_aria') });
     async function draw() {
       const list = await getContexts(entry.term); clear(host); host.hidden = !list.length; if (!list.length) return;
-      host.append(h('summary', {}, `جمللي (${list.length})`));
+      host.append(h('summary', {}, tr('wc.my_sentences', { n: list.length })));
       for (const c of list) {
         const i = c.s.toLowerCase().indexOf(String(c.w).toLowerCase()); const line = i < 0 ? [c.s] : [c.s.slice(0, i), h('mark', {}, c.s.slice(i, i + c.w.length)), c.s.slice(i + c.w.length)];
-        host.append(h('div', { class: 'example' }, h('button', { class: 'icon-btn', 'aria-label': 'اسمع الجملة', onclick: () => speak(c.s, accent, {}) }, icon('volume')), h('div', { class: 'ex-en grow' }, line),
-          h('button', { class: 'icon-btn', 'aria-label': 'شيل الجملة دي', onclick: async () => { await removeContext(entry.term, c.s); draw(); } }, icon('x'))));
+        host.append(h('div', { class: 'example' }, h('button', { class: 'icon-btn', 'aria-label': tr('wc.listen_sentence'), onclick: () => speak(c.s, accent, {}) }, icon('volume')), h('div', { class: 'ex-en grow' }, line),
+          h('button', { class: 'icon-btn', 'aria-label': tr('wc.remove_sentence'), onclick: async () => { await removeContext(entry.term, c.s); draw(); } }, icon('x'))));
       }
     }
     draw(); return host;
   }
   // Where else he met this word: every sentence from his own texts that contains it.
   function seenBlock() {
-    const host = h('details', { class: 'card ctx-card fold', hidden: true, 'aria-label': 'شفت الكلمة دي فين قبل كده' });
+    const host = h('details', { class: 'card ctx-card fold', hidden: true, 'aria-label': tr('wc.seen_aria') });
     async function draw() {
       const list = await sentencesWith(entry.term, 3); clear(host); host.hidden = !list.length; if (!list.length) return;
-      host.append(h('summary', {}, 'شفتها في نصوصك (' + arNum(list.length) + ')'));
-      host.append(h('p', { class: 'muted small' }, 'جمل من النصوص اللي انت لزقتها أو صوّرتها، فيها نفس الكلمة.'));
+      host.append(h('summary', {}, tr('wc.seen_title', { n: list.length })));
+      host.append(h('p', { class: 'muted small' }, tr('wc.seen_note')));
       for (const c of list) {
         const i = c.s.toLowerCase().indexOf(String(entry.term).toLowerCase());
         const line = i < 0 ? [c.s] : [c.s.slice(0, i), h('mark', {}, c.s.slice(i, i + entry.term.length)), c.s.slice(i + entry.term.length)];
-        host.append(h('div', { class: 'example' }, h('button', { class: 'icon-btn', 'aria-label': 'اسمع الجملة', onclick: () => speak(c.s, accent, {}) }, icon('volume')), h('div', { class: 'ex-en grow', dir: 'ltr', lang: 'en' }, line)));
+        host.append(h('div', { class: 'example' }, h('button', { class: 'icon-btn', 'aria-label': tr('wc.listen_sentence'), onclick: () => speak(c.s, accent, {}) }, icon('volume')), h('div', { class: 'ex-en grow', dir: 'ltr', lang: 'en' }, line)));
       }
     }
     draw().catch(() => {});
     return host;
   }
   function noteBlock() {
-    const ta = h('textarea', { class: 'input', rows: 3, placeholder: 'اكتب ملاحظتك (اختياري)…', 'aria-label': 'ملاحظاتي عن ' + entry.term });
-    const wrap = h('details', { class: 'notes' }, h('summary', {}, [icon('edit'), 'ملاحظاتي']), ta);
+    const ta = h('textarea', { class: 'input', rows: 3, placeholder: tr('wc.note_ph'), 'aria-label': tr('wc.note_aria', { w: entry.term }) });
+    const wrap = h('details', { class: 'notes' }, h('summary', {}, [icon('edit'), tr('wc.notes')]), ta);
     getNote(entry.term).then((t) => { ta.value = t; if (t) wrap.open = true; });
     let timer; ta.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => saveNote(entry.term, ta.value), 400); });
     ta.addEventListener('blur', () => saveNote(entry.term, ta.value));
@@ -192,8 +192,8 @@ function openLightbox(src, title, credit) {
   const prev = document.activeElement;
   const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); prev?.focus?.(); };
   const onKey = (e) => { if (e.key === 'Escape') close(); };
-  const btn = h('button', { class: 'lb-close', type: 'button', 'aria-label': 'اقفل الصورة', onclick: (e) => { e.stopPropagation(); close(); } }, '\u2715');
-  const overlay = h('div', { class: 'lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'صورة ' + title, onclick: close },
-    btn, h('img', { src, alt: 'صورة ' + title }), h('div', { class: 'lb-cap' }, title + (credit ? ' \u00b7 ' + credit : '')));
+  const btn = h('button', { class: 'lb-close', type: 'button', 'aria-label': tr('wc.close_image'), onclick: (e) => { e.stopPropagation(); close(); } }, '\u2715');
+  const overlay = h('div', { class: 'lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('wc.image_alt', { w: title }), onclick: close },
+    btn, h('img', { src, alt: tr('wc.image_alt', { w: title }) }), h('div', { class: 'lb-cap' }, title + (credit ? ' \u00b7 ' + credit : '')));
   document.body.append(overlay); document.addEventListener('keydown', onKey); btn.focus();
 }
