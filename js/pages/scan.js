@@ -94,7 +94,7 @@ export async function render(host, ctx = {}) {
     if (!ms.length) { arEl.textContent = ''; enEl.textContent = 'مفيش ترجمة.'; placePop(tok); return; }
     let ar = ms.find((m) => m.short_ar)?.short_ar || ''; if (!ar) { try { ar = await translateToArabic(e.term || w); } catch { /* none */ } if (activeTok !== tok) return; }
     arEl.textContent = /[\u0600-\u06FF]/.test(ar) ? ar : ''; const m0 = ms[0];
-    enEl.textContent = (m0.pos ? POS_AR[String(m0.pos).toLowerCase()] || m0.pos : '') + (m0.pos ? ' · ' : '') + shortDef(m0.def_en) + (e.term && e.term !== w ? `  (${e.term})` : '');
+    enEl.textContent = (m0.pos ? POS_AR[String(m0.pos).toLowerCase()] || m0.pos : '') + (m0.pos ? ' · ' : '') + (m0.short_ar || m0.def_ar || shortDef(m0.def_en)) + (e.term && e.term !== w ? `  (${e.term})` : '');
     placePop(tok);
   }
   // Small action sheet for the last tapped word. It does not block more taps, so multi-select works as before.
@@ -109,7 +109,7 @@ export async function render(host, ctx = {}) {
         h('button', { class: 'btn', onclick: async () => {
           if (!isOnline()) { info.textContent = 'البحث في القاموس محتاج نت.'; return; }
           info.textContent = 'بدوّر في القاموس…';
-          try { const r = await lookupWord(w); const e = r.entry || r; const m = e.meanings?.[0]; info.textContent = ''; info.append(h('div', {}, (m?.pos ? m.pos + ': ' : '') + (m?.def_en || 'مفيش تعريف.')));
+          try { const r = await lookupWord(w); const e = r.entry || r; const m = e.meanings?.[0]; info.textContent = ''; info.append(h('div', {}, (m?.pos ? (POS_AR[String(m.pos).toLowerCase()] || m.pos) + ': ' : '') + (m?.short_ar || m?.def_ar || m?.def_en || 'مفيش تعريف.')));
             if (m?.short_ar) info.append(h('div', { class: 'short-ar', dir: 'rtl', lang: 'ar' }, m.short_ar));
             info.append(h('a', { href: '#/word/' + encodeURIComponent(w) }, 'افتح كارت الكلمة كامل')); } catch { info.textContent = 'مقدرتش ألاقي الكلمة دي.'; }
         } }, 'دوّر في القاموس'),
@@ -444,4 +444,4 @@ export async function render(host, ctx = {}) {
     return;
   }
   kvGet('docDraft').then((d) => { if (d?.text && !lastText && !paste.value) { paste.value = d.text; load(d.text); toast('آخر نص رجع تاني.', 'info', 1800); } });
-    }
+                           }
