@@ -136,7 +136,17 @@ async function installErrorSurface() {
   let last = 0; const show = (m) => { if (Date.now() - last > 3000) { last = Date.now(); toast(t('err.generic'), 'error', 6000); } };
   window.addEventListener('error', (e) => show(e.message)); window.addEventListener('unhandledrejection', (e) => show(e.reason?.message || e.reason));
 }
+// حارس التحميل: لو الشاشة علقت على التحضير (تحديث نصّه واقع أو شبكة اتأخرت) بنعمل إعادة تحميل واحدة بس.
+function bootWatchdog() {
+  setTimeout(() => {
+    if (window.__kalimaBooted) return;
+    if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return; // أول زيارة: مفيش نسخة قديمة نحاول نفلت منها
+    try { if (sessionStorage.getItem('kalima-reload-once')) return; sessionStorage.setItem('kalima-reload-once', '1'); } catch { return; }
+    location.reload();
+  }, 12000);
+}
 async function boot() {
+  bootWatchdog();
   await initI18n(); document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll('[data-t-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.tAria)); });
   installErrorSurface();
@@ -174,6 +184,8 @@ async function boot() {
   setTop(); window.addEventListener('resize', setTop);
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   setTimeout(backfill, 3000);
+  window.__kalimaBooted = true;
+  try { sessionStorage.removeItem('kalima-reload-once'); } catch { /* ignore */ }
 }
 boot();
 window.__purge = () => import('./store.js').then((s) => s.purgeSensitive());
