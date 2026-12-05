@@ -572,6 +572,8 @@ export default {
   "wc.pick_title": "Choisis le sens qui correspond à la phrase",
   "wc.pick_none": "Aucune alternative enregistrée",
   "wc.pick_saved": "Ton choix est enregistré",
+  "wc.pick_yours": "Ton choix : {w}",
+  "wc.pick_more": "Plus",
   "wc.unsure_gloss": "sens non confirmé",
   "scan.open_full_card": "Ouvrir la fiche complète du mot",
   "scan.word_not_found": "Je n'ai pas trouvé ce mot.",
