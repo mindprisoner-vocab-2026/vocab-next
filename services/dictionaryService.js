@@ -147,6 +147,8 @@ export async function lookupWord(rawTerm, { force = false, light = false } = {})
   if (!force) { const cached = await getWord(term); if (cached) {
     // Older saved entries kept the dictionary's dated sense first: reorder it in place instead of re-downloading.
     if (cached.meanings?.some((m) => isDated(m))) { cached.meanings = pushDatedLast(cached.meanings); cached.meanings.forEach((m, i) => { m.common = i < 4; }); await saveWord(cached); }
+    // لو الترتيب اتغيّر، المعاني اللي بقت في المقدمة ممكن تكون من غير معنى عربي كبير: نعيد التوزيع (من غير ما نلمس اختيار المستخدم).
+    if (isOnline() && (cached.meanings || []).some((m) => m.common && !m.short_ar) && !(cached.meanings || []).some((m) => m.arUser)) cached.arV = 0;
     // مدخلات اتخزنت قبل ما الراوت ده يتعمل: بنجيب علاماتها مرة واحدة في الخلفية ونعيد ترتيبها.
     if (!cached.wlabAt && (cached.meanings || []).length > 1 && isOnline()) refreshLabels(cached);
     // تنزيل دائم للمعاني القديمة اللي اتخزنت قبل قاعدة المصدر: أي معنى عربي مالوش مصدر معروف جاي من المترجم الآلي، فبيبقى 'mt' ويتحفظ كده.
