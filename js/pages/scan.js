@@ -115,11 +115,25 @@ export async function render(host, ctx = {}) {
     if (activeTok !== tok) return;
     const e = r && (r.entry || r); const ms = e?.meanings || []; if (e?.term) baseTerm = e.term;
     const arUI = getLang() === 'ar';
-    const m0 = ms[0] || null;
     // السطر العربي الكبير = معنى القاموس دايمًا. المترجم الآلي (MyMemory) بيسد مكانه بس لو القاموس مالوش معنى،
     // عشان مايحطّش ترجمة سياقية غلط فوق معنى صح (fox كانت بتطلع «خدع, أربك» بدل «ثعلب»).
-    let bigAr = ms.find((m) => m.short_ar && m.arSrc === 'dict')?.short_ar || ''; // السطر الكبير: قاموس بس
-    let mtAr = ms.find((m) => m.short_ar && m.arSrc !== 'dict')?.short_ar || '';   // الترجمة الآلية: تحت ومعلّمة
+    // نفس ترتيب صفحة الكلمة: أول معنى مرتّب (m0) هو اللي بيحدد النوع والمعنى، مش «أول معنى فيه ترجمة» (ده كان بيطلّع ضجة لـ storm).
+    // الجملة اللي الكلمة فيها بتقدر تغيّر المعنى بس لو تعريف معنى تاني من الأربعة الأوائل بيتشارك معاها ٢ كلمة على الأقل وأكتر من m0.
+    const STOP = new Set('the and for that with this from was were are but not you have had has his her its our they them their there then than into over some very will would could should been being what when where which while who whom'.split(' '));
+    const toks = (x) => String(x || '').toLowerCase().match(/[a-z]{3,}/g)?.filter((y) => !STOP.has(y)) || [];
+    const sent = new Set(toks(sentence).filter((y) => y !== w.toLowerCase() && y !== (e?.term || '').toLowerCase()));
+    const overlap = (m) => { const bag = new Set(toks(m.def_en).concat((m.synonyms || []).flatMap(toks), (m.examples || []).flatMap((x) => toks(x.en)))); let n = 0; for (const y of sent) if (bag.has(y)) n++; return n; };
+    const pickM = () => {
+      let chosen = ms[0] || null;
+      if (chosen && sent.size) { const o0 = overlap(chosen); const alt = ms.slice(1, 4).filter((m) => m.short_ar).map((m) => ({ m, o: overlap(m) })).sort((a, b) => b.o - a.o)[0]; if (alt && alt.o >= 2 && alt.o > o0) chosen = alt.m; }
+      // لو المعنى المختار مالوش ترجمة: نجرّب معنى بنفس النوع بس، ولو مفيش نسيب الترجمة الآلية تسد المكان (معلّمة)، ما نستعيرش معنى من نوع تاني.
+      if (chosen && !chosen.short_ar) chosen = ms.find((m) => m.short_ar && m.pos === chosen.pos) || chosen;
+      return chosen;
+    };
+    let chosen = pickM();
+    let bigAr = chosen && chosen.short_ar && chosen.arSrc === 'dict' ? chosen.short_ar : ''; // السطر الكبير: قاموس بس
+    let mtAr = chosen && chosen.short_ar && chosen.arSrc !== 'dict' ? chosen.short_ar : '';   // الترجمة الآلية: تحت ومعلّمة
+    const m0 = chosen || ms[0] || null;
     if (!bigAr && !mtAr && isOnline()) { try { const t = await translateToArabic(e?.term || w); if (t) mtAr = t; } catch { /* none */ } if (activeTok !== tok) return; }
     if (bigAr && !/[\u0600-\u06FF]/.test(bigAr)) bigAr = '';
     if (mtAr && !/[\u0600-\u06FF]/.test(mtAr)) mtAr = ''; // مخرجات المترجم الآلي مش عربية = بنرفضها
@@ -139,8 +153,8 @@ export async function render(host, ctx = {}) {
     if (!bigAr && r?.enrich) {
       await Promise.race([r.enrich.catch(() => null), new Promise((res) => setTimeout(() => res(null), 5000))]);
       if (activeTok !== tok) return;
-      const d = (e?.meanings || []).find((m) => m.short_ar && m.arSrc === 'dict')?.short_ar || '';
-      if (d) { bigAr = d; paint(); }
+      const c2 = pickM(); const d = c2 && c2.short_ar && c2.arSrc === 'dict' ? c2.short_ar : '';
+      if (d) { bigAr = d; mtAr = ''; paint(); }
     }
   }
   // Small action sheet for the last tapped word. It does not block more taps, so multi-select works as before.
