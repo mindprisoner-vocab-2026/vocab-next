@@ -33,7 +33,10 @@ export async function meaningBundle(term, meanings, lang) {
     if (m && m.def_en) { try { d = await translateToLang(m.def_en, lang); } catch { d = ''; } }
     defs.push(d || '');
   }
-  const bundle = { s: (shorts && shorts.length === list.length ? shorts : list.map(() => '')).map((x) => x || ''), d: defs };
+  // مفيش معنى قصير (قوائم المعاني مش متاحة للغة دي): التعريف المترجم بياخد السطر الكبير —
+  // معنى صح وطويل أفضل من كلمة واحدة بمعنى غلط.
+  const short = (shorts && shorts.length === list.length ? shorts : list.map(() => '')).map((x) => x || '');
+  const bundle = { s: short.map((x, i) => x || defs[i] || ''), d: defs };
   const any = bundle.s.some(Boolean) || bundle.d.some(Boolean);
   if (!any) return null; // فشل كامل: العربي أحسن من صندوق فاضي
   await kvSet(key, bundle).catch(() => {});
