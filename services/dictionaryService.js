@@ -99,7 +99,7 @@ async function builtInEntry(term) {
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 
 /* Returns { entry, fromCache, enrich }. `enrich` resolves to the same entry once Arabic + extra examples are filled (and saved). */
-export async function lookupWord(rawTerm, { force = false } = {}) {
+export async function lookupWord(rawTerm, { force = false, light = false } = {}) {
   const term = normalizeTerm(rawTerm);
   if (!term) throw new NotFoundError('Please type a word or phrase.');
   if (!force) { const cached = await getWord(term); if (cached) {
@@ -111,7 +111,7 @@ export async function lookupWord(rawTerm, { force = false } = {}) {
     if (demoted) { cached.arMig = 2; await saveWord(cached); }
     const fp = FUNCTION_POS[term]; const firstPos = String(cached.meanings?.[0]?.pos || '').toLowerCase();
     if (fp && firstPos && firstPos !== fp && !(fp === 'determiner' && firstPos === 'article') && isOnline()) return lookupWord(term, { force: true }); // stale sense order from before the function-word fix
-    return { entry: cached, fromCache: true, enrich: (cached.arabicPending || cached.arV !== 2 || cached.exV !== 2) && isOnline() ? enrichEntry(cached) : Promise.resolve(cached) };
+    return { entry: cached, fromCache: true, enrich: (cached.arabicPending || cached.arV !== 2 || cached.exV !== 2) && isOnline() ? enrichEntry(cached, { light }) : Promise.resolve(cached) };
   } }
   const local = await builtInEntry(term);
   if (local) { const e = { ...local, term, type: local.type || classifyTerm(term), cachedAt: Date.now() }; await saveWord(e); return { entry: e, fromCache: false, enrich: Promise.resolve(e) }; }
@@ -129,7 +129,7 @@ export async function lookupWord(rawTerm, { force = false } = {}) {
   }
   const entry = rankMeanings(buildEntry(term, raw, await posP));
   entry.cachedAt = Date.now(); await saveWord(entry);
-  return { entry, fromCache: false, enrich: enrichEntry(entry) };
+  return { entry, fromCache: false, enrich: enrichEntry(entry, { light }) };
 }
 
 // A word or phrase no dictionary has (for example "dark vision"): keep it as a simple entry with the Arabic he searched for.
@@ -140,8 +140,10 @@ export async function entryFromTranslation(term, arabic) {
   await saveWord(entry); return { entry, fromCache: false, enrich: Promise.resolve(entry) };
 }
 
-async function enrichEntry(entry) {
+async function enrichEntry(entry, { light = false } = {}) {
   try {
+    // light = ضغطة كلمة في نص: المعنى القاموسي بس (بدون أمثلة ولا ترجمة تعريفات)، والباقي بيكمل لما تتفتح صفحة الكلمة.
+    if (light) { await withTimeout(fillArabic(entry, { onlyCommon: true, glossOnly: true }), 12000).catch(() => entry); await saveWord(entry); return entry; }
     const lacking = entry.meanings.filter((m) => m.common && !m.examples.length);
     const exP = lacking.length ? withTimeout(fetchExamples(entry.term), 5000).catch(() => []) : Promise.resolve([]);
     const arP = withTimeout(fillArabic(entry, { onlyCommon: true }), 12000).catch(() => entry);
@@ -154,7 +156,7 @@ async function enrichEntry(entry) {
 }
 
 // Adds Arabic (short meaning + explanation + example translations). Cached; safe to call repeatedly.
-export async function fillArabic(entry, { onlyCommon = false } = {}) {
+export async function fillArabic(entry, { onlyCommon = false, glossOnly = false } = {}) {
   if (!isOnline()) return entry;
   if (entry.arV !== 2) { // new, sense-aware Arabic: replaces any older one-word-fits-all translation
     const multi = /\s/.test(entry.term.trim());
@@ -167,6 +169,7 @@ export async function fillArabic(entry, { onlyCommon = false } = {}) {
     // مرشحين البيكر (٣ بحد أقصى) بيتخزنوا مع المعنى، وبعدها المستخدم بيختار بنفسه.
     if (!multi) { await Promise.all(entry.meanings.map(async (m) => { if (m.arUser || (m.arCands && m.arCands.length)) return; try { const c = await glossCandidates(entry.term, m, 'ar', 3); if (c.length) m.arCands = c; } catch { /* البيكر هيجيبهم وقت الحاجة */ } })); }
   }
+  if (glossOnly) { entry.arabicPending = true; return entry; }
   if (entry.exV !== 2) { entry.meanings.forEach((m) => { m.def_ar = ''; m.examples.forEach((ex) => { ex.ar = ''; }); }); entry.exV = 2; } // older sentence translations were not reliable: redo them once
   const targets = entry.meanings.filter((m) => (!onlyCommon || m.common));
   await Promise.all(targets.map(async (m) => {
