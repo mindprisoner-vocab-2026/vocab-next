@@ -7,6 +7,7 @@ export default {
   "scan.doc_too_big": "The file is too big — 8 MB limit.",
   "scan.doc_pdf_pending": "PDF files are not supported yet, I am adding them next. For now: TXT, MD and DOCX.",
   "scan.doc_legacy": ".doc files are not supported — save it as .docx first.",
+  "scan.page_n": "Page {n}",
   "lists.tap_status_aria": "Change the status of {w} between learning and learned",
   "lists.tap_status_title": "Tap to change the status",
   "qz.nodef": "These words have no real dictionary meaning yet, so I won't ask you about them until we find one. Try another word, or open it while you are online so I can fetch the meaning.",
