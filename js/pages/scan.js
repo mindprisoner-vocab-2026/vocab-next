@@ -593,10 +593,6 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   } }, [icon('sparkles'), tr('scan.pick_hard')]);
   const shareBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { const { shareText } = await import('./community.js'); shareText(lastText || paste.value); } }, [icon('users'), tr('scan.share_text')]);
   const linkCard = h('section', { class: 'card' }, h('h2', {}, [icon('share'), tr('scan.from_link')]), h('div', { class: 'row gap bar' }, linkIn, h('button', { class: 'btn primary', type: 'button', onclick: loadLink }, tr('scan.download'))), hardBtn, shareBtn, linkOut);
-  host.append(h('h1', {}, [icon('doc'), tr('nav.text')]), h('p', { class: 'muted' }, tr('scan.scan_lead')),
-    h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), tr('scan.open_camera')]), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), tr('scan.choose_image')]), camera, gallery),
-    pasteCard, linkCard, podCard,
-    !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, cutHost, textHost, pickBar, sentOut, sentBar, sheet);
   // منيو «اعمل من النص ده»: أول حاجة البودكاست. بيتولد من النص نفسه، مفيش خدمة مدفوعة.
   const podOut = h('div', { class: 'muted small', 'aria-live': 'polite' });
   const podCard = h('section', { class: 'card' }, h('h2', {}, [icon('volume'), tr('pod.title')]), h('p', { class: 'muted small' }, tr('pod.lead')), podOut);
@@ -618,6 +614,10 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   };
   podCard.append(h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', type: 'button', onclick: () => runPod(false) }, tr('pod.short')), h('button', { class: 'btn', type: 'button', onclick: () => runPod(true) }, tr('pod.long')), stopBtn));
 
+  host.append(h('h1', {}, [icon('doc'), tr('nav.text')]), h('p', { class: 'muted' }, tr('scan.scan_lead')),
+    h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), tr('scan.open_camera')]), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), tr('scan.choose_image')]), camera, gallery),
+    pasteCard, linkCard, podCard,
+    !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, cutHost, textHost, pickBar, sentOut, sentBar, sheet);
   const runPaste = () => { clear(cutHost); articleFull = ''; const t = (paste.value || '').trim() ? paste.value : (lastText || ''); if (!t.trim()) { clear(status); status.append(notice(tr('scan.paste_first'), 'warn')); paste.focus(); return; } load(t); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) load(paste.value); }, 50));
   let draftTimer; paste.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => kvSet('docDraft', { text: paste.value, at: Date.now() }), 500); });
