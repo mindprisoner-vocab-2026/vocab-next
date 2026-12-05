@@ -100,14 +100,10 @@ export async function glossesFor(term, meanings, tl = 'ar') {
     if (!list.length) return '';
     const text = new Set(toks(m.def_en).concat((m.synonyms || []).flatMap(toks)));
     const hit = list.find((x) => !used.has(x.gloss) && x.rev.some((r) => r !== term.toLowerCase() && text.has(r)));
-    let pick = hit || null;
-    // أول معنى في القايمة مش دايمًا صح: run ← «شغل»، mind ← «تذكر» (اسم مش فعل).
-    // للفعل: نرشّح صيغة الفعل (ي/ت/ن/أ) وناخد الأقصر. لو مفيش ولا فعل، منخدش الأول —
-    // بنسيبها فاضية فيظهر العربي، لأن معنى غلط على السطر الكبير أسوأ من الرجوع للعربي.
-    if (!pick && k === 0) {
-      if (p.includes('verb')) { const pool = list.filter((x) => VERBISH.test(x.gloss)).sort((a, b) => a.gloss.length - b.gloss.length); pick = pool[0] || null; }
-      else pick = list[0] || null;
-    }
+    // بنجرّب الأول تطابق المعنى (كلمات التعريف/المرادفات في ترجمة المعنى العكسية)، وبعدها أول معنى في القايمة.
+    // جرّبت أرشّح «صيغة الفعل» للأفعال وأخد الأقصر: النتيجة كانت أسوأ (borrow ← أعار، drown ← تخلص من، run ← نشر)،
+    // فرجعت للأول. الأفعال اللي أول معناها اسم (run ← شغل، mind ← تذكر) لسه محتاجة حل تاني، ومش هقول إنها اتصلحت.
+    const pick = hit || (k === 0 ? list[0] || null : null);
     if (!pick) return ''; used.add(pick.gloss); return pick.gloss;
   });
 }
