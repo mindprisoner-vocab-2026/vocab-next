@@ -38,7 +38,7 @@ async function googleToArabic(text, tl = 'ar') {
 }
 export async function translateToArabic(text) {
   text = String(text || '').trim(); if (!text) return '';
-  const key = 'tr2:en|ar:' + text.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
+  const key = 'tr3:en|ar:' + text.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return '';
   // كلمة واحدة: جوجل الأول لأنه بيرجّع ترجمة واحدة ونوعها أدق، وميمزوري احتياطي.
   // جملة: ميمزوري الأول (أرخص) وجوجل احتياطي — زي ما كان.
@@ -47,6 +47,8 @@ export async function translateToArabic(text) {
   const tryG = async () => { try { return await googleToArabic(text) || ''; } catch { return ''; } };
   let out = single ? ((await tryG()) || (await tryM())) : ((await tryM()) || (await tryG()));
   if (!/[\u0600-\u06FF]/.test(out)) out = '';
+  // جملة رجعت كلمة أو كلمتين = مقتطف من ذاكرة المزوّد، مش ترجمة: نرفضها.
+  if (!single && out.split(/\s+/).filter(Boolean).length <= 2) out = '';
   if (out) await kvSet(key, out);
   return out;
 }
@@ -97,8 +99,15 @@ export async function glossesFor(term, meanings, tl = 'ar') {
     const list = (sn.pos[p] || []).filter((x) => x.score > 0.0001 || k === 0);
     if (!list.length) return '';
     const text = new Set(toks(m.def_en).concat((m.synonyms || []).flatMap(toks)));
-    const hit = k === 0 ? null : list.find((x) => !used.has(x.gloss) && x.rev.some((r) => r !== term.toLowerCase() && text.has(r)));
-    const pick = k === 0 ? list[0] : hit;
+    const hit = list.find((x) => !used.has(x.gloss) && x.rev.some((r) => r !== term.toLowerCase() && text.has(r)));
+    let pick = hit || null;
+    // أول معنى في القايمة مش دايمًا صح: run ← «شغل»، mind ← «تذكر» (اسم مش فعل).
+    // للفعل: نرشّح صيغة الفعل (ي/ت/ن/أ) وناخد الأقصر. لو مفيش ولا فعل، منخدش الأول —
+    // بنسيبها فاضية فيظهر العربي، لأن معنى غلط على السطر الكبير أسوأ من الرجوع للعربي.
+    if (!pick && k === 0) {
+      if (p.includes('verb')) { const pool = list.filter((x) => VERBISH.test(x.gloss)).sort((a, b) => a.gloss.length - b.gloss.length); pick = pool[0] || null; }
+      else pick = list[0] || null;
+    }
     if (!pick) return ''; used.add(pick.gloss); return pick.gloss;
   });
 }
@@ -107,7 +116,7 @@ export const arabicForMeanings = (term, meanings) => glossesFor(term, meanings, 
 /* ---- English -> any target language, sentence level (used for definitions in a German/French UI). ---- */
 export async function translateToLang(text, tl = 'ar') {
   text = String(text || '').trim(); if (!text || !tl || tl === 'ar') return translateToArabic(text);
-  const key = 'tr2:en|' + tl + ':' + text.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
+  const key = 'tr3:en|' + tl + ':' + text.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return '';
   let out = '';
   try { out = await mmToArabic(text, 'en|' + tl); } catch { out = ''; }
@@ -116,6 +125,7 @@ export async function translateToLang(text, tl = 'ar') {
     const norm = (x) => String(x).toLowerCase().replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean);
     const a = norm(out), b2 = norm(text);
     if (!a.length || (b2.length && a.filter((w) => b2.includes(w)).length / b2.length > 0.8)) out = ''; // رجعت زي ما هي = مش ترجمة
+    if (b2.length >= 5 && a.length <= 2) out = ''; // مقتطف قصير من ذاكرة المزوّد (sleeve ← Muffe) مش ترجمة للجملة
   }
   if (out) await kvSet(key, out);
   return out;
