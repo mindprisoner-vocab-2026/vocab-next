@@ -329,6 +329,7 @@ export default {
   "wc.image_credit": "Bild: {c}",
   "wc.def_en": "Erklärung auf Englisch",
   "wc.ar_loading": "Die arabische Bedeutung wird geladen…",
+  "wc.defs_paused": "Die Übersetzung der Definitionen ist gerade pausiert (der kostenlose Dienst hat sein Tageslimit erreicht). Die Wörterbuchbedeutung funktioniert weiter, die englische Definition wird angezeigt.",
   "wc.show_less": "Zusätzliche Bedeutungen ausblenden",
   "wc.show_more": "Alle Wörterbuchbedeutungen zeigen ({n} mehr)",
   "wc.status_aria": "Status ändern. Jetzt {s}",
