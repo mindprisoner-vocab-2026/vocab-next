@@ -86,28 +86,35 @@ export async function senses(term, tl = 'ar') {
 export const arabicSenses = (term) => senses(term, 'ar');
 const toks = (s) => String(s || '').toLowerCase().match(/[a-z]{3,}/g) || [];
 // Returns one gloss per meaning in the target language ('' = nothing reliable).
-export async function glossesFor(term, meanings, tl = 'ar') {
+export async function glossPick(term, meanings, tl = 'ar') {
   const sn = await senses(term, tl);
-  // مفيش قوائم معاني (المزوّد رافض اللغة دي): بنترجم الكلمة نفسها ونحطها معنى أول، بدل ما الكارت يرجع عربي.
   // مفيش قوائم معاني (مزوّد اللغة دي مش متاح): بنرجع null، وmeaningBundle هيستخدم التعريف المترجم.
-  // ترجمة الكلمة لوحدها من ميمزوري بتختار معنى غلط (borrow ← kopieren، mind ← Verstand)، والمعنى الغلط أسوأ من معنى طويل صح.
-  if (!sn) return null;  const single = !/\s/.test(term.trim()); const used = new Set(); const seenPos = {};
+  if (!sn) return null;
+  const single = !/\s/.test(term.trim()); const used = new Set(); const seenPos = {};
   return meanings.map((m, idx) => {
     const p = POS_MAP[String(m.pos || '').toLowerCase()] || String(m.pos || '').toLowerCase();
     const k = seenPos[p] = (seenPos[p] ?? -1) + 1;
-    if (!single) return idx === 0 && sn.whole ? sn.whole : '';          // phrases: the whole-phrase translation for the first meaning only
-    const list = (sn.pos[p] || []).filter((x) => x.score > 0.0001 || k === 0);
-    if (!list.length) return '';
+    if (!single) return { gloss: idx === 0 && sn.whole ? sn.whole : '', src: 'dict' };
+    // ترتيب ثابت (درجة، وبعدها نص المعنى): نفس الكلمة بتاخد نفس المعنى في كل نداء وفي كل جهاز.
+    const list = (sn.pos[p] || []).filter((x) => x.score > 0.0001 || k === 0)
+      .slice().sort((a, b) => (b.score - a.score) || (a.gloss < b.gloss ? -1 : a.gloss > b.gloss ? 1 : 0));
+    if (!list.length) return { gloss: '', src: 'dict' };
     const text = new Set(toks(m.def_en).concat((m.synonyms || []).flatMap(toks)));
+    // الأول: المعنى اللي ترجمته العكسية فيها كلمة من التعريف/المرادفات (تطابق معنى حقيقي).
     const hit = list.find((x) => !used.has(x.gloss) && x.rev.some((r) => r !== term.toLowerCase() && text.has(r)));
-    // بنجرّب الأول تطابق المعنى (كلمات التعريف/المرادفات في ترجمة المعنى العكسية)، وبعدها أول معنى في القايمة.
-    // جرّبت أرشّح «صيغة الفعل» للأفعال وأخد الأقصر: النتيجة كانت أسوأ (borrow ← أعار، drown ← تخلص من، run ← نشر)،
-    // فرجعت للأول. الأفعال اللي أول معناها اسم (run ← شغل، mind ← تذكر) لسه محتاجة حل تاني، ومش هقول إنها اتصلحت.
-    const pick = hit || (k === 0 ? list[0] || null : null);
-    if (!pick) return ''; used.add(pick.gloss); return pick.gloss;
+    if (hit) { used.add(hit.gloss); return { gloss: hit.gloss, src: 'dict' }; }
+    if (k > 0) return { gloss: '', src: 'dict' };
+    // مفيش تطابق: بنعرض أول بديل بس معلَّم «ترجمة آلية» — معنى غلط بيبان كأنه مضبوط أسوأ.
+    const first = list[0]; if (!first) return { gloss: '', src: 'dict' };
+    used.add(first.gloss); return { gloss: first.gloss, src: 'mt' };
   });
 }
+export async function glossesFor(term, meanings, tl = 'ar') {
+  const picks = await glossPick(term, meanings, tl);
+  return picks ? picks.map((x) => x.gloss) : null;
+}
 export const arabicForMeanings = (term, meanings) => glossesFor(term, meanings, 'ar');
+export const arabicGlossPicks = (term, meanings) => glossPick(term, meanings, 'ar');
 
 /* ---- English -> any target language, sentence level (used for definitions in a German/French UI). ---- */
 export async function translateToLang(text, tl = 'ar') {
