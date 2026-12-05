@@ -43,7 +43,16 @@ export async function render(host, ctx = {}) {
   // نطق مع رسالة واضحة: لو الجهاز مفيهوش صوت للغة النص، بنقولها بدل ما نقرأ عربي أو ألماني بصوت إنجليزي.
   const docHint = () => textLang(String(lastText || '').slice(0, 4000));
   const noVoiceMsg = (text) => { const l = textLang(text) || docHint(); return l === 'ar' ? tr('tts.no_ar_voice') : l === 'de' ? tr('tts.no_de_voice') : tr('scan.tts_unavailable'); };
-  const speakMaybe = (text, audio) => { const ok = speak(text, accentNow, audio || {}, docHint()); if (!ok) toast(noVoiceMsg(text), 'info', 3400); return ok; };
+  // تنبيه الصوت جوه البوب-أب نفسه: توست عايم كان بيغطي تلت الكارت.
+  const speakMaybe = (text, audio) => {
+    const ok = speak(text, accentNow, audio || {}, docHint());
+    if (!ok) {
+      const m = noVoiceMsg(text);
+      if (!pop.hidden) { let n = pop.querySelector('.wp-note'); if (!n) { n = h('div', { class: 'wp-note muted small', dir: 'rtl' }); pop.append(n); } n.textContent = m; placePop(activeTok); }
+      else toast(m, 'info', 3400);
+    }
+    return ok;
+  };
   // ملاحظة ثابتة فوق المستند: لو المستند بلغة مفيهاش صوت على الجهاز، بنقولها قبل ما يدوس.
   // لو مسار الصوت مردّش (الخدمة مزنوقة أو مفيش نت) بنقولها بدل ما الدوسة تبقى ميتة.
   onTts((ev) => { if (ev === 'blocked') toast(tr('tts.cooldown'), 'info', 3400); else if (ev === 'failed') toast(tr('tts.unavailable'), 'info', 3400); });
@@ -139,7 +148,8 @@ export async function render(host, ctx = {}) {
     if (!opts.silent && !ra?.active && !isBlocked('audio')) speakMaybe(w);
     // كلمة عربي أو ألماني مش كلمة إنجليزي: مبنبعتهاش للقاموس الإنجليزي (كان بيرجّعها زي ما هي «ترجمة آلية»)
     // ومبنعرضش نضيفها لقوايم إنجليزي.
-    const wLang = /[\u0600-\u06FF\u0750-\u077F]/.test(w) ? 'ar' : ((tok.getAttribute('lang') === 'de' || docHint() === 'de') ? 'de' : '');
+    const lineLang = textLang(sentence) || docHint(); // لغة السطر اللي فيه الكلمة، مش لغة المستند كله
+    const wLang = /[\u0600-\u06FF\u0750-\u077F]/.test(w) ? 'ar' : ((tok.getAttribute('lang') === 'de' || lineLang === 'de') ? 'de' : '');
     if (wLang) {
       const gl = h('div', { class: 'wp-en', dir: wLang === 'ar' ? 'ltr' : 'rtl', lang: wLang === 'ar' ? 'en' : 'ar' }, '…');
       const say2 = () => { const ok = speak(w, accentNow, {}, wLang); if (!ok) toast(noVoiceMsg(w), 'info', 3400); };
@@ -265,9 +275,11 @@ export async function render(host, ctx = {}) {
   const dirOf = (t) => { const m = String(t || '').match(/[\p{L}]/u); if (!m) return 'ltr'; return /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(m[0]) ? 'rtl' : 'ltr'; };
   function tokensInto(parent, text) {
     let any = false;
-    // لغة المستند بتحكم لغة كل كلمة (عربي / ألماني / إنجليزي) عشان قارئ الشاشة والنطق ياخدوا اللغة الصح.
-    const dh = docHint();
-    for (const part of String(text).split(/(\s+)/)) {
+    // لغة كل سطر لوحدها: نص فيه ألماني وإنجليزي وعربي ما يخدش لغة واحدة للكل.
+    String(text).split('\n').forEach((line, li) => {
+    if (li) parent.append('\n');
+    const dh = textLang(line) || docHint();
+    for (const part of line.split(/(\s+)/)) {
       if (!part) continue;
       const clean = normalizeTerm(part.replace(/^[^\p{L}]+|[^\p{L}'-]+$/gu, ''));
       if (/^\s+$/.test(part) || !clean || !/\p{L}/u.test(clean)) { parent.append(part); continue; }
@@ -277,6 +289,7 @@ export async function render(host, ctx = {}) {
       const tl = isAr ? 'ar' : (dh === 'de' ? 'de' : 'en');
       parent.append(h('span', { role: 'button', tabindex: '0', class: 'tok', lang: tl, dir: isAr ? 'rtl' : 'ltr', 'aria-pressed': 'false', 'data-w': clean, 'data-short': clean.length < 3 || STOP.has(clean) ? '1' : '' }, part));
     }
+    });
     return any;
   }
 
