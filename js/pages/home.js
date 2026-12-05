@@ -126,7 +126,8 @@ export async function render(host) {
     h('a', { class: 'quick-tile', href: '#/lists' }, h('span', { class: 'q-ico' }, icon('star')), h('span', {}, tr('home.49')), h('small', { class: 'muted' }, tr('home.50'))),
     h('a', { class: 'quick-tile', href: '#/friends' }, h('span', { class: 'q-ico' }, icon('users')), h('span', {}, tr('home.51')), h('small', { class: 'muted' }, tr('home.52'))),
     h('a', { class: 'quick-tile', href: '#/progress' }, h('span', { class: 'q-ico' }, icon('chart')), h('span', {}, tr('home.53')), h('small', { class: 'muted' }, tr('home.54'))),
-    h('a', { class: 'quick-tile', href: '#/coach' }, h('span', { class: 'q-ico' }, icon('sparkles')), h('span', {}, tr('home.55')), h('small', { class: 'muted' }, tr('home.56'))));
+    h('a', { class: 'quick-tile', href: '#/coach' }, h('span', { class: 'q-ico' }, icon('sparkles')), h('span', {}, tr('home.55')), h('small', { class: 'muted' }, tr('home.56'))),
+    h('a', { class: 'quick-tile', href: '#/listen' }, h('span', { class: 'q-ico' }, icon('volume')), h('span', {}, tr('ls.title')), h('small', { class: 'muted' }, tr('ls.tile'))));
 
   // ---- word of the day ----
   const wotdHost = h('section', { class: 'card wotd', hidden: true });
