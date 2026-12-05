@@ -25,6 +25,36 @@ const msg = (e) => { const k = ERR[e.message]; if (!k && e?.status !== 429 && na
 // The raw text stays in the console for debugging; the screen is Arabic only.
 const rawLog = (e) => { try { if (e && e.message) console.warn('[community]', e.message); } catch { /* ignore */ } };
 const inviteLink = (u) => location.origin + location.pathname + '#/friends?add=' + u;
+// ---------- الغرفة الصوتية: كود ثابت على الجهاز، ولينك جاهز يتبعت لصاحبك ----------
+const ROOM_KEY = 'kalima-room-code';
+const ROOM_ABC = 'abcdefghjkmnpqrstuvwxyz23456789'; // من غير حروف بتتلغبط (i/l/o/0/1)
+function myRoomCode() { try { return localStorage.getItem(ROOM_KEY) || ''; } catch { return ''; } }
+function makeRoomCode() {
+  const buf = new Uint8Array(5);
+  try { crypto.getRandomValues(buf); } catch { for (let i = 0; i < buf.length; i++) buf[i] = Math.floor(Math.random() * 256); }
+  const code = [...buf].map((x) => ROOM_ABC[x % ROOM_ABC.length]).join('');
+  try { localStorage.setItem(ROOM_KEY, code); } catch { /* مش مشكلة، هيتعمل واحد تاني */ }
+  return code;
+}
+const roomLink = (code) => location.origin + location.pathname + '#/room?r=' + code;
+function roomCard() {
+  const box = h('div', { class: 'card k-room' });
+  const draw = () => {
+    const c = myRoomCode(); clear(box);
+    box.append(
+      h('h2', { style: 'margin:0 0 .3rem' }, [icon('users'), ' ' + tr('cm.room_title')]),
+      h('p', { class: 'muted small', style: 'margin:0 0 .6rem' }, tr('cm.room_lead')),
+      c
+        ? h('div', { class: 'row gap wrap', style: 'align-items:center' },
+            h('span', { class: 'badge', dir: 'ltr' }, c),
+            h('button', { class: 'btn primary', onclick: () => { location.hash = '#/room?r=' + c; } }, tr('cm.room_enter')),
+            h('button', { class: 'btn', onclick: () => copy(roomLink(c), tr('cm.room_copied')) }, [icon('share'), ' ' + tr('cm.room_copy')]))
+        : h('button', { class: 'btn primary wide big', onclick: () => { location.hash = '#/room?r=' + makeRoomCode(); } }, [icon('users'), ' ' + tr('cm.room_make')]),
+      h('p', { class: 'muted small', style: 'margin:.5rem 0 0' }, tr('cm.room_note')));
+  };
+  draw();
+  return box;
+}
 async function copy(t, ok = tr('scan.copied')) { try { await navigator.clipboard.writeText(t); toast(ok, 'success'); } catch { prompt(tr('cm.copy_prompt'), t); } }
 const ago = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? tr('cm.now') : m < 60 ? tr('cm.ago_min', { n: m }) : m < 1440 ? tr('cm.ago_hour', { n: Math.round(m / 60) }) : tr('cm.ago_day', { n: Math.round(m / 1440) }); };
 const av = (p, big, uid) => h('span', { class: 'k-av' + (big ? ' big' : '') }, (p?.avatar_img && !C.isImageHiddenFor('avatar', p.id || uid)) ? h('img', { src: p.avatar_img, alt: '', style: 'width:100%;height:100%;border-radius:50%;object-fit:cover' }) : (p?.avatar || '🙂'));
@@ -120,7 +150,7 @@ function mainView(root, me, host) {
       h('button', { class: 'icon-btn', 'aria-label': tr('cm.edit_profile'), onclick: () => editProfile(me, host) }, icon('edit')),
       h('button', { class: 'icon-btn', 'aria-label': tr('title.account'), onclick: () => accountDialog(me) }, icon('settings')),
       h('button', { class: 'icon-btn', 'aria-label': tr('cm.signout'), onclick: async () => { if (await confirmDialog(tr('cm.signout_q'), tr('cm.signout_help'), tr('cm.signout'), false)) { C.signOut(); location.reload(); } } }, icon('x'))));
-  root.append(head, tabs, body); draw(); syncStats(me);
+  root.append(head, roomCard(), tabs, body); draw(); syncStats(me);
   const kd = sessionStorage.getItem('kDoc'); if (kd) { sessionStorage.removeItem('kDoc'); location.hash = '#/doc/' + kd; return; }
   const pending = sessionStorage.getItem('kAdd'); if (pending && pending !== me.username) { sessionStorage.removeItem('kAdd'); addByName(pending, () => { tab = 'people'; draw(); }); } else sessionStorage.removeItem('kAdd');
 }
