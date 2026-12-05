@@ -4,7 +4,7 @@
 import { fetchJson } from './config.js';
 import { wlabUrl } from './proxy.js';
 // نسخة الراوت في الرابط: أي رد قديم متكاش على الحافة (من غير عرض الترجمات) مايتستخدمش.
-const wlabU = (t) => wlabUrl(t) + '&sv=3';
+const wlabU = (t) => wlabUrl(t) + '&sv=4';
 import { OfflineError, NotFoundError, isOnline } from './network.js';
 import { classifyTerm } from './phraseClassifier.js';
 import { fetchExamples } from './exampleService.js';
