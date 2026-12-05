@@ -28,15 +28,15 @@ const inviteLink = (u) => location.origin + location.pathname + '#/friends?add='
 // ---------- الغرفة الصوتية: كود ثابت على الجهاز، ولينك جاهز يتبعت لصاحبك ----------
 const ROOM_KEY = 'kalima-room-code';
 const ROOM_ABC = 'abcdefghjkmnpqrstuvwxyz23456789'; // من غير حروف بتتلغبط (i/l/o/0/1)
-function myRoomCode() { try { return localStorage.getItem(ROOM_KEY) || ''; } catch { return ''; } }
-function makeRoomCode() {
+export function myRoomCode() { try { return localStorage.getItem(ROOM_KEY) || ''; } catch { return ''; } }
+export function makeRoomCode() {
   const buf = new Uint8Array(5);
   try { crypto.getRandomValues(buf); } catch { for (let i = 0; i < buf.length; i++) buf[i] = Math.floor(Math.random() * 256); }
   const code = [...buf].map((x) => ROOM_ABC[x % ROOM_ABC.length]).join('');
   try { localStorage.setItem(ROOM_KEY, code); } catch { /* مش مشكلة، هيتعمل واحد تاني */ }
   return code;
 }
-const roomLink = (code) => location.origin + location.pathname + '#/room?r=' + code;
+export const roomLink = (code) => location.origin + location.pathname + '#/room?r=' + code;
 function roomCard() {
   const box = h('div', { class: 'card k-room' });
   const draw = () => {
