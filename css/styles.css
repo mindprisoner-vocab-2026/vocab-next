@@ -265,7 +265,7 @@ main:focus,main:focus-visible{outline:none}
 .expand-btn{text-transform:none!important;font-weight:700!important}
 
 .dict-letter{margin:.9rem 0 .2rem;color:var(--primary)}.dict-ctx{margin:.3rem 0 0;padding-left:1.1rem;color:var(--muted);font-size:.9rem}
-.fold{margin:.5rem 0}.fold>summary{cursor:pointer;font-weight:700;padding:.5rem 0;min-height:40px;display:flex;align-items:center;gap:.4rem}details.ctx-card.fold>summary{padding:0}
+.fold{margin:.5rem 0}.fold>summary{cursor:pointer;font-weight:700;padding:.5rem 0;min-height:40px;display:flex;align-items:center;gap:.4rem}.fold>summary::after{content:'▾';font-size:.9em;line-height:1;transition:transform .15s;opacity:.65}.fold[open]>summary::after{transform:rotate(180deg)}details.ctx-card.fold>summary{padding:0}
 
 /* community */
 .community{padding-bottom:1rem}.k-hero{text-align:center;padding:1.4rem 1rem}.k-hero-ico{width:64px;height:64px;margin:0 auto .6rem;border-radius:50%;background:rgba(59,100,232,.12);color:var(--primary);display:flex;align-items:center;justify-content:center}.k-hero-ico .ico{width:32px;height:32px}
