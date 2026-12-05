@@ -1304,4 +1304,17 @@ export default {
   "wm.wpm": " wpm",
   "wm.sentence_n": "Sentence {n} of {total}",
 
+  "sh.title": "Share card",
+  "sh.button": "Share card",
+  "sh.brand_line": "Learning English every day",
+  "sh.words_learned": "words learned",
+  "sh.streak": {"one": "{n} day in a row", "other": "{n} days in a row"},
+  "sh.card_footer": "Every word is a step closer",
+  "sh.page_lead": "An image with your word count — send it to a friend or put it in a story. It is drawn on your phone, and the app sends nothing anywhere.",
+  "sh.lead": "The image is made on your device. Download or share it — the app sends nothing anywhere.",
+  "sh.download": "Download the image",
+  "sh.share": "Share",
+  "sh.share_title": "Kalima — my card",
+  "sh.preview_alt": "Share card preview",
+
 };
