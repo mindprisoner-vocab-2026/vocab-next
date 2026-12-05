@@ -1,0 +1,46 @@
+// لغة المعاني: تتبع لغة الواجهة (الافتراضي) أو «عربي دائمًا» لو المستخدم اختار كده.
+// العربي هو الاحتياطي في كل الحالات: لو الترجمة مش موجودة أو فشلت، بيظهر المعنى العربي زي ما هو.
+// ومفيش كتابة فوق العربي المحفوظ: كل لغة ليها مكانها (bundle) وبتتحفظ لوحدها.
+import { getLang, LANGS } from '../js/i18n.js';
+import { kvGet, kvSet, getSettings } from '../js/store.js';
+import { glossesFor, translateToLang } from './translationService.js';
+import { isOnline } from './network.js';
+
+export const langName = (id) => (LANGS.find((l) => l.id === id) || {}).name || id;
+const ck = (lang, term) => 'mn:v1:' + lang + ':' + String(term || '').toLowerCase().trim();
+
+// اللغة اللي المفروض تظهر بيها المعاني دلوقتي. 'ar' = العربي زي ما هو.
+export async function meaningTarget() {
+  try { const s = await getSettings(); if (s && s.meaningLang === 'ar') return 'ar'; } catch { /* settings مش متاحة: نمشي بلغة الواجهة */ }
+  return getLang();
+}
+
+// bundle = { s: [gloss لكل معنى], d: [تعريف مترجم لكل معنى] }. null = استخدم العربي زي ما هو.
+export async function meaningBundle(term, meanings, lang) {
+  if (!lang || lang === 'ar') return null;
+  const list = Array.isArray(meanings) ? meanings : [];
+  if (!list.length) return null;
+  if (lang === 'en') return { s: list.map(() => ''), d: list.map((m) => m.def_en || '') };
+  const key = ck(lang, term);
+  const hit = await kvGet(key).catch(() => null);
+  if (hit && Array.isArray(hit.s) && hit.s.length === list.length) return hit;
+  if (!isOnline()) return null;
+  let shorts = null;
+  try { shorts = await glossesFor(term, list, lang); } catch { shorts = null; }
+  const defs = [];
+  for (const m of list) {
+    let d = '';
+    if (m && m.def_en) { try { d = await translateToLang(m.def_en, lang); } catch { d = ''; } }
+    defs.push(d || '');
+  }
+  const bundle = { s: (shorts && shorts.length === list.length ? shorts : list.map(() => '')).map((x) => x || ''), d: defs };
+  const any = bundle.s.some(Boolean) || bundle.d.some(Boolean);
+  if (!any) return null; // فشل كامل: العربي أحسن من صندوق فاضي
+  await kvSet(key, bundle).catch(() => {});
+  return bundle;
+}
+
+// المعنى القصير اللي يتحط في مكان العربي: لغة الواجهة، وإلا العربي. مفيش فراغ.
+export const glossAt = (bundle, m, idx) => (bundle && bundle.s ? bundle.s[idx] : '') || (m && m.short_ar) || '';
+export const defAt = (bundle, m, idx) => (bundle && bundle.d ? bundle.d[idx] : '') || (m && m.def_ar) || '';
+export const isArabicText = (x) => /[\u0600-\u06FF]/.test(String(x || ''));
