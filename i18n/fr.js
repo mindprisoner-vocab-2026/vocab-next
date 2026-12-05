@@ -538,7 +538,7 @@ export default {
   "scan.searching_dict": "Recherche dans le dictionnaire…",
   "scan.no_def": "Pas de définition.",
   "scan.tr_retry": "Le sens n'est pas arrivé. Touchez pour réessayer.",
-  "scan.cut_notice": "Le texte est long : {n} mots sur {m} chargés.",
+  "scan.cut_notice": "Le texte est long : {shown} mots sur {total} chargés.",
   "scan.load_more": "Charger la suite",
   "scan.cut_done": "Tout le texte est chargé.",
   "wc.mt_gloss": "traduction automatique",
