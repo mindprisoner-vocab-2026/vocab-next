@@ -94,14 +94,33 @@ export async function postEvent(kind, payload) {
   if (!signedIn()) return false;
   try { const me = (await rest('GET', `profiles?id=eq.${load().user_id}&select=show_stats`))[0]; if (!me || (!me.show_stats && kind !== 'list')) return false; await rest('POST', 'events', { user_id: load().user_id, kind, payload }, 'return=minimal'); return true; } catch { return false; }
 }
-export const cheer = (id) => rest('POST', 'cheers', { event_id: id, user_id: load().user_id }, 'return=minimal');
+export const cheer = async (id) => {
+  const me = load().user_id;
+  const have = await rest('GET', `cheers?select=event_id&event_id=eq.${id}&user_id=eq.${me}&limit=1`).catch(() => []);
+  if (have && have.length) return;
+  await rest('POST', 'cheers', { event_id: id, user_id: me }, 'return=minimal').catch((e) => { if (e.status !== 409 && e.code !== '23505') throw e; });
+};
 export const uncheer = (id) => rest('DELETE', `cheers?event_id=eq.${id}&user_id=eq.${load().user_id}`);
 
-export async function publishList(name, terms) { const r = await rest('POST', 'shared_lists', { owner: load().user_id, name: String(name).slice(0, 60), terms: terms.slice(0, 300) }, 'return=representation'); await postEvent('list', { name: String(name).slice(0, 60), n: terms.length }); return r[0]; }
+// نشر قايمة بنفس الاسم بيحدّث نفس الصف بدل ما يعمل صف جديد كل مرة (المفتاح: الصاحب + الاسم).
+export async function publishList(name, terms) {
+  const me = load().user_id; const nm = String(name).slice(0, 60); const list = terms.slice(0, 300);
+  const found = await rest('GET', `shared_lists?select=id&owner=eq.${me}&name=eq.${encodeURIComponent(nm)}&limit=1`).catch(() => []);
+  if (found && found[0]) { await rest('PATCH', `shared_lists?id=eq.${found[0].id}`, { terms: list }, 'return=minimal'); return { ...found[0], name: nm, terms: list }; }
+  const r = await rest('POST', 'shared_lists', { owner: me, name: nm, terms: list }, 'return=representation');
+  await postEvent('list', { name: nm, n: list.length });
+  return r[0];
+}
 export const friendLists = () => rest('GET', `shared_lists?select=id,name,terms,created_at,owner,profile:profiles!shared_lists_owner_fkey(${PROF})&order=created_at.desc&limit=60`);
 export const deleteSharedList = (id) => rest('DELETE', `shared_lists?id=eq.${id}`);
 
-export async function createDoc(title, body) { const r = await rest('POST', 'docs', { owner: load().user_id, title: String(title).slice(0, 80) || 'نص', body: String(body).slice(0, 30000) }, 'return=representation'); return r[0]; }
+// نفس القاعدة للنصوص: مشاركة نص بنفس العنوان بتحدّث النص بدل ما تكرر مستند جديد.
+export async function createDoc(title, body) {
+  const me = load().user_id; const t = String(title).slice(0, 80) || 'نص'; const b = String(body).slice(0, 30000);
+  const found = await rest('GET', `docs?select=id&owner=eq.${me}&title=eq.${encodeURIComponent(t)}&limit=1`).catch(() => []);
+  if (found && found[0]) { await rest('PATCH', `docs?id=eq.${found[0].id}`, { body: b }, 'return=minimal'); return { ...found[0], title: t, body: b }; }
+  const r = await rest('POST', 'docs', { owner: me, title: t, body: b }, 'return=representation'); return r[0];
+}
 export const openDoc = async (id) => { const r = await rpc('join_doc', { p_id: id }); return r && r.id ? r : null; };
 export const setDocEdit = (id, on) => rpc('set_doc_edit', { p_id: id, p_on: !!on });
 export const saveDocBody = (id, body) => rpc('update_doc_body', { p_id: id, p_body: String(body).slice(0, 30000) });
