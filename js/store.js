@@ -75,6 +75,12 @@ export async function textCount() { return ((await kvGet(TEXTS_KEY)) || []).leng
 // أمثلة فيها كلمات حساسة بتتشال من أي كلمة، والكلمة الحساسة نفسها ملهاش صورة.
 export function cleanEntry(e) {
   if (!e || !Array.isArray(e.meanings)) return e;
+  // Synonyms come deduped from the provider now, but entries cached before that fix still hold repeats.
+  // Normalize here (read + save path) so the stored row is fixed, not just what the card draws.
+  for (const m of e.meanings) if (Array.isArray(m.synonyms)) {
+    const seen = new Set();
+    m.synonyms = m.synonyms.map((x) => String(x || '').trim()).filter((x) => { const k = x.toLowerCase(); if (!x || seen.has(k)) return false; seen.add(k); return true; });
+  }
   for (const m of e.meanings) if (Array.isArray(m.examples)) m.examples = m.examples.filter((x) => !hasSensitive((x && (x.en || x.ar)) || (typeof x === 'string' ? x : '')) && !hasSensitive(x && x.en) && !hasSensitive(x && x.ar));
   const bad = isSensitiveTerm(e.term);
   for (const m of e.meanings) { if (bad || hasSensitive(m.def_en)) { m.def_en = ''; m.examples = []; m.synonyms = (m.synonyms || []).filter((x) => !hasSensitive(x)); } if (bad && m.def_ar) m.def_ar = ''; }
