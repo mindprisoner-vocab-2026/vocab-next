@@ -86,7 +86,13 @@ export function cleanEntry(e) {
   const bad = isSensitiveTerm(e.term);
   // معنى نصه الإنجليزي كله اتشال بالفلتر (زي المعنى الجنسي لكلمة عادية) مش يفضل صف فاضي: بيتشال من القايمة واللي بعده بيترقّم.
   if (!bad) {
-    const keep = e.meanings.filter((m) => !(hasSensitive(m.def_en) && !String(m.def_ar || m.short_ar || '').trim() && !(m.examples || []).length));
+    const keep = e.meanings.filter((m) => {
+      const en = String(m.def_en || '').trim(), ar = String(m.def_ar || m.short_ar || '').trim();
+      // صف مفيش فيه أي حاجة تتعرض (تعريف اتشال في جلسة قديمة فبقى ''): بيتشال.
+      if (!en && !ar && !(m.examples || []).length) return false;
+      // أو تعريفه اتشال بالفلتر ومالوش عربي ولا أمثلة.
+      return !(hasSensitive(m.def_en) && !ar && !(m.examples || []).length);
+    });
     if (keep.length && keep.length !== e.meanings.length) { e.meanings = keep; e.meanings.forEach((m, i) => { m.common = i < 4; }); }
   }
   for (const m of e.meanings) { if (bad || hasSensitive(m.def_en)) { m.def_en = ''; m.examples = []; m.synonyms = (m.synonyms || []).filter((x) => !hasSensitive(x)); } if (bad && m.def_ar) m.def_ar = ''; }
