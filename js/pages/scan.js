@@ -18,6 +18,7 @@ import { lemmaCandidates } from '../../services/lemma.js';
 import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor, isArabicText, textLang, langForText } from '../../services/speechService.js';
 import { buildScript, play as playPodcast, stop as stopPodcast, estimateMinutes } from '../../services/podcast.js';
 import { onTts, prefetchRemote } from '../../services/ttsAudio.js';
+import { isBlocked, noteBlocked } from '../../services/dataSaver.js';
 import { startDocRead, pauseDocRead, resumeDocRead, stopDocRead, isDocReading, onDocPlayer } from '../../services/docPlayer.js';
 let docUnsub = null; // مشترك واحد بس لشريط القارئ مهما اتعاد رسم الصفحة
 // Part-of-speech label for the word popup: a real translation when we have one, the raw tag otherwise.
@@ -116,7 +117,7 @@ export async function render(host, ctx = {}) {
   async function readWord(tok, opts = {}) {
     const w = tok.dataset.w; const sentence = sentenceFor(tok); let baseTerm = w; activeTok?.classList.remove('active'); activeTok = tok; tok.classList.add('active'); closeSheet();
     if (isDocReading()) stopDocRead();
-    if (!opts.silent && !ra?.active) speakMaybe(w);
+    if (!opts.silent && !ra?.active && !isBlocked('audio')) speakMaybe(w);
     // كلمة عربي أو ألماني مش كلمة إنجليزي: مبنبعتهاش للقاموس الإنجليزي (كان بيرجّعها زي ما هي «ترجمة آلية»)
     // ومبنعرضش نضيفها لقوايم إنجليزي.
     const wLang = /[\u0600-\u06FF\u0750-\u077F]/.test(w) ? 'ar' : ((tok.getAttribute('lang') === 'de' || docHint() === 'de') ? 'de' : '');
@@ -135,7 +136,9 @@ export async function render(host, ctx = {}) {
     const arEl = h('span', { class: 'wp-ar ar', dir: 'rtl', lang: 'ar' }, '…'); const enEl = h('div', { class: 'wp-en' });
     const addBtnP = h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.add_word_aria', { w }), onclick: () => openAddToList([baseTerm], { onDone: async () => { if (sentence) { await addContext(baseTerm, sentence, w); toast(tr('scan.saved_with_sentence'), 'success'); } markKnown(); if (isOnline()) lookupWord(baseTerm).catch(() => {}); } }) }, icon('plus'));
     clear(pop); pop.hidden = false;
-    pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word' }, w), arEl, h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again_aria', { w }), onclick: () => speakMaybe(w) }, icon('volume')), addBtnP), enEl);
+    // وضع توفير البيانات: مفيش ترجمة تلقائية، فبنجيب زر «ترجم» بدالها بدل مكان فاضي.
+    const trNow = isBlocked('translate') ? h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.tr_btn'), title: tr('scan.tr_btn'), onclick: async () => { trNow.disabled = true; let out = ''; try { out = await translateToArabic(w, { force: true }); } catch { /* none */ } if (out) { arEl.textContent = out; arEl.hidden = false; } else toast(tr('scan.no_translation'), 'info'); trNow.disabled = false; } }, icon('type')) : null;
+    pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word' }, w), arEl, h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again_aria', { w }), onclick: () => speakMaybe(w) }, icon('volume')), trNow, addBtnP), enEl);
     if (tok.dataset.heard && (tok.classList.contains('ra-bad') || tok.classList.contains('ra-unsure'))) pop.append(h('div', { class: 'wp-heard', dir: 'rtl' }, tr('scan.heard_line', { w: tok.dataset.heard }), h('span', { class: 'muted small' }, tr('scan.heard_note'))));
     placePop(tok);
     // زر «جرّب تاني»: بيعيد السؤال من الأول (force) بدل ما يسيب مكان المعنى فاضي من غير تفسير.
