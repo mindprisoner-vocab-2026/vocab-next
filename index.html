@@ -30,17 +30,17 @@
   <link rel="modulepreload" href="./services/phraseClassifier.js">
 </head>
 <body>
-  <a class="skip" href="#app">تخطَّ للمحتوى</a>
+  <a class="skip" href="#app" data-t="a11y.skip">تخطَّ للمحتوى</a>
   <header class="topbar">
-    <a class="brand" href="#/" aria-label="كلمة، الرئيسية"><img src="./icons/icon.svg" alt="" width="28" height="28"> <span>كلمة</span></a>
+    <a class="brand" href="#/" data-t-aria="a11y.home" aria-label="كلمة، الرئيسية"><img src="./icons/icon.svg" alt="" width="28" height="28"> <span>كلمة</span></a>
     <span id="net-status" class="net on" role="status" aria-live="polite">متصل</span>
-    <a class="icon-btn" href="#/settings" aria-label="الإعدادات والنسخ الاحتياطي"><i data-i="settings"></i></a>
+    <a class="icon-btn" href="#/settings" data-t-aria="a11y.settings" aria-label="الإعدادات والنسخ الاحتياطي"><i data-i="settings"></i></a>
   </header>
-  <div id="counter" class="counter" role="region" aria-label="Learning counter"></div>
-  <div id="offline-banner" class="offline-banner" role="status" hidden>انت أوفلاين. الكلمات والقوايم والتمارين والمراجعة المحفوظة شغالة. البحث والصور محتاجين نت.</div>
+  <div id="counter" class="counter" role="region" data-t-aria="a11y.counter" aria-label="Learning counter"></div>
+  <div id="offline-banner" class="offline-banner" role="status" data-t="net.offline_banner" hidden>انت أوفلاين. الكلمات والقوايم والتمارين والمراجعة المحفوظة شغالة. البحث والصور محتاجين نت.</div>
   <div id="reminder" class="reminder" role="alert" hidden></div>
-  <main id="app" tabindex="-1"><div class="boot" role="status"><i class="boot-ring" aria-hidden="true"></i><p>ثواني، بنجهّز كلمة…</p></div><noscript>التطبيق ده محتاج JavaScript.</noscript></main>
-  <nav class="tabs" aria-label="التنقل الرئيسي">
+  <main id="app" tabindex="-1"><div class="boot" role="status"><i class="boot-ring" aria-hidden="true"></i><p data-t="app.boot">ثواني، بنجهّز كلمة…</p></div><noscript>التطبيق ده محتاج JavaScript.</noscript></main>
+  <nav class="tabs" data-t-aria="a11y.nav" aria-label="التنقل الرئيسي">
     <a href="#/"><i data-i="home"></i><span data-t="nav.home">الرئيسية</span></a><a href="#/scan"><i data-i="doc"></i><span data-t="nav.text">نص</span></a><a href="#/lists"><i data-i="star"></i><span data-t="nav.lists">قوايمي</span></a><a href="#/quiz"><i data-i="quiz"></i><span data-t="nav.practice">تمرين</span></a><a href="#/friends"><i data-i="users"></i><span data-t="nav.friends">أصحاب</span></a><a href="#/progress"><i data-i="chart"></i><span data-t="nav.progress">تقدّمي</span></a>
   </nav>
   <div id="toasts" class="toasts" aria-live="polite"></div>
