@@ -572,6 +572,8 @@ export default {
   "wc.pick_title": "Wähle die Bedeutung, die zum Satz passt",
   "wc.pick_none": "Keine Alternativen gespeichert",
   "wc.pick_saved": "Deine Wahl ist gespeichert",
+  "wc.pick_yours": "Deine Wahl: {w}",
+  "wc.pick_more": "Mehr",
   "wc.unsure_gloss": "nicht bestätigte Bedeutung",
   "scan.open_full_card": "Vollständige Wortkarte öffnen",
   "scan.word_not_found": "Dieses Wort habe ich nicht gefunden.",
