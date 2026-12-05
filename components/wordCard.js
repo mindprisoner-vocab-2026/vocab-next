@@ -8,6 +8,7 @@ import { getMainImageUrl, imageCredit } from '../services/imageService.js';
 import { isOnline } from '../services/network.js';
 import { meaningTarget, meaningBundle, glossAt, defAt, isArabicText, langName } from '../services/meaningLang.js';
 import { glossCandidates, mmPaused, serviceBusyMs } from '../services/translationService.js';
+import { isBlocked } from '../services/dataSaver.js';
 import { getSettings, saveSettings, getNote, saveNote, getContexts, removeContext, sentencesWith, listsContaining, getState, setStatus, bus, fmtDue, kvGet, kvSet } from '../js/store.js';
 import { dbAll } from '../js/db.js';
 import { openAddToList } from './addToList.js';
@@ -191,7 +192,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
         (first.arUser && first.short_ar) ? h('p', { class: 'pick-mine', dir: 'auto' }, tr('wc.pick_yours', { w: first.short_ar })) : null,
         first.def_en ? h('div', { class: 'def-pair' }, h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en), (mDef(first) && mDef(first) !== mShort(first)) ? h('p', { class: 'ar-def def-tr', dir: isArabicText(mDef(first)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, tr('wc.def_tr')), arText(mDef(first))) : null) : null,
         null) : null, pickHost,
-      entry.arabicPending && isOnline() ? (entry.meanings.some((m) => m.def_ar || m.short_ar) ? null : serviceBusyMs() > 0 ? h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_missing')) : arFailed && mmPaused() ? h('p', { class: 'muted small', role: 'status' }, tr('wc.defs_paused')) : arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => startFill() }, tr('wc.retry'))) : h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_loading'))) : null,
+      entry.arabicPending && isOnline() ? (entry.meanings.some((m) => m.def_ar || m.short_ar) ? null : isBlocked('translate') ? h('p', { class: 'muted small' }, tr('st.ds_translate_note') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => startFill() }, tr('scan.tr_btn'))) : serviceBusyMs() > 0 ? h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_missing')) : arFailed && mmPaused() ? h('p', { class: 'muted small', role: 'status' }, tr('wc.defs_paused')) : arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => startFill() }, tr('wc.retry'))) : h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_loading'))) : null,
       common.map((m, i) => meaningBlock(m, i)),
       showAll ? rest.map((m, i) => meaningBlock(m, common.length + i)) : null,
       rest.length ? h('button', { class: 'btn wide', 'aria-expanded': showAll, onclick: async () => {
@@ -268,10 +269,10 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
   // ومفيش زرار إعادة بيعرض نفسه وقت الزحمة، لأن الضغط عليه مش هينجح.
   const settle = async () => { arBusy = false; arFailed = !!entry.arabicPending; try { await saveEntry(entry); } catch { /* ignore */ } if (root.isConnected) draw();
     const wait = serviceBusyMs() > 0 ? serviceBusyMs() + 500 : (mmPaused() ? 0 : 6000);
-    if (arFailed && wait && !autoRetried && root.isConnected && isOnline()) { autoRetried = true; setTimeout(() => { if (root.isConnected && isOnline()) startFill(); }, wait); } };
+    if (arFailed && wait && !autoRetried && root.isConnected && isOnline() && !isBlocked('translate')) { autoRetried = true; setTimeout(() => { if (root.isConnected && isOnline() && !isBlocked('translate')) startFill(); }, wait); } };
   function startFill() { arFailed = false; arBusy = true; translated = true; if (root.isConnected) draw(); Promise.race([fillArabic(entry), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 20000))]).then(settle).catch(() => { entry.arabicPending = true; settle(); }); }
   if (enrich) enrich.then(settle).catch(settle);
-  else if ((entry.arabicPending || entry.arV !== 2) && isOnline() && !translated) startFill();
+  else if ((entry.arabicPending || entry.arV !== 2) && isOnline() && !translated && !isBlocked('translate')) startFill();
   return root;
 }
 
