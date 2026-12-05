@@ -6,6 +6,7 @@ import { t as tr, num } from '../js/i18n.js';
 import { fillArabic, saveEntry, lookupWord } from '../services/dictionaryService.js';
 import { getMainImageUrl, imageCredit } from '../services/imageService.js';
 import { isOnline } from '../services/network.js';
+import { meaningTarget, meaningBundle, glossAt, defAt, isArabicText, langName } from '../services/meaningLang.js';
 import { getSettings, saveSettings, getNote, saveNote, getContexts, removeContext, sentencesWith, listsContaining, getState, setStatus, bus, fmtDue, kvGet, kvSet } from '../js/store.js';
 import { dbAll } from '../js/db.js';
 import { openAddToList } from './addToList.js';
@@ -40,6 +41,13 @@ async function repairClipped(entry) {
 export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const root = h('article', { class: 'card word-card', 'aria-label': tr('wc.card_aria', { w: entry.term }) });
   let showAll = false; let accent = 'us'; let imgUrl = null; let translated = false; let arBusy = false; let arFailed = false; let practiceEl = null; let credit = '';
+  // لغة المعاني: 'ar' = العربي زي ما هو. غير كده بنجيب ترجمة الكلمة للغة دي مرة واحدة ونحفظها.
+  let ml = 'ar'; let gb = null;
+  const mIdx = (m) => entry.meanings.indexOf(m);
+  const mShort = (m) => glossAt(gb, m, mIdx(m));
+  const mDef = (m) => defAt(gb, m, mIdx(m));
+  const arText = (x) => (isArabicText(x) ? ar(x) : x);
+  meaningTarget().then(async (lang) => { ml = lang; if (lang === 'ar') return; const b = await meaningBundle(entry.term, entry.meanings, lang).catch(() => null); if (b) { gb = b; if (root.isConnected) draw(); } }).catch(() => {});
   getSettings().then((s) => { accent = s.accent; draw(); prewarm(entry.term, accent, entry.audio || {}); });
   const onSet = () => { if (!root.isConnected) return bus.removeEventListener('change', onSet); getSettings().then((s) => { if (s.accent !== accent) { accent = s.accent; draw(); } }); }; bus.addEventListener('change', onSet);
 
@@ -97,9 +105,9 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     const isFirst = m === (entry.meanings.find((x) => x.common) || entry.meanings[0]); // its Arabic + English are already in the summary above
     return h('section', { class: 'meaning', 'aria-label': tr('wc.meaning_n', { n: i + 1 }) },
       h('div', { class: 'meaning-head' }, h('h3', {}, tr('wc.meaning_n', { n: i + 1 })), h('span', { class: 'badge' }, posAr(m.pos)), i > 0 ? h('span', { class: 'badge diff' }, tr('wc.other_meaning')) : null),
-      isFirst ? null : (m.short_ar ? h('div', { class: 'short-ar' }, ar(m.short_ar), m.arSrc && m.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : null) : h('div', { class: 'muted small' }, entry.arV === 2 ? tr('wc.no_ar_reliable') : tr('wc.no_ar_yet'))),
+      isFirst ? null : (mShort(m) ? h('div', { class: 'short-ar', dir: isArabicText(mShort(m)) ? 'rtl' : 'ltr' }, arText(mShort(m)), m.arSrc && m.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : null) : (ml !== 'ar' ? null : h('div', { class: 'muted small' }, entry.arV === 2 ? tr('wc.no_ar_reliable') : tr('wc.no_ar_yet')))),
       (isFirst || !m.def_en) ? null : h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, tr('wc.en')), m.def_en),
-      m.def_ar ? h('p', { class: 'ar-def' }, h('span', { class: 'lbl' }, tr('wc.ar')), ar(m.def_ar)) : null,
+      mDef(m) ? h('p', { class: 'ar-def', dir: isArabicText(mDef(m)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, ml === 'ar' ? tr('wc.ar') : langName(ml)), arText(mDef(m))) : null,
       m.examples.length ? h('details', { class: 'examples fold' }, h('summary', {}, tr('wc.examples', { n: m.examples.length })), m.examples.map((ex) => h('div', { class: 'example' },
         h('button', { class: 'icon-btn', 'aria-label': tr('wc.listen_example'), onclick: () => speak(ex.en, accent, {}) }, icon('volume')),
         h('div', {}, h('div', { class: 'ex-en' }, ex.en), ex.ar ? h('div', { class: 'ex-ar' }, ar(ex.ar)) : null)))) : h('p', { class: 'muted small' }, tr('wc.no_example')),
@@ -123,7 +131,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       blockedImg ? h('p', { class: 'muted small no-img' }, tr('wc.no_image')) : imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: tr('wc.image_alt', { w: entry.term }), class: 'zoomable', title: tr('wc.zoom_hint'), onclick: () => openLightbox(imgUrl, entry.term, credit) }),
         h('figcaption', { class: 'muted small img-credit', title: credit }, tr('wc.image_credit', { c: credit }))) : null,
       first ? h('div', { class: 'summary' },
-        first.short_ar ? h('div', { class: 'short-ar big' }, ar(first.short_ar), first.arSrc && first.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : null) : null,
+        mShort(first) ? h('div', { class: 'short-ar big', dir: isArabicText(mShort(first)) ? 'rtl' : 'ltr' }, arText(mShort(first)), first.arSrc && first.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : null) : null,
         first.def_en ? h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en) : null,
         null) : null,
       entry.arabicPending && isOnline() ? (arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => { translated = false; arFailed = false; arBusy = false; draw(); } }, tr('wc.retry'))) : h('p', { class: 'muted small' }, tr('wc.ar_loading'))) : null,
