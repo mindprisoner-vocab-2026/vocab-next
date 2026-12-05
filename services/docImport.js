@@ -267,6 +267,17 @@ async function docxMedia(buffer) {
   return out;
 }
 
+
+// نص خام من البلوكات (للنسخ والبحث): الجداول صف ورا صف، والصور والفواصل بتتخطى.
+function plainOf(blocks) {
+  const line = (b) => {
+    if (b.runs) return b.runs.map((r) => r.text).join('');
+    if (b.rows) return b.rows.map((row) => row.map((cell) => cell.map((r) => r.text).join(' ')).join(' | ')).join('\n');
+    return '';
+  };
+  return blocks.map(line).filter(Boolean).join('\n');
+}
+
 export const DOC_ACCEPT = '.txt,.md,.markdown,.docx,.pdf,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export const DOC_MAX_BYTES = 8 * 1024 * 1024;
 
@@ -287,7 +298,7 @@ export async function parseDocument(file) {
   if (file.size > DOC_MAX_BYTES) throw Object.assign(new Error('too big'), { code: 'too_big' });
   if (kind === 'pdf') {
     const blocks = await blocksFromPdf(file);
-    return { blocks, plain: blocks.map((b) => b.runs.map((r) => r.text).join('')).join('\n') };
+    return { blocks, plain: plainOf(blocks) };
   }
   if (kind === 'doc') throw Object.assign(new Error('doc'), { code: 'doc_legacy' });
   if (kind === 'docx') {
@@ -296,10 +307,10 @@ export async function parseDocument(file) {
     const media = await docxMedia(buffer);
     const blocks = blocksFromDocxXml(xml, media);
     if (!blocks.length) throw Object.assign(new Error('empty'), { code: 'empty' });
-    return { blocks, plain: blocks.map((b) => b.runs.map((r) => r.text).join('')).join('\n') };
+    return { blocks, plain: plainOf(blocks) };
   }
   const text = await file.text();
   const blocks = kind === 'md' ? blocksFromMarkdown(text) : blocksFromPlain(text);
   if (!blocks.length) throw Object.assign(new Error('empty'), { code: 'empty' });
-  return { blocks, plain: blocks.map((b) => b.runs.map((r) => r.text).join('')).join('\n') };
+  return { blocks, plain: plainOf(blocks) };
 }
