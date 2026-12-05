@@ -6,6 +6,7 @@ import * as C from '../../services/community.js';
 import { joinVoiceRoom } from '../../services/rtc.js';
 import { FLAGS } from '../../services/flags.js';
 import { toast } from '../../components/toast.js';
+import { attachWordTools } from '../../components/wordTap.js';
 
 const AUDIO = new Map(); // userId -> audio element
 
@@ -50,7 +51,12 @@ export async function render(host, { params }) {
   function enter() {
     clear(root);
     const people = h('div', { class: 'row gap wrap' }, h('span', { class: 'badge' }, 'انت بس لسه'));
-    const docPanel = h('div', { class: 'card', style: 'margin-top:.8rem' }, h('div', { class: 'muted small' }, 'المستند المشترك'));
+    const docTitle = h('div', { class: 'muted small' }, 'المستند المشترك');
+    const docBody = h('div', { style: 'white-space:pre-wrap; max-height:40vh; overflow:auto; margin-top:.5rem' }, h('span', { class: 'muted small' }, 'اختار مستند، أو استنى حد يعرض واحد.'));
+    attachWordTools(docBody); // اضغط مطوّل على أي كلمة في المستند تطلع معناها
+    let applyingRemote = false;
+    let lastSent = 0;
+    const docPanel = h('div', { class: 'card', style: 'margin-top:.8rem' }, docTitle);
     const statusLine = h('p', { class: 'muted small' }, 'بنجهز الميكروفون…');
     const micBtn = h('button', { class: 'btn', onclick: () => {
       const muted = micBtn.dataset.muted === '1';
@@ -95,6 +101,17 @@ export async function render(host, { params }) {
           if (s === 'no-mic') { micBtn.disabled = true; micBtn.textContent = 'تسمع بس'; micBtn.dataset.muted = '1'; }
           statusLine.textContent = s === 'online' ? 'متصل بالغرفة.' : s === 'no-mic' ? 'مش قادر أوصل للميكروفون، فانت داخل تسمع بس. اسمح للمتصفح وجرب تاني لو عايز تتكلم.' : s === 'offline' ? 'الاتصال بالغرفة اتقطع.' : 'بنجهز الاتصال…';
         },
+        onData: (d) => {
+          if (d.t === 'doc' && d.id) {
+            docTitle.textContent = 'المستند المشترك: ' + (d.title || '');
+            toast((d.name || 'حد في الغرفة') + ' عرض مستند.', 'info');
+            showDoc(d.id);
+          }
+          if (d.t === 'pos' && typeof d.r === 'number') {
+            const max = docBody.scrollHeight - docBody.clientHeight;
+            if (max > 0) { applyingRemote = true; docBody.scrollTop = Math.max(0, Math.min(1, d.r)) * max; setTimeout(() => { applyingRemote = false; }, 150); }
+          }
+        },
         onRemoteStream: (id, stream) => {
           let a = AUDIO.get(id);
           if (!a) { a = h('audio', { autoplay: true, playsinline: true }); a.style.display = 'none'; document.body.append(a); AUDIO.set(id, a); }
@@ -105,17 +122,37 @@ export async function render(host, { params }) {
       active = ctrl;
     } catch (e) { statusLine.textContent = 'مش قادر أفتح الغرفة: ' + ((e && e.message) || '').slice(0, 60); return; }
 
-    // المستند المشترك: مستند من مستنداتك، واللي بيفتحه بيتقرا هنا.
+    // المستند المشترك: أي حد يعرض مستند، الكل يشوفه، والسكرول بيمشي مع اللي بيحركه.
+    async function showDoc(id) {
+      docBody.textContent = 'بفتح…';
+      try {
+        const rows = await C.rest('GET', 'docs?select=id,title,body&id=eq.' + encodeURIComponent(id));
+        const d = rows && rows[0];
+        if (!d) { docBody.textContent = 'المستند مش موجود أو مش مسموح.'; return; }
+        docTitle.textContent = 'المستند المشترك: ' + d.title;
+        docBody.textContent = d.body || '(فاضي)';
+      } catch { docBody.textContent = 'مش قادر أفتح المستند.'; }
+    }
+
+    docBody.addEventListener('scroll', () => {
+      if (applyingRemote) return;
+      const now = Date.now();
+      if (now - lastSent < 400) return;
+      lastSent = now;
+      const max = docBody.scrollHeight - docBody.clientHeight;
+      if (max > 40) ctrl.send({ t: 'pos', r: docBody.scrollTop / max });
+    });
+
     C.myDocs().then((docs) => {
       if (!docs.length) { docPanel.append(h('p', { class: 'muted small' }, 'مفيش مستندات عندك. اعمل واحد من «نص» الأول.')); return; }
-      const body = h('div', { style: 'white-space:pre-wrap; max-height:40vh; overflow:auto; margin-top:.5rem' }, h('span', { class: 'muted small' }, 'اختار مستند.'));
-      const sel = h('select', { class: 'input', onchange: async (e) => {
-        const id = e.target.value; if (!id) return;
-        body.textContent = 'بفتح…';
-        try { const rows = await C.rest('GET', 'docs?select=id,title,body&id=eq.' + encodeURIComponent(id)); body.textContent = (rows[0] && rows[0].body) || '(فاضي)'; }
-        catch { body.textContent = 'مش قادر أفتح المستند.'; }
-      } }, h('option', { value: '' }, 'اختار مستند…'), ...docs.map((d) => h('option', { value: d.id }, d.title)));
-      docPanel.append(sel, body);
+      const sel = h('select', { class: 'input' }, h('option', { value: '' }, 'اختار مستند…'), ...docs.map((d) => h('option', { value: d.id }, d.title)));
+      const shareBtn = h('button', { class: 'btn primary', onclick: () => {
+        const id = sel.value;
+        if (!id) { toast('اختار مستند الأول.', 'info'); return; }
+        ctrl.send({ t: 'doc', id, title: sel.options[sel.selectedIndex].textContent });
+        showDoc(id);
+      } }, 'اعرضه للكل');
+      docPanel.append(h('div', { class: 'row gap', style: 'margin-top:.5rem' }, sel, shareBtn), docBody);
     }).catch(() => docPanel.append(h('p', { class: 'muted small' }, 'مش قادر أجيب المستندات دلوقتي.')));
   }
 }
