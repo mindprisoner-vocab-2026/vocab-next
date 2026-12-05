@@ -89,7 +89,8 @@ export function cleanEntry(e) {
     const keep = e.meanings.filter((m) => {
       const en = String(m.def_en || '').trim(), ar = String(m.def_ar || m.short_ar || '').trim();
       // صف مفيش فيه أي حاجة تتعرض (تعريف اتشال في جلسة قديمة فبقى ''): بيتشال.
-      if (!en && !ar && !(m.examples || []).length) return false;
+      // صف مفيش فيه تعريف ولا عربي: بيتشال مهما كانت الأمثلة — هيدر أمثلة فاضي مش محتوى.
+      if (!en && !ar) return false;
       // أو تعريفه اتشال بالفلتر ومالوش عربي ولا أمثلة.
       return !(hasSensitive(m.def_en) && !ar && !(m.examples || []).length);
     });
