@@ -10,7 +10,18 @@ const loadCfg = (url = new URL('../data/ai-config.json', import.meta.url)) => {
 };
 
 // بيقرا SSE من الـWorker ويبعث كل قطعة نص لوحده. بيرجّع النص الكامل في الآخر.
-export async function askStream({ messages, onToken, signal, config }) {
+// بيرجع نص فاضي أحيانًا (موديلات reasoning). بنعيد مرة واحدة بموديل بديل قبل ما نستسلم.
+export async function askStream(opts) {
+  const first = await streamOnce(opts);
+  if (first && first.trim()) return first;
+  const cfg = opts.config || await loadCfg();
+  const fb = (cfg.ask && cfg.ask.models && cfg.ask.models.fallback) || [];
+  const alt = fb.map((k) => (cfg.ask.models.allow || {})[k]).filter(Boolean)[0];
+  if (!alt) return first;
+  return streamOnce({ ...opts, modelOverride: alt });   // emptyRetry
+}
+
+async function streamOnce({ messages, onToken, signal, config, modelOverride }) {
   const cfg = config || await loadCfg();
   const a = cfg.ask || {};
   const url = a.worker_url;
@@ -18,7 +29,7 @@ export async function askStream({ messages, onToken, signal, config }) {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ messages, model: a.model, max_tokens: a.max_tokens || 400 }),
+    body: JSON.stringify({ messages, model: modelOverride || a.model, max_tokens: a.max_tokens || 400 }),
     signal,
   });
   if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await res.text()).slice(0, 120));
