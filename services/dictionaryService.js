@@ -355,8 +355,25 @@ export async function fillArabic(entry, { onlyCommon = false, glossOnly = false 
     ar.forEach((v, i) => { const s = slots[i]; if (!v || !s) return; if (s.kind === 'def') s.m.def_ar = v; else s.ex.ar = v; });
   }
   entry.arBusy = googleDown && entry.meanings.some((m) => m.common && !m.def_ar);
-  // أي معنى لسه من غير ترجمة تعريف (مش الأساسي بس) بيخلي الصفحة تكمّل في الزيارة الجاية، بحد المزوّد لكل زيارة.
-  entry.arabicPending = entry.arV !== 2 || entry.meanings.some((m) => m.def_en && !m.def_ar);
+  // «ناقص عربي» يعني المعاني الظاهرة بس (الأربعة الأوائل). المعاني المطوية بتترجم لما المستخدم يفتحها،
+  // فمينفعش وجودها من غير ترجمة يخلّي الصفحة تقول «ناقص» للأبد أو تعيد المحاولة كل فتحة.
+  entry.arabicPending = entry.arV !== 2 || entry.meanings.some((m) => m.common && m.def_en && !m.def_ar);
   return entry;
+}
+// ترجمة المعاني اللي بتظهر لما يفتح «اعرض كل معاني القاموس»: دفعة محدودة كل مرة، مش الـ38 كلهم في ضغطة.
+export async function fillMore(entry, { limit = 12 } = {}) {
+  if (!isOnline() || !entry || !Array.isArray(entry.meanings)) return 0;
+  const slots = []; const texts = [];
+  for (const m of entry.meanings) {
+    if (slots.length >= limit) break;
+    if (!m.def_ar && m.def_en) { slots.push({ m, kind: 'def' }); texts.push(m.def_en); }
+    for (const ex of m.examples) { if (slots.length >= limit) break; if (!ex.ar && ex.en) { slots.push({ m, kind: 'ex', ex }); texts.push(ex.en); } }
+  }
+  if (!texts.length) return 0;
+  const ar = await translateBatch(texts, 'ar').catch(() => []);
+  let n = 0;
+  ar.forEach((v, i) => { const s = slots[i]; if (!v || !s) return; if (s.kind === 'def') s.m.def_ar = v; else s.ex.ar = v; n++; });
+  if (n) await saveWord(entry);
+  return n;
 }
 export async function saveEntry(entry) { await saveWord(entry); }
