@@ -1077,3 +1077,5 @@ html:not([lang=ar]) .tabs a span{line-height:1.35!important;padding-top:1px}
 
 /* @handle بالإنجليزي جوه واجهة عربية: يفضل مصفوف مع النص العربي حواليه بدل ما يروح لأقصى الشمال */
 [dir="rtl"] .muted[dir="ltr"]{text-align:right}
+/* Selected/filled controls: a dimmed subtitle must stay readable on the fill, so inherit the control's own text colour instead of --muted. */
+.btn.primary .muted,.btn.primary .muted.small,.tb-seg button[aria-pressed=true] .muted,.ap-opt[aria-pressed=true] .muted,.gal-seg .btn[aria-pressed=true] .muted,.theme-pop .seg .btn[aria-pressed=true] .muted,.tabs a[aria-current] .muted{color:inherit;opacity:.82}
