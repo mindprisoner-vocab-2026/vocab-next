@@ -19,9 +19,12 @@ export function openLobby({ token, roomKey, room, onRooms, onStatus }) {
   const status = (s, d) => { try { onStatus && onStatus(s, d); } catch { /* عرض بس */ } };
   const out = () => { try { onRooms && onRooms([...rooms.values()].sort((a, b) => (b.count || 0) - (a.count || 0))); } catch { /* عرض بس */ } };
   const track = () => {
-    if (!room) return;
+    // حتى اللي بيتفرج لازم يعلن حضوره: السيرفر مبيبعش presence_state غير للاتصالات اللي بتتابع نفسها.
+    const payload = room
+      ? { slug: room.slug, name: room.name, owner: room.owner || '', count: room.count || 1, cap: CAP, at: Date.now() }
+      : { watch: 1 };
     try {
-      send(ws, topic, 'presence', { type: 'presence', event: 'track', payload: { slug: room.slug, name: room.name, owner: room.owner || '', count: room.count || 1, cap: CAP, at: Date.now() } }, ++ref);
+      send(ws, topic, 'presence', { type: 'presence', event: 'track', payload }, ++ref);
     } catch { /* اتقفل */ }
   };
 
@@ -62,7 +65,7 @@ export function openLobby({ token, roomKey, room, onRooms, onStatus }) {
     update(patch) { if (room) { Object.assign(room, patch || {}); track(); } },
     stop() {
       closed = true;
-      try { if (room) send(ws, topic, 'presence', { type: 'presence', event: 'untrack', payload: {} }, ++ref); } catch { /* اتقفل */ }
+      try { send(ws, topic, 'presence', { type: 'presence', event: 'untrack', payload: {} }, ++ref); } catch { /* اتقفل */ }
       clearInterval(hb);
       try { ws.close(); } catch { /* اتقفل */ }
     },
