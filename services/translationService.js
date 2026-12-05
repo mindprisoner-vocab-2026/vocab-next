@@ -2,25 +2,17 @@
 import { fetchJson, SERVICE_CONFIG } from './config.js';
 import { kvGet, kvSet } from '../js/store.js';
 import { isOnline } from './network.js';
+import { proxied } from './proxy.js';
+// كل نداء خارجي بيعدي على kproxy — مفيش أي خدمة تانية بتشوف IP المستخدم.
+const viaProxy = (url) => { const u = proxied(url); if (!u) throw new Error('blocked host'); return u; };
 
-const providers = {
-  // Free, no key, rate limited (~5000 chars/day anonymous). Replace via your proxy for production volume.
-  myMemory: {
-    name: 'MyMemory',
-    async translate(text) {
-      const url = 'https://api.mymemory.translated.net/get?langpair=en%7Car&q=' + encodeURIComponent(text.slice(0, 480));
-      const json = await fetchJson(url, { timeout: 5000 });
-      const out = json?.responseData?.translatedText;
-      if (!out || json.responseStatus !== 200 || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(out)) throw new Error('translation unavailable');
-      return out.normalize('NFKC').trim();
-    },
-  },
-};
+const providers = {};
 export function registerTranslationProvider(id, provider) { providers[id] = provider; }
 // Whole-sentence English -> Arabic. Google first (far more reliable for sentences). The shared MyMemory memory is only trusted when it is very sure,
 // because it sometimes returns an unrelated sentence. A wrong translation is worse than none, so we return '' when unsure.
 async function googleToArabic(text) {
-  const j = await fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=' + encodeURIComponent(text.slice(0, 500)), { timeout: 6000 });
+  const url = viaProxy('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=' + encodeURIComponent(text.slice(0, 500)));
+  const j = await fetchJson(url, { timeout: 9000 });
   return (j?.[0] || []).map((x) => x?.[0] || '').join('').normalize('NFKC').trim();
 }
 export async function translateToArabic(text) {
@@ -28,12 +20,8 @@ export async function translateToArabic(text) {
   const key = 'tr2:' + text.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return '';
   let out = '';
-  try { out = await googleToArabic(text); } catch { /* try the fallback */ }
-  if (!out || !/[\u0600-\u06FF]/.test(out)) {
-    out = '';
-    try { const url = 'https://api.mymemory.translated.net/get?langpair=en%7Car&q=' + encodeURIComponent(text.slice(0, 480)); const json = await fetchJson(url, { timeout: 5000 });
-      const t = json?.responseData?.translatedText; if (t && json.responseStatus === 200 && +json.responseData.match >= 0.9 && /[\u0600-\u06FF]/.test(t) && !/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t)) out = t.normalize('NFKC').trim(); } catch { /* none */ }
-  }
+  try { out = await googleToArabic(text); } catch { /* nothing else is allowed to see the user's IP */ }
+  if (out && !/[\u0600-\u06FF]/.test(out)) out = '';
   if (out) await kvSet(key, out);
   return out;
 }
@@ -45,7 +33,7 @@ export async function arabicSenses(term) {
   const key = 'gtx2:' + term.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return null;
   try {
-    const j = await fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&dt=bd&q=' + encodeURIComponent(term), { timeout: 6000 });
+    const j = await fetchJson(viaProxy('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&dt=bd&q=' + encodeURIComponent(term)), { timeout: 9000 });
     const out = { whole: (j[0] || []).map((x) => x?.[0]).join('').trim(), pos: {} };
     for (const g of j[1] || []) { const pos = POS_MAP[g[0]] || g[0]; out.pos[pos] = (g[2] || []).map((x) => ({ ar: x[0], rev: (x[1] || []).map((r) => String(r).toLowerCase()), score: x[3] || 0 })); }
     await kvSet(key, out); return out;
@@ -80,7 +68,7 @@ function cleanGloss(g) {
 }
 const arProviders = {
   wiktionary: { name: 'Wiktionary', async candidates(text) {
-    const j = await fetchJson('https://en.wiktionary.org/api/rest_v1/page/definition/' + encodeURIComponent(stripTashkeel(text)), { timeout: 5000 });
+    const j = await fetchJson(viaProxy('https://en.wiktionary.org/api/rest_v1/page/definition/' + encodeURIComponent(stripTashkeel(text))), { timeout: 5000 });
     const out = [];
     for (const d of j.ar || []) {
       if (/proper/i.test(d.partOfSpeech)) continue;
@@ -92,14 +80,9 @@ const arProviders = {
     }
     return out.slice(0, 8);
   } },
-  myMemory: { name: 'MyMemory', async candidates(text) {
-    const j = await fetchJson('https://api.mymemory.translated.net/get?langpair=ar%7Cen&q=' + encodeURIComponent(text.slice(0, 200)), { timeout: 5000 });
-    const out = [j?.responseData?.translatedText, ...(j?.matches || []).filter((m) => +m.quality >= 50 && !/^-/.test(m.translation)).map((m) => m.translation)];
-    return out.map(cleanGloss).filter(Boolean).slice(0, 8);
-  }, needsCheck: true },
 };
 arProviders.google = { name: 'Google', async candidates(text) {
-  const j = await fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=en&dt=t&dt=at&dt=bd&q=' + encodeURIComponent(text.slice(0, 200)), { timeout: 5000 });
+  const j = await fetchJson(viaProxy('https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=en&dt=t&dt=at&dt=bd&q=' + encodeURIComponent(text.slice(0, 200))), { timeout: 9000 });
   const out = [(j?.[0] || []).map((x) => x?.[0] || '').join('').trim()];
   for (const a of j?.[5]?.[0]?.[2] || []) out.push(a?.[0]); // alternative translations
   for (const g of j?.[1] || []) for (const t of g?.[1] || []) out.push(t); // dictionary entries by part of speech
@@ -109,10 +92,10 @@ export function registerArabicProvider(id, p) { arProviders[id] = p; }
 const freqCache = new Map();
 async function wordFreq(w) { // occurrences per million words (Datamuse); null if unknown
   if (w.includes(' ')) return null; if (freqCache.has(w)) return freqCache.get(w);
-  let f = null; try { const j = await fetchJson('https://api.datamuse.com/words?max=1&md=f&sp=' + encodeURIComponent(w), { timeout: 3000 }); if (j[0]?.word === w) { const t = (j[0].tags || []).find((x) => x.startsWith('f:')); f = t ? parseFloat(t.slice(2)) : 0; } } catch { /* no bonus */ }
+  let f = null; try { const j = await fetchJson(viaProxy('https://api.datamuse.com/words?max=1&md=f&sp=' + encodeURIComponent(w)), { timeout: 3000 }); if (j[0]?.word === w) { const t = (j[0].tags || []).find((x) => x.startsWith('f:')); f = t ? parseFloat(t.slice(2)) : 0; } } catch { /* no bonus */ }
   freqCache.set(w, f); return f;
 }
-async function isRealWord(w) { if (w.includes(' ')) return true; try { const j = await fetchJson('https://api.datamuse.com/words?max=1&sp=' + encodeURIComponent(w), { timeout: 3000 }); return j[0]?.word === w; } catch { return true; } }
+async function isRealWord(w) { if (w.includes(' ')) return true; try { const j = await fetchJson(viaProxy('https://api.datamuse.com/words?max=1&sp=' + encodeURIComponent(w)), { timeout: 3000 }); return j[0]?.word === w; } catch { return true; } }
 
 // -> { arabic, words: [english candidates, best first] }. Throws OfflineError / NotFoundError with a clear message.
 export async function translateToEnglish(arabicText) {
