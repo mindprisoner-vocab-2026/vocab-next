@@ -101,6 +101,10 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     return h('div', { class: 'pron-wrap' }, btn, panel);
   }
 
+  // لو الترجمة الآلية للتعريف فيها نفس الكلمة العربية اللي في السطر الكبير (drought ← «فترة الجفاف»)، التعريف بيبان متناقض:
+// الإنجليزي بيفضل الأول ومعاه التعريف العربي تحته بشارة «ترجمة آلية»، مش بيتقدّم كأنه مضبوط.
+const stemAr = (x) => String(x || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/^ال/, '').trim();
+const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short || sh.length < 3 || !/[\u0600-\u06FF]/.test(sh) || /\s/.test(sh)) return false; return String(def).split(/[\s،,.؛:()«»"]+/).map(stemAr).some((w) => w === sh || w.replace(/^[وبلكف]/, '') === sh || (sh.length >= 4 && w.includes(sh))); };
   const CRUDE = /f+u+c+k|shit|cunt|\bdick|\bcock|pussy|bitch|bastard|\bass(hole)?\b|\barse|piss|whore|slut|prick|twat|wank|bollock|nigg|\bfag|retard|bugger/i;
   function meaningBlock(m, i) {
     const isFirst = m === (entry.meanings.find((x) => x.common) || entry.meanings[0]); // its Arabic + English are already in the summary above
@@ -109,10 +113,10 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     const mTitle = multi ? tr('wc.meaning_n', { n: i + 1 }) : tr('wc.meaning');
     return h('section', { class: 'meaning', 'aria-label': mTitle },
       h('div', { class: 'meaning-head' }, h('h3', {}, mTitle), h('span', { class: 'badge' }, posAr(m.pos)), i > 0 ? h('span', { class: 'badge diff' }, tr('wc.other_meaning')) : null),
-      isFirst ? null : (mShort(m) ? h('div', { class: 'short-ar', dir: isArabicText(mShort(m)) ? 'rtl' : 'ltr' }, arText(mShort(m)), m.arSrc && m.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr(m.arSrc === 'unsure' ? 'wc.unsure_gloss' : 'wc.mt_gloss')) : null) : (ml !== 'ar' ? null : h('div', { class: 'muted small' }, entry.arV === 2 ? tr('wc.no_ar_reliable') : tr('wc.no_ar_yet')))),
-      (isFirst || !m.def_en) ? null : h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.en')), m.def_en),
+      isFirst ? null : (mShort(m) ? h('div', { class: 'short-ar', dir: isArabicText(mShort(m)) ? 'rtl' : 'ltr' }, arText(mShort(m)), m.arSrc && m.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr(m.arSrc === 'unsure' ? 'wc.unsure_gloss' : 'wc.mt_gloss')) : null) : (ml !== 'ar' ? null : h('div', { class: 'muted small' }, entry.arV === 2 ? tr('wc.no_ar_reliable') : (arFailed ? tr('wc.ar_failed') : tr('wc.ar_loading'))))),
+      ((isFirst && !(ml === 'ar' && selfRef(mDef(m), mShort(m)))) || !m.def_en) ? null : h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.en')), m.def_en),
       // الليبل بيتبع النص اللي بيتعرض فعلاً، مش لغة الواجهة: لو رجعنا للعربي يبان «عربي» مش «DEUTSCH».
-      (mDef(m) && mDef(m) !== mShort(m)) ? h('p', { class: 'ar-def', dir: isArabicText(mDef(m)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, (ml === 'ar' || isArabicText(mDef(m))) ? tr('wc.ar') : langName(ml)), arText(mDef(m))) : null,
+      (mDef(m) && mDef(m) !== mShort(m)) ? h('p', { class: 'ar-def', dir: isArabicText(mDef(m)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, (ml === 'ar' || isArabicText(mDef(m))) ? tr('wc.ar') : langName(ml)), arText(mDef(m)), (ml === 'ar' && selfRef(mDef(m), mShort(m))) ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : null) : null,
       m.examples.length ? h('details', { class: 'examples fold' }, h('summary', {}, tr('wc.examples', { n: m.examples.length })), m.examples.map((ex) => h('div', { class: 'example' },
         h('button', { class: 'icon-btn', 'aria-label': tr('wc.listen_example'), onclick: () => speak(ex.en, accent, {}) }, icon('volume')),
         h('div', {}, h('div', { class: 'ex-en' }, ex.en), ex.ar ? h('div', { class: 'ex-ar' }, ar(ex.ar)) : null)))) : (ctxSent ? h('div', { class: 'example' }, h('div', { class: 'ex-en', dir: 'ltr', lang: 'en' }, ctxSent), h('p', { class: 'muted small' }, tr('wc.from_your_sentence'))) : h('p', { class: 'muted small' }, tr('wc.no_example'))),
@@ -177,7 +181,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
         (first.arUser && first.short_ar) ? h('p', { class: 'pick-mine', dir: 'auto' }, tr('wc.pick_yours', { w: first.short_ar })) : null,
         first.def_en ? h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en) : null,
         null) : null, pickHost,
-      entry.arabicPending && isOnline() ? (arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => { translated = false; arFailed = false; arBusy = false; draw(); } }, tr('wc.retry'))) : h('p', { class: 'muted small' }, tr('wc.ar_loading'))) : null,
+      entry.arabicPending && isOnline() ? (arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => startFill() }, tr('wc.retry'))) : h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_loading'))) : null,
       common.map((m, i) => meaningBlock(m, i)),
       showAll ? rest.map((m, i) => meaningBlock(m, common.length + i)) : null,
       rest.length ? h('button', { class: 'btn wide', 'aria-expanded': showAll, onclick: async () => {
@@ -248,8 +252,12 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   draw(); ensureImage();
   // One repair pass for definitions that were stored cut off.
   repairClipped(entry).then((ok) => { if (ok) draw(); }).catch(() => {});
-  if (enrich) enrich.then(() => { if (root.isConnected) draw(); });
-  else if ((entry.arabicPending || entry.arV !== 2) && isOnline() && !translated) { translated = true; arBusy = true; fillArabic(entry).then(async () => { arBusy = false; arFailed = !!entry.arabicPending; await saveEntry(entry); if (root.isConnected) draw(); }).catch(() => { arBusy = false; arFailed = true; if (root.isConnected) draw(); }); }
+  // تعبئة العربي: بنعلّم الحالة صح (جاري التحميل / فشل بعد كل المحاولات)، ومحاولة تانية تلقائية مرة واحدة بعد ٦ ثواني.
+  let autoRetried = false;
+  const settle = async () => { arBusy = false; arFailed = !!entry.arabicPending; try { await saveEntry(entry); } catch { /* ignore */ } if (root.isConnected) draw(); if (arFailed && !autoRetried && root.isConnected) { autoRetried = true; setTimeout(() => { if (root.isConnected && arFailed && isOnline()) startFill(); }, 6000); } };
+  function startFill() { arFailed = false; arBusy = true; translated = true; if (root.isConnected) draw(); Promise.race([fillArabic(entry), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 20000))]).then(settle).catch(() => { entry.arabicPending = true; settle(); }); }
+  if (enrich) enrich.then(settle).catch(settle);
+  else if ((entry.arabicPending || entry.arV !== 2) && isOnline() && !translated) startFill();
   return root;
 }
 
