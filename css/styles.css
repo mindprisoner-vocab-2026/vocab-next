@@ -1320,3 +1320,9 @@ body::before,body::after{content:'';position:fixed;inset:-12vmax;pointer-events:
 .my-themes{display:flex;flex-direction:column;gap:6px;margin:6px 0}
 .my-card{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
 .my-name{flex:1;font-size:.85rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* «اقرا لي»: شريط القارئ والسطر اللي بيتقرا */
+.ocr-line.reading{background:color-mix(in srgb,var(--accent,#4f8cff) 14%,transparent);border-radius:8px;box-shadow:inset 3px 0 0 var(--accent,#4f8cff);transition:background .2s}
+.doc-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.doc-bar .db-label{font-size:.85rem;color:var(--muted)}
+.doc-bar .db-chip{font-size:.75rem;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent,#4f8cff) 16%,transparent);color:var(--accent,#4f8cff)}
