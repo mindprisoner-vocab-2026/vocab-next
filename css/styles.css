@@ -1148,3 +1148,6 @@ html:not([lang=ar]) .tabs a span{line-height:1.35!important;padding-top:1px}
 .pick-g{display:block;font-weight:700;font-size:1.05rem}
 .pick-meta{display:block;font-size:.75rem;opacity:.7;direction:ltr;text-align:start}
 .badge.dot{width:9px;height:9px;min-width:0;padding:0;border-radius:50%;background:#c9a227;display:inline-block;vertical-align:middle;margin-inline-start:6px}
+.pick-mine{font-size:.85rem;color:var(--primary);font-weight:600;margin:.35rem 0 0}
+.pick-body{display:flex;flex-direction:column;gap:.5rem}
+.pick-list{display:flex;flex-direction:column}
