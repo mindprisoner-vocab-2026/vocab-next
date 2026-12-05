@@ -139,7 +139,8 @@ export async function render(host) {
       fb.append(h('p', { class: 'coach-fb' }, ok ? tr('coach.right') : tr('coach.wrong', { a: it.answer })), h('p', { class: 'muted small', dir: 'ltr' }, it.kind === 'blank' ? it.sentence : (it.sentence || '')), h('button', { class: 'btn primary', onclick: () => { i++; next(); } }, tr('coach.next')));
       // سطر الرد (خصوصًا «الإجابة الصحيحة») كان بيقع تحت شريط التابات في آخر الشاشة، فبيتقطع.
       // بنزوّد مسافة تحت وننزّل عليه بالصفحة عشان يتقري كامل.
-      try { fb.scrollIntoView({ block: 'end', behavior: 'smooth' }); } catch { /* مش مهم */ } } }, o));
+      // سكرول فوري لآخر الصفحة (السكرول الناعم كان بيتقطع والنص يفضل تحت شريط التابات)
+      requestAnimationFrame(() => { const el = document.scrollingElement || document.documentElement; el.scrollTop = el.scrollHeight; }); } }, o));
     card.append(...btns, fb);
   }
   next();
