@@ -26,7 +26,10 @@ async function mmToArabic(text, pair = 'en|ar') {
   const json = await fetchJson(url, { timeout: 9000 });
   const t = json?.responseData?.translatedText;
   if (!t || json.responseStatus !== 200 || /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE/i.test(t)) throw new Error('mm unavailable');
-  const out = t.normalize('NFKC').trim();
+  // ميمزوري بيرجّع بدائل ورا بعض («ثمرة الجهد, حصاد, غلة, محصول…»). للمدخل القصير (كلمة أو جملة قصيرة)
+  // بناخد أول بديل بس، عشان السطر الكبير ما يبقاش لستة معاني مفصولة بفواصل.
+  const out0 = t.normalize('NFKC').trim();
+  const out = text.trim().split(/\s+/).length <= 4 ? out0.split(/[,،\/;؛]+/)[0].trim() : out0;
   return pair === 'en|ar' ? (/[\u0600-\u06FF]/.test(out) ? out : '') : out; // فحص الحروف العربي للعربي بس
 }
 async function googleToArabic(text, tl = 'ar') {
@@ -70,7 +73,7 @@ export async function glossesFor(term, meanings, tl = 'ar') {
     if (tl === 'ar') return null;
     // MyMemory بيرجّع بدائل كتير مفصولة بـ«/» (récolte/récolter/cru/…) — بناخد أول بديل بس
     const raw = await translateToLang(term, tl).catch(() => '');
-    const one = String(raw).split('/')[0].trim();
+    const one = String(raw).split(/[,،\/;؛]+/)[0].trim();
     return meanings.map((m, i) => (i === 0 ? (one.length > 48 ? one.slice(0, one.lastIndexOf(' ', 48) > 20 ? one.lastIndexOf(' ', 48) : 48).trim() : one) : ''));
   }
   const single = !/\s/.test(term.trim()); const used = new Set(); const seenPos = {};
