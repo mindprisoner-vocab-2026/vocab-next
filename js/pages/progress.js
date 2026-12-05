@@ -7,7 +7,7 @@ import { atomWorld } from '../../components/atomWorld.js';
 import { shareCardButton } from '../../components/shareCard.js';
 import { dailyGoalCard } from '../../components/dailyGoal.js';
 import { streakGuardCard } from '../../components/streakGuard.js';
-import { t as tr } from '../i18n.js';
+import { t as tr, fmtDate } from '../i18n.js';
 
 export async function render(host) {
   const st = await getStats(); const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
@@ -26,10 +26,16 @@ export async function render(host) {
   const wk = st.results.filter((r) => r.ts >= weekAgo); const wkTot = wk.reduce((a, r) => a + (r.total || 0), 0), wkOk = wk.reduce((a, r) => a + (r.correct || 0), 0);
   const learnedWk = states.filter((x) => x.status === 'learned' && x.learnedAt >= weekAgo).length; const addedWk = states.filter((x) => inLists.has(x.term) && x.addedAt >= weekAgo).length;
   const daysActive = st.activity.filter((a) => a.events > 0 && new Date(a.day).getTime() >= weekAgo - 864e5).length;
-  const needs = states.filter((x) => inLists.has(x.term) && x.status !== 'learned' && (x.wrong || 0) > 0).sort((a, b) => ((b.wrong - b.right) - (a.wrong - a.right)) || b.lapses - a.lapses).slice(0, 10).map((x) => x.term);
+  const needs = states.filter((x) => inLists.has(x.term) && (x.wrong || 0) > 0).sort((a, b) => ((b.wrong - b.right) - (a.wrong - a.right)) || b.lapses - a.lapses).slice(0, 5).map((x) => x.term);
+  // تقرير الأسبوع: أفضل يوم، وكلمات مستنية بكرة
+  const last7 = []; for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); last7.push(d); }
+  const best = last7.map((d) => [todayKey(d), Number(st.learnedByDay[todayKey(d)]) || 0]).sort((a, b) => b[1] - a[1])[0];
+  const bestDay = best && best[1] > 0 ? fmtDate(new Date(best[0]), { weekday: 'short' }) + ' ' + arNum(best[1]) : '-';
+  const tomStart = new Date(); tomStart.setHours(24, 0, 0, 0); const tomEnd = new Date(tomStart); tomEnd.setHours(23, 59, 59, 999);
+  const dueTomorrow = states.filter((x) => inLists.has(x.term) && x.due && x.due >= tomStart.getTime() && x.due <= tomEnd.getTime()).length;
   const weekCard = h('section', { class: 'card' }, h('h2', {}, tr('pr.week')),
-    h('div', { class: 'stats-grid' }, ...[[arNum(learnedWk), tr('pr.week_learned')], [arNum(addedWk), tr('pr.week_added')], [arNum(Math.min(7, daysActive)) + tr('pr.of_7'), tr('pr.week_days')], [wkTot ? arNum(Math.round((wkOk / wkTot) * 100)) + '%' : '-', tr('pr.week_accuracy')]].map(([n, l]) => h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l)))),
-    needs.length ? h('div', {}, h('h3', {}, tr('pr.needs')), h('div', { class: 'row gap wrap' }, needs.map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))), h('a', { class: 'btn primary', style: 'margin-top:.6rem', href: '#/quiz?terms=' + needs.map(encodeURIComponent).join('|') }, [icon('quiz'), tr('pr.practice_these')])) : h('p', { class: 'muted' }, tr('pr.nothing_due')));
+    h('div', { class: 'stats-grid' }, ...[[arNum(learnedWk), tr('pr.week_learned')], [arNum(addedWk), tr('pr.week_added')], [arNum(Math.min(7, daysActive)) + tr('pr.of_7'), tr('pr.week_days')], [wkTot ? arNum(Math.round((wkOk / wkTot) * 100)) + '%' : '-', tr('pr.week_accuracy')], [bestDay, tr('pr.best_day')], [arNum(dueTomorrow), tr('pr.due_tomorrow')]].map(([n, l]) => h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l)))),
+    needs.length ? h('div', {}, h('h3', {}, tr('pr.weakest5')), h('div', { class: 'row gap wrap' }, needs.map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))), h('a', { class: 'btn primary', style: 'margin-top:.6rem', href: '#/quiz?terms=' + needs.map(encodeURIComponent).join('|') }, [icon('quiz'), tr('pr.practice_these')])) : h('p', { class: 'muted' }, tr('pr.nothing_due')));
   // عرضين لنفس الأرقام: عالم الذرات (افتراضي) أو الأرقام. الاختيار محفوظ.
   const saved = await kvGet('progressView');
   let view = saved === 'numbers' ? 'numbers' : 'atoms';
