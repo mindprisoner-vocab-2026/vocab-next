@@ -220,7 +220,8 @@ async function leadByGloss(entry) {
   let best = -1, bestHits = 0;
   entry.meanings.forEach((m, i) => {
     if (isDated(m)) return;
-    const def = new Set(words(m.def_en));
+    // المرادفات بتاعة المعنى نفسه بتتحسب: تعريف «مؤسسة مالية» مش مكتوب فيه bank، بس مرادفاته فيها bank.
+    const def = new Set(words(m.def_en).concat((m.synonyms || []).flatMap(words)));
     const hits = (top.rev || []).filter((r) => r !== entry.term.toLowerCase() && def.has(r)).length;
     if (hits > bestHits) { bestHits = hits; best = i; }
   });
