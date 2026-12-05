@@ -1,4 +1,6 @@
 export default {
+  "lists.tap_status_aria": "Changer le statut de {w} entre en cours et appris",
+  "lists.tap_status_title": "Toucher pour changer le statut",
   "qz.nodef": "Ces mots n'ont pas encore de vraie définition dans le dictionnaire, donc je ne les poserai pas tant que je n'en ai pas une. Essaie un autre mot, ou ouvre-le en ligne pour que je récupère la définition.",
   "a11y.skip": "Aller au contenu",
   "a11y.home": "Kalima, accueil",
