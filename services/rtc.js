@@ -19,6 +19,25 @@ const send = (ws, topic, event, payload, ref) => ws.send(JSON.stringify({ topic,
 // فحتى لو حد عرف كود الروم، مش هيعرف القناة اللي الكلام بيمشي عليها من غير حساب.
 const channelOf = (room, key) => 'realtime:kalima-room-' + String(room).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40) + (key ? '-' + String(key).replace(/[^a-z0-9]/gi, '').slice(0, 24) : '');
 
+// فحص اتصال سريع قبل الدخول: بيفتح القناة، بيستنى رد السيرفر، ويقفل.
+// بيرجع 'ok' أو 'fail' — مفيش ميكروفون ولا صوت في الخطوة دي.
+export function checkRoom({ room, me, token, roomKey }) {
+  return new Promise((resolve) => {
+    const topic = channelOf(room, roomKey);
+    let done = false; let ref = 0; let ws = null;
+    const finish = (r) => { if (done) return; done = true; clearTimeout(timer); try { ws && ws.close(); } catch { /* اتقفل */ } resolve(r); };
+    const timer = setTimeout(() => finish('fail'), 9000);
+    try { ws = new WebSocket(SB_URL.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + SB_KEY + '&vsn=1.0.0'); } catch { finish('fail'); return; }
+    ws.onopen = () => { try { send(ws, topic, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: me }, private: true }, access_token: token || '' }, ++ref); } catch { finish('fail'); } };
+    ws.onmessage = (ev) => {
+      let m = null; try { m = JSON.parse(ev.data); } catch { return; }
+      if (m.event === 'phx_reply' && m.ref === '1') finish(m.payload && m.payload.status === 'ok' ? 'ok' : 'fail');
+    };
+    ws.onerror = () => finish('fail');
+    ws.onclose = () => finish('fail');
+  });
+}
+
 export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatus, onRemoteStream, onData }) {
   const url = SB_URL; const key = SB_KEY;
   const topic = channelOf(room, roomKey);
