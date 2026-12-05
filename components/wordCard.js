@@ -7,7 +7,7 @@ import { fillArabic, saveEntry, lookupWord } from '../services/dictionaryService
 import { getMainImageUrl, imageCredit } from '../services/imageService.js';
 import { isOnline } from '../services/network.js';
 import { meaningTarget, meaningBundle, glossAt, defAt, isArabicText, langName } from '../services/meaningLang.js';
-import { glossCandidates } from '../services/translationService.js';
+import { glossCandidates, mmPaused } from '../services/translationService.js';
 import { getSettings, saveSettings, getNote, saveNote, getContexts, removeContext, sentencesWith, listsContaining, getState, setStatus, bus, fmtDue, kvGet, kvSet } from '../js/store.js';
 import { dbAll } from '../js/db.js';
 import { openAddToList } from './addToList.js';
@@ -181,7 +181,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
         (first.arUser && first.short_ar) ? h('p', { class: 'pick-mine', dir: 'auto' }, tr('wc.pick_yours', { w: first.short_ar })) : null,
         first.def_en ? h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en) : null,
         null) : null, pickHost,
-      entry.arabicPending && isOnline() ? (arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => startFill() }, tr('wc.retry'))) : h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_loading'))) : null,
+      entry.arabicPending && isOnline() ? (arFailed && mmPaused() ? h('p', { class: 'muted small', role: 'status' }, tr('wc.defs_paused')) : arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => startFill() }, tr('wc.retry'))) : h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_loading'))) : null,
       common.map((m, i) => meaningBlock(m, i)),
       showAll ? rest.map((m, i) => meaningBlock(m, common.length + i)) : null,
       rest.length ? h('button', { class: 'btn wide', 'aria-expanded': showAll, onclick: async () => {
@@ -254,7 +254,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
   repairClipped(entry).then((ok) => { if (ok) draw(); }).catch(() => {});
   // تعبئة العربي: بنعلّم الحالة صح (جاري التحميل / فشل بعد كل المحاولات)، ومحاولة تانية تلقائية مرة واحدة بعد ٦ ثواني.
   let autoRetried = false;
-  const settle = async () => { arBusy = false; arFailed = !!entry.arabicPending; try { await saveEntry(entry); } catch { /* ignore */ } if (root.isConnected) draw(); if (arFailed && !autoRetried && root.isConnected) { autoRetried = true; setTimeout(() => { if (root.isConnected && arFailed && isOnline()) startFill(); }, 6000); } };
+  const settle = async () => { arBusy = false; arFailed = !!entry.arabicPending; try { await saveEntry(entry); } catch { /* ignore */ } if (root.isConnected) draw(); if (arFailed && !mmPaused() && !autoRetried && root.isConnected) { autoRetried = true; setTimeout(() => { if (root.isConnected && arFailed && isOnline()) startFill(); }, 6000); } };
   function startFill() { arFailed = false; arBusy = true; translated = true; if (root.isConnected) draw(); Promise.race([fillArabic(entry), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 20000))]).then(settle).catch(() => { entry.arabicPending = true; settle(); }); }
   if (enrich) enrich.then(settle).catch(settle);
   else if ((entry.arabicPending || entry.arV !== 2) && isOnline() && !translated) startFill();
