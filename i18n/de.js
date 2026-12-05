@@ -1554,4 +1554,9 @@ export default {
   "eye.size": "Textgröße",
   "eye.reset": "Zurücksetzen",
   "eye.note": "Abdunkeln und Wärme sind begrenzt, damit der Text lesbar bleibt.",
+  "home.start_h": "Mit einem Text anfangen",
+  "home.start_lead": "Füge einen englischen Text ein und wähle die Wörter aus, die du lernen willst.",
+  "home.start_paste": "Text einfügen",
+  "home.start_sample_lbl": "Oder probier diesen",
+  "home.start_sample_btn": "Diesen Text öffnen und Wörter wählen",
 };
