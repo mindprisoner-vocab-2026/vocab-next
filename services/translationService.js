@@ -114,6 +114,8 @@ export async function glossPick(term, meanings, tl = 'ar') {
       // الأولوية لدرجة المزوّد (بتعكس الاستخدام الشائع: light صفة ← خفيف مش هين)،
       // وتطابق المعنى بياخد الأولوية بس لو درجته قريبة (١٠٠×) من الأعلى.
       pick = scored[0];
+      // لو أعلى درجة مش هي اللي ترجمتها العكسية الأولى هي الكلمة نفسها (run ← «شغل» بترجع fill/run)، وفيه بديل ترجمته العكسية الأولى الكلمة نفسها ودرجته مش أقل من عُشر الأعلى (ركض)، نختاره.
+      const exact = scored.find((x) => x.rev[0] === term.toLowerCase() && x.score * 10 >= pick.score); if (exact) pick = exact;
       const best = scored.filter((x) => x.m > 0).sort((a, b) => (b.m - a.m) || (b.score - a.score) || (a.gloss < b.gloss ? -1 : 1))[0];
       if (best && best.score * 100 >= pick.score) pick = best;
     } else {
