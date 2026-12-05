@@ -28,30 +28,41 @@ async function sentenceFor(term, entry) {
 const cutWords = (t, n) => { const s = String(t || ''); if (s.length <= n) return s; const cut = s.slice(0, n); const sp = cut.lastIndexOf(' '); return (sp > n * 0.6 ? cut.slice(0, sp) : cut) + '…'; };
 // اتجاه الخيار يتبع نصّه مش نوع السؤال: المعنى العربي RTL والشرح الإنجليزي LTR، وإلا التلات نقط تطلع في أول السطر.
 const isArabic = (t) => /[\u0600-\u06FF]/.test(String(t || ''));
-// معنى الكلمة بلغة الواجهة (ألماني في واجهة ألمانية). لو مفيش معنى باللغة دي الكلمة ما تدخلش الكوتش خالص:
-// خيارات السؤال لازم تكون كلها لغة واحدة، فمفيش خلط عربي وإنجليزي في نفس السؤال.
+// معنى الكلمة بلغة الواجهة: قصير للاختيار + طويل (التعريف) لما مفيش قصير.
+// مش بنرمي الكلمة عشان معناها مش متخزّن باللغة دي: بنجيب الترجمة وقت بناء الأسئلة (زي كارت الكلمة بالظبط).
+// بس الكلمة اللي ترجمتها فشلت فعلاً هي اللي بتخرج.
 const meaningOf = async (e) => {
   const list = e?.meanings || []; const first = list[0];
-  if (!first) return '';
+  if (!first) return null;
   const lang = await meaningTarget().catch(() => 'ar');
-  if (lang === 'ar') return first.short_ar || first.def_ar || '';   // مفيش معنى عربي = ما تدخلش
-  if (lang === 'en') return first.def_en ? cutWords(first.def_en, 70) : '';
+  if (lang === 'ar') { const s0 = first.short_ar || ''; const l0 = first.def_ar || s0; return (s0 || l0) ? { s: s0, l: l0 } : null; }
+  if (lang === 'en') { const l0 = first.def_en ? cutWords(first.def_en, 70) : ''; return l0 ? { s: l0, l: l0 } : null; }
   const b = await meaningBundle(e?.term, list, lang).catch(() => null);
-  return (b && (b.s[0] || b.d[0])) || '';                            // مفيش ترجمة = ما تدخلش
+  if (!b) return null; // الترجمة فشلت فعلاً (مش مجرد إنها مش متخزنة)
+  const s0 = b.s[0] || ''; const l0 = b.d[0] || s0;
+  return (s0 || l0) ? { s: s0, l: l0 } : null;
 };
+// شكل الخيار: جملة ولا كلمة. الخيارات كلها لازم تبقى نفس الشكل، وإلا الصح بيبان من نظرة.
+const shapeOf = (t) => { const x = String(t || '').trim(); return (x.split(/\s+/).length >= 3 || x.length > 18) ? 'sentence' : 'word'; };
+// كلمة بطيئة ما تعلّقش الصفحة: بعد المهلة بنعتبرها فشلت.
+const timed = (pr, ms) => Promise.race([pr, new Promise((r) => setTimeout(() => r(null), ms))]);
 export async function buildItems(terms, pool) {
   const items = [];
-  const metaPool = []; for (const t of pool) { const e = await getWord(t); const m = await meaningOf(e); if (m) metaPool.push({ t, m }); }
+  const metaPool = [];
+  for (const t of pool) { const e = await getWord(t); const g = await timed(meaningOf(e), 8000); if (g) metaPool.push({ t, s: g.s, l: g.l }); }
   for (const t of terms) {
-    const entry = await getWord(t); const mean = await meaningOf(entry);
-    if (!mean) continue; // مفيش معنى باللغة الحالية: الكلمة ما تدخلش الكوتش، بدل سؤال مالوش إجابة
+    const entry = await getWord(t); const g = await timed(meaningOf(entry), 8000);
+    if (!g) continue; // ترجمة فشلت فعلاً — دي الوحيدة اللي بتخرج
+    const mean = g.s || g.l; const shape = shapeOf(mean);
     const sen = await sentenceFor(t, entry);
     const others = shuffle(metaPool.filter((x) => x.t !== t));
     if (sen) { // fill the blank, options are the user's own other words
       const blank = sen.s.replace(new RegExp(esc(sen.w), 'i'), '_____'); const opts = shuffle([t, ...others.slice(0, 3).map((x) => x.t)]);
       if (blank !== sen.s && opts.length >= 2) items.push({ term: t, mean, sentence: sen.s, own: sen.own, kind: 'blank', q: blank, options: opts, answer: t });
     }
-    if (mean && others.length >= 1) { const opts = shuffle([mean, ...others.slice(0, 3).map((x) => x.m)]); items.push({ term: t, mean, sentence: sen?.s, own: sen?.own, kind: 'meaning', q: t, options: opts, answer: mean }); }
+    // البدائل بنفس شكل الإجابة: إجابة جملة ← بدائل جمل، إجابة كلمة ← بدائل كلمات
+    const dOpts = others.map((x) => (shape === 'sentence' ? (x.l || '') : (x.s || ''))).filter((x) => x && shapeOf(x) === shape);
+    if (dOpts.length >= 1) { const opts = shuffle([mean, ...dOpts.slice(0, 3)]); items.push({ term: t, mean, sentence: sen?.s, own: sen?.own, kind: 'meaning', q: t, options: opts, answer: mean }); }
     if (!items.find((i) => i.term === t)) items.push({ term: t, mean, sentence: sen?.s, own: sen?.own, kind: 'show', q: t });
   }
   return items;
@@ -63,8 +74,17 @@ export async function render(host) {
   const terms = await pickDaily(5);
   if (!terms.length) { box.append(h('p', { class: 'muted' }, tr('coach.empty')), h('a', { class: 'btn primary', href: '#/' }, tr('coach.search_cta'))); return; }
   box.append(h('p', { class: 'muted' }, tr('coach.lead')));
-  const items = await buildItems(terms, await termsOfLists(null)); let i = 0, right = 0;
   const stage = h('div', {}); box.append(stage);
+  // مفيش صفحة فاضية أبدًا: بنقول بنجهّز، ولو مفيش أسئلة بنقول ليه وبإيه.
+  stage.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), tr('coach.loading')));
+  const items = await buildItems(terms, await termsOfLists(null)).catch(() => []);
+  if (!items.length) {
+    clear(stage);
+    stage.append(h('div', { class: 'card' }, h('p', {}, tr('coach.none_lang')),
+      h('div', { class: 'row gap wrap' }, h('a', { class: 'btn primary', href: '#/lists' }, tr('coach.add_words')), h('a', { class: 'btn', href: '#/search' }, tr('coach.search_cta')))));
+    return;
+  }
+  let i = 0, right = 0;
   const next = () => {
     clear(stage);
     if (i >= items.length) { stage.append(h('div', { class: 'card' }, h('h2', {}, tr('coach.done', { r: num(right), n: num(items.length) })), h('p', { class: 'muted' }, tr('coach.wrong_again')), h('a', { class: 'btn primary', href: '#/quiz' }, tr('coach.continue')), ' ', h('a', { class: 'btn', href: '#/' }, tr('title.home')))); return; }
