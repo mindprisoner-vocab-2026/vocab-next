@@ -10,6 +10,7 @@ import { kUrl } from '../../services/proxy.js';
 import { signedIn, accessToken } from '../../services/community.js';
 import { normalizeTerm, arNum } from '../utils.js';
 import { translateToArabic } from '../../services/translationService.js';
+import { articleText } from '../../services/articleText.js';
 import { lemmaCandidates } from '../../services/lemma.js';
 import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor } from '../../services/speechService.js';
 // Part-of-speech label for the word popup: a real translation when we have one, the raw tag otherwise.
@@ -524,19 +525,36 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   // Article by link: read the page text through a free reader service, then optionally pick the hard words.
   const linkIn = h('input', { class: 'input', type: 'url', dir: 'ltr', placeholder: tr('scan.link_ph'), 'aria-label': tr('scan.article_link'), inputmode: 'url' }); const linkOut = h('div', {});
   const stripMd = (t) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/[*_`>|]+/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  // النص الكامل للمقال/الكتاب بيتحفظ هنا، وأول تحميل بياخد جزء منه بس — والباقي بزر «حمّل الباقي».
+  const ARTICLE_CHUNK = 20000; let articleFull = ''; let articleShown = 0;
+  const wc = (t) => (String(t).match(/\S+/g) || []).length;
   async function fetchArticle(url) {
     // Read through our own server (needs an account, so it cannot be used as an open proxy). Third parties never see the user's IP.
-    const tries = [async () => { const tok = await accessToken(); const r = await fetch(kUrl('page', { url }), { headers: { Authorization: 'Bearer ' + tok } }); if (!r.ok) throw new Error('http'); const html = await r.text(); const d = new DOMParser().parseFromString(html, 'text/html'); d.querySelectorAll('script,style,nav,footer,header,aside,form').forEach((n) => n.remove()); return [...d.querySelectorAll('article p, main p, p')].map((p) => p.textContent.trim()).filter((x) => x.length > 40).join('\n\n'); }];
-    for (const t of tries) { try { const txt = await t(); if (txt && txt.length > 200) return txt.slice(0, 20000); } catch { /* try next */ } } return '';
+    const tok = await accessToken(); const r = await fetch(kUrl('page', { url }), { headers: { Authorization: 'Bearer ' + tok } }); if (!r.ok) throw new Error('http');
+    const full = articleText(await r.text()); // بتبدأ من أول فقرة حقيقية، مش من فهرس الكتاب
+    if (!full || full.length <= 200) return '';
+    articleFull = full; return full.slice(0, ARTICLE_CHUNK);
   }
   const loadLink = async () => {
     const u = linkIn.value.trim(); clear(linkOut);
     if (!/^https?:\/\//i.test(u)) { linkOut.append(notice(tr('scan.link_full'), 'warn')); return; }
     if (!isOnline()) { linkOut.append(notice(tr('scan.offline_link'), 'warn')); return; }
     if (!signedIn()) { linkOut.append(notice(tr('scan.link_needs_account'), 'warn')); return; }
-    linkOut.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), tr('scan.reading_article'))); const text = await fetchArticle(u); clear(linkOut);
+    linkOut.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), tr('scan.reading_article')));
+    let text = ''; try { text = await fetchArticle(u); } catch { text = ''; }
+    clear(linkOut);
     if (!text) { linkOut.append(notice(tr('scan.page_unreadable'), 'warn')); return; }
+    articleShown = text.length;
     paste.value = text; load(text); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // النص اتقطع؟ بنقولها بالأرقام وبندي زر يكمل.
+    const paintCut = () => {
+      clear(linkOut);
+      if (articleShown < articleFull.length) {
+        const more = h('button', { class: 'btn', type: 'button', onclick: () => { const next = articleFull.slice(0, articleShown + ARTICLE_CHUNK); articleShown = next.length; paste.value = next; load(next); paintCut(); } }, tr('scan.load_more'));
+        linkOut.append(h('div', { class: 'notice warn', role: 'status' }, tr('scan.cut_notice', { n: num(wc(paste.value)), m: num(wc(articleFull)) }), more));
+      } else if (articleFull.length > ARTICLE_CHUNK) linkOut.append(notice(tr('scan.cut_done'), 'info'));
+    };
+    paintCut();
   };
   const hardBtn = h('button', { class: 'btn', type: 'button', onclick: async (e) => {
     if (!lastText) { toast(tr('scan.load_text_first'), 'info'); return; } if (view !== 'words') setView('words'); const b = e.currentTarget; b.disabled = true; clear(linkOut);
