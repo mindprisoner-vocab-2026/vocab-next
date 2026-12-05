@@ -111,8 +111,9 @@ const SAL_STOP = new Set(['the', 'and', 'for', 'from', 'with', 'used', 'act', 'o
 // أشهر معنى (أكتر ترجمات) وبعدين نلاقي التعريف اللي بيوصفه.
 function bestBySalience(meanings, sal) {
   if (!Array.isArray(sal) || !sal.length) return null;
-  const toks = (x) => (String(x || '').toLowerCase().match(/[a-z]{3,}/g) || []).filter((w) => !SAL_STOP.has(w));
-  for (const cand of sal.slice(0, 4)) {
+  const stem = (w) => w.replace(/s$/, '');
+  const toks = (x) => (String(x || '').toLowerCase().match(/[a-z]{3,}/g) || []).filter((w) => !SAL_STOP.has(w)).map(stem);
+  for (const cand of sal.slice(0, 3)) {
     const ct = toks(cand.g); if (!ct.length) continue;
     let bi = -1, bh = 0;
     meanings.forEach((m, i) => {
@@ -121,7 +122,7 @@ function bestBySalience(meanings, sal) {
       const hits = ct.filter((t) => d.has(t)).length;
       if (hits > bh) { bh = hits; bi = i; }
     });
-    if (bi >= 0 && bh >= Math.max(1, Math.ceil(ct.length * 0.4))) return { i: bi, n: cand.n };
+    if (bi >= 0 && bh >= 1) return { i: bi, n: cand.n }; // أي تطابق واحد مع أشهر معنى كفاية: الترتيب مش بيخمّن
   }
   return null;
 }
