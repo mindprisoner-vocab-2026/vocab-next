@@ -164,3 +164,29 @@ export function pronScore(target, alts) {
   }
   return Math.round(Math.max(0, Math.min(1, best)) * 100);
 }
+
+// أي حرف في الكلمة اتسمع غلط: بنعمل محاذاة بين الكلمة واللي اتسمع، والحرف اللي مالوش مقابل بنعلّمه.
+// بيرجّع { chars: [{ch, ok}], heard } — الحروف بتظهر زي ما هي عشان الشاشة ترسمها.
+export function pronDiff(target, heard) {
+  const clean = (s) => String(s || '').toLowerCase().replace(/[^a-z']/g, '');
+  const t = clean(target); const h = clean(heard);
+  const chars = [...t].map((ch) => ({ ch, ok: false }));
+  if (!t) return { chars, heard: h };
+  if (!h) return { chars, heard: h };
+  if (h === t) return { chars: chars.map((c) => ({ ...c, ok: true })), heard: h };
+  // محاذاة Levenshtein مع تتبّع الخطوات، والحرف اللي اتطابق في المحاذاة بيتعلّم صح.
+  const m = t.length, n = h.length;
+  const d = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) d[i][0] = i;
+  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (t[i - 1] === h[j - 1] ? 0 : 1));
+  let i = m, j = n;
+  while (i > 0 && j > 0) {
+    if (t[i - 1] === h[j - 1] && d[i][j] === d[i - 1][j - 1]) { chars[i - 1].ok = true; i--; j--; }
+    else if (d[i][j] === d[i - 1][j - 1] + 1) { i--; j--; }
+    else if (d[i][j] === d[i - 1][j] + 1) { i--; }
+    else { j--; }
+  }
+  return { chars, heard: h };
+}
