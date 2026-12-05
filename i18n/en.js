@@ -94,6 +94,7 @@ export default {
   "title.appearance": "Appearance",
   "title.gallery": "Image gallery",
   "title.help": "Help",
+  "title.writing": "Fix your sentence",
   "err.page_missing": "This page does not exist.",
   "loading.page": "One moment, preparing the page…",
   "err.page_load": "Something went wrong loading the page. Please try again in a moment.",
