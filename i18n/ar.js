@@ -537,6 +537,7 @@ export default {
   "scan.dict_needs_net": "البحث في القاموس محتاج نت.",
   "scan.searching_dict": "بدوّر في القاموس…",
   "scan.no_def": "مفيش تعريف.",
+  "scan.tr_retry": "المعنى مش جاي، دوس تجيب تاني",
   "scan.open_full_card": "افتح كارت الكلمة كامل",
   "scan.word_not_found": "مقدرتش ألاقي الكلمة دي.",
   "scan.search_dict": "دوّر في القاموس",
