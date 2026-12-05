@@ -538,6 +538,7 @@ export default {
   "scan.searching_dict": "بدوّر في القاموس…",
   "scan.no_def": "مفيش تعريف.",
   "scan.tr_retry": "المعنى مش جاي، دوس تجيب تاني",
+  "wc.mt_gloss": "ترجمة آلية",
   "scan.open_full_card": "افتح كارت الكلمة كامل",
   "scan.word_not_found": "مقدرتش ألاقي الكلمة دي.",
   "scan.search_dict": "دوّر في القاموس",
