@@ -6,7 +6,7 @@ import { wlabUrl } from './proxy.js';
 import { OfflineError, NotFoundError, isOnline } from './network.js';
 import { classifyTerm } from './phraseClassifier.js';
 import { fetchExamples } from './exampleService.js';
-import { translateToArabic, arabicForMeanings, arabicGlossPicks, glossCandidates, translateBatch, serviceBusyMs } from './translationService.js';
+import { translateToArabic, arabicForMeanings, arabicGlossPicks, glossCandidates, translateBatch, serviceBusyMs, senses } from './translationService.js';
 import { getWord, saveWord } from '../js/store.js';
 import { normalizeTerm, rankMeanings } from '../js/utils.js';
 import { isDatedSense } from '../js/quizSenses.js';
@@ -206,12 +206,39 @@ async function enrichEntry(entry, { light = false } = {}) {
 }
 
 // Adds Arabic (short meaning + explanation + example translations). Cached; safe to call repeatedly.
+// المعنى الأساسي مش أول تعريف في القاموس: بنجيب أشهر ترجمة للكلمة من القاموس (أعلى درجة)،
+// وبعدين نقدّم المعنى اللي الترجمة دي بتخصه، فالجلوس الكبير والتعريف بيبقوا متطابقين بالبناء مش بقاعدة رفض.
+async function leadByGloss(entry) {
+  if (!entry || !Array.isArray(entry.meanings) || entry.meanings.length < 2) return null;
+  if (entry.leadGloss && entry.meanings[0] && entry.meanings[0].short_ar === entry.leadGloss) return entry.leadGloss;
+  let sn = null; try { sn = await senses(entry.term, 'ar'); } catch { sn = null; }
+  if (!sn || !sn.pos) return null;
+  let top = null;
+  for (const pos of Object.keys(sn.pos)) for (const g of sn.pos[pos] || []) if (g && g.gloss && (!top || (g.score || 0) > (top.score || 0))) top = g;
+  if (!top) return null;
+  const words = (x) => String(x || '').toLowerCase().match(/[a-z]{3,}/g) || [];
+  let best = -1, bestHits = 0;
+  entry.meanings.forEach((m, i) => {
+    if (isDated(m)) return;
+    const def = new Set(words(m.def_en));
+    const hits = (top.rev || []).filter((r) => r !== entry.term.toLowerCase() && def.has(r)).length;
+    if (hits > bestHits) { bestHits = hits; best = i; }
+  });
+  if (best < 0 || !bestHits) return null; // مفيش معنى بيخص الترجمة دي: نسيب الترتيب زي ما هو
+  const m = entry.meanings.splice(best, 1)[0];
+  m.short_ar = top.gloss; m.arSrc = 'dict'; entry.leadGloss = top.gloss;
+  entry.meanings.unshift(m);
+  entry.meanings.forEach((x, i) => { x.common = i < 4; });
+  return top.gloss;
+}
 export async function fillArabic(entry, { onlyCommon = false, glossOnly = false } = {}) {
   if (!isOnline()) return entry;
   // الخدمة مشغولة (429 من البروكسي): مفيش فايدة من أي نداء دلوقتي، فبنرجع فورًا والشاشة بتقول «الخدمة مشغولة».
   // جوجل محجوب؟ بنكمل بالمزوّد البديل بدل ما نقف مكانا؛ «مشغولة» تظهر بس لو مفيش عربي جاي خالص.
   const googleDown = serviceBusyMs() > 0;
   entry.arBusy = false;
+  // الترتيب بيتظبط قبل أي تعريب: المعنى اللي بيخص أشهر ترجمة يبقى الأول.
+  if (entry.meanings.length > 1) { try { await leadByGloss(entry); } catch { /* الترتيب يفضل زي ما هو */ } }
   if (entry.arV !== 2) { // new, sense-aware Arabic: replaces any older one-word-fits-all translation
     const multi = /\s/.test(entry.term.trim());
     const picks = multi ? entry.meanings.map((m, i) => ({ gloss: i === 0 ? m.short_ar : '', src: 'dict' })) : await arabicGlossPicks(entry.term, entry.meanings);
