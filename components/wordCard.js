@@ -104,19 +104,23 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const CRUDE = /f+u+c+k|shit|cunt|\bdick|\bcock|pussy|bitch|bastard|\bass(hole)?\b|\barse|piss|whore|slut|prick|twat|wank|bollock|nigg|\bfag|retard|bugger/i;
   function meaningBlock(m, i) {
     const isFirst = m === (entry.meanings.find((x) => x.common) || entry.meanings[0]); // its Arabic + English are already in the summary above
-    return h('section', { class: 'meaning', 'aria-label': tr('wc.meaning_n', { n: i + 1 }) },
-      h('div', { class: 'meaning-head' }, h('h3', {}, tr('wc.meaning_n', { n: i + 1 })), h('span', { class: 'badge' }, posAr(m.pos)), i > 0 ? h('span', { class: 'badge diff' }, tr('wc.other_meaning')) : null),
+    // الرقم بيدل على إن فيه معاني تانية؛ لما يبقى فيه معنى واحد مفيش رقم بيوعد بحاجة مش موجودة
+    const multi = entry.meanings.length > 1;
+    const mTitle = multi ? tr('wc.meaning_n', { n: i + 1 }) : tr('wc.meaning');
+    return h('section', { class: 'meaning', 'aria-label': mTitle },
+      h('div', { class: 'meaning-head' }, h('h3', {}, mTitle), h('span', { class: 'badge' }, posAr(m.pos)), i > 0 ? h('span', { class: 'badge diff' }, tr('wc.other_meaning')) : null),
       isFirst ? null : (mShort(m) ? h('div', { class: 'short-ar', dir: isArabicText(mShort(m)) ? 'rtl' : 'ltr' }, arText(mShort(m)), m.arSrc && m.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr(m.arSrc === 'unsure' ? 'wc.unsure_gloss' : 'wc.mt_gloss')) : null) : (ml !== 'ar' ? null : h('div', { class: 'muted small' }, entry.arV === 2 ? tr('wc.no_ar_reliable') : tr('wc.no_ar_yet')))),
       (isFirst || !m.def_en) ? null : h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.en')), m.def_en),
       // الليبل بيتبع النص اللي بيتعرض فعلاً، مش لغة الواجهة: لو رجعنا للعربي يبان «عربي» مش «DEUTSCH».
       (mDef(m) && mDef(m) !== mShort(m)) ? h('p', { class: 'ar-def', dir: isArabicText(mDef(m)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, (ml === 'ar' || isArabicText(mDef(m))) ? tr('wc.ar') : langName(ml)), arText(mDef(m))) : null,
       m.examples.length ? h('details', { class: 'examples fold' }, h('summary', {}, tr('wc.examples', { n: m.examples.length })), m.examples.map((ex) => h('div', { class: 'example' },
         h('button', { class: 'icon-btn', 'aria-label': tr('wc.listen_example'), onclick: () => speak(ex.en, accent, {}) }, icon('volume')),
-        h('div', {}, h('div', { class: 'ex-en' }, ex.en), ex.ar ? h('div', { class: 'ex-ar' }, ar(ex.ar)) : null)))) : h('p', { class: 'muted small' }, tr('wc.no_example')),
+        h('div', {}, h('div', { class: 'ex-en' }, ex.en), ex.ar ? h('div', { class: 'ex-ar' }, ar(ex.ar)) : null)))) : (ctxSent ? h('div', { class: 'example' }, h('div', { class: 'ex-en', dir: 'ltr', lang: 'en' }, ctxSent), h('p', { class: 'muted small' }, tr('wc.from_your_sentence'))) : h('p', { class: 'muted small' }, tr('wc.no_example'))),
       (() => { const syn = (m.synonyms || []).filter((x) => !CRUDE.test(x)); return syn.length ? h('p', { class: 'muted small' }, tr('wc.synonyms', { list: syn.join(tr('wc.list_sep')) })) : null; })());
   }
 
   let repaired = false;
+  let ctxSent = ''; let ctxLoaded = false;
   const pickHost = h('div', { class: 'pick-host' });
   // بيكر المعنى: بيفتح كنافذة لوحده (مش جوه الكارت) عشان ما يتقطعش تحت شريط التابات،
   // وفيه لحد ٤ بدائل وزرار «المزيد» لو القايمة أطول، والجملة اللي الكلمة اتخدت منها فوقهم.
@@ -239,6 +243,8 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     ta.addEventListener('blur', () => saveNote(entry.term, ta.value));
     return wrap;
   }
+  // الجملة اللي الكلمة اتخدت منها بتتحمّل مرة واحدة، وبتتحل مكان «مفيش مثال» لأنها أقرب حاجة لمثال حقيقي عنده
+  getContexts(entry.term).then((l) => { ctxSent = (l && l[0] && l[0].s) || ''; ctxLoaded = true; if (root.isConnected) draw(); }).catch(() => { ctxLoaded = true; });
   draw(); ensureImage();
   // One repair pass for definitions that were stored cut off.
   repairClipped(entry).then((ok) => { if (ok) draw(); }).catch(() => {});
