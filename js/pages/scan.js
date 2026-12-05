@@ -12,7 +12,7 @@ import { isOnline } from '../../services/network.js';
 import { kUrl } from '../../services/proxy.js';
 import { signedIn, accessToken } from '../../services/community.js';
 import { normalizeTerm, arNum } from '../utils.js';
-import { translateToArabic, translateToEnglish, deWordToArabic } from '../../services/translationService.js';
+import { translateToArabic, translateToEnglish } from '../../services/translationService.js';
 import { articleText } from '../../services/articleText.js';
 import { lemmaCandidates } from '../../services/lemma.js';
 import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor, isArabicText, textLang, langForText } from '../../services/speechService.js';
@@ -147,7 +147,7 @@ export async function render(host, ctx = {}) {
         if (dict && isOnline()) {
           const db = h('button', { class: 'btn small', type: 'button', 'aria-label': tr('scan.tr_btn'), onclick: async () => {
             db.disabled = true; db.textContent = '…';
-            let out = ''; try { out = await deWordToArabic(w, { force: true }); } catch { /* none */ }
+            let out = ''; try { const m = await import('../../services/translationService.js'); out = await m.deWordToArabic(w, { force: true }); } catch { /* none */ }
             if (activeTok !== tok) return;
             if (out) { gl.textContent = out + ' · ' + tr('wc.mt_gloss'); db.remove(); placePop(tok); return; }
             db.textContent = tr('scan.tr_btn'); db.disabled = false; toast(tr('scan.no_translation'), 'info');
