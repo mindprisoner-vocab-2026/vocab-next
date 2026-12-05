@@ -4,7 +4,7 @@ import { meaningTarget, meaningBundle } from '../../services/meaningLang.js';
 import { icon } from '../../components/icons.js';
 import { termsOfLists, getState, getWord, getContexts, recordAnswer, kvGet, kvSet, isDueState } from '../store.js';
 import { speak } from '../../services/speechService.js';
-import { todayKey } from '../utils.js';
+import { todayKey, iso } from '../utils.js';
 import { t as tr, num, uiDir } from '../i18n.js';
 
 const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -137,7 +137,7 @@ export async function render(host) {
     const fb = h('div', {}); const btns = it.options.map((o) => h('button', { class: 'btn', style: 'display:block;width:100%;margin:6px 0', dir: isArabic(o) ? 'rtl' : 'ltr', onclick: async () => {
       btns.forEach((b) => (b.disabled = true)); const ok = o === it.answer; if (ok) right++; await recordAnswer(it.term, ok);
       btns.forEach((b, k) => { if (it.options[k] === it.answer) b.classList.add('primary'); });
-      fb.append(h('p', { class: 'coach-fb' }, ok ? tr('coach.right') : tr('coach.wrong', { a: it.answer })), h('p', { class: 'muted small', dir: 'ltr' }, it.kind === 'blank' ? it.sentence : (it.sentence || '')), h('button', { class: 'btn primary', onclick: () => { i++; next(); } }, tr('coach.next')));
+      fb.append(h('p', { class: 'coach-fb' }, ok ? tr('coach.right') : tr('coach.wrong', { a: iso(it.answer) })), h('p', { class: 'muted small', dir: 'ltr' }, it.kind === 'blank' ? it.sentence : (it.sentence || '')), h('button', { class: 'btn primary', onclick: () => { i++; next(); } }, tr('coach.next')));
       // سطر الرد (خصوصًا «الإجابة الصحيحة») كان بيقع تحت شريط التابات في آخر الشاشة، فبيتقطع.
       // بنزوّد مسافة تحت وننزّل عليه بالصفحة عشان يتقري كامل.
       // سكرول فوري لآخر الصفحة (السكرول الناعم كان بيتقطع والنص يفضل تحت شريط التابات)
