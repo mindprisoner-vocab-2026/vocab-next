@@ -26,6 +26,18 @@ let mmUntil = 0;
 kvGet('mmPause').then((v) => { if (Number(v) > mmUntil) mmUntil = Number(v); }).catch(() => {});
 const pauseMM = () => { mmUntil = Date.now() + 2 * 3600e3; kvSet('mmPause', mmUntil).catch(() => {}); };
 export const mmPaused = () => Date.now() < mmUntil;
+/* الخدمة مشغولة: البروكسي بيرجّع 429 لما حد الترجمة يخلص (ونافذة جوجل قصيرة، حوالي ٢٠ ثانية).
+   بنعلّم الحالة فورًا وبنوقف النداءات لـ٤٥ ثانية، بدل ما الشاشة تستنى ١٥-٣٠ ثانية على محاولات فاشلة. */
+let busyUntil = 0;
+export const serviceBusyMs = () => Math.max(0, busyUntil - Date.now());
+const markBusy = (ms = 45000) => { busyUntil = Math.max(busyUntil, Date.now() + ms); };
+const busyErr = () => { const e = new Error('service busy'); e.busy = true; return e; };
+// نداء واحد لجوجل عبر البروكسي: 429 = مشغولة دلوقتي، فبنرمي خطأ busy من غير إعادة محاولة.
+async function gtxJson(url, timeout = 9000) {
+  if (serviceBusyMs()) throw busyErr();
+  try { return await fetchJson(url, { timeout }); }
+  catch (e) { if (e?.status === 429) { markBusy(); throw busyErr(); } throw e; }
+}
 async function mmToArabic(text, pair = 'en|ar', pos = '') {
   const url = 'https://api.mymemory.translated.net/get?langpair=' + encodeURIComponent(pair) + '&q=' + encodeURIComponent(text.slice(0, 480));
   if (mmPaused()) throw new Error('mm paused');
@@ -43,12 +55,65 @@ async function mmToArabic(text, pair = 'en|ar', pos = '') {
 async function retryTransient(fn, delays = [1500, 3500]) {
   for (let i = 0; ; i++) {
     try { return await fn(); }
-    catch (e) { const st = e?.status; if (i >= delays.length || !(st === 429 || st === 502 || st === 503 || st === 504)) throw e; await new Promise((r) => setTimeout(r, delays[i])); }
+    catch (e) { const st = e?.status; if (e?.busy || i >= delays.length || !(st === 502 || st === 503 || st === 504)) throw e; await new Promise((r) => setTimeout(r, delays[i])); }
   }
 }
 async function googleToArabic(text, tl = 'ar') {
-  const j = await retryTransient(() => fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(text.slice(0, 500)), { timeout: 9000 }));
+  const j = await retryTransient(() => gtxJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(text.slice(0, 500))));
   return (j?.[0] || []).map((x) => x?.[0] || '').join('').normalize('NFKC').trim();
+}
+
+/* ---- دفعة واحدة لكل الكلمة: كل التعريفات والأمثلة بتتبعت في نداء واحد (أو نداءين لو النص أطول من حد البروكسي).
+   البروكسي بيرفض أي q أطول من ٥٠٠ حرف، وجوجل بيرجّع سطر لكل جزء مع النص الأصلي بتاعه، فبنطابق بالنص الأصلي مش بالترتيب. ---- */
+const BATCH_MAX = 470;
+const normTxt = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+async function gtxChunk(idxs, list, out, tl) {
+  const q = idxs.map((i) => list[i]).join('\n').slice(0, 499);
+  const j = await retryTransient(() => gtxJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(q)));
+  const segs = (j?.[0] || []).map((s) => ({ tr: String(s?.[0] || '').normalize('NFKC').trim(), en: normTxt(s?.[1]) }));
+  const used = new Set(); const saves = [];
+  for (const i of idxs) {
+    let k = segs.findIndex((s, k2) => !used.has(k2) && s.en && s.en === normTxt(list[i]));
+    if (k < 0) k = segs.findIndex((s, k2) => !used.has(k2));
+    if (k < 0) continue;
+    used.add(k);
+    const v = segs[k].tr;
+    if (!v) continue;
+    if (tl === 'ar' && !/[\u0600-\u06FF]/.test(v)) continue; // مفيش عربي = مش ترجمة
+    out[i] = v; saves.push([i, v]);
+  }
+  await Promise.all(saves.map(([i, v]) => kvSet('tr3:en|' + tl + ':' + list[i].toLowerCase(), v).catch(() => {})));
+}
+// بيرجّع مصفوفة بنفس ترتيب المدخلات ('' = مش جاي). نداء واحد لكل ~٤٧٠ حرف، وبحد أقصى نداءين للكلمة الواحدة.
+// النداءات بتتمشي واحدة ورا التانية: لو الكلمة بتتحمّل من مكانين في نفس اللحظة، التاني بيلاقي الترجمة في الكاش مش يبعتها تاني.
+let batchQueue = Promise.resolve();
+export async function translateBatch(texts, tl = 'ar') {
+  const list = (texts || []).map((t) => String(t || '').trim());
+  const out = new Array(list.length).fill('');
+  const work = async () => {
+    const need = [];
+    for (let i = 0; i < list.length; i++) {
+      if (!list[i]) continue;
+      const c = await kvGet('tr3:en|' + tl + ':' + list[i].toLowerCase());
+      if (c) out[i] = c; else need.push(i);
+    }
+    if (!need.length || !isOnline() || serviceBusyMs()) return;
+    const chunks = []; let cur = []; let len = 0;
+    for (const i of need) {
+      const add = (cur.length ? 1 : 0) + list[i].length;
+      if (cur.length && len + add > BATCH_MAX) { chunks.push(cur); cur = []; len = 0; }
+      cur.push(i); len += (cur.length > 1 ? 1 : 0) + list[i].length;
+    }
+    if (cur.length) chunks.push(cur);
+    for (const ch of chunks.slice(0, 2)) {
+      try { await gtxChunk(ch, list, out, tl); } catch { break; }
+      if (serviceBusyMs()) break;
+    }
+  };
+  const p = batchQueue.then(work, work);
+  batchQueue = p.catch(() => {});
+  await p;
+  return out;
 }
 export async function translateToArabic(text) {
   text = String(text || '').trim(); if (!text) return '';
@@ -87,16 +152,23 @@ export function pickAlt(list, pos = '') {
 }
 
 // نفس النداء بس لأي لغة هدف (de, fr, ar). مفتاح الكاش بيشيل اللغة، فكل لغة بتتحفظ لوحدها.
+const sensesInflight = new Map();
 export async function senses(term, tl = 'ar') {
   const key = (tl === 'ar' ? 'gtx2:' : 'gtx2:' + tl + ':') + term.toLowerCase();
   const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return null;
-  try {
-    const j = await retryTransient(() => fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + encodeURIComponent(tl) + '&dt=t&dt=bd&q=' + encodeURIComponent(term), { timeout: 9000 }));
-    const out = { whole: (j[0] || []).map((x) => x?.[0]).join('').trim(), pos: {} };
-    for (const g of j[1] || []) { const pos = POS_MAP[g[0]] || g[0]; out.pos[pos] = (g[2] || []).map((x) => ({ gloss: x[0], rev: (x[1] || []).map((r) => String(r).toLowerCase()), score: x[3] || 0 })); }
-    await kvSet(key, out); return out;
-  } catch { return null; }
+  // الكلمة بتتحمّل من مكانين في نفس اللحظة (البطاقة + التغذية): نداء واحد بس والاتنين ياخدوا نفس النتيجة.
+  if (sensesInflight.has(key)) return sensesInflight.get(key);
+  const p = (async () => {
+    try {
+      const j = await retryTransient(() => gtxJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + encodeURIComponent(tl) + '&dt=t&dt=bd&q=' + encodeURIComponent(term)));
+      const out = { whole: (j[0] || []).map((x) => x?.[0]).join('').trim(), pos: {} };
+      for (const g of j[1] || []) { const pos = POS_MAP[g[0]] || g[0]; out.pos[pos] = (g[2] || []).map((x) => ({ gloss: x[0], rev: (x[1] || []).map((r) => String(r).toLowerCase()), score: x[3] || 0 })); }
+      await kvSet(key, out); return out;
+    } catch { return null; }
+  })();
+  sensesInflight.set(key, p);
+  try { return await p; } finally { sensesInflight.delete(key); }
 }
 export const arabicSenses = (term) => senses(term, 'ar');
 const toks = (s) => String(s || '').toLowerCase().match(/[a-z]{3,}/g) || [];
