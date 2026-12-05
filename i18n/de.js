@@ -1142,7 +1142,7 @@ export default {
   "pq.29": "Stopp",
   "pq.30": "Aussprache",
   "pq.31": "Sprich das Wort und vergleich es dann mit dem Wörterbuch. Die Aufnahme bleibt auf deinem Handy.",
-  "pq.32": "Dieses Wort üben",
+  "pq.32": "Satz prüfen und Aussprache",
   "pq.33": "Dieser Browser kann nicht vorlesen.",
   "pq.34": "Pause",
   "pq.35": "Schließen",
