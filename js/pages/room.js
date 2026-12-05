@@ -3,7 +3,7 @@
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
 import * as C from '../../services/community.js';
-import { joinVoiceRoom } from '../../services/rtc.js';
+import { joinVoiceRoom, checkRoom } from '../../services/rtc.js';
 import { toast } from '../../components/toast.js';
 import { t, uiDir, uiLang } from '../i18n.js';
 import { attachWordTools } from '../../components/wordTap.js';
@@ -36,10 +36,19 @@ export async function render(host, { params }) {
   if (!roomKey) { clear(root); root.append(notice(t('rm.open_fail', { m: 'no_room_key' }), 'error')); return; }
 
   const startBtn = h('button', { class: 'btn primary big', onclick: () => enter() }, [icon('users'), ' ' + t('rm.enter').trim()]);
+  const checkLine = h('p', { class: 'muted small', role: 'status' }, t('rm.check_idle'));
+  const checkBtn = h('button', { class: 'btn', type: 'button' }, t('rm.check'));
+  checkBtn.addEventListener('click', async () => {
+    checkBtn.disabled = true; checkLine.textContent = t('rm.check_try');
+    const r = await checkRoom({ room, me: me.id, token: access, roomKey });
+    checkBtn.disabled = false;
+    checkLine.textContent = r === 'ok' ? t('rm.check_ok') : t('rm.check_fail');
+  });
   const gate = h('section', { class: 'card' },
     h('h2', { style: 'margin-top:0' }, t('rm.before')),
     h('ul', { class: 'room-warn', style: 'margin:.4rem 0 .8rem; padding-inline-start:1.1rem' },
       ...WARNINGS().map((w) => h('li', { style: 'margin:.35rem 0' }, w))),
+    checkBtn, checkLine,
     startBtn,
     h('p', { class: 'muted small', style: 'margin-top:.6rem' }, t('rm.mic_ask')));
   root.append(
@@ -72,6 +81,68 @@ export async function render(host, { params }) {
     const hang = () => { try { if (active) active.leave(); } catch { /* اتقفل */ } active = null; cleanUp(); };
     const leaveBtn = h('button', { class: 'btn danger', onclick: () => { hang(); location.hash = '#/friends'; } }, t('rm.leave'));
     const linkBtn = h('button', { class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(location.href); toast(t('rm.link_copied'), 'success'); } catch { prompt(t('rm.copy_prompt'), location.href); } } }, t('rm.link'));
+    // ---- الشات: رسايل نصية ورسايل صوتية على نفس قناة الغرفة (مفيش سيرفر زيادة ومفيش تسجيل عند حد) ----
+    const myName = me.display_name || me.username || '';
+    const chatList = h('div', { class: 'room-chat', role: 'log', 'aria-live': 'polite' });
+    const chatIn = h('textarea', { class: 'input', rows: '1', placeholder: t('rm.chat_ph'), 'aria-label': t('rm.chat_ph'), style: 'min-height:42px;resize:vertical' });
+    const vnBtn = h('button', { class: 'btn', type: 'button' }, t('rm.vn_record'));
+    const sendBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => sendChat() }, t('rm.send'));
+    const chatPanel = h('div', { class: 'card', style: 'margin-top:.8rem' },
+      h('strong', {}, t('rm.chat')),
+      chatList,
+      h('div', { class: 'row gap', style: 'margin-top:.5rem;align-items:flex-start' }, chatIn, vnBtn, sendBtn));
+    const atBottom = () => { try { chatList.scrollTop = chatList.scrollHeight; } catch { /* مش مشكلة */ } };
+    const bubble = (who, mine) => h('div', { class: 'room-msg' + (mine ? ' mine' : '') }, h('span', { class: 'room-who' }, who || t('rm.friend')));
+    function sendChat() {
+      const text = String(chatIn.value || '').trim();
+      if (!text || !ctrl) return;
+      const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      addText({ from: me.id, name: myName, text, at: Date.now() });
+      ctrl.send({ t: 'chat', id, text: text.slice(0, 800), at: Date.now() });
+      chatIn.value = '';
+    }
+    function addText(m) {
+      const b = bubble(m.name, m.from === me.id);
+      b.append(h('div', { dir: 'auto' }, String(m.text || '').slice(0, 800)));
+      chatList.append(b); atBottom();
+    }
+    function addVoice(m) {
+      const b = bubble(m.name, m.from === me.id);
+      const a = h('audio', { controls: true, preload: 'none' });
+      a.src = 'data:' + (m.mime || 'audio/webm') + ';base64,' + m.data;
+      b.append(a, h('div', { class: 'muted small' }, String(m.dur || 0) + 's'));
+      chatList.append(b); atBottom();
+    }
+    chatIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
+    // رسالة صوتية: من 1 لـ60 ثانية، بتتبعت على نفس القناة، ومفيش أي تسجيل بيتخزن عند حد.
+    let rec = null; let chunks = []; let recAt = 0; let recTimer = 0;
+    const toB64 = (blob) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result || '').split(',')[1] || ''); fr.readAsDataURL(blob); });
+    async function toggleRec() {
+      if (rec && rec.state === 'recording') { rec.stop(); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast(t('rm.vn_fail'), 'error'); return; }
+      let stream = null;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast(t('rm.vn_denied'), 'error'); return; }
+      chunks = []; recAt = Date.now();
+      try { rec = new MediaRecorder(stream, { audioBitsPerSecond: 16000 }); } catch { rec = new MediaRecorder(stream); }
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = async () => {
+        clearTimeout(recTimer);
+        vnBtn.textContent = t('rm.vn_record'); vnBtn.disabled = false;
+        try { stream.getTracks().forEach((tr) => tr.stop()); } catch { /* مقفول */ }
+        const dur = Math.max(1, Math.min(60, Math.round((Date.now() - recAt) / 1000)));
+        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+        if (!blob.size) return;
+        if (blob.size > 180000) { toast(t('rm.vn_too_big'), 'info'); return; }
+        const data = await toB64(blob);
+        if (!data || !ctrl) return;
+        const id = 'v' + Date.now().toString(36);
+        addVoice({ from: me.id, name: myName, dur, mime: blob.type, data, at: Date.now() });
+        ctrl.send({ t: 'vn', id, dur, mime: blob.type, data, at: Date.now() });
+      };
+      rec.start(); vnBtn.textContent = t('rm.vn_stop'); vnBtn.disabled = true;
+      recTimer = setTimeout(() => { if (rec && rec.state === 'recording') rec.stop(); }, 60000);
+    }
+    vnBtn.addEventListener('click', toggleRec);
     const onGone = () => hang();
     window.addEventListener('pagehide', onGone);
     window.addEventListener('hashchange', onGone, { once: true });
@@ -82,6 +153,7 @@ export async function render(host, { params }) {
       statusLine,
       people,
       docPanel,
+      chatPanel,
     );
     root.append(live);
 
@@ -116,6 +188,8 @@ export async function render(host, { params }) {
             showDoc(d.id); // الأول المستند نفسه، وبعدين التنبيه: لو التنبيه فشل المستند يفتح برضه
             try { toast(t('rm.shared_toast', { who: d.name || t('rm.someone') }), 'info'); } catch { /* التنبيه مش أساسي */ }
           }
+          if (d.t === 'chat' && typeof d.text === 'string') addText(d);
+          if (d.t === 'vn' && typeof d.data === 'string') addVoice(d);
           if (d.t === 'pos' && typeof d.r === 'number') {
             const max = docBody.scrollHeight - docBody.clientHeight;
             if (max > 0) { applyingRemote = true; docBody.scrollTop = Math.max(0, Math.min(1, d.r)) * max; setTimeout(() => { applyingRemote = false; }, 150); }
