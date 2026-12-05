@@ -135,7 +135,7 @@ export function pronunciationCompare(entry, accent = 'us') {
 }
 
 export function practiceBlock(entry, accent) {
-  return h('details', { class: 'card practice' }, h('summary', {}, [icon('edit'), tr('pq.32')]), sentenceCheck(entry, accent), pronunciationCompare(entry, accent));
+  return h('details', { class: 'card practice' }, h('summary', {}, [icon('mic'), tr('pq.32')]), sentenceCheck(entry, accent), pronunciationCompare(entry, accent));
 }
 
 // Listen mode: reads each word, then its Arabic meaning, then its short English meaning.
