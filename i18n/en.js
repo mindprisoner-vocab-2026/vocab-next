@@ -309,6 +309,8 @@ export default {
   "wc.pron_na": "Pronunciation check is not available right now.",
   "wc.say": "Say it",
   "wc.meaning_n": "Meaning {n}",
+  "wc.meaning": "Meaning",
+  "wc.from_your_sentence": "From your sentence",
   "wc.other_meaning": "Different meaning",
   "wc.no_ar_reliable": "No reliable Arabic translation for this meaning.",
   "wc.no_ar_yet": "The Arabic meaning is not available yet.",
