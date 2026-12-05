@@ -569,6 +569,7 @@ export default {
   "scan.load_more": "حمّل الباقي",
   "scan.cut_done": "حمّلنا النص كله.",
   "wc.mt_gloss": "ترجمة آلية",
+  "wc.unsure_gloss": "معنى غير مؤكد",
   "scan.open_full_card": "افتح كارت الكلمة كامل",
   "scan.word_not_found": "مقدرتش ألاقي الكلمة دي.",
   "scan.search_dict": "دوّر في القاموس",
