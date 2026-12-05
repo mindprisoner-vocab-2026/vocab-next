@@ -1500,7 +1500,7 @@ export default {
   "rm.s_offline": "La connexion à la salle a été perdue.",
   "rm.s_connecting": "Mise en place de la connexion…",
   "rm.someone": "Quelqu'un dans la salle",
-  "rm.shared_toast": "{n} a partagé un document.",
+  "rm.shared_toast": "{who} a partagé un document.",
   "rm.tap_audio": "Appuie sur l'écran pour entendre le son.",
   "rm.open_fail": "Impossible d'ouvrir la salle : {m}",
   "rm.opening": "Ouverture…",
