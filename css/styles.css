@@ -1156,3 +1156,26 @@ html:not([lang=ar]) .tabs a span{line-height:1.35!important;padding-top:1px}
 .pick-opt:focus-visible{outline:2px solid #9aa3b2;outline-offset:2px;box-shadow:none}
 /* لافتة «من جملتك» تحت الجملة نفسها، مش عمود ضيق جانبها */
 .word-card .example .muted.small{flex:1 0 100%;margin:.15rem 0 0}
+/* راحة العين + ثيمات المستند (css/ آخر الملف عشان تغلب القواعد الأقدم) */
+#eye-veil{position:fixed;inset:0;pointer-events:none;z-index:2147483000;background-repeat:repeat;contain:strict}
+#eye-veil[hidden]{display:none}
+:root{--lh:1}
+body{line-height:calc(1.5*var(--lh,1))}
+.ocr-text{line-height:calc(2.2*var(--lh,1))}
+.ec-panel{display:flex;flex-direction:column;gap:14px}.ec-row{display:flex;flex-direction:column;gap:6px}.ec-check{flex-direction:row;align-items:flex-start;gap:10px;cursor:pointer}.ec-check input{width:22px;height:22px;margin-top:2px;flex:none}.ec-seg{align-self:flex-start}
+.dt-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}.dt-row{display:flex;align-items:center;gap:12px;text-align:start;padding:10px;border:1px solid var(--border);border-radius:var(--radius,14px);background:var(--surface);color:var(--text);cursor:pointer;font:inherit;width:100%}
+.dt-row.on{border-color:var(--primary);outline:2px solid var(--primary);outline-offset:-1px}.dt-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dt-sw{flex:none;width:52px;height:52px;border-radius:10px;border:1px solid;display:flex;align-items:center;justify-content:center;position:relative;font-size:1.15rem}.dt-sw i{position:absolute;bottom:5px;inset-inline-end:5px;width:10px;height:10px;border-radius:50%}
+body[data-doctheme] .btn.primary{color:var(--on-primary)}
+body[data-doctheme] .ocr-text{font-family:var(--dt-font,inherit)}
+body[data-doctheme=paper] .card{background:transparent;border:0;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none}
+body[data-doctheme=paper] .ocr-text{font-size:1.1rem;border-top:1px solid var(--border);padding-top:14px;background:transparent;border-left:0;border-right:0;border-bottom:0;border-radius:0}
+body[data-doctheme=night] .ocr-text{background:var(--surface);border-color:var(--border)}
+body[data-doctheme=minimal] .card{background:#fff;border:0;border-top:1px solid #111;border-radius:0;box-shadow:none;padding:16px 0}
+body[data-doctheme=minimal] .ocr-text{background:#fff;border:0;border-top:1px solid #111;border-radius:0;padding:14px 0}
+body[data-doctheme=minimal] .chip,body[data-doctheme=minimal] .badge{border-radius:0}
+body[data-doctheme=warm] .card,body[data-doctheme=warm] .ocr-text{border:0;box-shadow:var(--shadow)}
+body[data-doctheme=magazine] .card{border:0;border-inline-start:3px solid var(--primary);border-radius:0;box-shadow:none}
+body[data-doctheme=magazine] .ocr-text{font-size:1.2rem;border:0;border-top:3px double var(--primary);border-bottom:1px solid var(--border);border-radius:0;padding:16px 0 18px;background:transparent}
+body[data-doctheme=mint] .card,body[data-doctheme=mint] .ocr-text{border:0;box-shadow:var(--shadow)}
+body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;padding:0 2px}
