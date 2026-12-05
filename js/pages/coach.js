@@ -23,7 +23,9 @@ async function sentenceFor(term, entry) {
   for (const m of entry?.meanings || []) for (const e of m.examples || []) if (e.en && new RegExp('\\b' + esc(term), 'i').test(e.en)) return { s: e.en, w: (e.en.match(new RegExp('\\b' + esc(term) + '\\w*', 'i')) || [term])[0], own: false };
   return null;
 }
-const meaningOf = (e) => e?.meanings?.[0]?.short_ar || e?.meanings?.[0]?.def_en?.slice(0, 70) || '';
+// لو مفيش معنى عربي قصير بناخد أول جزء من الشرح الإنجليزي — بس عند آخر مسافة، عشان ما يتقطعش في نص كلمة.
+const cutWords = (t, n) => { const s = String(t || ''); if (s.length <= n) return s; const cut = s.slice(0, n); const sp = cut.lastIndexOf(' '); return (sp > n * 0.6 ? cut.slice(0, sp) : cut) + '…'; };
+const meaningOf = (e) => e?.meanings?.[0]?.short_ar || cutWords(e?.meanings?.[0]?.def_en, 70) || '';
 export async function buildItems(terms, pool) {
   const items = [];
   const metaPool = []; for (const t of pool) { const e = await getWord(t); const m = meaningOf(e); if (m) metaPool.push({ t, m }); }
