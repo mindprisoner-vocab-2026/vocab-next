@@ -47,7 +47,7 @@ export async function render(host, ctx = {}) {
     const navH = nav ? nav.getBoundingClientRect().height : 0;
     textHost.style.paddingBottom = (pickBar.getBoundingClientRect().height + navH + 24) + 'px';
   };
-  const update = () => { counter.textContent = arNum(selected.size); pickCount.textContent = arNum(selected.size); pickBar.hidden = !(readMode && selected.size); addBtn.disabled = !selected.size; drawChips(); syncBarPad(); requestAnimationFrame(syncBarPad); };
+  const update = () => { counter.textContent = arNum(selected.size); pickCount.textContent = arNum(selected.size); pickBar.hidden = !(readMode && !sentMode && selected.size); addBtn.disabled = !selected.size; drawChips(); syncBarPad(); requestAnimationFrame(syncBarPad); };
   window.addEventListener('resize', () => syncBarPad());
   const addBtn = h('button', { class: 'btn primary', disabled: true, onclick: async () => {
     const terms = [...selected]; openAddToList(terms, { onDone: () => { toast(tr('scan.prefetching')); terms.reduce((p, t) => p.then(() => lookupWord(t).catch((e) => { if (e && e.name === 'OfflineError') toast(tr('scan.offline_details'), 'info'); })), Promise.resolve()); } });
@@ -60,8 +60,9 @@ export async function render(host, ctx = {}) {
     let lpTimer = null, lpFired = false, lpAt = 0, lpX = 0, lpY = 0;
     textHost.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tok'); if (!t || !readMode) return; lpFired = false; lpX = e.clientX; lpY = e.clientY; clearTimeout(lpTimer);
       lpTimer = setTimeout(() => { lpFired = true; lpAt = Date.now(); hidePop(); closeSheet(); try { window.getSelection?.().removeAllRanges(); } catch { /* ignore */ } const on = !selected.has(t.dataset.w); toggle(t, on); try { navigator.vibrate?.(25); } catch { /* ignore */ } toast(on ? tr('scan.selected_toast') : tr('scan.unselected_toast'), 'info', 1800); }, 450); });
-    textHost.addEventListener('pointermove', (e) => { if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 10) { clearTimeout(lpTimer); lpTimer = null; } });
-    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) textHost.addEventListener(ev, () => { clearTimeout(lpTimer); lpTimer = null; });
+    textHost.addEventListener('pointermove', (e) => { if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 18) { clearTimeout(lpTimer); lpTimer = null; } });
+    textHost.addEventListener('pointerup', () => { clearTimeout(lpTimer); lpTimer = null; });
+    textHost.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { clearTimeout(lpTimer); lpTimer = null; } });
     
     textHost.addEventListener('click', (e) => { const t = e.target.closest('.tok'); if (t && readMode && (Date.now() - lpAt < 700)) { lpFired = false; return; } if (t && readMode) { const sel = window.getSelection && window.getSelection(); if (sel && !sel.isCollapsed && String(sel).trim()) return; if (selected.size) { toggle(t); return; } readWord(t); return; } if (t && dragMode === null) { toggle(t); openSheet(t.dataset.w, toggle, t); } });
     textHost.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tok'); if (t && !readMode && e.pointerType === 'mouse') { dragMode = !selected.has(t.dataset.w); dragTok = t; dragMoved = false; toggle(t, dragMode); e.preventDefault(); } });
@@ -408,7 +409,7 @@ export async function render(host, ctx = {}) {
       h('button', { class: 'btn', onclick: () => copyText([...sentSel].sort((a, b) => a - b).map((i) => sentences[i]).join(' ')) }, tr('scan.copy')),
       h('button', { class: 'btn primary', onclick: () => { const ts = [...sentSel].sort((a, b) => a - b).map((i) => sentences[i]); if (ts.length) openAddToList(ts); } }, [icon('plus'), tr('wc.add_to_list')])));
   function load(text) { lastText = text; if (paste.value !== text) paste.value = text; kvSet('docDraft', { text, at: Date.now() }); addText(text).catch(() => {}); modeBar.hidden = false; if (view === 'sentences') showSentences(text); else showWords(text); }
-  function setView(v) { view = v; stopPlayer(); if (ra) raStop(false); modeBar.querySelector('#mode-words').setAttribute('aria-pressed', v === 'words'); modeBar.querySelector('#mode-sent').setAttribute('aria-pressed', v === 'sentences'); if (lastText) load(lastText); }
+  function setView(v) { view = v; stopPlayer(); if (ra) raStop(false); selected.clear(); sentSel.clear(); update(); drawSent(); modeBar.querySelector('#mode-words').setAttribute('aria-pressed', v === 'words'); modeBar.querySelector('#mode-sent').setAttribute('aria-pressed', v === 'sentences'); if (lastText) load(lastText); }
   function stopPlayer() { player?.stop(); player = null; }
   const splitSentences = (text) => { const out = []; for (const para of text.split(/\r?\n+/)) { const t = para.replace(/\s+/g, ' ').trim(); if (!t) continue; const m = t.match(/[^.!?؟…]+(?:[.!?؟…]+["'”’)\]]*|$)/g) || [t]; for (const x of m) { const y = x.trim(); if (/\p{L}/u.test(y)) out.push(y); } } return out; };
   function showSentences(text) {
@@ -421,7 +422,7 @@ export async function render(host, ctx = {}) {
     textHost.append(p); drawSent();
   }
   function showWords(text) { sentMode = false; textHost.classList.remove('sent-mode'); sentBar.hidden = true; clear(sentOut); stopPlayer(); showText(text, { read: true }); }
-  function drawSent() { sentCount.textContent = arNum(sentSel.size); sentBar.hidden = !sentMode || !sentSel.size; textHost.querySelectorAll('.sent').forEach((b) => { const on = sentSel.has(+b.dataset.i); b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); }); if (!sentSel.size) clear(sentOut); }
+  function drawSent() { sentCount.textContent = arNum(sentSel.size); sentBar.hidden = true; textHost.querySelectorAll('.sent').forEach((b) => { const on = sentSel.has(+b.dataset.i); b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); }); if (!sentSel.size) clear(sentOut); }
   // Sentences behave like words: tap = hear it + small popover with the Arabic and an add button; long press = start selecting, then taps add or remove.
   let activeSent = null, slpTimer = null, slpFired = false, slpX = 0, slpY = 0;
   async function readSentence(btn) {
@@ -440,7 +441,7 @@ export async function render(host, ctx = {}) {
     if (ar) arEl.textContent = ar; else { arEl.textContent = tr('scan.no_translation'); arEl.removeAttribute('dir'); } placePop(btn);
   }
   textHost.addEventListener('pointerdown', (e) => { const b = e.target.closest('.sent'); if (!b || !sentMode) return; slpFired = false; slpX = e.clientX; slpY = e.clientY; clearTimeout(slpTimer);
-    slpTimer = setTimeout(() => { slpFired = true; hidePop(); stopPlayer(); setPlaying(false); const i = +b.dataset.i; const on = !sentSel.has(i); on ? sentSel.add(i) : sentSel.delete(i); drawSent(); try { navigator.vibrate?.(25); } catch { /* ignore */ } toast(on ? tr('scan.sentence_selected') : tr('scan.unselected_toast'), 'info', 1800); }, 450); });
+    });
   textHost.addEventListener('pointermove', (e) => { if (slpTimer && Math.hypot(e.clientX - slpX, e.clientY - slpY) > 10) { clearTimeout(slpTimer); slpTimer = null; } });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) textHost.addEventListener(ev, () => { clearTimeout(slpTimer); slpTimer = null; });
   textHost.addEventListener('contextmenu', (e) => { if (sentMode && e.target.closest('.sent')) e.preventDefault(); });
