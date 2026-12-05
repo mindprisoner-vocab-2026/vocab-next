@@ -142,18 +142,8 @@ export async function render(host, ctx = {}) {
         if (activeTok !== tok) return;
         const hit = dict && (dict.get(w.toLowerCase()) || dict.get(w));
         if (hit) { gl.textContent = hit.mt ? hit.ar + ' · ' + tr('wc.mt_gloss') : hit.ar; placePop(tok); return; }
-        // الكلمة مش في قاموس الأوفلاين: نقول ده صريح، ونحط زرار ترجمة أونلاين بس لو فيه نت.
+        // الكلمة مش في قاموس الأوفلاين: بنقول ده صريح. مفيش ترجمة أونلاين للكلمة (de|ar من MyMemory بترجّع كلام غلط).
         gl.textContent = dict ? tr('scan.de_miss') : tr('scan.de_no_dict');
-        if (dict && isOnline()) {
-          const db = h('button', { class: 'btn small', type: 'button', 'aria-label': tr('scan.tr_btn'), onclick: async () => {
-            db.disabled = true; db.textContent = '…';
-            let out = ''; try { const m = await import('../../services/translationService.js'); out = await m.deWordToArabic(w, { force: true }); } catch { /* none */ }
-            if (activeTok !== tok) return;
-            if (out) { gl.textContent = out + ' · ' + tr('wc.mt_gloss'); db.remove(); placePop(tok); return; }
-            db.textContent = tr('scan.tr_btn'); db.disabled = false; toast(tr('scan.no_translation'), 'info');
-          } }, tr('scan.tr_btn'));
-          pop.querySelector('.wp-row')?.append(db);
-        }
         placePop(tok); return;
       }
       // وضع التوفير: مفيش ترجمة تلقائية للكلمة العربي، فبنحط زرار «ترجم» المستخدم بيدوسه بنفسه.
