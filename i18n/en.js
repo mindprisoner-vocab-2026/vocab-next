@@ -688,6 +688,7 @@ export default {
   "scan.paste_or_type": "Paste or type your text",
   "scan.paste_lead": "Paste a whole article, however long. Tap any word to hear it and see its translation.",
   "scan.show_words": "Show me the words",
+  "scan.de_no_dict": "This is a German word. The German dictionary is not enabled yet, so you can listen to it but not look it up.",
   "scan.clear_text": "Clear the text",
   "scan.link_ph": "Paste the article link here",
   "scan.article_link": "Article link",
