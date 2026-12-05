@@ -8,7 +8,7 @@ import { createList, addTermsToList, getLists, getAllStates, getStats, kvGet, kv
 import { toast } from '../../components/toast.js';
 import { promptDialog, confirmDialog, choiceDialog } from '../../components/modal.js';
 import { attachWordTools } from '../../components/wordTap.js';
-import { t as tr, num } from '../i18n.js';
+import { t as tr, num, uiDir, uiLang } from '../i18n.js';
 
 const ERR = { bad_username: 'cm.err_username', 'User already registered': 'cm.err_taken', 'Invalid login credentials': 'cm.err_login', 'too many lookups': 'cm.err_lookups', 'Password should be at least 8 characters.': 'cm.err_pw_short',
   'New password should be different from the old password.': 'cm.err_pw_same',
@@ -77,7 +77,7 @@ async function rememberBlocked(p) {
 }
 
 export async function render(host, { params }) {
-  const root = h('div', { class: 'community', dir: 'rtl', lang: 'ar' }); host.append(root);
+  const root = h('div', { class: 'community', dir: uiDir(), lang: uiLang() }); host.append(root);
   if (params.add) sessionStorage.setItem('kAdd', String(params.add).toLowerCase().slice(0, 20));
   if (!C.signedIn()) return authView(root);
   await C.loadHiddenImages();
@@ -169,7 +169,7 @@ function photoBtn(me) {
 }
 async function syncStats(me) { try { if (!me.show_stats) return; const st = await getStats(); const words = (st.learning || 0) + (st.learned || 0); if (me.stat_words !== words || me.stat_streak !== st.streak) await C.updateProfile({ stat_words: words, stat_streak: st.streak }); } catch { /* optional */ } }
 async function showProfile(p, redraw) {
-  const dlg = h('dialog', { class: 'card', dir: 'rtl', style: 'max-width:380px;width:92%;border:1px solid var(--border);border-radius:16px' });
+  const dlg = h('dialog', { class: 'card', dir: uiDir(), style: 'max-width:380px;width:92%;border:1px solid var(--border);border-radius:16px' });
   document.body.append(dlg); dlg.addEventListener('close', () => dlg.remove());
   dlg.append(spinner(tr('cm.loading'))); dlg.showModal();
   let me = null, fo = [], fl = [];
@@ -368,7 +368,7 @@ function openChat(box, me, p, redraw) {
 
 async function accountDialog(me) {
   const pushOn = P.pushSupported() ? await P.pushEnabled() : null;
-  const dlg = h('dialog', { class: 'card', dir: 'rtl', style: 'max-width:380px;width:92%;border:1px solid var(--border);border-radius:16px' }); document.body.append(dlg); dlg.addEventListener('close', () => dlg.remove());
+  const dlg = h('dialog', { class: 'card', dir: uiDir(), style: 'max-width:380px;width:92%;border:1px solid var(--border);border-radius:16px' }); document.body.append(dlg); dlg.addEventListener('close', () => dlg.remove());
   const out = h('div', {});
   // Close the sheet before opening any sub-dialog, so nothing stacks or hides behind it.
   const row = (label, help, fn, cls = 'btn') => h('div', { style: 'margin:.7rem 0' }, h('button', { class: cls, type: 'button', style: 'width:100%', onclick: async () => { try { dlg.close(); } catch { /* already closed */ } await fn(); } }, label), help ? h('p', { class: 'muted small' }, help) : null);
@@ -386,8 +386,8 @@ async function accountDialog(me) {
 
 // Standalone #/account page: a real door to the account controls that used to be buried in Friends.
 export async function renderAccount(host) {
-  host.append(h('h1', { dir: 'rtl' }, [icon('user'), tr('cm.account')]));
-  const box = h('div', { dir: 'rtl' });
+  host.append(h('h1', { dir: uiDir() }, [icon('user'), tr('cm.account')]));
+  const box = h('div', { dir: uiDir() });
   host.append(box);
   if (!C.signedIn()) { box.append(notice(tr('cm.need_account_first')), h('a', { class: 'btn primary', href: '#/friends' }, tr('cm.open_account'))); return; }
   let me = null;
