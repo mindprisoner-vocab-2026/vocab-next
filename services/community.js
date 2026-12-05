@@ -109,9 +109,15 @@ export const uncheer = (id) => rest('DELETE', `cheers?event_id=eq.${id}&user_id=
 export async function publishList(name, terms) {
   const me = load().user_id; const nm = String(name).slice(0, 60); const list = terms.slice(0, 300);
   const rows = await rest('GET', `shared_lists?select=id&owner=eq.${me}&name=eq.${encodeURIComponent(nm)}`).catch(() => []);
-  if (rows && rows.length) {
+  if (rows && rows.length === 1) {
+    // صف واحد بنفس الاسم: بنستبدله (إنشاء الجديد الأول وبعدين مسح القديم، عشان مفيش قايمة تضيع لو النت قطع).
     const made = await rest('POST', 'shared_lists', { owner: me, name: nm, terms: list }, 'return=representation');
-    for (const r of rows) { try { await rest('DELETE', `shared_lists?id=eq.${r.id}`); } catch { /* القديم بيفضل لو المسح فشل */ } }
+    try { await rest('DELETE', `shared_lists?id=eq.${rows[0].id}`); } catch { /* القديم بيفضل لو المسح فشل */ }
+    return made[0];
+  }
+  if (rows && rows.length > 1) {
+    // فيه أكتر من صف بنفس الاسم: بنضيف الجديد بس ومس بنلمس القديم، لحد ما قرار المستخدم ييجي في التكرارات.
+    const made = await rest('POST', 'shared_lists', { owner: me, name: nm, terms: list }, 'return=representation');
     return made[0];
   }
   const r = await rest('POST', 'shared_lists', { owner: me, name: nm, terms: list }, 'return=representation');
