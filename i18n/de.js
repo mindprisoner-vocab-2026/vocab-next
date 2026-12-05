@@ -1304,4 +1304,17 @@ export default {
   "wm.wpm": " Wörter/Min.",
   "wm.sentence_n": "Satz {n} von {total}",
 
+  "sh.title": "Teilen-Karte",
+  "sh.button": "Teilen-Karte",
+  "sh.brand_line": "Jeden Tag Englisch lernen",
+  "sh.words_learned": "gelernte Wörter",
+  "sh.streak": {"one": "{n} Tag in Folge", "other": "{n} Tage in Folge"},
+  "sh.card_footer": "Jedes Wort bringt dich näher",
+  "sh.page_lead": "Ein Bild mit deiner Wortzahl — schick es einem Freund oder nutze es in einer Story. Es entsteht auf deinem Handy, die App sendet nichts.",
+  "sh.lead": "Das Bild entsteht auf deinem Gerät. Lade es herunter oder teile es — die App sendet nichts.",
+  "sh.download": "Bild herunterladen",
+  "sh.share": "Teilen",
+  "sh.share_title": "Kalima — meine Karte",
+  "sh.preview_alt": "Vorschau der Teilen-Karte",
+
 };
