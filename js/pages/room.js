@@ -102,7 +102,7 @@ export async function render(host, { params }) {
           if (d.t === 'doc' && d.id) {
             docTitle.textContent = t('rm.shared_doc_t', { t: d.title || '' });
             showDoc(d.id); // الأول المستند نفسه، وبعدين التنبيه: لو التنبيه فشل المستند يفتح برضه
-            try { toast(t('rm.shared_toast', { n: d.name || t('rm.someone') }), 'info'); } catch { /* التنبيه مش أساسي */ }
+            try { toast(t('rm.shared_toast', { who: d.name || t('rm.someone') }), 'info'); } catch { /* التنبيه مش أساسي */ }
           }
           if (d.t === 'pos' && typeof d.r === 'number') {
             const max = docBody.scrollHeight - docBody.clientHeight;
