@@ -163,7 +163,7 @@ export async function fillArabic(entry, { onlyCommon = false } = {}) {
     let mtIdx = -1;
     if (multi && glosses[0] === '' && entry.meanings.length) { glosses[0] = await translateToArabic(entry.term); mtIdx = 0; } // phrases: one whole-phrase translation for the first meaning
     // arSrc = مصدر المعنى العربي: 'dict' قاموس (هو الوحيد اللي يحق له السطر الكبير)، 'mt' ترجمة آلية (تظهر تحت ومعلّمة).
-    if (glosses) { entry.meanings.forEach((m, i) => { m.short_ar = glosses[i] || ''; m.arSrc = !m.short_ar ? '' : (multi ? (i === mtIdx ? 'mt' : '') : ((picks[i] && picks[i].src) || 'dict')); }); entry.translation_ar = glosses.find(Boolean) || ''; entry.arV = 2; }
+    if (glosses) { entry.meanings.forEach((m, i) => { if (picks && picks[i]) m.arMatch = picks[i].src; m.short_ar = glosses[i] || ''; m.arSrc = !m.short_ar ? '' : (multi ? (i === mtIdx ? 'mt' : '') : ((picks[i] && picks[i].src) === 'mt' ? 'mt' : 'dict')); }); entry.translation_ar = glosses.find(Boolean) || ''; entry.arV = 2; }
   }
   if (entry.exV !== 2) { entry.meanings.forEach((m) => { m.def_ar = ''; m.examples.forEach((ex) => { ex.ar = ''; }); }); entry.exV = 2; } // older sentence translations were not reliable: redo them once
   const targets = entry.meanings.filter((m) => (!onlyCommon || m.common));
