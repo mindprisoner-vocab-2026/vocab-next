@@ -547,7 +547,9 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     clear(linkOut);
     if (!text) { linkOut.append(notice(tr('scan.page_unreadable'), 'warn')); return; }
     articleShown = text.length;
-    paste.value = text; load(text); cutHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); // ننزل على الشريط مش على النص، عشان التحذير يبان كامل
+    paste.value = text; load(text);
+    // ننزل على الشريط مش على النص، وبإزاحة بمقدار الهيدر الثابت عشان التحذير ما يتخبّاش تحته.
+    requestAnimationFrame(() => { const y = cutHost.getBoundingClientRect().top + window.scrollY - 150; window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); });
     // النص اتقطع؟ بنقولها بالأرقام وبندي زر يكمل — والشريط بيتحط مع النص مش بعيد عنه.
     const paintCut = () => {
       clear(cutHost);
