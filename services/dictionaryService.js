@@ -295,6 +295,36 @@ async function leadByGloss(entry) {
   entry.meanings.forEach((x, i) => { x.common = i < 4; });
   return top.gloss;
 }
+// عربي الويكي نفسه لكل معنى: بيتقرا من نفس رد wlab ({{t|ar|...}} جوه بلوك كل معنى)، فمش بيكلّف نداء زيادة
+// وبيشتغل وجوجل وميمزوري واقفين. ده جلوس قاموسي (arSrc='dict') مش ترجمة آلية.
+function bestSalForMeaning(m, sal) {
+  const stem = (w) => w.replace(/s$/, '');
+  const toks = (x) => (String(x || '').toLowerCase().match(/[a-z]{3,}/g) || []).filter((w) => !SAL_STOP.has(w)).map(stem);
+  const d = new Set(toks(m.def_en).concat((m.synonyms || []).flatMap(toks)));
+  let best = null, bh = 0;
+  for (const cand of sal) {
+    const ct = toks(cand.g); if (!ct.length) continue;
+    const hits = ct.filter((x) => d.has(x)).length;
+    if (hits > bh) { bh = hits; best = cand; }
+  }
+  return bh >= 1 ? best : null;
+}
+async function wiktArabicGlosses(entry) {
+  let sal = [];
+  try { sal = await wikitextSal(entry.term); } catch { return 0; }
+  if (!Array.isArray(sal) || !sal.length) return 0;
+  let n = 0;
+  for (const m of entry.meanings) {
+    if (m.arUser || String(m.short_ar || '').trim()) continue;
+    const hit = bestSalForMeaning(m, sal);
+    if (hit && Array.isArray(hit.ar) && hit.ar.length) { m.short_ar = hit.ar[0]; m.arSrc = 'dict'; n++; }
+  }
+  if (n && !entry.leadGloss) {
+    const lead = entry.meanings[0];
+    if (lead && lead.arSrc === 'dict' && String(lead.short_ar || '').trim()) entry.leadGloss = lead.short_ar;
+  }
+  return n;
+}
 export async function fillArabic(entry, { onlyCommon = false, glossOnly = false } = {}) {
   if (!isOnline()) return entry;
   // الخدمة مشغولة (429 من البروكسي): مفيش فايدة من أي نداء دلوقتي، فبنرجع فورًا والشاشة بتقول «الخدمة مشغولة».
@@ -303,6 +333,8 @@ export async function fillArabic(entry, { onlyCommon = false, glossOnly = false 
   entry.arBusy = false;
   // الترتيب بيتظبط قبل أي تعريب: المعنى اللي بيخص أشهر ترجمة يبقى الأول.
   if (entry.meanings.length > 1) { try { await leadByGloss(entry); } catch { /* الترتيب يفضل زي ما هو */ } }
+  // عربي الويكي قبل أي مزوّد: معنى عنده ترجمة عربي في الويكي بياخدها كجلوس قاموسي، حتى لو الاتنين واقفين.
+  try { await wiktArabicGlosses(entry); } catch { /* لو فشل، بنكمّل بالمزوّدين */ }
   if (entry.arV !== 2) { // new, sense-aware Arabic: replaces any older one-word-fits-all translation
     const multi = /\s/.test(entry.term.trim());
     const picks = multi ? entry.meanings.map((m, i) => ({ gloss: i === 0 ? m.short_ar : '', src: 'dict' })) : await arabicGlossPicks(entry.term, entry.meanings);
