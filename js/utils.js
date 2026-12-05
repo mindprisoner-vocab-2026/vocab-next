@@ -69,4 +69,17 @@ export const arWords = (n) => (Number(n) === 2 ? 'كلمتين' : arCount(n, 'ك
 export const iso = (s) => (s === undefined || s === null || s === '' ? s : '\u2068' + s + '\u2069');
 
 // معنى عربي مكرر («ماكر، ماكر») بيتشال: نفس الكلمة مرتين مش معنى تاني.
-export const dedupeGloss = (s) => { const t = String(s == null ? '' : s); if (!t) return t; if (!/[,،;؛]/.test(t)) return t; const seen = new Set(); const out = []; for (const p of t.split(/\s*[,،;؛]\s*/)) { const k = p.trim(); if (!k || seen.has(k)) continue; seen.add(k); out.push(k); } return out.length ? out.join('، ') : t; };
+// معنى عربي مكرر بيتشال: «ماكر، ماكر» أو «من الشخص: ماكر، ماكر.» — الجزء اللي كلمة واحدة وزي آخر كلمة في اللي قبله بيتشال.
+export const dedupeGloss = (s) => {
+  const t = String(s == null ? '' : s); if (!t || !/[,،;؛]/.test(t)) return t;
+  const norm = (x) => String(x).replace(/[.۔!?؟\u060C،;؛:"'«»()\[\]]/g, ' ').trim();
+  const seen = new Set(); const out = [];
+  for (const raw of t.split(/\s*[,،;؛]\s*/)) {
+    const k = raw.trim(); if (!k) continue;
+    const nk = norm(k); if (!nk || seen.has(nk)) continue;
+    const words = nk.split(/\s+/); const prev = out.length ? norm(out[out.length - 1]).split(/\s+/) : [];
+    if (words.length === 1 && prev.length && prev[prev.length - 1] === words[0]) continue;
+    seen.add(nk); out.push(k);
+  }
+  return out.length ? out.join('، ') : t;
+};
