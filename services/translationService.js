@@ -27,10 +27,10 @@ kvGet('mmPause').then((v) => { if (Number(v) > mmUntil) mmUntil = Number(v); }).
 const pauseMM = () => { mmUntil = Date.now() + 2 * 3600e3; kvSet('mmPause', mmUntil).catch(() => {}); };
 export const mmPaused = () => Date.now() < mmUntil;
 /* الخدمة مشغولة: البروكسي بيرجّع 429 لما حد الترجمة يخلص (ونافذة جوجل قصيرة، حوالي ٢٠ ثانية).
-   بنعلّم الحالة فورًا وبنوقف النداءات لـ٤٥ ثانية، بدل ما الشاشة تستنى ١٥-٣٠ ثانية على محاولات فاشلة. */
+   بنعلّم الحالة فورًا وبنوقف النداءات لـ٦٠ ثانية، بدل ما الشاشة تستنى ١٥-٣٠ ثانية على محاولات فاشلة. */
 let busyUntil = 0;
 export const serviceBusyMs = () => Math.max(0, busyUntil - Date.now());
-const markBusy = (ms = 45000) => { busyUntil = Math.max(busyUntil, Date.now() + ms); };
+const markBusy = (ms = 60000) => { busyUntil = Math.max(busyUntil, Date.now() + ms); };
 const busyErr = () => { const e = new Error('service busy'); e.busy = true; return e; };
 // نداء واحد لجوجل عبر البروكسي: 429 = مشغولة دلوقتي، فبنرمي خطأ busy من غير إعادة محاولة.
 async function gtxJson(url, timeout = 9000) {
