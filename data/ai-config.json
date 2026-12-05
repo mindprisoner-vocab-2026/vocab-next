@@ -364,24 +364,27 @@
     "explain_prompt": "جملة المتعلم: {original}\nالتصحيح: {corrected}\nالأخطاء: {mistakes}\nاشرحله بالعربي المصري ليه كل غلط غلط، وقاعدة واحدة سهلة يتذكرها. متكررش الجملة كلها، وخلاص في 5 سطور.",
     "free_prompt": "سؤال المتعلم: {question}\nمعلومات إضافية: {context}\nجاوب بالعربي المصري في أقصر شكل مفيد، وبالأمثلة الإنجليزي لو السؤال عن جرامر أو نطق.",
     "models": {
-      "note": "الموديلات المسموحة (كلها مفتوحة وشغالة على Workers Free). roles بيحدد مين الافتراضي لمين.",
+      "note": "الموديلات المتاحة على Workers Free بعد التست (2026-12-06). roles = الافتراضي لكل استخدام.",
       "allow": {
-        "llama-8b": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
-        "llama-70b": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-        "gemma-3-12b": "@cf/google/gemma-3-12b-it",
         "gpt-oss-20b": "@cf/openai/gpt-oss-20b",
-        "llama-3b": "@cf/meta/llama-3.2-3b-instruct",
-        "llama-1b": "@cf/meta/llama-3.2-1b-instruct",
-        "qwen3-27b": "@cf/qwen/qwen3.8-27b"
+        "llama-70b": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        "llama-8b": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+        "qwen3-27b": "@cf/qwen/qwen3.8-27b",
+        "llama-3b": "@cf/meta/llama-3.2-3b-instruct"
       },
       "roles": {
-        "arabic": "qwen3-27b",
-        "correction": "llama-8b",
-        "room": "llama-8b"
+        "arabic": "gpt-oss-20b",
+        "correction": "gpt-oss-20b",
+        "room": "gpt-oss-20b"
       },
       "fallback": [
+        "llama-70b",
         "llama-8b"
-      ]
+      ],
+      "deprecated": {
+        "qwen3-30b": "@cf/qwen/qwen3-30b-a3b-fp8 — اتشال من Cloudflare في 2026-11-20",
+        "gemma-3-12b": "@cf/google/gemma-3-12b-it — 5018 الحساب مش مسموح له"
+      }
     },
     "room": {
       "note": "مساعد الروم الصوتية: ردود قصيرة، إنجليزي بالمصري، ويرفض بأدب لو بره اللغة والتعلم.",
