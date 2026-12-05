@@ -1500,7 +1500,7 @@ export default {
   "rm.s_offline": "الاتصال بالغرفة اتقطع.",
   "rm.s_connecting": "بنجهز الاتصال…",
   "rm.someone": "حد في الغرفة",
-  "rm.shared_toast": "{n} عرض مستند.",
+  "rm.shared_toast": "{who} عرض مستند.",
   "rm.tap_audio": "دوس على الشاشة عشان تسمع الصوت.",
   "rm.open_fail": "مش قادر أفتح الغرفة: {m}",
   "rm.opening": "بفتح…",
