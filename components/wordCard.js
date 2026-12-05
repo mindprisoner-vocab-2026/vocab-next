@@ -50,7 +50,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const mDef = (m) => defAt(gb, m, mIdx(m));
   // سطر فشل العربي بيظهر بس لو مفيش أي معنى عربي في الكارت كله
   const anyAr = () => (entry.meanings || []).some((x) => x && x.short_ar);
-  const arText = (x) => { const v = isArabicText(x) ? ar(x) : x; return dedupeGloss(v); };
+  const arText = (x) => { if (typeof x !== 'string') return x; return isArabicText(x) ? ar(dedupeGloss(x)) : x; };
   meaningTarget().then(async (lang) => { ml = lang; if (lang === 'ar') return; const b = await meaningBundle(entry.term, entry.meanings, lang).catch(() => null); if (b) { gb = b; if (root.isConnected) draw(); } }).catch(() => {});
   getSettings().then((s) => { accent = s.accent; draw(); prewarm(entry.term, accent, entry.audio || {}); });
   const onSet = () => { if (!root.isConnected) return bus.removeEventListener('change', onSet); getSettings().then((s) => { if (s.accent !== accent) { accent = s.accent; draw(); } }); }; bus.addEventListener('change', onSet);
