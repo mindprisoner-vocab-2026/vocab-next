@@ -2,7 +2,7 @@ import { t, LANGS, getLang, setLang } from '../i18n.js';
 import { speak } from '../../services/speechService.js';
 import { arNum } from '../utils.js';
 import { icon } from '../../components/icons.js';
-import { h, notice } from '../dom.js';
+import { h, notice, clear } from '../dom.js';
 import { getSettings, saveSettings, exportAll, importAll, validateBackup, resetAll, getLists, termsOfLists, getWord, kvGet, kvSet } from '../store.js';
 import { downloadText, todayKey } from '../utils.js';
 import { confirmDialog } from '../../components/modal.js';
@@ -10,6 +10,7 @@ import { busyCount } from '../../services/busyCount.js';
 import { toast } from '../../components/toast.js';
 import { applyTheme } from '../app.js';
 import { WHATS_NEW } from '../../services/features.js';
+import { saverState, setSaver, blockedToday, refreshSaver, KINDS } from '../../services/dataSaver.js';
 
 // A backup nobody takes is the same as no backup, so the page always says when the last one was.
 let lastAt = null;
@@ -47,10 +48,33 @@ function dataSavingCard() {
   core.addEventListener('click', () => load('data/packs/core-2000.json', 'pack:core'));
   big.addEventListener('click', () => load('data/packs/big-20k.json', 'pack:big'));
   kvGet('pack:big').then((v) => { if (v?.words) show(v.words); else kvGet('pack:core').then((c) => show(c?.words || 0)); }).catch(() => {});
+  // وضعين + أربع مفاتيح بتقفل الطلبات فعلًا، وتحتها سطر بيقول اللي اتمنع النهاردة بالأرقام.
+  const modeBtns = [['normal', 'st.ds_normal'], ['saver', 'st.ds_saver']].map(([v, k]) => h('button', { class: 'btn', type: 'button', role: 'radio', 'aria-checked': 'false', onclick: async () => { await setSaver({ mode: v }); draw(); toast(t('st.ds_saved'), 'success', 1200); } }, t(k)));
+  const swHost = h('div', { class: 'col gap', style: 'display:grid;gap:10px;margin-top:.6rem' });
+  const nowLine = h('p', { class: 'muted small', role: 'status', style: 'margin-top:.6rem' }, '');
+  const ROWS = [['audio', 'st.ds_switch_audio', 'st.ds_audio_note'], ['images', 'st.ds_switch_images', 'st.ds_images_note'], ['translate', 'st.ds_switch_translate', 'st.ds_translate_note'], ['examples', 'st.ds_switch_examples', 'st.ds_examples_note']];
+  const draw = () => {
+    const st = saverState();
+    modeBtns.forEach((b, i) => { const on = (i === 0 ? 'normal' : 'saver') === st.mode; b.classList.toggle('primary', on); b.setAttribute('aria-checked', String(on)); });
+    clear(swHost);
+    if (st.mode === 'saver') {
+      for (const [k, labKey, noteKey] of ROWS) {
+        const cb = h('input', { type: 'checkbox', onchange: async (e) => { await setSaver({ block: { [k]: !!e.target.checked } }); draw(); } });
+        cb.checked = st.block[k] !== false;
+        swHost.append(h('label', { class: 'row gap', style: 'align-items:flex-start;gap:8px' }, cb, h('span', {}, h('strong', {}, t(labKey)), h('span', { class: 'muted small', style: 'display:block' }, t(noteKey)))));
+      }
+    }
+    const bt = blockedToday();
+    const parts = KINDS.filter((k) => bt[k]).map((k) => t('st.ds_k_' + k) + ' ' + arNum(bt[k]));
+    nowLine.textContent = st.mode === 'saver' ? (parts.length ? t('st.ds_blocked', { x: parts.join(' · ') }) : t('st.ds_blocked_none')) : t('st.ds_off');
+  };
+  refreshSaver().then(draw).catch(draw);
   return h('section', { class: 'card' },
     h('h2', {}, [icon('download'), t('st.data_saving')]),
     h('p', { class: 'muted small' }, t('st.data_lead')),
-    h('div', { class: 'row gap wrap' }, core, big),
+    h('div', { class: 'row gap wrap', role: 'radiogroup', 'aria-label': t('st.ds_mode') }, modeBtns),
+    swHost, nowLine,
+    h('div', { class: 'row gap wrap', style: 'margin-top:.8rem' }, core, big),
     out,
     h('p', { class: 'muted small' }, t('st.attr')));
 }
