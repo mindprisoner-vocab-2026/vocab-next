@@ -4,7 +4,7 @@ import { h, clear } from '../js/dom.js';
 import { speak, say as sayTts, prewarm } from '../services/speechService.js';
 import { lemmaCandidates } from '../services/lemma.js';
 import { isOnline } from '../services/network.js';
-import { arNum } from '../js/utils.js';
+import { arNum, iso } from '../js/utils.js';
 import { kUrl } from '../services/proxy.js';
 import { t as tr } from '../js/i18n.js';
 
@@ -48,14 +48,14 @@ async function languageTool(text) {
 
 export function sentenceCheck(entry, accent = 'us') {
   const term = entry.term;
-  const ta = h('textarea', { class: 'input', rows: 2, placeholder: tr('pq.write_ph', { term }), 'aria-label': tr('pq.write_aria', { term }) });
+  const ta = h('textarea', { class: 'input', rows: 2, placeholder: tr('pq.write_ph', { term: iso(term) }), 'aria-label': tr('pq.write_aria', { term: iso(term) }) });
   const out = h('div', { class: 'check-out', role: 'status', 'aria-live': 'polite' });
   const btn = h('button', { class: 'btn primary', type: 'button' }, [icon('check'), tr('pq.14')]);
   btn.addEventListener('click', async () => {
     const text = ta.value.trim(); clear(out);
     if (!text) { out.append(h('p', { class: 'notice error' }, tr('pq.15'))); return; }
     const issues = []; const good = [];
-    if (usesTerm(text, term)) good.push(tr('pq.good_term', { term })); else issues.push(tr('pq.bad_term', { term }));
+    if (usesTerm(text, term)) good.push(tr('pq.good_term', { term: iso(term) })); else issues.push(tr('pq.bad_term', { term: iso(term) }));
     if (words(text).length < 4) issues.push(tr('pq.16'));
     if (/^[a-z]/.test(text)) issues.push(tr('pq.17'));
     if (!/[.!?]["”']?$/.test(text)) issues.push(tr('pq.end_period'));
@@ -68,7 +68,7 @@ export function sentenceCheck(entry, accent = 'us') {
     out.append(h('div', { class: 'notice ' + (ok ? 'success' : 'info') }, ok ? [icon('check'), online ? tr('pq.19') : tr('pq.20')] : tr('pq.21')));
     for (const g of good) out.append(h('p', { class: 'muted small' }, '✓ ' + g));
     for (const i of issues) out.append(h('p', {}, '• ' + i));
-    for (const g of grammar) out.append(h('p', {}, '• ' + ltArabic(g), g.fix.length && g.bad ? tr('pq.suggest', { fix: g.fix[0], bad: g.bad }) : ''));
+    for (const g of grammar) out.append(h('p', {}, '• ' + ltArabic(g), g.fix.length && g.bad ? tr('pq.suggest', { fix: iso(g.fix[0]), bad: iso(g.bad) }) : ''));
     if (online === null && isOnline()) out.append(h('p', { class: 'muted small' }, tr('pq.22')));
     if (!isOnline()) out.append(h('p', { class: 'muted small' }, 'Offline: only the basic checks ran.'));
     if (ok || (usesTerm(text, term) && !grammar.length)) out.append(h('button', { class: 'btn small', type: 'button', onclick: () => speak(text, accent, {}) }, [icon('volume'), tr('pq.23')]));
