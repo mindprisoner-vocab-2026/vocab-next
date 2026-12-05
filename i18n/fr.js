@@ -358,6 +358,7 @@ export default {
   "wc.zoom_hint": "Touche pour agrandir",
   "wc.image_credit": "Image : {c}",
   "wc.def_en": "Explication en anglais",
+  "wc.def_tr": "traduction de la définition",
   "wc.ar_loading": "Chargement du sens arabe…",
   "wc.ar_busy": "Le service de traduction est occupé. Nouvelle tentative dans un instant…",
   "wc.ar_missing": "Pas encore d'arabe pour ce mot : le dictionnaire n'a pas de traduction arabe et le service gratuit est occupé. Nouvelle tentative dans un instant…",
