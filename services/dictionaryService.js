@@ -309,10 +309,10 @@ export async function fillArabic(entry, { onlyCommon = false, glossOnly = false 
     const glosses = picks ? picks.map((x) => x.gloss) : null;
     let mtIdx = -1;
     if (multi && glosses[0] === '' && entry.meanings.length) { glosses[0] = await translateToArabic(entry.term); mtIdx = 0; } // phrases: one whole-phrase translation for the first meaning
-    // arSrc = مصدر المعنى العربي: 'dict' قاموس (هو الوحيد اللي يحق له السطر الكبير)، 'mt' ترجمة آلية (تظهر تحت ومعلّمة).
+    // arSrc = مصدر المعنى العربي: 'dict' قاموس، 'mt' ترجمة آلية (بتظهر بس وهي معلَّمة بشارة «آلية» في نفس السطر).
+    // ممنوع نمسح جلوس متخزن بجلوس فاضي، وممنوع نعلّم المدخل إنه خلص وهو لسه من غير جلوس.
+    let got = 0;
     if (glosses) {
-      // ممنوع نمسح جلوس متخزن بجلوس فاضي، وممنوع نعلّم المدخل إنه خلص وهو لسه من غير جلوس.
-      let got = 0;
       entry.meanings.forEach((m, i) => {
         if (m.arUser) return;
         if (picks && picks[i]) m.arMatch = picks[i].src;
@@ -327,8 +327,17 @@ export async function fillArabic(entry, { onlyCommon = false, glossOnly = false 
       });
       const best = glosses.find(Boolean);
       if (best) entry.translation_ar = best;
-      if (got) entry.arV = 2; // مفيش حاجة رجعت = يفضل مفتوح ويحاول تاني
     }
+    // جوجل رجع فاضي (أو الراوت مقفول) والسطر الكبير لسه من غير جلوس: بنحط ترجمة MyMemory، معلَّمة 'mt'
+    // عشان تتعرف على إنها آلية من أول نظرة، ومسموح لجلوس القاموس إنه يبدّلها بعدين.
+    const lead = entry.meanings[0];
+    if (lead && !lead.arUser && !String(lead.short_ar || '').trim() && isOnline()) {
+      try {
+        const mt = String((await translateToArabic(entry.term)) || '').trim();
+        if (mt && mt.toLowerCase() !== String(entry.term).toLowerCase()) { lead.short_ar = mt; lead.arSrc = 'mt'; if (!entry.translation_ar) entry.translation_ar = mt; got++; }
+      } catch { /* مفيش ترجمة آلية كمان: السطر بيفضل فاضي بدل ما نكتب حاجة غلط */ }
+    }
+    if (got) entry.arV = 2; // مفيش حاجة رجعت = يفضل مفتوح ويحاول تاني
     // مرشحين البيكر (٣ بحد أقصى) بيتخزنوا مع المعنى، وبعدها المستخدم بيختار بنفسه.
     if (!multi) { await Promise.all(entry.meanings.map(async (m) => { if (m.arUser || (m.arCands && m.arCands.length)) return; try { const c = await glossCandidates(entry.term, m, 'ar', 3); if (c.length) m.arCands = c; } catch { /* البيكر هيجيبهم وقت الحاجة */ } })); }
   }
