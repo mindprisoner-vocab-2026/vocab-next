@@ -729,6 +729,7 @@ export default {
   "scan.paste_lead": "Colle un article entier, même long. Touche un mot pour l'entendre et voir sa traduction.",
   "scan.show_words": "Montre-moi les mots",
   "scan.de_no_dict": "C'est un mot allemand. Le dictionnaire allemand n'est pas encore actif, tu peux seulement l'écouter.",
+  "scan.de_miss": "Ce mot n'est pas dans le dictionnaire hors ligne.",
   "scan.clear_text": "Effacer le texte",
   "scan.link_ph": "Colle le lien de l'article ici",
   "scan.article_link": "Lien d'article",
