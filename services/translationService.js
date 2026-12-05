@@ -218,6 +218,10 @@ export async function glossPick(term, meanings, tl = 'ar') {
       const exact = scored.find((x) => x.rev[0] === term.toLowerCase() && x.score * 10 >= pick.score); if (exact) pick = exact;
       const best = scored.filter((x) => x.m > 0).sort((a, b) => (b.m - a.m) || (b.score - a.score) || (a.gloss < b.gloss ? -1 : 1))[0];
       if (best && best.score * 100 >= pick.score) pick = best;
+      // الجلوس الكبير بياخد أعلى درجة من المزوّد، وده مش معناه إنه بيخص المعنى اللي مكتوب.
+      // الشرط: الترجمة العكسية للجلوس لازم تكون في نص التعريف نفسه (مش في المرادفات). مفيش = نسيب الجلوس فاضي.
+      const defSet = new Set(toks(m.def_en));
+      if (pick && !pick.rev.some((r) => r !== term.toLowerCase() && defSet.has(r))) pick = null;
     } else {
       pick = scored.find((x) => x.m > 0 && !used.has(x.gloss)) || null;
     }
