@@ -116,7 +116,7 @@ export default {
   "home.63": "Hinzufügen",
   "home.64": "Aktivität",
   "home.65": "Alle",
-  "home.66": "Sprachsitzungen",
+  "home.66": "Sprachraum",
   "home.67": "Zu einem Wort fragen",
   "home.68": "hat eine Liste veröffentlicht",
   "home.69": "hat einen Text geteilt",
