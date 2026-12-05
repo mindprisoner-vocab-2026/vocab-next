@@ -25,6 +25,8 @@ async function sentenceFor(term, entry) {
 }
 // لو مفيش معنى عربي قصير بناخد أول جزء من الشرح الإنجليزي — بس عند آخر مسافة، عشان ما يتقطعش في نص كلمة.
 const cutWords = (t, n) => { const s = String(t || ''); if (s.length <= n) return s; const cut = s.slice(0, n); const sp = cut.lastIndexOf(' '); return (sp > n * 0.6 ? cut.slice(0, sp) : cut) + '…'; };
+// اتجاه الخيار يتبع نصّه مش نوع السؤال: المعنى العربي RTL والشرح الإنجليزي LTR، وإلا التلات نقط تطلع في أول السطر.
+const isArabic = (t) => /[\u0600-\u06FF]/.test(String(t || ''));
 const meaningOf = (e) => e?.meanings?.[0]?.short_ar || cutWords(e?.meanings?.[0]?.def_en, 70) || '';
 export async function buildItems(terms, pool) {
   const items = [];
@@ -55,10 +57,10 @@ export async function render(host) {
     if (i >= items.length) { stage.append(h('div', { class: 'card' }, h('h2', {}, tr('coach.done', { r: num(right), n: num(items.length) })), h('p', { class: 'muted' }, tr('coach.wrong_again')), h('a', { class: 'btn primary', href: '#/quiz' }, tr('coach.continue')), ' ', h('a', { class: 'btn', href: '#/' }, tr('title.home')))); return; }
     const it = items[i]; const card = h('div', { class: 'card' }); stage.append(h('p', { class: 'muted small' }, `${num(i + 1)} / ${num(items.length)}`), card);
     const say = h('button', { class: 'icon-btn', 'aria-label': tr('wc.listen'), onclick: () => speak(it.term, 'us', {}) }, icon('volume'));
-    if (it.kind === 'show') { card.append(h('div', { class: 'row between' }, h('strong', { dir: 'ltr' }, it.term), say), h('p', { class: 'ar', dir: 'rtl', lang: 'ar' }, it.mean || ''), it.sentence ? h('p', { dir: 'ltr' }, it.sentence) : null, h('button', { class: 'btn primary', onclick: () => { i++; next(); } }, tr('coach.next'))); return; }
+    if (it.kind === 'show') { card.append(h('div', { class: 'row between' }, h('strong', { dir: 'ltr' }, it.term), say), h('p', { class: isArabic(it.mean) ? 'ar' : '', dir: isArabic(it.mean) ? 'rtl' : 'ltr', lang: isArabic(it.mean) ? 'ar' : 'en' }, it.mean || ''), it.sentence ? h('p', { dir: 'ltr' }, it.sentence) : null, h('button', { class: 'btn primary', onclick: () => { i++; next(); } }, tr('coach.next'))); return; }
     card.append(h('p', { class: 'muted small' }, it.kind === 'blank' ? (it.own ? tr('coach.blank_own') : tr('coach.blank')) : tr('coach.meaning_q')),
       it.kind === 'blank' ? h('p', { dir: 'ltr', style: 'font-size:1.15rem' }, it.q) : h('div', { class: 'row between' }, h('strong', { dir: 'ltr', style: 'font-size:1.4rem' }, it.q), say));
-    const fb = h('div', {}); const btns = it.options.map((o) => h('button', { class: 'btn', style: 'display:block;width:100%;margin:6px 0', dir: it.kind === 'blank' ? 'ltr' : 'rtl', onclick: async () => {
+    const fb = h('div', {}); const btns = it.options.map((o) => h('button', { class: 'btn', style: 'display:block;width:100%;margin:6px 0', dir: isArabic(o) ? 'rtl' : 'ltr', onclick: async () => {
       btns.forEach((b) => (b.disabled = true)); const ok = o === it.answer; if (ok) right++; await recordAnswer(it.term, ok);
       btns.forEach((b, k) => { if (it.options[k] === it.answer) b.classList.add('primary'); });
       fb.append(h('p', {}, ok ? tr('coach.right') : tr('coach.wrong', { a: it.answer })), h('p', { class: 'muted small', dir: 'ltr' }, it.kind === 'blank' ? it.sentence : (it.sentence || '')), h('button', { class: 'btn primary', onclick: () => { i++; next(); } }, tr('coach.next'))); } }, o));
