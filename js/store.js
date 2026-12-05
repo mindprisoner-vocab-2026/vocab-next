@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS = {
   accent: 'us', palette: 'blue', learnThreshold: 3, theme: 'auto', font: 'system', fontAr: 'system', fs: 100, custom: null,
   radius: 'balanced', density: 'cozy', motion: 'on', knownWordsInText: false,
   reviewSchedules: [], notifications: false, wotd: { on: false, time: '09:00' }, dailyGoalWords: 5, dayOff: null,
+  meaningLang: 'ui', // 'ui' = لغة المعاني تتبع لغة الواجهة، 'ar' = عربي دائمًا
 };
 let settingsCache = null;
 export async function getSettings() {
