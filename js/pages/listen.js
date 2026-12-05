@@ -81,19 +81,22 @@ export async function render(host, { params } = {}) {
 
   function draw() {
     if (!view) return;
-    const it = items[idx];
+    const done = idx >= items.length;
+    const it = done ? items[items.length - 1] : items[idx];
     clear(view);
     view.append(
       h('p', { class: 'muted small' }, listName + ' · ' + tr('ls.progress', { shown: num(Math.min(idx + 1, items.length)), total: num(items.length) })),
       h('div', { class: 'ls-word' }, it ? it.term : ''),
       h('div', { class: 'ls-ar' }, it && it.ar ? it.ar : ''),
+      done ? h('p', { class: 'muted' }, tr('ls.done')) : null,
       h('div', { class: 'ls-btns' },
         h('button', { class: 'btn', onclick: () => jump(-1) }, tr('ls.prev')),
-        h('button', { class: 'btn primary big', onclick: () => (playing ? pause() : resume()) }, playing ? tr('ls.pause') : tr('ls.resume')),
+        h('button', { class: 'btn primary big', onclick: () => (done ? restart() : (playing ? pause() : resume())) }, done ? tr('ls.again') : (playing ? tr('ls.pause') : tr('ls.resume'))),
         h('button', { class: 'btn', onclick: () => jump(1) }, tr('ls.next'))),
       h('p', { class: 'muted small' }, tr('ls.hint')),
       h('button', { class: 'btn', onclick: () => stop() }, tr('ls.exit')));
   }
+  function restart() { idx = 0; playing = true; startKeepAlive(); handlers(); meta(items[0]); draw(); loop(); }
 
   function pause() { playing = false; gen++; wake?.(); stopSpeaking(); meta(items[idx]); draw(); }
   function resume() {
