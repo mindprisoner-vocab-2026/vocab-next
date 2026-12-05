@@ -184,7 +184,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
         (first.arUser && first.short_ar) ? h('p', { class: 'pick-mine', dir: 'auto' }, tr('wc.pick_yours', { w: first.short_ar })) : null,
         first.def_en ? h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en) : null,
         null) : null, pickHost,
-      entry.arabicPending && isOnline() ? (serviceBusyMs() > 0 ? h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_busy')) : arFailed && mmPaused() ? h('p', { class: 'muted small', role: 'status' }, tr('wc.defs_paused')) : arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => startFill() }, tr('wc.retry'))) : h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_loading'))) : null,
+      entry.arabicPending && isOnline() ? (serviceBusyMs() > 0 && !entry.meanings.some((m) => m.def_ar || m.short_ar) ? h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_busy')) : arFailed && mmPaused() ? h('p', { class: 'muted small', role: 'status' }, tr('wc.defs_paused')) : arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => startFill() }, tr('wc.retry'))) : h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_loading'))) : null,
       common.map((m, i) => meaningBlock(m, i)),
       showAll ? rest.map((m, i) => meaningBlock(m, common.length + i)) : null,
       rest.length ? h('button', { class: 'btn wide', 'aria-expanded': showAll, onclick: async () => {
