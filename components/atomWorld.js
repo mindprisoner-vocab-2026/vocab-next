@@ -2,6 +2,7 @@
 // نسخة بريميوم: الكاميرا بتدخل جوه العالم، لف/تقريب/تحريك حر، والكلمة بتطلع بأنيميشن ناعم عند الإشارة أو اللمس.
 import { h } from '../js/dom.js';
 import { arNum } from '../js/utils.js';
+import { t as tr, num } from '../js/i18n.js';
 
 const MAX_ATOMS = 600;
 const LEARNED0 = [0.55, 0.82, 1.0];   // أزرق فاتح
@@ -80,19 +81,19 @@ const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random
 const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 // كل ثيم عالم كامل: خلفية، جزيئات، وهج، عمق، وحركة.
 export const WORLDS = {
-  cluster: { name: 'كلاسيك', dist: 6.2, pitch: 0.18, halo: [3.2, 0.26], size: [13, 12], line: 0.2, pal: { learned: [0.55, 0.82, 1.0], learning: [1.0, 0.78, 0.36], link: [0.42, 0.55, 0.82] } },
-  galaxy: { name: 'مجرة', dist: 12.5, pitch: 0.7, halo: [4.4, 0.36], size: [19, 17], line: 0, pal: { learned: [0.3, 1.0, 0.75], learning: [1.0, 0.38, 0.72], link: [0.6, 0.5, 0.9] } },
-  neural: { name: 'خلية عصبية', dist: 6.8, pitch: 0.25, halo: [5.2, 0.3], size: [17, 16], line: 0.5, pal: { learned: [0.55, 0.85, 1.0], learning: [1.0, 0.52, 0.6], link: [0.66, 0.52, 0.95] } },
-  atom: { name: 'ذرة بور', dist: 11.5, pitch: 1.0, halo: [3.4, 0.3], size: [14, 13], line: 0.85, pal: { learned: [0.45, 0.88, 1.0], learning: [1.0, 0.78, 0.42], link: [0.38, 0.72, 0.95] } },
-  ocean: { name: 'أعماق البحر', dist: 7.6, pitch: 0.06, halo: [6.4, 0.3], size: [16, 15], line: 0.45, pal: { learned: [0.42, 1.0, 0.88], learning: [0.9, 0.62, 1.0], link: [0.4, 0.85, 0.95] } },
+  cluster: { name: tr('aw.1'), dist: 6.2, pitch: 0.18, halo: [3.2, 0.26], size: [13, 12], line: 0.2, pal: { learned: [0.55, 0.82, 1.0], learning: [1.0, 0.78, 0.36], link: [0.42, 0.55, 0.82] } },
+  galaxy: { name: tr('aw.2'), dist: 12.5, pitch: 0.7, halo: [4.4, 0.36], size: [19, 17], line: 0, pal: { learned: [0.3, 1.0, 0.75], learning: [1.0, 0.38, 0.72], link: [0.6, 0.5, 0.9] } },
+  neural: { name: tr('aw.3'), dist: 6.8, pitch: 0.25, halo: [5.2, 0.3], size: [17, 16], line: 0.5, pal: { learned: [0.55, 0.85, 1.0], learning: [1.0, 0.52, 0.6], link: [0.66, 0.52, 0.95] } },
+  atom: { name: tr('aw.4'), dist: 11.5, pitch: 1.0, halo: [3.4, 0.3], size: [14, 13], line: 0.85, pal: { learned: [0.45, 0.88, 1.0], learning: [1.0, 0.78, 0.42], link: [0.38, 0.72, 0.95] } },
+  ocean: { name: tr('aw.5'), dist: 7.6, pitch: 0.06, halo: [6.4, 0.3], size: [16, 15], line: 0.45, pal: { learned: [0.42, 1.0, 0.88], learning: [0.9, 0.62, 1.0], link: [0.4, 0.85, 0.95] } },
 };
 export const SHAPES = Object.entries(WORLDS).map(([id, w]) => ({ id, name: w.name }));
 export const PALETTES = [
-  { id: 'auto', name: 'ألوان العالم', auto: true, learned: [0.55, 0.82, 1.0], learning: [1.0, 0.78, 0.36], link: [0.42, 0.55, 0.82] },
-  { id: 'nebula', name: 'سديم', learned: [0.96, 0.62, 1.0], learning: [0.45, 0.92, 1.0], link: [0.7, 0.45, 0.9] },
-  { id: 'emerald', name: 'زمرد', learned: [0.42, 1.0, 0.68], learning: [0.96, 0.95, 0.55], link: [0.35, 0.78, 0.6] },
-  { id: 'ember', name: 'جمر', learned: [1.0, 0.6, 0.4], learning: [1.0, 0.9, 0.5], link: [0.85, 0.5, 0.35] },
-  { id: 'ice', name: 'ثلج', learned: [0.96, 0.98, 1.0], learning: [0.58, 0.68, 0.84], link: [0.6, 0.7, 0.85] }];
+  { id: 'auto', name: tr('aw.6'), auto: true, learned: [0.55, 0.82, 1.0], learning: [1.0, 0.78, 0.36], link: [0.42, 0.55, 0.82] },
+  { id: 'nebula', name: tr('aw.7'), learned: [0.96, 0.62, 1.0], learning: [0.45, 0.92, 1.0], link: [0.7, 0.45, 0.9] },
+  { id: 'emerald', name: tr('aw.8'), learned: [0.42, 1.0, 0.68], learning: [0.96, 0.95, 0.55], link: [0.35, 0.78, 0.6] },
+  { id: 'ember', name: tr('aw.9'), learned: [1.0, 0.6, 0.4], learning: [1.0, 0.9, 0.5], link: [0.85, 0.5, 0.35] },
+  { id: 'ice', name: tr('aw.10'), learned: [0.96, 0.98, 1.0], learning: [0.58, 0.68, 0.84], link: [0.6, 0.7, 0.85] }];
 const rgbToHex = (c) => '#' + c.map((x) => Math.round(clamp(x, 0, 1) * 255).toString(16).padStart(2, '0')).join('');
 
 // يرجّع: lines:[{segs:[[A,B]],a,c}], soft (هالات ناعمة), decor (نقط/نجوم), far (طبقة بعيدة للـparallax), paths (نبضات), tent, orbit
@@ -176,7 +177,7 @@ const realDef = (d) => typeof d === 'string' && d.trim().length > 8 && !/^no dic
 const HOME = { yaw: 0, pitch: 0.18, dist: 7.2, panX: 0, panY: 0 };
 
 export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
-  const wrap = h('div', { class: 'atom-wrap is-entering', role: 'img', 'aria-label': 'عالم الذرات: كل قايمة مجموعة ذرات' });
+  const wrap = h('div', { class: 'atom-wrap is-entering', role: 'img', 'aria-label': tr('aw.11') });
   const canvas = h('canvas', { class: 'atom-canvas', width: 720, height: height * 2 });
   wrap.append(canvas);
   const { atoms, groupCount, shown, total } = build(groups);
@@ -186,38 +187,38 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   const gkMaxAll = (() => { const c = {}; atoms.forEach((a) => { c[a.gi] = (c[a.gi] || 0) + 1; }); return Math.max(1, ...Object.values(c).map((v) => clamp(Math.cbrt(v / 9), 1, 2.6))); })();
   const label = h('div', { class: 'atom-label' },
     h('span', { class: 'atom-label-word' }, ''),
-    h('span', { class: 'atom-label-hint' }, 'دوس يفتح التفسير'));
-  const reset = h('button', { class: 'atom-reset', type: 'button', 'aria-label': 'رجّع الكاميرا' }, 'رجّع الكاميرا');
-  const hintX = h('button', { class: 'atom-hint-x', type: 'button', 'aria-label': 'اقفل التلميح' }, '×');
-  const hint = h('div', { class: 'atom-hint off', role: 'note' }, h('span', {}, 'اسحب للف · اعصر بإصبعين للتقريب · دوس على ذرة تفتح تفسيرها'), hintX);
+    h('span', { class: 'atom-label-hint' }, tr('aw.12')));
+  const reset = h('button', { class: 'atom-reset', type: 'button', 'aria-label': tr('aw.13') }, tr('aw.13'));
+  const hintX = h('button', { class: 'atom-hint-x', type: 'button', 'aria-label': tr('aw.14') }, '×');
+  const hint = h('div', { class: 'atom-hint off', role: 'note' }, h('span', {}, tr('aw.15')), hintX);
   let hintSeen = true; import('../js/store.js').then((m) => m.kvGet('atomHintSeen')).then((v) => { hintSeen = !!v; }).catch(() => {});
-  const emptyBox = atoms.length < 8 ? h('div', { class: 'atom-empty' }, h('p', {}, atoms.length ? 'عالمك لسه صغير. ضيف كلمات علشان يكبر' : 'عالمك فاضي. ضيف كلمات وهتشوفها بتتحول لذرات'), h('a', { class: 'btn', href: '#/', onclick: () => { sessionStorage.setItem('kFocusAdd', '1'); } }, 'ضيف كلمات')) : null;
+  const emptyBox = atoms.length < 8 ? h('div', { class: 'atom-empty' }, h('p', {}, atoms.length ? tr('aw.16') : tr('aw.17')), h('a', { class: 'btn', href: '#/', onclick: () => { sessionStorage.setItem('kFocusAdd', '1'); } }, tr('aw.18'))) : null;
   if (emptyBox) wrap.classList.add('is-sparse');
-  const enterBtn = h('button', { class: 'atom-enter', type: 'button' }, [h('span', { class: 'atom-enter-ring', 'aria-hidden': 'true' }), 'ادخل العالم']);
-  const exitBtn = h('button', { class: 'atom-exit', type: 'button', 'aria-label': 'اطلع من العالم' }, 'خروج');
-  const sWord = h('button', { class: 'atom-sheet-word', type: 'button', title: 'دوس تسمعها' }, '');
+  const enterBtn = h('button', { class: 'atom-enter', type: 'button' }, [h('span', { class: 'atom-enter-ring', 'aria-hidden': 'true' }), tr('aw.19')]);
+  const exitBtn = h('button', { class: 'atom-exit', type: 'button', 'aria-label': tr('aw.20') }, tr('aw.21'));
+  const sWord = h('button', { class: 'atom-sheet-word', type: 'button', title: tr('aw.22') }, '');
   const sPos = h('span', { class: 'atom-sheet-pos' }, ''); const sAr = h('p', { class: 'atom-sheet-ar' }, ''); const sDef = h('p', { class: 'atom-sheet-def' }, '');
-  const sRead = h('button', { class: 'atom-sheet-btn', type: 'button' }, 'اقرأها 🔊'); const sOpen = h('button', { class: 'atom-sheet-btn ghost', type: 'button' }, 'افتح في الرئيسية');
-  const sClose = h('button', { class: 'atom-sheet-x', type: 'button', 'aria-label': 'اقفل' }, '×');
-  const sheet = h('div', { class: 'atom-sheet', role: 'dialog', 'aria-label': 'تفسير الكلمة' }, h('div', { class: 'atom-sheet-grip' }), h('div', { class: 'atom-sheet-head' }, sWord, sClose), sPos, sAr, sDef, h('div', { class: 'atom-sheet-acts' }, sRead, sOpen));
-  const themeBtn = h('button', { class: 'atom-themebtn', type: 'button', 'aria-label': 'ثيمات العالم' }, '✦ الثيمات');
-  const shapeRow = h('div', { class: 'atom-chips', role: 'radiogroup', 'aria-label': 'شكل العالم' });
-  const palRow = h('div', { class: 'atom-chips', role: 'radiogroup', 'aria-label': 'الألوان' });
-  const hueIn = h('input', { class: 'atom-hue', type: 'range', min: '0', max: '359', value: '0', 'aria-label': 'درجة اللون' });
-  const themes = h('div', { class: 'atom-themes', role: 'dialog', 'aria-label': 'ثيمات العالم الذري' },
-    h('div', { class: 'atom-sheet-grip' }), h('p', { class: 'atom-theme-t' }, 'شكل العالم'), shapeRow, h('p', { class: 'atom-theme-t' }, 'الألوان'), palRow,
-    h('label', { class: 'atom-hue-l' }, h('span', {}, 'عدّل درجة اللون'), hueIn));
-  const armChips = groups.map((g, gi) => { if (!g.terms.length) return null; const nm = String(g.name || '').trim() || 'قايمة'; const c = h('button', { class: 'arm-chip', type: 'button', 'aria-label': 'ركّز على ذراع ' + nm, title: nm }, h('i', { class: 'arm-dot' }), h('span', {}, nm.length > 14 ? nm.slice(0, 13) + '…' : nm)); c.addEventListener('click', (e) => { e.stopPropagation(); focusArm(gi); }); return c; });
+  const sRead = h('button', { class: 'atom-sheet-btn', type: 'button' }, tr('aw.23')); const sOpen = h('button', { class: 'atom-sheet-btn ghost', type: 'button' }, tr('aw.24'));
+  const sClose = h('button', { class: 'atom-sheet-x', type: 'button', 'aria-label': tr('aw.25') }, '×');
+  const sheet = h('div', { class: 'atom-sheet', role: 'dialog', 'aria-label': tr('aw.26') }, h('div', { class: 'atom-sheet-grip' }), h('div', { class: 'atom-sheet-head' }, sWord, sClose), sPos, sAr, sDef, h('div', { class: 'atom-sheet-acts' }, sRead, sOpen));
+  const themeBtn = h('button', { class: 'atom-themebtn', type: 'button', 'aria-label': tr('aw.27') }, tr('aw.28'));
+  const shapeRow = h('div', { class: 'atom-chips', role: 'radiogroup', 'aria-label': tr('aw.29') });
+  const palRow = h('div', { class: 'atom-chips', role: 'radiogroup', 'aria-label': tr('aw.30') });
+  const hueIn = h('input', { class: 'atom-hue', type: 'range', min: '0', max: '359', value: '0', 'aria-label': tr('aw.31') });
+  const themes = h('div', { class: 'atom-themes', role: 'dialog', 'aria-label': tr('aw.32') },
+    h('div', { class: 'atom-sheet-grip' }), h('p', { class: 'atom-theme-t' }, tr('aw.29')), shapeRow, h('p', { class: 'atom-theme-t' }, tr('aw.30')), palRow,
+    h('label', { class: 'atom-hue-l' }, h('span', {}, tr('aw.33')), hueIn));
+  const armChips = groups.map((g, gi) => { if (!g.terms.length) return null; const nm = String(g.name || '').trim() || tr('aw.34'); const c = h('button', { class: 'arm-chip', type: 'button', 'aria-label': tr('aw.arm_aria', { name: nm }), title: nm }, h('i', { class: 'arm-dot' }), h('span', {}, nm.length > 14 ? nm.slice(0, 13) + '…' : nm)); c.addEventListener('click', (e) => { e.stopPropagation(); focusArm(gi); }); return c; });
   const armBox = h('div', { class: 'arm-chips', 'aria-hidden': 'false' }, armChips.filter(Boolean)); armBox.hidden = true;
   wrap.append(...(emptyBox ? [emptyBox] : []), armBox, label, reset, hint, enterBtn, exitBtn, themeBtn, themes, sheet);
   wrap.append(h('div', { class: 'atom-legend' },
-    h('span', {}, h('i', { class: 'dot learned' }), ' متعلمة ', arNum(groups.reduce((a, g) => a + g.terms.filter((t) => t.learned).length, 0))),
-    h('span', {}, h('i', { class: 'dot learning' }), ' بتتعلمها ', arNum(groups.reduce((a, g) => a + g.terms.filter((t) => !t.learned).length, 0))),
-    shown < total ? h('span', { class: 'atom-count' }, `بنعرض ${arNum(shown)} من ${arNum(total)} ذرة`) : null));
+    h('span', {}, h('i', { class: 'dot learned' }), tr('aw.learned_n', { n: groups.reduce((a, g) => a + g.terms.filter((t) => t.learned).length, 0) })),
+    h('span', {}, h('i', { class: 'dot learning' }), tr('aw.learning_n', { n: groups.reduce((a, g) => a + g.terms.filter((t) => !t.learned).length, 0) })),
+    shown < total ? h('span', { class: 'atom-count' }, tr('aw.showing', { n: shown, total: num(total) })) : null));
   if (!atoms.length) { wrap.classList.remove('is-entering'); enterBtn.remove(); wrap.querySelector('.atom-legend')?.remove(); return wrap; }
 
   const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false }) || canvas.getContext('experimental-webgl');
-  if (!gl) { wrap.classList.remove('is-entering'); wrap.append(h('p', { class: 'muted' }, 'المتصفح ده مش بيدعم WebGL، فمش هنقدر نعرض عالم الذرات. الأرقام تحت شغالة عادي.')); return wrap; }
+  if (!gl) { wrap.classList.remove('is-entering'); wrap.append(h('p', { class: 'muted' }, tr('aw.38'))); return wrap; }
 
   const progP = program(gl, VS_POINT, FS_POINT), progL = program(gl, VS_LINE, FS_LINE);
   const aPosP = gl.getAttribLocation(progP, 'aPos'), aColP = gl.getAttribLocation(progP, 'aColor'), aSizeP = gl.getAttribLocation(progP, 'aSize');
