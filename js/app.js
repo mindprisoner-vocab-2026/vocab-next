@@ -42,6 +42,16 @@ export function parseHash() {
   const raw = location.hash.replace(/^#\/?/, ''); const [path, query = ''] = raw.split('?');
   const [name = '', ...rest] = path.split('/'); return { name, arg: rest.join('/'), params: Object.fromEntries(new URLSearchParams(query)) };
 }
+// الكود والترجمات وكل الملفات وحدة واحدة: أي تنقّل بعد نشر نسخة جديدة بيشوف رقم النسخة الحالي في sw.js، ولو اختلف عن النسخة اللي اتحمّل منها التطبيق بنعيد التحميل بدل ما صفحة جديدة تشتغل على ملف ترجمة قديم (مفاتيح خام).
+let BUILD = ''; let lastBuildCheck = 0;
+const readBuild = async () => { try { const r = await fetch('./sw.js', { cache: 'no-store' }); if (!r.ok) return ''; const m = /VERSION\s*=\s*'([^']+)'/.exec(await r.text()); return m ? m[1] : ''; } catch { return ''; } };
+readBuild().then((v) => { if (!BUILD) BUILD = v; });
+async function staleBuild() {
+  const now = Date.now(); if (!BUILD || now - lastBuildCheck < 2000) return false; lastBuildCheck = now;
+  const v = await readBuild(); if (!v || v === BUILD) return false;
+  try { const k = 'kalima-build-reload'; if (sessionStorage.getItem(k) === v) return false; sessionStorage.setItem(k, v); } catch { /* ignore */ }
+  return true;
+}
 async function route() {
   const token = ++renderToken; const { name, arg, params } = parseHash(); const host = main();
   document.querySelectorAll('nav.tabs a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href').slice(2).split('/')[0] === (name === 'list' ? 'lists' : name === 'word' ? '' : name === 'review' ? 'quiz' : name)));
@@ -49,6 +59,7 @@ async function route() {
   clear(host); const loader = routes[name]; if (!loader) { host.append(notice(t('err.page_missing'), 'error'), h('a', { class: 'btn', href: '#/' }, t('nav.home'))); return; }
   host.append(spinner(t('loading.page')));
   try {
+    if (await staleBuild()) { location.reload(); return; }
     const render = await loader(); if (token !== renderToken) return; clear(host);
     await render(host, { arg, params });
     if (token === renderToken) { window.scrollTo(0, 0); document.title = t('app.name') + ' · ' + t(TITLES[name] || 'title.home'); host.focus({ preventScroll: true }); host.classList.add('enter'); setTimeout(() => host.classList.remove('enter'), 700); }
