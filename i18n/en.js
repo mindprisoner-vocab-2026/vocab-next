@@ -1381,4 +1381,6 @@ export default {
   "wc.pron_heard": "Heard: {h}",
   "wc.pron_off": "The underlined letters were not heard right. Try again.",
   "wc.pron_perfect": "Everything was heard right.",
+  "ls.done": "That was the whole list.",
+  "ls.again": "Start again",
 };
