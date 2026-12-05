@@ -190,6 +190,8 @@ export function pickAlt(list, pos = '') {
 // نفس النداء بس لأي لغة هدف (de, fr, ar). مفتاح الكاش بيشيل اللغة، فكل لغة بتتحفظ لوحدها.
 const sensesInflight = new Map();
 export async function senses(term, tl = 'ar') {
+  // وضع التوفير: مفيش أي نداء ترجمة — ولا من الكاش — عشان الصفحة تحترم السويتش وتوري «ترجم».
+  if (await blockedNow()) { noteBlocked('translate'); return null; }
   const key = (tl === 'ar' ? 'gtx2:' : 'gtx2:' + tl + ':') + term.toLowerCase();
   const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return null;
