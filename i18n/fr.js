@@ -1668,4 +1668,6 @@ export default {
   "ap.my_rename": "Renommer",
   "ap.my_delete": "Supprimer le thème",
   "ap.my_full": "Cinq thèmes enregistrés — supprime-en un d'abord",
+  "tts.cooldown": "L'audio n'est pas disponible pour le moment — le service est saturé. Réessaie dans un instant.",
+  "tts.unavailable": "Impossible de charger l'audio pour le moment. Réessaie.",
 };
