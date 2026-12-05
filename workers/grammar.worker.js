@@ -15,8 +15,12 @@ async function load(config) {
   cfg = config;
   const m = config.model || {};
   // لو الموديل على GitHub Release: remoteHost + remotePathTemplate في ai-config.json
-  if (m.remote_host) env.remoteHost = m.remote_host;
-  if (m.remote_path_template) env.remotePathTemplate = m.remote_path_template;
+  if (m.remote_host) {
+    // الموديل من عندنا: worker بيقدم ملفات الـRelease بمسارات المكتبة. بنقفل المحلي عشان مفيش طلب فاشل الأول.
+    env.allowLocalModels = false;
+    env.remoteHost = m.remote_host;
+    env.remotePathTemplate = m.remote_path_template || '{model}/';
+  }
   const t0 = performance.now();
   gen = await pipeline(m.task || 'text2text-generation', m.repo, {
     dtype: m.dtype || 'q8',
