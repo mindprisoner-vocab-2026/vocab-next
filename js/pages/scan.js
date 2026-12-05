@@ -114,6 +114,15 @@ export async function render(host, ctx = {}) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hidePop(); });
   window.addEventListener('hashchange', () => { pop.remove(); if (ra) raStop(false); stopDocRead(); }, { once: true });
   const shortDef = (d) => { let t = String(d || '').trim(); const m = t.match(/^\([^)]*\)\s*(.+)$/); if (m && m[1].length > 8) t = m[1]; return t.length > 64 ? t.slice(0, 61).replace(/\s+\S*$/, '') + '…' : t; };
+  // قاموس ألماني→عربي محلي: الباكدج بيتحمّل مرة واحدة ويفضل في الكاش.
+  let deDictP = null;
+  function deDict() {
+    if (!deDictP) deDictP = fetch('data/packs/core-de.json', { cache: 'force-cache' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { const m = new Map(); for (const e of (d && d.words) || []) if (e && e.ar) m.set(String(e.w).toLowerCase(), { ar: e.ar, mt: e.src === 'mt' }); return m; })
+      .catch(() => { deDictP = null; return null; });
+    return deDictP;
+  }
   async function readWord(tok, opts = {}) {
     const w = tok.dataset.w; const sentence = sentenceFor(tok); let baseTerm = w; activeTok?.classList.remove('active'); activeTok = tok; tok.classList.add('active'); closeSheet();
     if (isDocReading()) stopDocRead();
@@ -128,7 +137,14 @@ export async function render(host, ctx = {}) {
       pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word', dir: wLang === 'ar' ? 'rtl' : 'ltr', lang: wLang }, w), h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again_aria', { w }), onclick: say2 }, icon('volume'))), gl);
       prefetchRemote(wLang, w); // نجهّز الصوت من دلوقتي عشان أول دوسة تبقى جاهزة
       placePop(tok);
-      if (wLang === 'de') { gl.textContent = tr('scan.de_no_dict'); placePop(tok); return; }
+      if (wLang === 'de') {
+        const dict = await deDict();
+        if (activeTok !== tok) return;
+        const hit = dict && (dict.get(w.toLowerCase()) || dict.get(w));
+        if (hit) gl.textContent = hit.mt ? hit.ar + ' · ' + tr('wc.mt_gloss') : hit.ar;
+        else gl.textContent = tr('scan.de_no_dict');
+        placePop(tok); return;
+      }
       if (!isOnline()) { gl.textContent = tr('scan.needs_net_tr'); placePop(tok); return; }
       try { const r2 = await translateToEnglish(w); const ws = (r2 && r2.words) || []; if (activeTok !== tok) return; gl.textContent = ws.length ? ws.slice(0, 4).join(' · ') : tr('scan.no_translation'); } catch { if (activeTok !== tok) return; gl.textContent = tr('scan.no_translation'); }
       placePop(tok); return;
