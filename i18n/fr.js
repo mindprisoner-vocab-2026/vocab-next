@@ -595,6 +595,7 @@ export default {
   "scan.page_alt": "Page sélectionnée",
   "scan.sel_words_aria": "Mots sélectionnés",
   "scan.tts_unavailable": "La prononciation n'est pas disponible sur cet appareil.",
+  "tts.no_ar_voice": "Aucune voix arabe n'est installée sur cet appareil, le mot s'affiche donc sans audio. Tu peux en installer une dans les réglages de l'appareil ou du navigateur.",
   "scan.help_long": "Touche un mot pour l'entendre et voir son sens. Fais glisser ton doigt sur un passage pour le sélectionner et le copier. Les mots soulignés sont déjà dans tes listes.",
   "scan.pos_word": "mot",
   "scan.copied": "Copié.",
