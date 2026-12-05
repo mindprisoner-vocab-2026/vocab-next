@@ -64,3 +64,6 @@ export function arCount(n, one, two, few, many) {
 }
 export const arDays = (n) => (Number(n) === 2 ? 'يومين' : arCount(n, 'يوم', 'يومين', 'أيام', 'يوم'));
 export const arWords = (n) => (Number(n) === 2 ? 'كلمتين' : arCount(n, 'كلمة', 'كلمتين', 'كلمات', 'كلمة'));
+
+// عزل نص لاتيني جوه جملة عربي (FSI…PDI): الأقواس والنقطة بتتنقل مكانها من غير العزل ده.
+export const iso = (s) => (s === undefined || s === null || s === '' ? s : '\u2068' + s + '\u2069');
