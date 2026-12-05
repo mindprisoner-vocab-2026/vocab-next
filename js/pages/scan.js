@@ -149,7 +149,7 @@ export async function render(host, ctx = {}) {
       if (wLang === 'ar' && isBlocked('translate')) {
         const tb = h('button', { class: 'btn small', type: 'button', 'aria-label': tr('scan.tr_btn'), onclick: async () => {
           tb.disabled = true; tb.textContent = '…'; let out = '';
-          try { const r3 = await translateToEnglish(w); out = ((r3 && r3.words) || []).slice(0, 4).join(' · '); } catch { /* none */ }
+          try { const r3 = await translateToEnglish(w, { force: true }); out = ((r3 && r3.words) || []).slice(0, 4).join(' · '); } catch { /* none */ }
           if (activeTok !== tok) return;
           if (out) { gl.textContent = out; tb.remove(); placePop(tok); return; }
           toast(tr('scan.no_translation'), 'info'); tb.textContent = tr('scan.tr_btn'); tb.disabled = false;
