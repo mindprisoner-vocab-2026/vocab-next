@@ -1102,3 +1102,15 @@ html:not([lang=ar]) .tabs a span{line-height:1.35!important;padding-top:1px}
 .pill-btn{border:0;font:inherit;font-family:inherit;font-weight:800;cursor:pointer;min-height:34px;padding:4px 10px;-webkit-tap-highlight-color:transparent}
 .pill-btn:active{transform:scale(.96)}
 .pill-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* قارئ المستندات: نفس الكلمات القابلة للضغط، بس بتنسيق الملف (عناوين، باراجرافات، قوايم، عريض) */
+.doc-mode{direction:ltr;text-align:start}
+.doc-mode .doc-block{margin:0 0 .7rem}
+.doc-mode h1.doc-block{font-size:1.45rem;line-height:1.5;margin:0 0 .5rem}
+.doc-mode h2.doc-block{font-size:1.25rem;line-height:1.5;margin:.4rem 0 .5rem}
+.doc-mode h3.doc-block{font-size:1.1rem;line-height:1.6;margin:.3rem 0 .4rem}
+.doc-mode h4.doc-block{font-size:1rem;line-height:1.6;margin:.2rem 0 .3rem}
+.doc-mode .doc-list{margin:0 0 .7rem;padding-inline-start:1.4rem}
+.doc-mode li.doc-block{margin:0 0 .35rem}
+.doc-mode .doc-block strong{font-weight:800}
+.doc-mode .doc-block em{font-style:italic}
