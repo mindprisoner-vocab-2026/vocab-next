@@ -1210,7 +1210,7 @@ body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;p
 
 /* المستندات: تنسيق محفوظ */
 .doc-img{display:block;max-width:100%;height:auto;margin:12px 0;border-radius:10px}
-.doc-table-wrap{overflow-x:auto;margin:12px 0}
+.doc-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;margin:12px 0;padding-bottom:2px}
 .doc-table{border-collapse:collapse;width:100%;font-size:.95rem}
 .doc-table td{border:1px solid rgba(128,128,128,.35);padding:6px 8px;vertical-align:top}
 .doc-link{color:var(--primary-text,var(--primary));text-decoration:underline;text-underline-offset:2px;word-break:break-word}
