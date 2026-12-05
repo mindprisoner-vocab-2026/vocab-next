@@ -3,11 +3,12 @@ import { h, ar, clear } from '../js/dom.js';
 import { speak, speechSupported } from '../services/speechService.js';
 import { recordAnswer, saveResult } from '../js/store.js';
 import { fmtDuration, arNum } from '../js/utils.js';
+import { t as tr } from '../js/i18n.js';
 
 // Runs a list of questions inside `host`. Stops at the last question or when timeLimitSec runs out (whichever is first).
 export function runSession(host, questions, { kind = 'quiz', title = '', timeLimitSec = 0, listIds = [], onExit } = {}) {
   let idx = 0, correct = 0; const wrong = []; const started = Date.now(); let finished = false, answered = false, timer;
-  const timerEl = h('span', { class: 'timer', role: 'timer', 'aria-label': 'الوقت الباقي' });
+  const timerEl = h('span', { class: 'timer', role: 'timer', 'aria-label': tr('qr.1') });
   const tick = () => { const left = Math.max(0, timeLimitSec - (Date.now() - started) / 1000); clear(timerEl); timerEl.append(icon('clock'), ' ' + fmtDuration(left)); if (left <= 0) finish(true); };
   if (timeLimitSec) { tick(); timer = setInterval(tick, 500); }
   const onKey = (e) => {
@@ -25,34 +26,34 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
       if (answered || finished) return; answered = true; if (ok) correct++; else wrong.push(q.term);
       recordAnswer(q.term, ok);
       feedback.className = 'feedback ' + (ok ? 'ok' : 'bad');
-      clear(feedback); feedback.append(...(ok ? [icon('check'), ' صح!'] : [icon('x'), ' مش مظبوط. الإجابة: ' + q.answerText + (q.reveal ? ` (“${q.reveal}”)` : '')]));
+      clear(feedback); feedback.append(...(ok ? [icon('check'), tr('qr.2')] : [icon('x'), tr('qr.wrong_answer', { answer: q.answerText }) + (q.reveal ? ` (“${q.reveal}”)` : '')]));
       if (q.example) feedback.append(h('div', { class: 'q-example', dir: 'ltr', lang: 'en' }, q.example));
-      next.append(h('button', { class: 'btn primary wide', id: 'next-btn', onclick: () => { idx++; idx >= questions.length ? finish(false) : show(); } }, idx + 1 >= questions.length ? 'خلّص' : 'التالي ›'));
+      next.append(h('button', { class: 'btn primary wide', id: 'next-btn', onclick: () => { idx++; idx >= questions.length ? finish(false) : show(); } }, idx + 1 >= questions.length ? tr('qr.4') : tr('qr.5')));
       if (!q.free) host.querySelector('#next-btn')?.focus();
       setTimeout(() => { try { next.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch { /* older browsers */ } }, 60);
     };
     let body;
     if (q.free) {
-      const input = h('input', { class: 'input', type: 'text', autocomplete: 'off', autocapitalize: 'none', 'aria-label': 'إجابتك', placeholder: 'اكتب إجابتك' });
+      const input = h('input', { class: 'input', type: 'text', autocomplete: 'off', autocapitalize: 'none', 'aria-label': tr('qr.6'), placeholder: tr('qr.7') });
       const submit = () => { if (answered) return; const ok = input.value.trim().toLowerCase() === q.answerText.toLowerCase(); input.disabled = true; done(ok, input.value); };
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.stopPropagation(); submit(); } });
-      body = h('div', {}, h('p', { class: 'muted' }, 'تلميح: ' + q.hint), input, h('button', { class: 'btn primary wide', onclick: submit }, 'اتأكد'));
+      body = h('div', {}, h('p', { class: 'muted' }, tr('qr.hint', { hint: q.hint })), input, h('button', { class: 'btn primary wide', onclick: submit }, tr('qr.9')));
       setTimeout(() => input.focus(), 50);
     } else {
       body = h('div', { class: 'options' + (q.options.some((o) => o.img) ? ' img-options' : '') }, q.options.map((o, i) => {
-        const b = h('button', { class: 'option', 'aria-label': `اختيار ${i + 1}: ${o.text || 'صورة'}`, onclick: () => {
+        const b = h('button', { class: 'option', 'aria-label': tr('qr.option_aria', { n: i + 1, text: o.text || tr('qr.10') }), onclick: () => {
           if (answered) return; host.querySelectorAll('.option').forEach((x, j) => { x.disabled = true; if (q.options[j].correct) x.classList.add('right'); });
           if (!o.correct) b.classList.add('wrongpick'); done(o.correct, o.text);
-        } }, h('span', { class: 'num' }, arNum(i + 1)), o.img ? h('img', { src: o.img, alt: 'صورة اختيار ' + arNum(i + 1) }) : (o.ar ? ar(o.text) : h('span', {}, o.text)));
+        } }, h('span', { class: 'num' }, arNum(i + 1)), o.img ? h('img', { src: o.img, alt: tr('qr.img_alt', { n: i + 1 }) }) : (o.ar ? ar(o.text) : h('span', {}, o.text)));
         return b;
       }));
     }
     host.append(
-      h('div', { class: 'quiz-top' }, h('span', { class: 'muted' }, `${title ? title + ' · ' : ''}السؤال ${arNum(idx + 1)} من ${arNum(questions.length)}`), timeLimitSec ? timerEl : null),
+      h('div', { class: 'quiz-top' }, h('span', { class: 'muted' }, (title ? title + ' · ' : '') + tr('qr.progress', { n: idx + 1, total: questions.length })), timeLimitSec ? timerEl : null),
       h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': questions.length, 'aria-valuenow': idx }, h('div', { style: `width:${(idx / questions.length) * 100}%` })),
       h('div', { class: 'card q-card' }, h('span', { class: 'badge' }, q.label), h('h2', { class: 'q-prompt' }, q.prompt),
         q.arabic ? h('div', { class: 'short-ar big' }, ar(q.arabic)) : null, q.sentence ? h('p', { class: 'q-sentence' }, q.sentence) : null,
-        q.audio || q.speak ? h('button', { class: 'btn', 'aria-label': 'شغّل الصوت', onclick: () => speak(q.audio || q.speak, 'us', {}) }, [icon('volume'), ' ' + (speechSupported() ? 'شغّل' : 'شغّل (مش متاح)')]) : null,
+        q.audio || q.speak ? h('button', { class: 'btn', 'aria-label': tr('qr.12'), onclick: () => speak(q.audio || q.speak, 'us', {}) }, [icon('volume'), ' ' + (speechSupported() ? tr('qr.13') : tr('qr.14'))]) : null,
         body, feedback, next));
     if (q.audio) setTimeout(() => speak(q.audio, 'us', {}), 250);
   }
@@ -64,11 +65,11 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
     const need = [...new Set(wrong)];
     if (total) await saveResult({ kind, total, correct, durationSec, wrongTerms: need, listIds });
     const stat = (n, l) => h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l));
-    host.append(h('div', { class: 'card results' }, h('h2', {}, timeUp ? "خلص الوقت!" : (acc >= 80 ? 'تحفة!' : 'خلصت الجلسة')),
-      h('div', { class: 'stats-grid' }, stat(`${arNum(correct)}/${arNum(total)}`, 'النتيجة'), stat(arNum(correct), 'صح'), stat(arNum(wrongN), 'غلط'), stat(arNum(acc) + '٪', 'الدقة')),
-      h('p', { class: 'muted' }, 'وقت المذاكرة: ' + fmtDuration(durationSec)),
-      need.length ? h('div', {}, h('h3', {}, 'كلمات محتاجة مراجعة'), h('div', { class: 'row gap wrap' }, need.map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t)))) : h('p', {}, total ? 'مفيش غلط. مفيش حاجة تراجعها.' : 'مفيش أسئلة اتجاوبت.'),
-      h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: () => onExit?.() }, 'تم'))));
+    host.append(h('div', { class: 'card results' }, h('h2', {}, timeUp ? tr('qr.15') : (acc >= 80 ? tr('qr.16') : tr('qr.17'))),
+      h('div', { class: 'stats-grid' }, stat(`${arNum(correct)}/${arNum(total)}`, tr('qr.18')), stat(arNum(correct), tr('qr.19')), stat(arNum(wrongN), tr('qr.20')), stat(tr('qr.acc_value', { n: acc }), tr('qr.22'))),
+      h('p', { class: 'muted' }, tr('qr.study_time', { time: fmtDuration(durationSec) })),
+      need.length ? h('div', {}, h('h3', {}, tr('qr.24')), h('div', { class: 'row gap wrap' }, need.map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t)))) : h('p', {}, total ? tr('qr.25') : tr('qr.26')),
+      h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: () => onExit?.() }, tr('qr.27')))));
   }
   show();
   return { stop: () => { finished = true; cleanup(); } };
