@@ -12,7 +12,7 @@ export async function streakGuardCard({ streak = 0 } = {}) {
   const month = todayKey().slice(0, 7);
   let used = (await kvGet('streakRestoreMonth')) === month;
 
-  const chips = h('div', { class: 'seg-toggle wrap', role: 'group', 'aria-label': tr('pr.off_title') });
+  const chips = h('div', { class: 'row gap wrap', role: 'group', 'aria-label': tr('pr.off_title'), style: 'margin:.5rem 0 .2rem' });
   const note = h('p', { class: 'muted small', style: 'margin:.4rem 0 0' });
   const rMsg = h('p', { class: 'muted small', style: 'margin:.4rem 0 0' });
   const rBtn = h('button', { class: 'btn', type: 'button', onclick: onRestore }, tr('pr.restore_btn'));
@@ -20,7 +20,7 @@ export async function streakGuardCard({ streak = 0 } = {}) {
   function paintChips() {
     const items = [[null, tr('pr.off_none')], ...[0, 1, 2, 3, 4, 5, 6].map((i) => [i, wdName(i)])];
     chips.replaceChildren(...items.map(([v, label]) => h('button', {
-      type: 'button', class: 'seg-btn' + (v === dayOff ? ' on' : ''), 'aria-pressed': v === dayOff ? 'true' : 'false',
+      type: 'button', class: 'btn' + (v === dayOff ? ' primary' : ''), 'aria-pressed': v === dayOff ? 'true' : 'false', style: 'padding:.35rem .7rem;font-size:.85rem',
       onclick: async () => { dayOff = v; await saveSettings({ dayOff: v }); paintChips(); paintNote(); bus.dispatchEvent(new Event('change')); },
     }, label)));
   }
