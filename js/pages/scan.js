@@ -343,24 +343,62 @@ export async function render(host, ctx = {}) {
     for (let bi = 0; bi < blocks.length; bi++) {
       const b = blocks[bi];
       // صورة من المستند: بتتعرض زي ما هي، مش مربع فاضي.
-      if (b.tag === 'img' && b.src) { textHost.append(h('img', { class: 'doc-img', src: b.src, alt: b.alt || '', loading: 'lazy' })); continue; }
+      if (b.tag === 'img' && b.src) {
+        const img = h('img', { class: 'doc-img', src: b.src, alt: b.alt || '', loading: 'lazy' });
+        // عرض الصورة زي ما هو في الملف (نسبة من عرض نص الصفحة)، مش 100% ومش أيقونة.
+        if (b.pct) img.style.width = b.pct + '%';
+        if (b.alt) textHost.append(h('figure', { class: 'doc-fig' }, img, h('figcaption', { class: 'doc-cap' }, b.alt)));
+        else textHost.append(img);
+        continue;
+      }
       // جدول: صفوف وخلايا حقيقية، والكلمات جواها لسه قابلة للضغط.
       if (b.tag === 'table' && b.rows) {
-        const firstRow = (b.rows[0] || []).map((c) => c.map((r) => r.text).join(' ')).join(' ');
+        const cellRuns = (c) => (c && c.runs) || (Array.isArray(c) ? c : []);
+        const firstRow = (b.rows[0] || []).map((c) => cellRuns(c).map((r) => r.text).join(' ')).join(' ');
         const arTable = /[\u0600-\u06FF]/.test(firstRow);
-        const tbl = h('table', { class: 'doc-table', dir: arTable ? 'rtl' : 'ltr' });
+        const tbl = h('table', { class: 'doc-table' + (b.plain ? ' doc-table-plain' : ''), dir: arTable ? 'rtl' : 'ltr' });
+        // عروض الأعمدة الحقيقية من w:gridCol: الجدول بيعرض بنفس نسب الأعمدة في الملف.
+        const grid = Array.isArray(b.grid) ? b.grid : [];
+        const total = grid.reduce((a, n) => a + n, 0);
+        if (total > 0) {
+          tbl.style.tableLayout = 'fixed';
+          tbl.append(h('colgroup', {}, ...grid.map((w) => h('col', { style: `width:${((w / total) * 100).toFixed(2)}%` }))));
+          if (grid.length >= 5) tbl.style.minWidth = (grid.length * 64) + 'px';
+        }
+        // الدمج الرأسي (vMerge): الصفوف اللي بعدها بتزود rowSpan للخلية اللي فوق بدل ما تعمل خلية جديدة.
+        let anchors = new Map();
         for (const row of b.rows) {
           const trEl = h('tr', {});
+          const fresh = new Map();
+          const carried = new Set();
+          let col = 0;
           for (const cell of row) {
+            const runs = cellRuns(cell);
+            const span = Math.max(1, (cell && cell.span) || 1);
+            if (cell && cell.vmerge === 'continue' && anchors.has(col)) {
+              const a = anchors.get(col);
+              a.rowSpan = (Number(a.rowSpan) || 1) + 1;
+              carried.add(col);
+              col += span;
+              continue;
+            }
             const td = h('td', {});
-            for (const run of cell) {
+            if (span > 1) td.colSpan = span;
+            if (cell && cell.fill) td.style.background = '#' + cell.fill;
+            for (const run of runs) {
               const tagN = run.bold ? 'strong' : run.italic ? 'em' : (run.underline ? 'span' : '');
               const wrap = tagN ? h(tagN, run.underline ? { style: 'text-decoration:underline' } : {}) : td;
               if (tokensInto(wrap, run.text)) any = true;
               if (wrap !== td) td.append(wrap);
             }
             trEl.append(td);
+            fresh.set(col, td);
+            col += span;
           }
+          const next = new Map();
+          for (const [k, v] of anchors) if (carried.has(k)) next.set(k, v);
+          for (const [k, v] of fresh) next.set(k, v);
+          anchors = next;
           tbl.append(trEl);
         }
         textHost.append(h('div', { class: 'doc-table-wrap' }, tbl));
@@ -368,7 +406,7 @@ export async function render(host, ctx = {}) {
       }
       if (b.tag === 'page') { const sep = h('div', { class: 'doc-page-sep' }, tr('scan.page_n', { n: arNum(b.n) })); sep.dataset.bi = bi; sep.dataset.pn = String(b.n); textHost.append(sep); continue; }
       const tag = ['h1', 'h2', 'h3', 'h4', 'p', 'li'].includes(b.tag) ? b.tag : 'p';
-      const el = h(tag, { class: 'doc-block doc-' + tag, dir: dirOf(b.runs.map((r) => r.text).join('')), 'data-bi': bi });
+      const el = h(tag, { class: 'doc-block doc-' + (b.tag === 'caption' ? 'caption' : tag), dir: dirOf(b.runs.map((r) => r.text).join('')), 'data-bi': bi });
       for (const run of b.runs) {
         const tagN2 = run.bold ? 'strong' : run.italic ? 'em' : (run.underline ? 'span' : '');
         const wrap = tagN2 ? h(tagN2, run.underline ? { style: 'text-decoration:underline' } : {}) : el;
