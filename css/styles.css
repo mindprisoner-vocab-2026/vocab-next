@@ -1193,3 +1193,5 @@ body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;p
 .q-card{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 /* زر «خلص» ما ينزلش تحت شريط التابات لما السؤال بيتجاوب (scrollIntoView مش واخد باله من البار الثابت) */
 #next-btn,.q-card .btn.wide{scroll-margin-bottom:calc(100px + env(safe-area-inset-bottom))}
+/* الاختيارات: آخر اختيار ما ينزلش تحت شريط التابات */
+.option{scroll-margin-bottom:calc(100px + env(safe-area-inset-bottom))}
