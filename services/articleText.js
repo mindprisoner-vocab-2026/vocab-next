@@ -11,9 +11,11 @@ export function articleText(html) {
   const raw = String(html || '');
   const d = new DOMParser().parseFromString(raw, 'text/html');
   d.querySelectorAll('script,style,nav,footer,header,aside,form,noscript').forEach((n) => n.remove());
-  let paras = [...d.querySelectorAll('article p, main p, p')].map((p) => p.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  // العناوين وسطور الجدول داخلة مع الفقرات: فهرس الكتاب في Gutenberg عنوان h2 وجدول تحته، ومش هيبان
+  // لو قريت الفقرات لوحدها. في المقالات العناوين القصيرة بتتشال بعدين زي أي سطر قصير.
+  let paras = [...d.querySelectorAll('p, h1, h2, h3, h4, tr')].map((p) => p.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
   // كتاب نصّي (.txt) مالوش وسوم: الصفحة كلها بتبقى فقرة واحدة طويلة، فبنقسّمها بسطر فاضي عشان الفهرس والفصول يتشافوا.
-  if (!/<p[\s>]/i.test(raw) && raw.length > 2000) {
+  if (!/<(p|h[1-4]|div)[\s>]/i.test(raw) && raw.length > 2000) {
     paras = raw.replace(/\r/g, '').split(/\n{2,}/).map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
   }
   // كتب Project Gutenberg: النص الحقيقي محصور بين علامتي البداية والنهاية
