@@ -7,6 +7,8 @@ const DOMAIN = '@users.kalima.app';
 export const emailOf = (u) => String(u).toLowerCase() + DOMAIN;
 export const validUsername = (u) => /^[a-z0-9_]{3,20}$/.test(u);
 
+export const communityConfig = () => ({ url: URL_, key: KEY });
+
 const load = () => { try { return JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch { return null; } };
 const save = (s) => { if (s) localStorage.setItem(SKEY, JSON.stringify(s)); else localStorage.removeItem(SKEY); };
 export const session = () => load();
@@ -102,23 +104,14 @@ export const cheer = async (id) => {
 };
 export const uncheer = (id) => rest('DELETE', `cheers?event_id=eq.${id}&user_id=eq.${load().user_id}`);
 
-// نشر قايمة بنفس الاسم بيسيب صف واحد بس (المفتاح: الصاحب + الاسم).
-// التعديل المباشر على الصف مقفول بصلاحيات قاعدة البيانات (البوليسي بتاعة التحديث مش موجودة)،
-// فبنعمل صف جديد بالكلمات الجديدة و بعدين نشيل القديم. الترتيب ده مقصود:
-// لو النت قطع بعد الإنشاء وقبل المسح، أسوأ حاجة صف مكرر زي الأول، ومفيش قايمة بتضيع.
+// نشر قايمة بنفس الاسم بيحدّث نفس الصف (بوليسي sl_owner_update على shared_lists بتسمح للمالك بس).
+// لو التحديث رجع صفر صفوف (حاجة في القاعدة اتغيرت) بننشر صف جديد بدل ما كلام المستخدم يضيع.
 export async function publishList(name, terms) {
   const me = load().user_id; const nm = String(name).slice(0, 60); const list = terms.slice(0, 300);
-  const rows = await rest('GET', `shared_lists?select=id&owner=eq.${me}&name=eq.${encodeURIComponent(nm)}`).catch(() => []);
-  if (rows && rows.length === 1) {
-    // صف واحد بنفس الاسم: بنستبدله (إنشاء الجديد الأول وبعدين مسح القديم، عشان مفيش قايمة تضيع لو النت قطع).
-    const made = await rest('POST', 'shared_lists', { owner: me, name: nm, terms: list }, 'return=representation');
-    try { await rest('DELETE', `shared_lists?id=eq.${rows[0].id}`); } catch { /* القديم بيفضل لو المسح فشل */ }
-    return made[0];
-  }
-  if (rows && rows.length > 1) {
-    // فيه أكتر من صف بنفس الاسم: بنضيف الجديد بس ومس بنلمس القديم، لحد ما قرار المستخدم ييجي في التكرارات.
-    const made = await rest('POST', 'shared_lists', { owner: me, name: nm, terms: list }, 'return=representation');
-    return made[0];
+  const rows = await rest('GET', `shared_lists?select=id&owner=eq.${me}&name=eq.${encodeURIComponent(nm)}&order=created_at.desc&limit=1`).catch(() => []);
+  if (rows && rows[0]) {
+    const upd = await rest('PATCH', `shared_lists?id=eq.${rows[0].id}`, { terms: list }, 'return=representation');
+    if (upd && upd.length) return upd[0];
   }
   const r = await rest('POST', 'shared_lists', { owner: me, name: nm, terms: list }, 'return=representation');
   await postEvent('list', { name: nm, n: list.length });
