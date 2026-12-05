@@ -26,6 +26,35 @@ function busyRow() {
   return p;
 }
 
+
+// ---- حفظ البيانات: حزمة الكلمات على الجهاز (اختياري) + نسبة FrequencyWords ----
+function dataSavingCard() {
+  const out = h('p', { class: 'muted small', role: 'status' }, t('st.pack_off'));
+  const core = h('button', { class: 'btn primary', type: 'button' }, t('st.pack_core_dl'));
+  const big = h('button', { class: 'btn', type: 'button' }, t('st.pack_big_dl'));
+  const show = (n) => { out.textContent = n ? t('st.pack_on', { n: arNum(n) }) : t('st.pack_off'); };
+  const load = async (path, key) => {
+    core.disabled = true; big.disabled = true; out.textContent = t('st.pack_working');
+    try {
+      const r = await fetch(path, { cache: 'force-cache' }); if (!r.ok) throw new Error('http');
+      const d = await r.json(); const words = (d.words || []).length;
+      if (!words) throw new Error('empty');
+      await kvSet(key, { words, at: Date.now(), src: d.src || '', lic: d.lic || '' });
+      show(words); toast(t('st.pack_done', { n: arNum(words) }), 'success');
+    } catch { out.textContent = t('st.pack_fail'); }
+    core.disabled = false; big.disabled = false;
+  };
+  core.addEventListener('click', () => load('data/packs/core-2000.json', 'pack:core'));
+  big.addEventListener('click', () => load('data/packs/big-20k.json', 'pack:big'));
+  kvGet('pack:big').then((v) => { if (v?.words) show(v.words); else kvGet('pack:core').then((c) => show(c?.words || 0)); }).catch(() => {});
+  return h('section', { class: 'card' },
+    h('h2', {}, [icon('download'), t('st.data_saving')]),
+    h('p', { class: 'muted small' }, t('st.data_lead')),
+    h('div', { class: 'row gap wrap' }, core, big),
+    out,
+    h('p', { class: 'muted small' }, t('st.attr')));
+}
+
 export async function render(host) {
   try { lastAt = (await kvGet('lastBackup')) || null; } catch { lastAt = null; }
   const s = await getSettings(); const msg = h('div', {});
@@ -90,7 +119,7 @@ export async function render(host) {
     }
   } }, [icon('share'), t('st.share_btn')]);
   try { if (navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'a.json', { type: 'application/json' })] })) shareBtn.style.display = ''; } catch { /* old browser: keep it hidden */ }
-    host.append(h('h1', {}, [icon('settings'), t('st.title')]), mig,
+    host.append(h('h1', {}, [icon('settings'), t('st.title')]), mig, dataSavingCard(),
     h('section', { class: 'card' }, h('h2', {}, t('st.sound_colors')), h('label', {}, t('st.accent'), accentSel),
       h('p', { class: 'muted small' }, t('st.theme_lead')), h('button', { class: 'btn primary', type: 'button', onclick: () => document.getElementById('theme-btn')?.click() }, [icon('palette'), t('st.open_theme')])),
     h('section', { class: 'card' }, h('h2', {}, [icon('bell'), t('st.wotd_title')]), h('p', { class: 'muted' }, t('st.wotd_lead')), wotdRow),
