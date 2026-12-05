@@ -7,6 +7,7 @@ import { fillArabic, saveEntry, lookupWord } from '../services/dictionaryService
 import { getMainImageUrl, imageCredit } from '../services/imageService.js';
 import { isOnline } from '../services/network.js';
 import { meaningTarget, meaningBundle, glossAt, defAt, isArabicText, langName } from '../services/meaningLang.js';
+import { glossCandidates } from '../services/translationService.js';
 import { getSettings, saveSettings, getNote, saveNote, getContexts, removeContext, sentencesWith, listsContaining, getState, setStatus, bus, fmtDue, kvGet, kvSet } from '../js/store.js';
 import { dbAll } from '../js/db.js';
 import { openAddToList } from './addToList.js';
@@ -116,8 +117,9 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   }
 
   let repaired = false;
+  const pickHost = h('div', { class: 'pick-host' });
   function draw() {
-    clear(root);
+    clear(root); clear(pickHost);
     const common = entry.meanings.filter((m) => m.common); const rest = entry.meanings.filter((m) => !m.common);
     const first = common[0] || entry.meanings[0];
     const pos = [...new Set(entry.meanings.map((m) => m.pos))].slice(0, 4);
@@ -132,9 +134,10 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       blockedImg ? h('p', { class: 'muted small no-img' }, tr('wc.no_image')) : imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: tr('wc.image_alt', { w: entry.term }), class: 'zoomable', title: tr('wc.zoom_hint'), onclick: () => openLightbox(imgUrl, entry.term, credit) }),
         h('figcaption', { class: 'muted small img-credit', title: credit }, tr('wc.image_credit', { c: credit }))) : null,
       first ? h('div', { class: 'summary' },
-        mShort(first) ? h('div', { class: 'short-ar big', dir: isArabicText(mShort(first)) ? 'rtl' : 'ltr' }, arText(mShort(first)), first.arSrc && first.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr(first.arSrc === 'unsure' ? 'wc.unsure_gloss' : 'wc.mt_gloss')) : null) : null,
+        // السطر الكبير قابل للضغط: بيفتح مرشحين المعنى، والمستخدم هو اللي بيحسم المعنى من جملته.
+        mShort(first) ? h('div', { class: 'short-ar big pickable', role: 'button', tabindex: '0', 'aria-label': tr('wc.pick_title'), dir: isArabicText(mShort(first)) ? 'rtl' : 'ltr', onclick: () => openPicker(first), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(first); } } }, arText(mShort(first)), (first.arCands && first.arCands.length <= 1 && first.arSrc !== 'dict') ? h('span', { class: 'badge dot', 'aria-hidden': 'true' }) : null) : null,
         first.def_en ? h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en) : null,
-        null) : null,
+        null) : null, pickHost,
       entry.arabicPending && isOnline() ? (arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => { translated = false; arFailed = false; arBusy = false; draw(); } }, tr('wc.retry'))) : h('p', { class: 'muted small' }, tr('wc.ar_loading'))) : null,
       common.map((m, i) => meaningBlock(m, i)),
       showAll ? rest.map((m, i) => meaningBlock(m, common.length + i)) : null,
@@ -217,4 +220,30 @@ function openLightbox(src, title, credit) {
   const overlay = h('div', { class: 'lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('wc.image_alt', { w: title }), onclick: close },
     btn, h('img', { src, alt: tr('wc.image_alt', { w: title }) }), h('div', { class: 'lb-cap' }, title + (credit ? ' \u00b7 ' + credit : '')));
   document.body.append(overlay); document.addEventListener('keydown', onKey); btn.focus();
+
+  // بيكر المعنى: لحد ٣ بدائل، والجملة اللي الكلمة اتخدت منها فوقهم لما تكون متخزنة.
+  // اختياره بيتحفظ (arUser) ومفيش أي حاجة آلية بتكتب فوقه، لكن يقدر يغيّره بنفسه في أي وقت.
+  async function openPicker(m) {
+    clear(pickHost);
+    let cands = (m.arCands && m.arCands.length) ? m.arCands : [];
+    if (!cands.length) {
+      try { cands = await glossCandidates(entry.term, m, 'ar', 3); } catch { cands = []; }
+      if (cands.length) { m.arCands = cands; await saveEntry(entry).catch(() => {}); }
+    }
+    const ctx = await getContexts(entry.term).catch(() => []);
+    const card = h('div', { class: 'card pick-card' }, h('p', { class: 'muted small' }, tr('wc.pick_title')));
+    if (ctx.length && ctx[0] && ctx[0].s) card.append(h('p', { class: 'pick-sentence', dir: 'ltr', lang: 'en' }, ctx[0].s));
+    if (!cands.length) { card.append(h('p', { class: 'muted small' }, tr('wc.pick_none'))); pickHost.append(card); return; }
+    for (const c of cands) {
+      const sel = c.g === m.short_ar;
+      card.append(h('button', { type: 'button', class: 'btn pick-opt' + (sel ? ' primary' : ''), 'aria-pressed': sel ? 'true' : 'false', onclick: async () => {
+        m.short_ar = c.g; m.arSrc = 'user'; m.arUser = 1;
+        await saveEntry(entry).catch(() => {});
+        toast(tr('wc.pick_saved'));
+        draw();
+      } }, [h('span', { class: 'pick-g', dir: 'rtl', lang: 'ar' }, c.g), h('span', { class: 'pick-meta' }, posAr(m.pos) + ((c.rev && c.rev.length) ? ' · ' + c.rev.slice(0, 3).join(', ') : ''))]));
+    }
+    pickHost.append(card);
+    try { card.scrollIntoView({ block: 'nearest' }); } catch { /* ignore */ }
+  }
 }
