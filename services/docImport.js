@@ -294,6 +294,43 @@ export function docKind(file) {
   return '';
 }
 
+
+// مقاسات المستند الأصلي (تقريبية): هوامش الصفحة، الخط الأساسي، وأحجام العناوين من styles.xml وtheme.
+async function docMeta(buffer, documentXml) {
+  const out = {};
+  try {
+    const styles = await unzipText(buffer, 'word/styles.xml');
+    const sdoc = new DOMParser().parseFromString(styles, 'application/xml');
+    const dd = sdoc.getElementsByTagName('w:docDefaults')[0];
+    const sz = dd?.getElementsByTagName('w:sz')[0];
+    if (sz) { const hp = Number(sz.getAttribute('w:val')); if (hp > 0) out.fsPt = hp / 2; }
+    const rf = dd?.getElementsByTagName('w:rFonts')[0];
+    const fam = rf && (rf.getAttribute('w:cs') || rf.getAttribute('w:ascii'));
+    if (fam) out.font = fam;
+    const heads = {};
+    for (const st of sdoc.getElementsByTagName('w:style')) {
+      const id = (st.getAttribute('w:styleId') || '').toLowerCase();
+      const m = id.match(/^heading([1-3])$/);
+      if (!m) continue;
+      const hsz = st.getElementsByTagName('w:sz')[0];
+      if (hsz) { const hp = Number(hsz.getAttribute('w:val')); if (hp > 0) heads['h' + m[1]] = hp / 2; }
+    }
+    if (Object.keys(heads).length) out.heads = heads;
+  } catch { /* مفيش ستايلات: القيم الافتراضية */ }
+  try {
+    const ddoc = new DOMParser().parseFromString(documentXml, 'application/xml');
+    const mar = ddoc.getElementsByTagName('w:pgMar')[0];
+    if (mar) {
+      const tw = (v) => { const n = Number(mar.getAttribute(v)); return n > 0 ? n : 0; };
+      const px = (n) => Math.round((n / 1440) * 96);
+      const top = px(tw('w:top')), bottom = px(tw('w:bottom')), left = px(tw('w:left')), right = px(tw('w:right'));
+      const clamp = (n) => Math.max(0, Math.min(48, n));
+      out.pad = { top: clamp(top), bottom: clamp(bottom), left: clamp(left), right: clamp(right) };
+    }
+  } catch { /* ignore */ }
+  return out;
+}
+
 // Returns { blocks, plain } or throws an Error with a machine-readable .code.
 export async function parseDocument(file) {
   const kind = docKind(file);
@@ -310,7 +347,8 @@ export async function parseDocument(file) {
     const media = await docxMedia(buffer);
     const blocks = blocksFromDocxXml(xml, media);
     if (!blocks.length) throw Object.assign(new Error('empty'), { code: 'empty' });
-    return { blocks, plain: plainOf(blocks) };
+    const meta = await docMeta(buffer, xml);
+    return { blocks, plain: plainOf(blocks), meta };
   }
   const text = await file.text();
   const blocks = kind === 'md' ? blocksFromMarkdown(text) : blocksFromPlain(text);
