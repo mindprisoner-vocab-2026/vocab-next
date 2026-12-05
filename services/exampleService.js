@@ -1,8 +1,11 @@
 // Extra example sentences from the Wiktionary REST API (free, keyless, CORS-enabled), used when the main dictionary
 // gives no example for a common meaning. Sentences are matched by part of speech, then attached in order.
 import { fetchJson } from './config.js';
+import { isBlocked, noteBlocked } from './dataSaver.js';
 const strip = (html) => String(html || '').replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 export async function fetchExamples(term) {
+  // وضع توفير البيانات: مفيش طلب أمثلة من الشبكة.
+  if (isBlocked('examples')) { noteBlocked('examples'); return []; }
   try {
     const json = await fetchJson('https://en.wiktionary.org/api/rest_v1/page/definition/' + encodeURIComponent(term.replace(/ /g, '_')));
     const out = [];
