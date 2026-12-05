@@ -328,13 +328,16 @@ export async function render(host, ctx = {}) {
       if (b.tag === 'img' && b.src) { textHost.append(h('img', { class: 'doc-img', src: b.src, alt: b.alt || '', loading: 'lazy' })); continue; }
       // جدول: صفوف وخلايا حقيقية، والكلمات جواها لسه قابلة للضغط.
       if (b.tag === 'table' && b.rows) {
-        const tbl = h('table', { class: 'doc-table' });
+        const firstRow = (b.rows[0] || []).map((c) => c.map((r) => r.text).join(' ')).join(' ');
+        const arTable = /[\u0600-\u06FF]/.test(firstRow);
+        const tbl = h('table', { class: 'doc-table', dir: arTable ? 'rtl' : 'ltr' });
         for (const row of b.rows) {
           const trEl = h('tr', {});
           for (const cell of row) {
             const td = h('td', {});
             for (const run of cell) {
-              const wrap = run.bold ? h('strong', {}) : run.italic ? h('em', {}) : td;
+              const tagN = run.bold ? 'strong' : run.italic ? 'em' : (run.underline ? 'span' : '');
+              const wrap = tagN ? h(tagN, run.underline ? { style: 'text-decoration:underline' } : {}) : td;
               if (tokensInto(wrap, run.text)) any = true;
               if (wrap !== td) td.append(wrap);
             }
@@ -349,7 +352,8 @@ export async function render(host, ctx = {}) {
       const tag = ['h1', 'h2', 'h3', 'h4', 'p', 'li'].includes(b.tag) ? b.tag : 'p';
       const el = h(tag, { class: 'doc-block doc-' + tag, dir: dirOf(b.runs.map((r) => r.text).join('')), 'data-bi': bi });
       for (const run of b.runs) {
-        const wrap = run.bold ? h('strong', {}) : run.italic ? h('em', {}) : el;
+        const tagN2 = run.bold ? 'strong' : run.italic ? 'em' : (run.underline ? 'span' : '');
+        const wrap = tagN2 ? h(tagN2, run.underline ? { style: 'text-decoration:underline' } : {}) : el;
         if (tokensInto(wrap, run.text)) any = true;
         if (wrap !== el) el.append(wrap);
       }
