@@ -1,4 +1,11 @@
 export default {
+  "a11y.skip": "Aller au contenu",
+  "a11y.home": "Kalima, accueil",
+  "a11y.settings": "Réglages et sauvegarde",
+  "a11y.counter": "Compteur d’apprentissage",
+  "a11y.nav": "Navigation principale",
+  "app.boot": "Un instant, Kalima se prépare…",
+  "net.offline_banner": "Tu es hors ligne. Les mots, listes, exercices et révisions enregistrés fonctionnent toujours. La recherche et les images ont besoin d’une connexion.",
   "app.name": "Kalima",
   "nav.home": "Accueil",
   "nav.text": "Texte",
