@@ -61,7 +61,7 @@ export async function render(host) {
   const whatsNew = () => {
     const box = h('details', { class: 'card' }, h('summary', {}, [icon('sparkles'), t('st.whatsnew')]));
     box.append(h('p', { class: 'muted small' }, t('st.whatsnew_lead')));
-    for (const it of WHATS_NEW) box.append(h('div', { class: 'whats-row' }, h('span', { class: 'whats-date muted small' }, it.d), h('span', { class: 'grow' }, it.t)));
+    for (const it of WHATS_NEW) box.append(h('div', { class: 'whats-row' }, h('span', { class: 'whats-date muted small' }, arNum(it.d)), h('span', { class: 'grow' }, it.t)));
     return box;
   };
   const mig = h('section', { class: 'card', dir: 'rtl', hidden: true });
