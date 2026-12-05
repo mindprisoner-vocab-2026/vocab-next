@@ -1771,4 +1771,10 @@ export default {
   "wr.ask_fail": "Questions are unavailable right now: ",
   "wr.no_mic": "Recording is not supported in this browser",
   "scan.near": "close to “{w}”",
+  "scan.hard_picked": "Picked {n} hard words — remove the ones you know, then tap Add to list.",
+  "scan.hard_none": "No hard words in this text.",
+  "scan.make_quiz": "Make questions",
+  "scan.quiz_making": "Preparing questions…",
+  "scan.quiz_none": "Could not build questions from this text.",
+  "scan.quiz_fail": "Questions are unavailable right now — try again.",
 };
