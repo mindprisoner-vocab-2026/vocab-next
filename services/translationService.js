@@ -64,7 +64,9 @@ export const arabicSenses = (term) => senses(term, 'ar');
 const toks = (s) => String(s || '').toLowerCase().match(/[a-z]{3,}/g) || [];
 // Returns one gloss per meaning in the target language ('' = nothing reliable).
 export async function glossesFor(term, meanings, tl = 'ar') {
-  const sn = await senses(term, tl); if (!sn) return null;
+  const sn = await senses(term, tl);
+  // مفيش قوائم معاني (المزوّد رافض اللغة دي): بنترجم الكلمة نفسها ونحطها معنى أول، بدل ما الكارت يرجع عربي.
+  if (!sn) { if (tl === 'ar') return null; const one = await translateToLang(term, tl).catch(() => ''); return meanings.map((m, i) => (i === 0 ? one : '')); }
   const single = !/\s/.test(term.trim()); const used = new Set(); const seenPos = {};
   return meanings.map((m, idx) => {
     const p = POS_MAP[String(m.pos || '').toLowerCase()] || String(m.pos || '').toLowerCase();
