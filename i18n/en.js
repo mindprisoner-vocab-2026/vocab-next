@@ -596,6 +596,7 @@ export default {
   "scan.sel_words_aria": "Selected words",
   "scan.tts_unavailable": "Pronunciation isn't available on this device.",
   "tts.no_ar_voice": "No Arabic voice is installed on this device, so the word shows without audio. You can install one in your device or browser settings.",
+  "tts.no_de_voice": "No German voice is installed on this device, so the text stays readable but silent. You can install one in your device or browser settings.",
   "scan.help_long": "Tap any word to hear it and see its meaning. Drag your finger over any part to select and copy it. Underlined words are already in your lists.",
   "scan.pos_word": "word",
   "scan.copied": "Copied.",
