@@ -1240,3 +1240,7 @@ body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;p
 .sk-page{display:flex;flex-direction:column;gap:10px;padding:12px 0}
 .sk-row{height:58px;border-radius:12px;background:rgba(128,128,128,.13);animation:skpulse 1.4s ease-in-out infinite}
 @keyframes skpulse{0%,100%{opacity:.55}50%{opacity:1}}
+
+/* ترجمة التعريف بتتبع سطر التعريف الإنجليزي، مش سطر تاني جنب المعنى */
+.def-pair{display:flex;flex-direction:column;gap:2px;margin:2px 0 6px}
+.def-pair .ar-def.def-tr{font-size:.92rem;opacity:.92;padding-inline-start:10px;border-inline-start:2px solid rgba(128,128,128,.25)}
