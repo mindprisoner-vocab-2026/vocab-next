@@ -67,3 +67,6 @@ export const arWords = (n) => (Number(n) === 2 ? 'كلمتين' : arCount(n, 'ك
 
 // عزل نص لاتيني جوه جملة عربي (FSI…PDI): الأقواس والنقطة بتتنقل مكانها من غير العزل ده.
 export const iso = (s) => (s === undefined || s === null || s === '' ? s : '\u2068' + s + '\u2069');
+
+// معنى عربي مكرر («ماكر، ماكر») بيتشال: نفس الكلمة مرتين مش معنى تاني.
+export const dedupeGloss = (s) => { const t = String(s == null ? '' : s); if (!t) return t; if (!/[,،;؛]/.test(t)) return t; const seen = new Set(); const out = []; for (const p of t.split(/\s*[,،;؛]\s*/)) { const k = p.trim(); if (!k || seen.has(k)) continue; seen.add(k); out.push(k); } return out.length ? out.join('، ') : t; };
