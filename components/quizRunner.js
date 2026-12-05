@@ -2,7 +2,7 @@ import { icon } from './icons.js';
 import { h, ar, clear } from '../js/dom.js';
 import { speak, speechSupported } from '../services/speechService.js';
 import { recordAnswer, saveResult } from '../js/store.js';
-import { fmtDuration, arNum } from '../js/utils.js';
+import { fmtDuration, arNum, iso } from '../js/utils.js';
 import { t as tr, num } from '../js/i18n.js';
 
 // Runs a list of questions inside `host`. Stops at the last question or when timeLimitSec runs out (whichever is first).
@@ -26,7 +26,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
       if (answered || finished) return; answered = true; if (ok) correct++; else wrong.push(q.term);
       recordAnswer(q.term, ok);
       feedback.className = 'feedback ' + (ok ? 'ok' : 'bad');
-      clear(feedback); feedback.append(...(ok ? [icon('check'), tr('qr.2')] : [icon('x'), tr('qr.wrong_answer', { answer: q.answerText }) + (q.reveal ? ` (“${q.reveal}”)` : '')]));
+      clear(feedback); feedback.append(...(ok ? [icon('check'), tr('qr.2')] : [icon('x'), tr('qr.wrong_answer', { answer: iso(q.answerText) }) + (q.reveal ? ` (“${iso(q.reveal)}”)` : '')]));
       if (q.example) feedback.append(h('div', { class: 'q-example', dir: 'ltr', lang: 'en' }, q.example));
       next.append(h('button', { class: 'btn primary wide', id: 'next-btn', onclick: () => { idx++; idx >= questions.length ? finish(false) : show(); } }, idx + 1 >= questions.length ? tr('qr.4') : tr('qr.5')));
       if (!q.free) host.querySelector('#next-btn')?.focus();
@@ -37,7 +37,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
       const input = h('input', { class: 'input', type: 'text', autocomplete: 'off', autocapitalize: 'none', 'aria-label': tr('qr.6'), placeholder: tr('qr.7') });
       const submit = () => { if (answered) return; const ok = input.value.trim().toLowerCase() === q.answerText.toLowerCase(); input.disabled = true; done(ok, input.value); };
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.stopPropagation(); submit(); } });
-      body = h('div', {}, h('p', { class: 'muted' }, tr('qr.hint', { hint: q.hint })), input, h('button', { class: 'btn primary wide', onclick: submit }, tr('qr.9')));
+      body = h('div', {}, h('p', { class: 'muted' }, tr('qr.hint', { hint: iso(q.hint) })), input, h('button', { class: 'btn primary wide', onclick: submit }, tr('qr.9')));
       setTimeout(() => input.focus(), 50);
     } else {
       body = h('div', { class: 'options' + (q.options.some((o) => o.img) ? ' img-options' : '') }, q.options.map((o, i) => {
