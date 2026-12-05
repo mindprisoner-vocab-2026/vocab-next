@@ -3,6 +3,12 @@ import { isBlocked, noteBlocked } from './dataSaver.js';
 import { fetchJson, SERVICE_CONFIG } from './config.js';
 import { kvGet, kvSet } from '../js/store.js';
 import { isOnline } from './network.js';
+import { isBlocked } from './dataSaver.js';
+
+// وضع التوفير: مفيش أي نداء ترجمة تلقائي على مستوى الشبكة. البوابة دي بتتقفل بس لما المستخدم يدوس «ترجم» بنفسه.
+let trForce = 0;
+export function setForceTranslate(on) { trForce = on ? trForce + 1 : Math.max(0, trForce - 1); }
+const trBlocked = (force) => !force && trForce === 0 && isBlocked('translate');
 
 const providers = {
   // Free, no key, rate limited (~5000 chars/day anonymous). Replace via your proxy for production volume.
@@ -106,6 +112,7 @@ async function gtxChunk(idxs, list, out, tl) {
 // النداءات بتتمشي واحدة ورا التانية: لو الكلمة بتتحمّل من مكانين في نفس اللحظة، التاني بيلاقي الترجمة في الكاش مش يبعتها تاني.
 let batchQueue = Promise.resolve();
 export async function translateBatch(texts, tl = 'ar') {
+  if (trBlocked()) return [];
   const list = (texts || []).map((t) => String(t || '').trim());
   const out = new Array(list.length).fill('');
   const work = async () => {
@@ -137,6 +144,7 @@ export async function translateBatch(texts, tl = 'ar') {
   return out;
 }
 export async function translateToArabic(text, opts = {}) {
+  if (trBlocked(opts.force)) return '';
   text = String(text || '').trim(); if (!text) return '';
   // وضع توفير البيانات: مفيش ترجمة تلقائية أول ما الكلمة تتفتح. اللي بيتنادى من زر «ترجم» بيعدّي بـ force.
   if (!opts.force && isBlocked('translate')) { noteBlocked('translate'); return ''; }
@@ -239,6 +247,7 @@ export async function glossPick(term, meanings, tl = 'ar') {
 // مرشحين المعنى للبيكر: نفس ترتيب glossPick، بس بنرجّع لحد ٣ بدائل مع ترجمتهم العكسية الإنجليزية
 // (مفيش مثال إنجليزي لكل معنى في البيانات، فالمترجم العكسي هو اللي بيفرّق بينهم).
 export async function glossCandidates(term, meaning, tl = 'ar', n = 3) {
+  if (trBlocked()) return [];
   const sn = await senses(term, tl).catch(() => null);
   if (!sn) return [];
   const p = POS_MAP[String(meaning?.pos || '').toLowerCase()] || String(meaning?.pos || '').toLowerCase();
@@ -321,7 +330,8 @@ async function wordFreq(w) { // occurrences per million words (Datamuse); null i
 async function isRealWord(w) { if (w.includes(' ')) return true; try { const j = await fetchJson('https://api.datamuse.com/words?max=1&sp=' + encodeURIComponent(w), { timeout: 3000 }); return j[0]?.word === w; } catch { return true; } }
 
 // -> { arabic, words: [english candidates, best first] }. Throws OfflineError / NotFoundError with a clear message.
-export async function translateToEnglish(arabicText) {
+export async function translateToEnglish(arabicText, opts = {}) {
+  if (trBlocked(opts.force)) return { arabic: String(arabicText || ''), words: [] };
   const text = String(arabicText || '').replace(/\s+/g, ' ').trim(); const key = 'ar2en:' + text;
   const cached = await kvGet(key); if (cached?.length) return { arabic: text, words: cached };
   if (!isOnline()) throw new OfflineError('Arabic search needs an internet connection to find the English word. Type the English word, or open a word you saved earlier.');
