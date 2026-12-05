@@ -878,6 +878,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   textHost.addEventListener('touchend', () => { pinch0 = 0; }, { passive: true });
   textHost.addEventListener('click', (e) => {
     if (sourceKind !== 'docx') return;
+    if (origStage) return;
     const hd = e.target.closest('h1.doc-block, h2.doc-block, h3.doc-block, h4.doc-block'); if (!hd) return;
     const lvl = Number(hd.tagName[1]); const sibs = [...textHost.children]; const at = sibs.indexOf(hd.parentElement && hd.parentElement.tagName === 'UL' ? hd.parentElement : hd);
     if (at < 0) return;
