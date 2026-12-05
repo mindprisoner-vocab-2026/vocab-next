@@ -117,9 +117,24 @@ function blocksFromDocxXml(xml, media = {}) {
 
 function blocksFromMarkdown(text) {
   const out = [];
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
+  const lines = text.split(/\r?\n/).map((l) => l.trim());
+  const cellsOf = (l) => l.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (!line) continue;
+    // جدول ماركداون: صفوف بتبدأ وتنتهي بـ |، وصف الفاصل ---|--- بينهم
+    if (line.startsWith('|') && line.includes('|', 1)) {
+      const rows = [];
+      let j = i;
+      while (j < lines.length && lines[j].startsWith('|')) {
+        const raw = lines[j];
+        if (!/^\|[\s:|-]+\|?$/.test(raw)) rows.push(cellsOf(raw).map((c) => parseInline(c)));
+        j++;
+      }
+      if (rows.length) { out.push({ tag: 'table', rows }); i = j - 1; continue; }
+    }
+    const img = line.match(/^!\[([^\]]*)\]\(([^)\s]+)[^)]*\)$/);
+    if (img && /^(https?:|data:|blob:)/i.test(img[2])) { out.push({ tag: 'img', src: img[2], alt: img[1] }); continue; }
     const h = line.match(/^(#{1,6})\s+(.*)$/);
     if (h) { out.push({ tag: h[1].length <= 2 ? 'h2' : 'h3', runs: parseInline(h[2]) }); continue; }
     const li = line.match(/^[-*•]\s+(.*)$/);
