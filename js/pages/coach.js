@@ -136,7 +136,10 @@ export async function render(host) {
     const fb = h('div', {}); const btns = it.options.map((o) => h('button', { class: 'btn', style: 'display:block;width:100%;margin:6px 0', dir: isArabic(o) ? 'rtl' : 'ltr', onclick: async () => {
       btns.forEach((b) => (b.disabled = true)); const ok = o === it.answer; if (ok) right++; await recordAnswer(it.term, ok);
       btns.forEach((b, k) => { if (it.options[k] === it.answer) b.classList.add('primary'); });
-      fb.append(h('p', {}, ok ? tr('coach.right') : tr('coach.wrong', { a: it.answer })), h('p', { class: 'muted small', dir: 'ltr' }, it.kind === 'blank' ? it.sentence : (it.sentence || '')), h('button', { class: 'btn primary', onclick: () => { i++; next(); } }, tr('coach.next'))); } }, o));
+      fb.append(h('p', { class: 'coach-fb' }, ok ? tr('coach.right') : tr('coach.wrong', { a: it.answer })), h('p', { class: 'muted small', dir: 'ltr' }, it.kind === 'blank' ? it.sentence : (it.sentence || '')), h('button', { class: 'btn primary', onclick: () => { i++; next(); } }, tr('coach.next')));
+      // سطر الرد (خصوصًا «الإجابة الصحيحة») كان بيقع تحت شريط التابات في آخر الشاشة، فبيتقطع.
+      // بنزوّد مسافة تحت وننزّل عليه بالصفحة عشان يتقري كامل.
+      try { fb.scrollIntoView({ block: 'end', behavior: 'smooth' }); } catch { /* مش مهم */ } } }, o));
     card.append(...btns, fb);
   }
   next();
