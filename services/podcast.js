@@ -34,25 +34,29 @@ export async function buildScript(text, { long = false, onProgress } = {}) {
   const all = splitSentences(text);
   const cap = long ? 40 : 8;
   const sents = all.slice(0, cap);
-  const turns = [];
-  const opener = long ? 1 : 0;
-  if (opener) turns.push({ who: 'A', lang: 'en-US', say: 'Welcome. We are reading this text together, a few sentences at a time.' });
-  for (let i = 0; i < sents.length; i++) {
-    const s = sents[i];
-    turns.push({ who: 'A', lang: 'en-US', say: s });
-    const w = pickWord(s);
-    if (w) {
-      let ar = '';
-      try {
+  const words = sents.map(pickWord);
+  // المعاني بتتجاب مع بعض مش واحد ورا التاني، وكل كلمة ليها سقف ٢ ثانية: النص ما يستناش القاموس.
+  const gloss = async (w) => {
+    if (!w) return '';
+    try {
+      const job = (async () => {
         const { entry, enrich } = await lookupWord(w, { light: true });
-        if (enrich) await Promise.race([enrich, new Promise((r) => setTimeout(r, 2500))]);
-        ar = entry?.meanings?.find((m) => m.short_ar)?.short_ar || '';
-      } catch { /* لو القاموس وقع، بنكمّل من غيره */ }
-      if (ar) turns.push({ who: 'B', lang: 'ar-EG', say: 'كلمة ' + w + '، معناها ' + ar + '.' });
-      else turns.push({ who: 'B', lang: 'ar-EG', say: 'كمّل، الجملة اللي بعدها.' });
-    }
-    onProgress?.((i + 1) / sents.length);
-  }
+        if (enrich) await enrich;
+        return entry?.meanings?.find((m) => m.short_ar)?.short_ar || '';
+      })();
+      return await Promise.race([job.catch(() => ''), new Promise((r) => setTimeout(() => r(''), 2000))]);
+    } catch { return ''; }
+  };
+  const ars = await Promise.all(words.map(gloss));
+  onProgress?.(1);
+  const turns = [];
+  if (long) turns.push({ who: 'A', lang: 'en-US', say: 'Welcome. We are reading this text together, a few sentences at a time.' });
+  sents.forEach((s, i) => {
+    turns.push({ who: 'A', lang: 'en-US', say: s });
+    const w = words[i]; const ar = ars[i];
+    if (w && ar) turns.push({ who: 'B', lang: 'ar-EG', say: 'كلمة ' + w + '، معناها ' + ar + '.' });
+    else if (w) turns.push({ who: 'B', lang: 'ar-EG', say: 'كمّل، الجملة اللي بعدها.' });
+  });
   if (all.length > cap) turns.push({ who: 'B', lang: 'ar-EG', say: 'وقفنا هنا. لو عايز باقي النص، شغّل النسخة الطويلة.' });
   return turns;
 }
