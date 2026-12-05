@@ -19,12 +19,12 @@ export async function dailyGoalCard({ learnedByDay, learned }) {
   const fill = h('div', {});
   const bar = h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': '0' }, fill);
   const proj = h('p', { class: 'muted small', style: 'margin:.4rem 0 0' });
-  const goalRow = h('div', {}); const targetRow = h('div', {});
+  const goalRow = h('div', { class: 'row gap wrap', style: 'margin:.1rem 0' }); const targetRow = h('div', { class: 'row gap wrap', style: 'margin:.1rem 0' });
 
-  const seg = (values, current, onPick, label) => h('div', { class: 'seg-toggle', role: 'group', 'aria-label': label }, values.map((v) => h('button', {
+  const seg = (values, current, onPick, label, suffix = '') => h('div', { class: 'seg-toggle', role: 'group', 'aria-label': label }, values.map((v) => h('button', {
     type: 'button', class: 'seg-btn' + (v === current ? ' on' : ''), 'aria-pressed': v === current ? 'true' : 'false',
     onclick: () => onPick(v),
-  }, num(v))));
+  }, suffix ? num(v) + ' ' + suffix : num(v))));
 
   const pace = () => {
     let sum = 0;
@@ -47,16 +47,15 @@ export async function dailyGoalCard({ learnedByDay, learned }) {
       const when = Date.now() + Math.round((left / p) * 864e5);
       proj.textContent = tr('pr.goal_proj', { pace: num(Math.round(p * 10) / 10), target: num(target), date: fmtDate(when, { month: 'long', year: 'numeric' }) });
     }
-    goalRow.replaceChildren(seg(GOALS, goal, (v) => { goal = v; kvSet('dailyGoal', v); paint(); }, tr('pr.goal_per_day')));
-    targetRow.replaceChildren(seg(TARGETS, target, (v) => { target = v; kvSet('goalTarget', v); paint(); }, tr('pr.goal_target_label')));
+    goalRow.replaceChildren(h('span', { class: 'muted small' }, tr('pr.goal_per_day')), seg(GOALS, goal, (v) => { goal = v; kvSet('dailyGoal', v); paint(); }, tr('pr.goal_per_day')));
+    targetRow.replaceChildren(seg(TARGETS, target, (v) => { target = v; kvSet('goalTarget', v); paint(); }, tr('pr.goal_target_label'), tr('pr.goal_words')));
   }
   paint();
 
-  return h('section', { class: 'card goal-card' },
-    h('h2', {}, tr('pr.goal_title')),
-    count, bar,
-    h('div', { class: 'muted small', style: 'margin:.2rem 0 .5rem' }, tr('pr.goal_per_day')),
+  return h('section', { class: 'card goal-card compact' },
+    h('div', { class: 'row between gap' }, h('h2', { style: 'margin:0' }, tr('pr.goal_title')), count),
+    bar,
     goalRow,
-    h('div', { class: 'muted small', style: 'margin:.2rem 0 .5rem' }, tr('pr.goal_target_label')),
-    targetRow, proj);
+    targetRow,
+    proj);
 }
