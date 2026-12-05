@@ -1,4 +1,5 @@
 export default {
+  "qz.nodef": "Für diese Wörter gibt es noch keine echte Bedeutung im Wörterbuch, deshalb frage ich sie nicht ab, bis wir eine haben. Versuch ein anderes Wort oder öffne es online, damit ich die Bedeutung holen kann.",
   "a11y.skip": "Zum Inhalt springen",
   "a11y.home": "Kalima, Startseite",
   "a11y.settings": "Einstellungen und Sicherung",
