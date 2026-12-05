@@ -27,10 +27,10 @@ async function mmToArabic(text, pair = 'en|ar') {
   const t = json?.responseData?.translatedText;
   if (!t || json.responseStatus !== 200 || /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE/i.test(t)) throw new Error('mm unavailable');
   const out = t.normalize('NFKC').trim();
-  return /[\u0600-\u06FF]/.test(out) ? out : '';
+  return pair === 'en|ar' ? (/[\u0600-\u06FF]/.test(out) ? out : '') : out; // فحص الحروف العربي للعربي بس
 }
-async function googleToArabic(text) {
-  const j = await fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q=' + encodeURIComponent(text.slice(0, 500)), { timeout: 9000 });
+async function googleToArabic(text, tl = 'ar') {
+  const j = await fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(text.slice(0, 500)), { timeout: 9000 });
   return (j?.[0] || []).map((x) => x?.[0] || '').join('').normalize('NFKC').trim();
 }
 export async function translateToArabic(text) {
@@ -48,20 +48,23 @@ export async function translateToArabic(text) {
 /* ---- Word-level English -> Arabic, per part of speech and sense. Keyless Google dictionary endpoint (gtx) gives Arabic words grouped by part of speech,
    each with the English words it comes back to. A gloss is used only when its part of speech and sense match; otherwise the meaning has no reliable Arabic. ---- */
 const POS_MAP = { noun: 'noun', verb: 'verb', adjective: 'adjective', adverb: 'adverb', 'phrasal verb': 'verb', phrasal_verb: 'verb', preposition: 'preposition', pronoun: 'pronoun', conjunction: 'conjunction', interjection: 'interjection' };
-export async function arabicSenses(term) {
-  const key = 'gtx2:' + term.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
+// نفس النداء بس لأي لغة هدف (de, fr, ar). مفتاح الكاش بيشيل اللغة، فكل لغة بتتحفظ لوحدها.
+export async function senses(term, tl = 'ar') {
+  const key = (tl === 'ar' ? 'gtx2:' : 'gtx2:' + tl + ':') + term.toLowerCase();
+  const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return null;
   try {
-    const j = await fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&dt=bd&q=' + encodeURIComponent(term), { timeout: 9000 });
+    const j = await fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + encodeURIComponent(tl) + '&dt=t&dt=bd&q=' + encodeURIComponent(term), { timeout: 9000 });
     const out = { whole: (j[0] || []).map((x) => x?.[0]).join('').trim(), pos: {} };
-    for (const g of j[1] || []) { const pos = POS_MAP[g[0]] || g[0]; out.pos[pos] = (g[2] || []).map((x) => ({ ar: x[0], rev: (x[1] || []).map((r) => String(r).toLowerCase()), score: x[3] || 0 })); }
+    for (const g of j[1] || []) { const pos = POS_MAP[g[0]] || g[0]; out.pos[pos] = (g[2] || []).map((x) => ({ gloss: x[0], rev: (x[1] || []).map((r) => String(r).toLowerCase()), score: x[3] || 0 })); }
     await kvSet(key, out); return out;
   } catch { return null; }
 }
+export const arabicSenses = (term) => senses(term, 'ar');
 const toks = (s) => String(s || '').toLowerCase().match(/[a-z]{3,}/g) || [];
-// Returns one Arabic gloss per meaning ('' = nothing reliable).
-export async function arabicForMeanings(term, meanings) {
-  const sn = await arabicSenses(term); if (!sn) return null;
+// Returns one gloss per meaning in the target language ('' = nothing reliable).
+export async function glossesFor(term, meanings, tl = 'ar') {
+  const sn = await senses(term, tl); if (!sn) return null;
   const single = !/\s/.test(term.trim()); const used = new Set(); const seenPos = {};
   return meanings.map((m, idx) => {
     const p = POS_MAP[String(m.pos || '').toLowerCase()] || String(m.pos || '').toLowerCase();
@@ -70,10 +73,24 @@ export async function arabicForMeanings(term, meanings) {
     const list = (sn.pos[p] || []).filter((x) => x.score > 0.0001 || k === 0);
     if (!list.length) return '';
     const text = new Set(toks(m.def_en).concat((m.synonyms || []).flatMap(toks)));
-    const hit = k === 0 ? null : list.find((x) => !used.has(x.ar) && x.rev.some((r) => r !== term.toLowerCase() && text.has(r)));
+    const hit = k === 0 ? null : list.find((x) => !used.has(x.gloss) && x.rev.some((r) => r !== term.toLowerCase() && text.has(r)));
     const pick = k === 0 ? list[0] : hit;
-    if (!pick) return ''; used.add(pick.ar); return pick.ar;
+    if (!pick) return ''; used.add(pick.gloss); return pick.gloss;
   });
+}
+export const arabicForMeanings = (term, meanings) => glossesFor(term, meanings, 'ar');
+
+/* ---- English -> any target language, sentence level (used for definitions in a German/French UI). ---- */
+export async function translateToLang(text, tl = 'ar') {
+  text = String(text || '').trim(); if (!text || !tl || tl === 'ar') return translateToArabic(text);
+  const key = 'tr2:en|' + tl + ':' + text.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
+  if (!isOnline()) return '';
+  let out = '';
+  try { out = await mmToArabic(text, 'en|' + tl); } catch { out = ''; }
+  if (!out) { try { out = await googleToArabic(text, tl); } catch { out = ''; } }
+  if (out && out.toLowerCase() === text.toLowerCase()) out = '';
+  if (out) await kvSet(key, out);
+  return out;
 }
 
 /* ---- Arabic -> English. Providers return candidate English words; the app merges and ranks them. ---- */
