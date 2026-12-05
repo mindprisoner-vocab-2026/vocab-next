@@ -3,6 +3,7 @@ import { docThemeButton } from '../../components/docThemePicker.js';
 import { eyeButton } from '../../components/eyeComfort.js';
 import { t as tr, num, getLang } from '../i18n.js';
 import { h, clear, spinner, notice } from '../dom.js';
+import { confirmDialog } from '../../components/modal.js';
 import { recognizeImage } from '../../services/ocrService.js';
 import { lookupWord } from '../../services/dictionaryService.js';
 import { openAddToList } from '../../components/addToList.js';
@@ -605,7 +606,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     const text = podText();
     if (text.split(/\s+/).filter(Boolean).length < 12) { podOut.textContent = tr('pod.empty'); return; }
     const mins = estimateMinutes(text);
-    if (long && mins > 6 && !(await confirmDialog(tr('pod.title'), tr('pod.est', { n: arNum(mins) }), tr('common.ok'), false))) return;
+    if (long && mins > 6 && !(await confirmDialog(tr('pod.title'), tr('pod.est', { n: arNum(mins) }), tr('pod.long'), false))) return;
     podOut.textContent = tr('pod.build');
     const turns = await buildScript(text, { long, onProgress: (r) => { podOut.textContent = tr('pod.build') + ' ' + Math.round(r * 100) + '%'; } });
     stopBtn.hidden = false;
