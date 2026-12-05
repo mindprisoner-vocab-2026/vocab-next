@@ -118,6 +118,19 @@ export async function glossPick(term, meanings, tl = 'ar') {
     return { gloss: pick.gloss, src: pick.m > 0 ? 'dict' : 'unsure' };
   });
 }
+// مرشحين المعنى للبيكر: نفس ترتيب glossPick، بس بنرجّع لحد ٣ بدائل مع ترجمتهم العكسية الإنجليزية
+// (مفيش مثال إنجليزي لكل معنى في البيانات، فالمترجم العكسي هو اللي بيفرّق بينهم).
+export async function glossCandidates(term, meaning, tl = 'ar', n = 3) {
+  const sn = await senses(term, tl).catch(() => null);
+  if (!sn) return [];
+  const p = POS_MAP[String(meaning?.pos || '').toLowerCase()] || String(meaning?.pos || '').toLowerCase();
+  const text = new Set(toks(meaning?.def_en).concat((meaning?.synonyms || []).flatMap(toks)));
+  const list = (sn.pos[p] || []).slice()
+    .sort((a, b) => (b.score - a.score) || (Number(b.rev[0] === term.toLowerCase()) - Number(a.rev[0] === term.toLowerCase())) || (a.gloss < b.gloss ? -1 : a.gloss > b.gloss ? 1 : 0));
+  const seen = new Set(); const out = [];
+  for (const x of list) { if (seen.has(x.gloss)) continue; seen.add(x.gloss); out.push({ g: x.gloss, rev: (x.rev || []).slice(0, 3), m: x.rev.filter((r) => r !== term.toLowerCase() && text.has(r)).length }); if (out.length >= n) break; }
+  return out;
+}
 export async function glossesFor(term, meanings, tl = 'ar') {
   const picks = await glossPick(term, meanings, tl);
   return picks ? picks.map((x) => x.gloss) : null;
