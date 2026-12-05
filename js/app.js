@@ -175,7 +175,9 @@ async function boot() {
     })).catch(() => {});
     let reloaded = false; const hadController = !!navigator.serviceWorker.controller; // أول تثبيت: مفيش داعي نعيد تحميل الصفحة وهي شغالة
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloaded || !hadController) return; reloaded = true; location.reload();
+      if (reloaded || !hadController) return;
+      if (['room', 'coach', 'quiz', 'practice', 'review', 'challenge', 'listen'].includes(parseHash().name)) return; // مكالمة أو تمرين شغّال: ما نقطعوش. التحميل بيحصل عند أول تنقل بعده (staleBuild).
+      reloaded = true; location.reload();
     });
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
       const ask = () => { if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' }); };
