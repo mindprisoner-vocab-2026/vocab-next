@@ -1220,3 +1220,18 @@ body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;p
 .doc-jump{display:flex;flex-direction:column;gap:6px;background:rgba(128,128,128,.08);border-radius:12px;padding:10px}
 .doc-jump-item{text-align:start;background:none;border:0;border-radius:8px;padding:6px 8px;font:inherit;font-size:.86rem;color:inherit;cursor:pointer}
 .doc-jump-item:hover{background:rgba(128,128,128,.14)}
+
+/* أدوات المستند: شرح، ملخص، أسئلة، كلمات صعبة */
+.doc-actions{margin-top:2px}
+.doc-panel{margin:8px 0;padding:12px;border-radius:14px;background:rgba(128,128,128,.08);display:flex;flex-direction:column;gap:10px}
+.doc-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.doc-list{display:flex;flex-direction:column;gap:10px}
+.doc-item{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;background:rgba(128,128,128,.07)}
+.doc-item-word{font-weight:700;font-size:1rem}
+.doc-gloss,.doc-ar{display:flex;gap:8px;align-items:flex-start;font-size:.92rem}
+.doc-tag{flex:none;font-size:.68rem;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(90,120,255,.16)}
+.doc-sent{font-size:.9rem;opacity:.85}
+.doc-q{font-size:.95rem;line-height:1.6}
+.btn.small.ok{background:rgba(40,160,90,.22);border-color:rgba(40,160,90,.5)}
+.btn.small.bad{background:rgba(200,60,60,.18);border-color:rgba(200,60,60,.45)}
+.doc-score{font-weight:700;font-size:.95rem}
