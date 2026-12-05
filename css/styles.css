@@ -373,7 +373,8 @@ body{padding-bottom:96px}
 }
 body{background:var(--bg);font-family:var(--font-display);letter-spacing:-.005em}
 .ar,[dir=rtl]{font-family:var(--ar-font,var(--font-display))}
-h1,h2,h3{letter-spacing:-.02em}
+h1,h2,h3{letter-spacing:-.02em;font-family:var(--app-font-head,var(--font-display))}
+[dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3,.ar h1,.ar h2,.ar h3{font-family:var(--ar-font-head,var(--ar-font,var(--font-display)))}
 h1{font-weight:800;font-size:clamp(1.3rem,4.4vw,1.62rem);gap:8px;margin:2px 0 4px}
 h2{font-weight:750;font-size:1.06rem;letter-spacing:-.015em}
 h3{font-weight:700;font-size:1rem}
