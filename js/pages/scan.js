@@ -40,7 +40,7 @@ export async function render(host, ctx = {}) {
     h('button', { class: 'btn', type: 'button', onclick: () => { textHost.querySelectorAll('.tok').forEach((tk) => { if (!selected.has(tk.dataset.w)) toggle(tk, true); }); } }, tr('scan.select_all')),
     h('button', { class: 'btn', type: 'button', onclick: () => copyText([...selected].join(', ')) }, tr('scan.copy')),
     h('button', { class: 'btn', type: 'button', 'aria-label': tr('scan.clear_sel_aria'), onclick: () => clearSel() }, [icon('x'), tr('scan.delete')]));
-  const update = () => { counter.textContent = selected.size; pickCount.textContent = selected.size; pickBar.hidden = !(readMode && selected.size); addBtn.disabled = !selected.size; drawChips(); };
+  const update = () => { counter.textContent = arNum(selected.size); pickCount.textContent = arNum(selected.size); pickBar.hidden = !(readMode && selected.size); addBtn.disabled = !selected.size; drawChips(); };
   const addBtn = h('button', { class: 'btn primary', disabled: true, onclick: async () => {
     const terms = [...selected]; openAddToList(terms, { onDone: () => { toast(tr('scan.prefetching')); terms.reduce((p, t) => p.then(() => lookupWord(t).catch((e) => { if (e && e.name === 'OfflineError') toast(tr('scan.offline_details'), 'info'); })), Promise.resolve()); } });
   } }, tr('scan.add_selected'));
@@ -360,7 +360,7 @@ export async function render(host, ctx = {}) {
     textHost.append(p); drawSent();
   }
   function showWords(text) { sentMode = false; textHost.classList.remove('sent-mode'); sentBar.hidden = true; clear(sentOut); stopPlayer(); showText(text, { read: true }); }
-  function drawSent() { sentCount.textContent = sentSel.size; sentBar.hidden = !sentMode || !sentSel.size; textHost.querySelectorAll('.sent').forEach((b) => { const on = sentSel.has(+b.dataset.i); b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); }); if (!sentSel.size) clear(sentOut); }
+  function drawSent() { sentCount.textContent = arNum(sentSel.size); sentBar.hidden = !sentMode || !sentSel.size; textHost.querySelectorAll('.sent').forEach((b) => { const on = sentSel.has(+b.dataset.i); b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); }); if (!sentSel.size) clear(sentOut); }
   // Sentences behave like words: tap = hear it + small popover with the Arabic and an add button; long press = start selecting, then taps add or remove.
   let activeSent = null, slpTimer = null, slpFired = false, slpX = 0, slpY = 0;
   async function readSentence(btn) {
