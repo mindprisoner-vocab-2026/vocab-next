@@ -170,7 +170,7 @@ export async function render(host) {
   const askHost = h('div', {});
   (async () => { try {
     if (!C.signedIn()) return;
-    const ups = await C.askUpdates(); if (!ups.length) return;
+    if (!C.askUpdates) return; const ups = await C.askUpdates(); if (!ups.length) return;
     const total = ups.reduce((s, x) => s + x.n, 0);
     askHost.append(h('a', { class: 'card home-ask-line', href: '#/ask', style: 'display:flex;gap:.55rem;align-items:center;text-decoration:none' },
       icon('chat'), h('span', {}, tr('home.ask_new', { n: total, w: ups[0].word }))));
