@@ -1,12 +1,10 @@
 // Extra example sentences from the Wiktionary REST API (free, keyless, CORS-enabled), used when the main dictionary
 // gives no example for a common meaning. Sentences are matched by part of speech, then attached in order.
 import { fetchJson } from './config.js';
-import { proxied } from './proxy.js';
-const viaProxy = (url) => { const u = proxied(url); if (!u) throw new Error('blocked host'); return u; };
 const strip = (html) => String(html || '').replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 export async function fetchExamples(term) {
   try {
-    const json = await fetchJson(viaProxy('https://en.wiktionary.org/api/rest_v1/page/definition/' + encodeURIComponent(term.replace(/ /g, '_'))));
+    const json = await fetchJson('https://en.wiktionary.org/api/rest_v1/page/definition/' + encodeURIComponent(term.replace(/ /g, '_')));
     const out = [];
     for (const group of json.en || []) for (const d of group.definitions || []) {
       const raw = (d.parsedExamples || []).map((x) => x.example).concat(d.examples || []);
