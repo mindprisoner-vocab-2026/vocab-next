@@ -116,7 +116,7 @@ export default {
   "home.63": "Ajouter",
   "home.64": "Activité",
   "home.65": "Tous",
-  "home.66": "Sessions vocales",
+  "home.66": "Salon vocal",
   "home.67": "Poser une question sur un mot",
   "home.68": "a publié une liste",
   "home.69": "a partagé un texte",
