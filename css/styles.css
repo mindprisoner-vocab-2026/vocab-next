@@ -1196,3 +1196,9 @@ body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;p
 #next-btn,.q-card .btn.wide{scroll-margin-bottom:calc(100px + env(safe-area-inset-bottom))}
 /* الاختيارات: آخر اختيار ما ينزلش تحت شريط التابات */
 .option{scroll-margin-bottom:calc(100px + env(safe-area-inset-bottom))}
+
+/* أول حساب: بلوك البداية */
+.home-start h2{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.home-start .btn.primary.big.wide{min-height:56px;font-size:1.08rem;margin:12px 0 2px}
+.home-sample{margin-top:14px;padding-top:12px;border-top:1px solid rgba(128,128,128,.22)}
+.sample-text{margin:8px 0 0;padding:12px 14px;border-radius:12px;background:rgba(128,128,128,.10);font-size:1.02rem;line-height:1.6;text-align:left}
