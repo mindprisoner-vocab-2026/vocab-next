@@ -7,7 +7,7 @@ import { glossesFor, translateToLang } from './translationService.js';
 import { isOnline } from './network.js';
 
 export const langName = (id) => (LANGS.find((l) => l.id === id) || {}).name || id;
-const ck = (lang, term) => 'mn:v1:' + lang + ':' + String(term || '').toLowerCase().trim();
+const ck = (lang, term) => 'mn:v2:' + lang + ':' + String(term || '').toLowerCase().trim();
 
 // اللغة اللي المفروض تظهر بيها المعاني دلوقتي. 'ar' = العربي زي ما هو.
 export async function meaningTarget() {
