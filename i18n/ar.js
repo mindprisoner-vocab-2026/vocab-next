@@ -1559,4 +1559,5 @@ export default {
   "home.start_paste": "الصق نصك",
   "home.start_sample_lbl": "أو جرّب النص ده",
   "home.start_sample_btn": "افتح النص ده واختار كلمات",
+  "rm.s_denied": "السيرفر رفض الدخول. لازم تكون داخل بحسابك.",
 };
