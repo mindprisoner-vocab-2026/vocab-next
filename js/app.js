@@ -1,6 +1,7 @@
 import { syncDocTheme } from './docThemes.js';
 import { TX_STYLES } from '../components/themes.js';
 import { probeRoute } from '../services/ttsAudio.js';
+import { refreshSaver } from '../services/dataSaver.js';
 import { applyEye, eyeTint } from '../components/eyeComfort.js';
 import { icon } from '../components/icons.js';
 import { initI18n, t } from './i18n.js';
@@ -186,7 +187,7 @@ async function boot() {
   await initI18n(); document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll('[data-t-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.tAria)); });
   installErrorSurface();
-  await getSettings(); await applyTheme(); probeRoute().catch(() => {}); mountCounterBar(document.getElementById('counter')); mountNetworkIndicator(); startScheduler(); import('../components/themePicker.js').then((m) => { m.mountThemePicker(applyTheme); import('../components/eyeComfort.js').then((e) => e.mountEyeButton()).catch(() => {}); }).catch(() => {});
+  await getSettings(); await applyTheme(); refreshSaver().catch(() => {}); probeRoute().catch(() => {}); mountCounterBar(document.getElementById('counter')); mountNetworkIndicator(); startScheduler(); import('../components/themePicker.js').then((m) => { m.mountThemePicker(applyTheme); import('../components/eyeComfort.js').then((e) => e.mountEyeButton()).catch(() => {}); }).catch(() => {});
   if (/[?&](code|error)=/.test(location.search)) { try { const C = await import('../services/community.js'); const r = await C.googleFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('err.google'), 'error'); } } catch { /* ignore */ } }
   window.addEventListener('hashchange', route); route(); setTimeout(() => import('../components/whatsNew.js').then((m) => m.maybeShowWhatsNew()).catch(() => {}), 1600); setTimeout(() => import('../services/cloudBackup.js').then((m) => m.autoBackupIfDue()).catch(() => {}), 8000);
   document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = document.getElementById('search-input'); if (i) { e.preventDefault(); i.focus(); } else location.hash = '#/'; } });
