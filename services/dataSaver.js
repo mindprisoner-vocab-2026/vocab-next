@@ -10,7 +10,11 @@ const read = (s) => {
   return { mode: d.mode === 'saver' ? 'saver' : 'normal', block: { audio: b.audio !== false, images: b.images !== false, translate: b.translate !== false, examples: b.examples !== false } };
 };
 export async function refreshSaver() { cache = read(await getSettings()); return cache; }
-export const saverState = () => cache || { mode: 'normal', block: { audio: true, images: true, translate: true, examples: true } };
+// الحالة قبل ما الإعدادات توصل: بنفترض التوفير شغال (مقفول)، مش العكس. الافتراض القديم كان 'normal'،
+// فأول لحظة في الصفحة (قبل refreshSaver) كانت الترجمة والصور بتعدي كأن مفيش وضع توفير.
+export const saverState = () => cache || { mode: 'saver', block: { audio: true, images: true, translate: true, examples: true } };
+// بتتأكد إن الإعدادات متحمّلة فعلًا قبل أي قرار بيدفع فلوس أو كوتة (ترجمة/صور/صوت).
+export async function ensureSaver() { if (!cache) { try { await refreshSaver(); } catch { /* مقفول */ } } return saverState(); }
 // هل الطلب ده مقفول دلوقتي؟
 export function isBlocked(kind) { const s = saverState(); return s.mode === 'saver' && s.block[kind] !== false; }
 export function noteBlocked(kind) {
