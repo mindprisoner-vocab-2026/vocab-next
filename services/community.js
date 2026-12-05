@@ -283,6 +283,26 @@ export async function googleFinish() {
 }
 export const isGoogleSession = () => load()?.provider === 'google';
 export const googleEmail = () => load()?.email || '';
+
+// دخول بكود على الإيميل (Supabase email OTP). نفس مسار جوجل في التخزين: جلسة محفوظة تفضل بعد الريلود.
+// لو الإيميل جديد، create_user بيعمل حساب في نفس الخطوة من غير شاشة زيادة.
+export async function emailOtpStart(email) {
+  email = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error('bad_email');
+  await raw('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } });
+  return email;
+}
+export async function emailOtpVerify(email, token) {
+  email = String(email || '').trim().toLowerCase();
+  const t = String(token || '').replace(/\D/g, '');
+  if (t.length < 6) throw new Error('bad_code');
+  const d = await raw('/auth/v1/verify', { method: 'POST', body: { type: 'email', email, token: t } });
+  if (!d.access_token) throw new Error('no_session');
+  save({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000, user_id: d.user.id, username: '', provider: 'email', email: d.user.email || email });
+  return d.user;
+}
+export const isEmailSession = () => load()?.provider === 'email';
+export const emailSessionEmail = () => load()?.email || '';
 export async function createProfileForSession(username, display) {
   username = String(username).toLowerCase().trim(); if (!validUsername(username)) throw new Error('bad_username');
   const s = load(); if (!s) throw new Error('not signed in');
