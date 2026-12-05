@@ -9,7 +9,7 @@ const GOALS = [5, 10, 15, 20, 30];
 const TARGETS = [500, 1000, 2000];
 const WINDOW = 14;
 
-export async function dailyGoalCard({ learnedByDay, learned }) {
+export async function dailyGoalCard({ learnedByDay, practicedByDay, learned }) {
   let goal = Number(await kvGet('dailyGoal')) || 10;
   let target = Number(await kvGet('goalTarget')) || 1000;
   if (!GOALS.includes(goal)) goal = 10;
@@ -33,7 +33,7 @@ export async function dailyGoalCard({ learnedByDay, learned }) {
   };
 
   function paint() {
-    const done = Number(learnedByDay?.[todayKey()]) || 0;
+    const done = Number(practicedByDay?.[todayKey()]) || 0;
     count.textContent = tr('pr.goal_count', { done: num(done), goal: num(goal) });
     const pct = Math.max(0, Math.min(100, Math.round((done / goal) * 100)));
     fill.style.width = pct + '%';
