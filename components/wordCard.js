@@ -120,9 +120,11 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
       ((isFirst && !(ml === 'ar' && selfRef(mDef(m), mShort(m)))) || !m.def_en) ? null : h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.en')), m.def_en),
       // الليبل بيتبع النص اللي بيتعرض فعلاً، مش لغة الواجهة: لو رجعنا للعربي يبان «عربي» مش «DEUTSCH».
       (mDef(m) && mDef(m) !== mShort(m)) ? h('p', { class: 'ar-def', dir: isArabicText(mDef(m)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, (ml === 'ar' || isArabicText(mDef(m))) ? tr('wc.ar') : langName(ml)), arText(mDef(m)), (ml === 'ar' && selfRef(mDef(m), mShort(m))) ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : null) : null,
-      m.examples.length ? h('details', { class: 'examples fold' }, h('summary', {}, tr('wc.examples', { n: m.examples.length })), m.examples.map((ex) => h('div', { class: 'example' },
+      // الأمثلة الفاضية (نص إنجليزي وعربي فاضيين) ما تتعرضش: هيدر «أمثلة (١)» من غير نص عيب ظاهر.
+      (() => { const exs = (m.examples || []).filter((ex) => String((ex && ex.en) || '').trim() || String((ex && ex.ar) || '').trim());
+      return exs.length ? h('details', { class: 'examples fold' }, h('summary', {}, tr('wc.examples', { n: exs.length })), exs.map((ex) => h('div', { class: 'example' },
         h('button', { class: 'icon-btn', 'aria-label': tr('wc.listen_example'), onclick: () => speak(ex.en, accent, {}) }, icon('volume')),
-        h('div', {}, h('div', { class: 'ex-en' }, ex.en), ex.ar ? h('div', { class: 'ex-ar' }, ar(ex.ar)) : null)))) : (ctxSent ? h('div', { class: 'example' }, h('div', { class: 'ex-en', dir: 'ltr', lang: 'en' }, ctxSent), h('p', { class: 'muted small' }, tr('wc.from_your_sentence'))) : h('p', { class: 'muted small' }, tr('wc.no_example'))),
+        h('div', {}, h('div', { class: 'ex-en' }, ex.en), ex.ar ? h('div', { class: 'ex-ar' }, ar(ex.ar)) : null)))) : (ctxSent ? h('div', { class: 'example' }, h('div', { class: 'ex-en', dir: 'ltr', lang: 'en' }, ctxSent), h('p', { class: 'muted small' }, tr('wc.from_your_sentence'))) : (isFirst ? null : h('p', { class: 'muted small' }, tr('wc.no_example')))); })(),
       (() => { const syn = (m.synonyms || []).filter((x) => !CRUDE.test(x)); if (!syn.length) return null;
         // كل كلمة في عزل اتجاه لوحدها والفاصلة بره العزل، عشان الفاصلة ما تطلعش قبل الكلمة في سطر عربي.
         const parts = [];
