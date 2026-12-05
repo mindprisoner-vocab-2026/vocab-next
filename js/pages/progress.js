@@ -7,11 +7,11 @@ import { atomWorld } from '../../components/atomWorld.js';
 import { shareCardButton } from '../../components/shareCard.js';
 import { dailyGoalCard } from '../../components/dailyGoal.js';
 import { streakGuardCard } from '../../components/streakGuard.js';
-import { t as tr, fmtDate } from '../i18n.js';
+import { t as tr, fmtDate, num } from '../i18n.js';
 
 export async function render(host) {
   const st = await getStats(); const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
-  const labels = days.map((d) => `${d.getDate()}/${d.getMonth() + 1}`); const keys = days.map((d) => todayKey(d));
+  const labels = days.map((d) => `${num(d.getDate())}/${num(d.getMonth() + 1)}`); const keys = days.map((d) => todayKey(d));
   let running = Object.entries(st.learnedByDay).filter(([k]) => k < keys[0]).reduce((a, [, n]) => a + n, 0);
   const cumulative = keys.map((k) => (running += st.learnedByDay[k] || 0));
   const study = keys.map((k) => Math.round(((st.activity.find((a) => a.day === k)?.seconds) || 0) / 60));
@@ -64,7 +64,7 @@ export async function render(host) {
     h('div', { class: 'stats-grid big' }, stat(dot('learned'), arNum(st.learned), tr('pr.learned')), stat(dot('learning'), arNum(st.learning), tr('pr.learning')), stat(icon('quiz'), arNum(st.quizzes), tr('pr.quizzes')), stat(icon('check'), arNum(st.accuracy) + '%', tr('pr.accuracy')),
       stat(icon('flame'), arNum(st.streak), tr('pr.streak')), stat(icon('refresh'), arNum(st.reviews), tr('pr.reviews')), stat(icon('clock'), fmtDuration(st.studySeconds), tr('pr.study_total'))),
     h('section', { class: 'card' }, h('h2', {}, tr('pr.over_time')), barChart({ labels, values: cumulative, title: tr('pr.over_time'), line: true, color: '#22a06b' })),
-    h('section', { class: 'card' }, h('h2', {}, chartTitle), quizRows.length ? null : h('p', { class: 'muted small' }, tr('pr.no_quiz_yet')), barChart({ labels: chartRows.map((_, i) => '#' + (i + 1)), values: chartRows.map((r) => (r.total ? Math.round((r.correct / r.total) * 100) : 0)), title: chartTitle, unit: '%', max: 100 })),
+    h('section', { class: 'card' }, h('h2', {}, chartTitle), quizRows.length ? null : h('p', { class: 'muted small' }, tr('pr.no_quiz_yet')), barChart({ labels: chartRows.map((_, i) => '#' + num(i + 1)), values: chartRows.map((r) => (r.total ? Math.round((r.correct / r.total) * 100) : 0)), title: chartTitle, unit: '%', max: 100 })),
     h('section', { class: 'card' }, h('h2', {}, tr('pr.study_day')), barChart({ labels, values: study, title: tr('pr.study_minutes'), color: '#f59f00' })));
   if (learnedCount >= 5) host.append(h('section', { class: 'card' }, h('h2', {}, tr('sh.title')), h('p', { class: 'muted small' }, tr('sh.page_lead')), shareCardButton({ learned: learnedCount, streak: st.streak })));
   setView(view);
