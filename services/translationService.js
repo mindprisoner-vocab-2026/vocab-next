@@ -83,8 +83,15 @@ async function gtxChunk(idxs, list, out, tl) {
   const segs = (j?.[0] || []).map((s) => ({ tr: String(s?.[0] || '').normalize('NFKC').trim(), en: normTxt(s?.[1]) }));
   const used = new Set(); const saves = [];
   for (const i of idxs) {
-    let k = segs.findIndex((s, k2) => !used.has(k2) && s.en && s.en === normTxt(list[i]));
-    if (k < 0) k = segs.findIndex((s, k2) => !used.has(k2));
+    // التطابق بالنص الأصلي بس. التخمين بالترتيب كان بيزحّ المعنى العربي على التعريف اللي جنبه
+    // (harvest: «خريف» اتحطّ على تعريف الفعل)، فمفيش تطابق = مفيش ترجمة، والمزوّد البديل بياخدها لوحدها.
+    const want = normTxt(list[i]);
+    const k = segs.findIndex((s, k2) => {
+      if (used.has(k2) || !s.en) return false;
+      if (s.en === want) return true;
+      const a = s.en.length <= want.length ? s.en : want; const b = s.en.length <= want.length ? want : s.en;
+      return b.startsWith(a) && a.length >= b.length * 0.6;
+    });
     if (k < 0) continue;
     used.add(k);
     const v = segs[k].tr;
