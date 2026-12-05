@@ -1087,3 +1087,13 @@ html:not([lang=ar]) .tabs a span{line-height:1.35!important;padding-top:1px}
 [dir="rtl"] .muted[dir="ltr"]{text-align:right}
 /* Selected/filled controls: a dimmed subtitle must stay readable on the fill, so inherit the control's own text colour instead of --muted. */
 .btn.primary .muted,.btn.primary .muted.small,.tb-seg button[aria-pressed=true] .muted,.ap-opt[aria-pressed=true] .muted,.gal-seg .btn[aria-pressed=true] .muted,.theme-pop .seg .btn[aria-pressed=true] .muted,.tabs a[aria-current] .muted{color:inherit;opacity:.82}
+/* كارت الهدف اليومي: نسخة مضغوطة عشان كارت عالم الذرات يبان في أول شاشة */
+.goal-card.compact{padding-top:.7rem;padding-bottom:.7rem}
+.goal-card.compact h2{font-size:1.05rem}
+.goal-card.compact .goal-count{font-size:.9rem;font-weight:600;color:var(--muted)}
+.goal-card.compact .seg-toggle{margin:0;padding:.15rem}
+.goal-card.compact .seg-btn{padding:.28rem .6rem;font-size:.85rem}
+.goal-card.compact .progress-bar{margin:.45rem 0}
+.goal-card.compact .seg-toggle{flex-wrap:wrap;flex:1 1 auto;min-width:0;justify-content:flex-start}
+.goal-card.compact .seg-btn{flex:0 0 auto;white-space:nowrap;font-size:.8rem;padding:.26rem .5rem}
+.goal-card.compact .row{min-width:0}
