@@ -15,6 +15,7 @@ import { translateToArabic } from '../../services/translationService.js';
 import { articleText } from '../../services/articleText.js';
 import { lemmaCandidates } from '../../services/lemma.js';
 import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor } from '../../services/speechService.js';
+import { buildScript, play as playPodcast, stop as stopPodcast, estimateMinutes } from '../../services/podcast.js';
 // Part-of-speech label for the word popup: a real translation when we have one, the raw tag otherwise.
 const posLabel = (p) => { const k = 'pos.' + String(p || '').toLowerCase().trim().replace(/\s+/g, '_'); if (k === 'pos.') return p || ''; const v = tr(k); return v === k ? (p || '') : v; };
 
@@ -593,8 +594,29 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   const linkCard = h('section', { class: 'card' }, h('h2', {}, [icon('share'), tr('scan.from_link')]), h('div', { class: 'row gap bar' }, linkIn, h('button', { class: 'btn primary', type: 'button', onclick: loadLink }, tr('scan.download'))), hardBtn, shareBtn, linkOut);
   host.append(h('h1', {}, [icon('doc'), tr('nav.text')]), h('p', { class: 'muted' }, tr('scan.scan_lead')),
     h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), tr('scan.open_camera')]), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), tr('scan.choose_image')]), camera, gallery),
-    pasteCard, linkCard,
+    pasteCard, linkCard, podCard,
     !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, cutHost, textHost, pickBar, sentOut, sentBar, sheet);
+  // منيو «اعمل من النص ده»: أول حاجة البودكاست. بيتولد من النص نفسه، مفيش خدمة مدفوعة.
+  const podOut = h('div', { class: 'muted small', 'aria-live': 'polite' });
+  const podCard = h('section', { class: 'card' }, h('h2', {}, [icon('volume'), tr('pod.title')]), h('p', { class: 'muted small' }, tr('pod.lead')), podOut);
+  const podText = () => String(lastText || paste.value || '').trim();
+  const stopBtn = h('button', { class: 'btn', type: 'button', hidden: true, onclick: () => { stopPodcast(); stopBtn.hidden = true; podOut.textContent = ''; } }, tr('pod.stop'));
+  const runPod = async (long) => {
+    const text = podText();
+    if (text.split(/\s+/).filter(Boolean).length < 12) { podOut.textContent = tr('pod.empty'); return; }
+    const mins = estimateMinutes(text);
+    if (long && mins > 6 && !(await confirmDialog(tr('pod.title'), tr('pod.est', { n: arNum(mins) }), tr('common.ok'), false))) return;
+    podOut.textContent = tr('pod.build');
+    const turns = await buildScript(text, { long, onProgress: (r) => { podOut.textContent = tr('pod.build') + ' ' + Math.round(r * 100) + '%'; } });
+    stopBtn.hidden = false;
+    podOut.textContent = tr('pod.playing');
+    playPodcast(turns, {
+      onTurn: (i) => { if (i < 0) { podOut.textContent = ''; stopBtn.hidden = true; return; } podOut.textContent = (turns[i].who === 'A' ? '🎙️ ' : '💬 ') + turns[i].say.slice(0, 70); },
+      onEnd: (why) => { stopBtn.hidden = true; podOut.textContent = why === 'unsupported' ? tr('pod.unsupported') : ''; },
+    });
+  };
+  podCard.append(h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', type: 'button', onclick: () => runPod(false) }, tr('pod.short')), h('button', { class: 'btn', type: 'button', onclick: () => runPod(true) }, tr('pod.long')), stopBtn));
+
   const runPaste = () => { clear(cutHost); articleFull = ''; const t = (paste.value || '').trim() ? paste.value : (lastText || ''); if (!t.trim()) { clear(status); status.append(notice(tr('scan.paste_first'), 'warn')); paste.focus(); return; } load(t); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) load(paste.value); }, 50));
   let draftTimer; paste.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => kvSet('docDraft', { text: paste.value, at: Date.now() }), 500); });
