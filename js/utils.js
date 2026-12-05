@@ -18,11 +18,12 @@ export function shuffle(arr) {
 export const sample = (arr, n) => shuffle(arr).slice(0, n);
 export const fmtDuration = (sec) => {
   sec = Math.round(sec || 0);
-  const d = (n) => String(n).replace(/[0-9]/g, (x) => '٠١٢٣٤٥٦٧٨٩'[+x]);
-  if (sec < 60) return `${d(sec)} ثانية`;
+  const j = t('dur.join');
+  if (sec < 60) return t('dur.sec', { n: sec });
   const m = Math.floor(sec / 60);
-  if (m < 60) return `${d(m)} دقيقة${sec % 60 ? ' و' + d(sec % 60) + ' ثانية' : ''}`;
-  return `${d(Math.floor(m / 60))} ساعة${m % 60 ? ' و' + d(m % 60) + ' دقيقة' : ''}`;
+  if (m < 60) return sec % 60 ? t('dur.min', { n: m }) + j + t('dur.sec', { n: sec % 60 }) : t('dur.min', { n: m });
+  const h = Math.floor(m / 60);
+  return m % 60 ? t('dur.hour', { n: h }) + j + t('dur.min', { n: m % 60 }) : t('dur.hour', { n: h });
 };
 // Cut text at a word boundary so a definition never ends mid-word ("…incaut").
 export function clip(text, n = 90) {
@@ -54,6 +55,7 @@ export function rankMeanings(entry) {
 
 // Arabic-Indic digits and Egyptian plural forms, so a screen never mixes 5 أسئلة with 21 يوم.
 import { getLang } from './i18n.js';
+import { t } from './i18n.js';
 export const arNum = (n) => (getLang() === 'ar' ? String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]) : String(n)); // الأرقام عربي بس في الواجهة العربية
 export function arCount(n, one, two, few, many) {
   const v = Number(n) || 0;
