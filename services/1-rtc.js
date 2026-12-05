@@ -1,0 +1,144 @@
+// مكالمة صوتية بين الأجهزة مباشرة (WebRTC mesh) من غير أي سيرفر صوت في النص.
+// التنسيق (الإشارات: عرض/رد/عناوين الاتصال) بيمشي على قناة Supabase Realtime بتاعتنا،
+// ومحدش بيسمع الصوت غير الأجهزة اللي في الغرفة. مفيش تسجيل ومفيش سيرفر بيرحّل الصوت.
+// STUN بس (للعثور على العنوان العام) ومالوش أي علاقة بالصوت: هو بيقول للجهاز عنوانه من بره.
+// من غير TURN، فبعض الشبكات (شغل/بيانات موبايل متقفلة) المكالمة مش هتوصل فيها.
+import { communityConfig } from './community.js';
+
+const STUN = [{ urls: 'stun:stun.l.google.com:19302' }];
+const ICE_WAIT = 8000;
+
+const send = (ws, topic, event, payload, ref) => ws.send(JSON.stringify({ topic, event, payload, ref: String(ref) }));
+
+// قناة الغرفة: نفس كود الغرفة اللي الأصحاب معاهم، عشان محدش يلاقيها بالصدفة.
+const channelOf = (room) => 'realtime:kalima-room-' + String(room).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+
+export function joinVoiceRoom({ room, me, name, onPeers, onStatus, onRemoteStream }) {
+  const { url, key } = communityConfig();
+  const topic = channelOf(room);
+  const ws = new WebSocket(url.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + key + '&vsn=1.0.0');
+  const peers = new Map(); // userId -> { pc, stream, audio, ready }
+  const remote = new Map(); // userId -> { name }
+  let ref = 0;
+  let hb = null;
+  let closed = false;
+  let local = null;
+
+  const status = (s, detail) => { try { onStatus && onStatus(s, detail); } catch { /* عرض بس */ } };
+  const peersOut = () => { try { onPeers && onPeers([...remote.entries()].map(([id, v]) => ({ id, name: v.name, live: peers.has(id) }))); } catch { /* عرض بس */ } };
+
+  async function mic() {
+    local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+    return local;
+  }
+
+  function makePeer(id) {
+    const pc = new RTCPeerConnection({ iceServers: STUN });
+    const rec = { pc, stream: null, audio: null };
+    peers.set(id, rec);
+    if (local) local.getTracks().forEach((t) => pc.addTrack(t, local));
+    pc.onicecandidate = (e) => { if (e.candidate) signal(id, { t: 'ice', cand: e.candidate.toJSON() }); };
+    pc.ontrack = (e) => {
+      rec.stream = e.streams[0] || new MediaStream([e.track]);
+      try { onRemoteStream && onRemoteStream(id, rec.stream); } catch { /* عرض بس */ }
+      peersOut();
+    };
+    pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) dropPeer(id); peersOut(); };
+    return rec;
+  }
+
+  function dropPeer(id) {
+    const rec = peers.get(id);
+    if (!rec) return;
+    try { rec.pc.close(); } catch { /* مقفول */ }
+    peers.delete(id);
+    peersOut();
+  }
+
+  function signal(to, body) {
+    send(ws, topic, 'broadcast', { type: 'broadcast', event: 'sig', payload: { from: me, to, ...body } }, ++ref);
+  }
+
+  async function offer(id) {
+    const rec = makePeer(id);
+    const o = await rec.pc.createOffer({ offerToReceiveAudio: true });
+    await rec.pc.setLocalDescription(o);
+    signal(id, { t: 'offer', sdp: rec.pc.localDescription });
+  }
+
+  async function answer(id, sdp) {
+    const rec = peers.get(id) || makePeer(id);
+    await rec.pc.setRemoteDescription(sdp);
+    const a = await rec.pc.createAnswer();
+    await rec.pc.setLocalDescription(a);
+    signal(id, { t: 'answer', sdp: rec.pc.localDescription });
+  }
+
+  async function onSignal(p) {
+    if (!p || p.to !== me || p.from === me) return;
+    try {
+      if (p.t === 'offer') {
+        await answer(p.from, p.sdp);
+        // اللي بيعرض هو اللي بيبدأ، والرد بيوصله على نفس القناة.
+        if (p.sdp && !remote.has(p.from)) { remote.set(p.from, { name: '' }); peersOut(); }
+      } else if (p.t === 'answer') {
+        const rec = peers.get(p.from);
+        if (rec) await rec.pc.setRemoteDescription(p.sdp);
+      } else if (p.t === 'ice') {
+        const rec = peers.get(p.from);
+        if (rec) { try { await rec.pc.addIceCandidate(p.cand); } catch { /* مرشح قديم */ } }
+      }
+    } catch (e) { status('error', (e && e.message) || 'signal'); }
+  }
+
+  ws.onopen = async () => {
+    status('joining');
+    send(ws, topic, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: me } } }, ++ref);
+    hb = setInterval(() => { try { send(ws, 'phoenix', 'heartbeat', {}, ++ref); } catch { /* اتقفل */ } }, 25000);
+    try { await mic(); } catch { status('no-mic'); }
+  };
+
+  ws.onmessage = async (ev) => {
+    let m = null;
+    try { m = JSON.parse(ev.data); } catch { return; }
+    if (m.event === 'phx_reply' && m.payload && m.payload.status === 'ok' && m.ref === '1') {
+      // بعد ما القناة تفتح: نعلن نفسنا ونبعت عرض لكل اللي موجود.
+      send(ws, topic, 'presence', { type: 'presence', event: 'track', payload: { user: me, name: name || '' } }, ++ref);
+      status('online');
+      for (const id of remote.keys()) if (me < id) offer(id);
+      return;
+    }
+    if (m.event === 'presence_diff' && m.payload) {
+      const joins = m.payload.joins || {};
+      const leaves = m.payload.leaves || {};
+      for (const k of Object.keys(joins)) {
+        if (k === me) continue;
+        const metas = (joins[k] && joins[k].metas) || [];
+        const info = metas[0] || {};
+        remote.set(k, { name: info.name || '' });
+        // اللي معاه أصغر id هو اللي يبدأ، عشان مفيش عرضين في نفس الوقت.
+        if (me < k) offer(k);
+      }
+      for (const k of Object.keys(leaves)) { remote.delete(k); dropPeer(k); }
+      peersOut();
+      return;
+    }
+    if (m.event === 'broadcast' && m.payload && m.payload.event === 'sig') { onSignal(m.payload.payload); }
+  };
+
+  ws.onclose = () => { if (!closed) status('offline'); };
+  ws.onerror = () => { status('offline'); };
+
+  return {
+    peers: () => [...remote.keys()],
+    mute(on) { if (local) local.getAudioTracks().forEach((t) => { t.enabled = !on; }); },
+    leave() {
+      closed = true;
+      try { send(ws, topic, 'presence', { type: 'presence', event: 'untrack', payload: {} }, ++ref); } catch { /* اتقفل */ }
+      for (const id of [...peers.keys()]) dropPeer(id);
+      if (local) local.getTracks().forEach((t) => t.stop());
+      clearInterval(hb);
+      try { ws.close(); } catch { /* اتقفل */ }
+    },
+  };
+}
