@@ -87,7 +87,7 @@ function buildEntry(term, raw, posOrder) {
   const ranked = all.map(({ m, i, n }) => ({ m: { pos: m.pos, def_en: m.def_en, def_ar: '', short_ar: '', synonyms: m.synonyms || [], examples: (m.examples || []).map((e) => ({ en: e.en, ar: '' })) },
     score: (n - 1) * 10 + posRank(m.pos) * 3 + i * 0.01 + (m.examples?.length ? 0 : 1) + (isDated(m.def_en) ? 40 : 0) })).sort((a, b) => a.score - b.score).map((x) => x.m);
   ranked.forEach((m, i) => { m.common = i < 4; });
-  for (const m of ranked.slice(0, 4)) if (!m.examples.length) { const donor = ranked.slice(4).find((o) => o.pos === m.pos && o.examples.length); if (donor) m.examples.push({ ...donor.examples[0] }); }
+  for (const m of ranked.slice(0, 4)) if (!m.examples.length) { const donor = ranked.slice(4).find((o) => o.pos === m.pos && o.examples.length); if (donor) m.examples.push({ ...donor.examples[0], donor: true }); }
   return { term, type: classifyTerm(term), phonetic: raw.phonetic || '', audio: raw.audio || { us: '', uk: '' }, meanings: ranked, source: raw.source, arabicPending: true };
 }
 
