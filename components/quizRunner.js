@@ -61,6 +61,8 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
         q.audio || q.speak ? h('button', { class: 'btn', 'aria-label': tr('qr.12'), onclick: () => speak(q.audio || q.speak, 'us', {}) }, [icon('volume'), ' ' + (speechSupported() ? tr('qr.13') : tr('qr.14'))]) : null,
         body, feedback, next));
     if (q.audio) setTimeout(() => speak(q.audio, 'us', {}), 250);
+    // أول رسم: آخر اختيار يتظبط في الشاشة فوق شريط التابات، عشان ما يتخبطش وهو مش شايفه
+    if (!q.free) setTimeout(() => { const os = host.querySelectorAll('.option'); const last = os[os.length - 1]; if (last && last.getBoundingClientRect().bottom > window.innerHeight - 96) last.scrollIntoView({ block: 'nearest' }); }, 80);
   }
 
   async function finish(timeUp) {
