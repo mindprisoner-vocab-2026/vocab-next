@@ -255,7 +255,12 @@ async function listsTab(box, me) {
   box.append(h('p', { class: 'muted small' }, tr('cm.share_list_lead')), h('a', { class: 'btn', href: '#/lists' }, tr('nav.lists')));
   const list = h('div', {}, spinner(tr('cm.loading'))); box.append(list);
   try {
-    const rows = await C.friendLists(); clear(list); if (!rows.length) { list.append(h('p', { class: 'muted' }, tr('cm.no_shared_lists'))); return; }
+    const raw = await C.friendLists(); clear(list);
+    // نفس القايمة كانت بتتنشر أكتر من مرة، فبتظهر مكررة. بنعرض نسخة واحدة لكل (صاحب + اسم)، بأحدث نسخة وأكتر كلمات.
+    const seen = new Map();
+    for (const r of raw) { const k = r.owner + '|' + String(r.name || '').trim().toLowerCase(); const prev = seen.get(k); if (!prev || (r.terms || []).length >= (prev.terms || []).length) seen.set(k, r); }
+    const rows = [...seen.values()];
+    if (!rows.length) { list.append(h('p', { class: 'muted' }, tr('cm.no_shared_lists'))); return; }
     for (const r of rows) list.append(h('div', { class: 'card' }, h('div', { class: 'k-row' }, av(r.profile), h('div', { class: 'grow' }, h('strong', {}, r.name), h('div', { class: 'muted small' }, `${r.owner === me.id ? tr('cm.you') : nm(r.profile)} · ${r.terms.length} كلمة`))),
       h('p', { class: 'muted small', dir: 'ltr' }, r.terms.slice(0, 12).join(', ') + (r.terms.length > 12 ? '…' : '')),
       h('div', { class: 'row gap wrap' }, r.owner === me.id ? h('button', { class: 'btn', onclick: async () => { await C.deleteSharedList(r.id); toast(tr('cm.removed'), 'success'); listsTab(clear(box), me); } }, tr('cm.unpublish')) :
