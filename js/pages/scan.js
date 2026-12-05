@@ -12,7 +12,7 @@ import { isOnline } from '../../services/network.js';
 import { kUrl } from '../../services/proxy.js';
 import { signedIn, accessToken } from '../../services/community.js';
 import { normalizeTerm, arNum } from '../utils.js';
-import { translateToArabic, translateToEnglish } from '../../services/translationService.js';
+import { translateToArabic, translateToEnglish, deWordToArabic } from '../../services/translationService.js';
 import { articleText } from '../../services/articleText.js';
 import { lemmaCandidates } from '../../services/lemma.js';
 import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor, isArabicText, textLang, langForText } from '../../services/speechService.js';
@@ -141,8 +141,19 @@ export async function render(host, ctx = {}) {
         const dict = await deDict();
         if (activeTok !== tok) return;
         const hit = dict && (dict.get(w.toLowerCase()) || dict.get(w));
-        if (hit) gl.textContent = hit.mt ? hit.ar + ' · ' + tr('wc.mt_gloss') : hit.ar;
-        else gl.textContent = tr('scan.de_no_dict');
+        if (hit) { gl.textContent = hit.mt ? hit.ar + ' · ' + tr('wc.mt_gloss') : hit.ar; placePop(tok); return; }
+        // الكلمة مش في قاموس الأوفلاين: نقول ده صريح، ونحط زرار ترجمة أونلاين بس لو فيه نت.
+        gl.textContent = dict ? tr('scan.de_miss') : tr('scan.de_no_dict');
+        if (dict && isOnline()) {
+          const db = h('button', { class: 'btn small', type: 'button', 'aria-label': tr('scan.tr_btn'), onclick: async () => {
+            db.disabled = true; db.textContent = '…';
+            let out = ''; try { out = await deWordToArabic(w, { force: true }); } catch { /* none */ }
+            if (activeTok !== tok) return;
+            if (out) { gl.textContent = out + ' · ' + tr('wc.mt_gloss'); db.remove(); placePop(tok); return; }
+            db.textContent = tr('scan.tr_btn'); db.disabled = false; toast(tr('scan.no_translation'), 'info');
+          } }, tr('scan.tr_btn'));
+          pop.querySelector('.wp-row')?.append(db);
+        }
         placePop(tok); return;
       }
       // وضع التوفير: مفيش ترجمة تلقائية للكلمة العربي، فبنحط زرار «ترجم» المستخدم بيدوسه بنفسه.
