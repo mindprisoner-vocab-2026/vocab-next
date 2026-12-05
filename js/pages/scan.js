@@ -37,6 +37,7 @@ export async function render(host, ctx = {}) {
     h('span', { class: 'pick-count' }, pickCount, ' ' + tr('scan.selected_suffix')),
     h('button', { class: 'btn', type: 'button', onclick: async () => { for (const w of [...selected]) { if (!selected.size) break; speak(w, accentNow, {}); await new Promise((r) => setTimeout(r, 1800)); } } }, [icon('volume'), tr('wc.listen')]),
     h('button', { class: 'btn primary', type: 'button', onclick: () => { const terms = [...selected]; if (!terms.length) return; openAddToList(terms, { onDone: () => { clearSel(); markKnown(); toast(tr('scan.prefetching')); terms.reduce((pr, t) => pr.then(() => lookupWord(t).catch((e) => { if (e && e.name === 'OfflineError') toast(tr('scan.offline_details'), 'info'); })), Promise.resolve()); } }); } }, [icon('star'), tr('wc.add_to_list')]),
+    h('button', { class: 'btn', type: 'button', onclick: () => { textHost.querySelectorAll('.tok').forEach((tk) => { if (!selected.has(tk.dataset.w)) toggle(tk, true); }); } }, tr('scan.select_all')),
     h('button', { class: 'btn', type: 'button', onclick: () => copyText([...selected].join(', ')) }, tr('scan.copy')),
     h('button', { class: 'btn', type: 'button', 'aria-label': tr('scan.clear_sel_aria'), onclick: () => clearSel() }, [icon('x'), tr('scan.delete')]));
   const update = () => { counter.textContent = selected.size; pickCount.textContent = selected.size; pickBar.hidden = !(readMode && selected.size); addBtn.disabled = !selected.size; drawChips(); };
@@ -48,13 +49,13 @@ export async function render(host, ctx = {}) {
   const toggle = (tok, force) => { const w = tok.dataset.w; const on = force ?? !selected.has(w);
       textHost.querySelectorAll(`.tok[data-w="${CSS.escape(w)}"]`).forEach((t) => { t.classList.toggle('sel', on); t.setAttribute('aria-pressed', on); }); on ? selected.add(w) : selected.delete(w); update(); };
     // Long press a word to start selecting; then a normal tap adds or removes other words.
-    let lpTimer = null, lpFired = false, lpX = 0, lpY = 0;
+    let lpTimer = null, lpFired = false, lpAt = 0, lpX = 0, lpY = 0;
     textHost.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tok'); if (!t || !readMode) return; lpFired = false; lpX = e.clientX; lpY = e.clientY; clearTimeout(lpTimer);
-      lpTimer = null; if (false) lpTimer = setTimeout(() => { lpFired = true; hidePop(); const on = !selected.has(t.dataset.w); toggle(t, on); closeSheet(); try { navigator.vibrate?.(25); } catch { /* ignore */ } toast(on ? tr('scan.selected_toast') : tr('scan.unselected_toast'), 'info', 1800); }, 450); });
+      lpTimer = setTimeout(() => { lpFired = true; lpAt = Date.now(); hidePop(); closeSheet(); try { window.getSelection?.().removeAllRanges(); } catch { /* ignore */ } const on = !selected.has(t.dataset.w); toggle(t, on); try { navigator.vibrate?.(25); } catch { /* ignore */ } toast(on ? tr('scan.selected_toast') : tr('scan.unselected_toast'), 'info', 1800); }, 450); });
     textHost.addEventListener('pointermove', (e) => { if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 10) { clearTimeout(lpTimer); lpTimer = null; } });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) textHost.addEventListener(ev, () => { clearTimeout(lpTimer); lpTimer = null; });
     
-    textHost.addEventListener('click', (e) => { const t = e.target.closest('.tok'); if (t && readMode && lpFired) { lpFired = false; return; } if (t && readMode) { const sel = window.getSelection && window.getSelection(); if (sel && !sel.isCollapsed && String(sel).trim()) return; readWord(t); return; } if (t && dragMode === null) { toggle(t); openSheet(t.dataset.w, toggle, t); } });
+    textHost.addEventListener('click', (e) => { const t = e.target.closest('.tok'); if (t && readMode && (Date.now() - lpAt < 700)) { lpFired = false; return; } if (t && readMode) { const sel = window.getSelection && window.getSelection(); if (sel && !sel.isCollapsed && String(sel).trim()) return; if (selected.size) { toggle(t); return; } readWord(t); return; } if (t && dragMode === null) { toggle(t); openSheet(t.dataset.w, toggle, t); } });
     textHost.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tok'); if (t && !readMode && e.pointerType === 'mouse') { dragMode = !selected.has(t.dataset.w); dragTok = t; dragMoved = false; toggle(t, dragMode); e.preventDefault(); } });
     textHost.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tok'); if (t && readMode) prewarm(t.dataset.w, accentNow, {}); }, { passive: true });
     textHost.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('tok')) { e.preventDefault(); e.target.click(); } });
