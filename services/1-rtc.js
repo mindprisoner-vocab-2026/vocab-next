@@ -3,7 +3,11 @@
 // ومحدش بيسمع الصوت غير الأجهزة اللي في الغرفة. مفيش تسجيل ومفيش سيرفر بيرحّل الصوت.
 // STUN بس (للعثور على العنوان العام) ومالوش أي علاقة بالصوت: هو بيقول للجهاز عنوانه من بره.
 // من غير TURN، فبعض الشبكات (شغل/بيانات موبايل متقفلة) المكالمة مش هتوصل فيها.
-import { communityConfig } from './community.js';
+// العنوان والمفتاح المنشور مكررين هنا من community.js عن قصد ومؤقتًا، عشان الموديول يفضل مستقل
+// وما احتاجش ألمس community.js في ديبلوي واجهة الويب. **لازم يتوحدوا مع communityConfig()
+// في أول ديبلوي كامل بعد ما الـ vault يرجع** — مينفعش يفضلوا مصدرين للحقيقة.
+const SB_URL = 'https://ihuspujnudlrtiafxbyd.supabase.co';
+const SB_KEY = 'sb_publishable_mwgesyWBawvxouUwUVCOqw_ksCQ4iHT';
 
 const STUN = [{ urls: 'stun:stun.l.google.com:19302' }];
 const ICE_WAIT = 8000;
@@ -14,7 +18,7 @@ const send = (ws, topic, event, payload, ref) => ws.send(JSON.stringify({ topic,
 const channelOf = (room) => 'realtime:kalima-room-' + String(room).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
 
 export function joinVoiceRoom({ room, me, name, onPeers, onStatus, onRemoteStream }) {
-  const { url, key } = communityConfig();
+  const url = SB_URL; const key = SB_KEY;
   const topic = channelOf(room);
   const ws = new WebSocket(url.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + key + '&vsn=1.0.0');
   const peers = new Map(); // userId -> { pc, stream, audio, ready }
