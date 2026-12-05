@@ -572,6 +572,8 @@ export default {
   "wc.pick_title": "Choose the meaning that fits the sentence",
   "wc.pick_none": "No alternatives saved",
   "wc.pick_saved": "Your choice is saved",
+  "wc.pick_yours": "Your choice: {w}",
+  "wc.pick_more": "More",
   "wc.unsure_gloss": "unconfirmed sense",
   "scan.open_full_card": "Open the full word card",
   "scan.word_not_found": "I couldn't find this word.",
