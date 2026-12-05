@@ -688,6 +688,7 @@ export default {
   "scan.paste_or_type": "Text einfügen oder tippen",
   "scan.paste_lead": "Füge einen ganzen Artikel ein, egal wie lang. Tippe ein Wort an, um es zu hören und seine Übersetzung zu sehen.",
   "scan.show_words": "Zeig mir die Wörter",
+  "scan.de_no_dict": "Das ist ein deutsches Wort. Das deutsche Wörterbuch ist noch nicht aktiv, du kannst es also nur hören.",
   "scan.clear_text": "Text löschen",
   "scan.link_ph": "Artikellink hier einfügen",
   "scan.article_link": "Artikellink",
