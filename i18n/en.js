@@ -362,6 +362,7 @@ export default {
   "pr.best_day": "Best day",
   "pr.due_tomorrow": "Due tomorrow",
   "pr.weakest5": "Weakest 5 words",
+  "pr.goal_words": "words",
   "pr.title": "Progress",
   "pr.chart_quiz": "Practice accuracy",
   "pr.chart_review": "Review accuracy",
