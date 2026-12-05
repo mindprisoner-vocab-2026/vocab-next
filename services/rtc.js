@@ -15,11 +15,13 @@ const ICE_WAIT = 8000;
 const send = (ws, topic, event, payload, ref) => ws.send(JSON.stringify({ topic, event, payload, ref: String(ref) }));
 
 // قناة الغرفة: نفس كود الغرفة اللي الأصحاب معاهم، عشان محدش يلاقيها بالصدفة.
-const channelOf = (room) => 'realtime:kalima-room-' + String(room).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+// اسم القناة بقى فيه مفتاح مشتق من السيرفر (roomKey): السيرفر بيديه للحساب المسجل بس،
+// فحتى لو حد عرف كود الروم، مش هيعرف القناة اللي الكلام بيمشي عليها من غير حساب.
+const channelOf = (room, key) => 'realtime:kalima-room-' + String(room).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40) + (key ? '-' + String(key).replace(/[^a-z0-9]/gi, '').slice(0, 24) : '');
 
-export function joinVoiceRoom({ room, me, name, onPeers, onStatus, onRemoteStream, onData }) {
+export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatus, onRemoteStream, onData }) {
   const url = SB_URL; const key = SB_KEY;
-  const topic = channelOf(room);
+  const topic = channelOf(room, roomKey);
   const ws = new WebSocket(url.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + key + '&vsn=1.0.0');
   const peers = new Map(); // userId -> { pc, stream, audio, ready }
   const remote = new Map(); // userId -> { name }
@@ -98,7 +100,8 @@ export function joinVoiceRoom({ room, me, name, onPeers, onStatus, onRemoteStrea
 
   ws.onopen = async () => {
     status('joining');
-    send(ws, topic, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: me } } }, ++ref);
+    // قناة خاصة: السيرفر بيرفض الدخول من غير توكن حساب مسجل، وده مش شغل واجهة.
+    send(ws, topic, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: me }, private: true }, access_token: token || '' }, ++ref);
     hb = setInterval(() => { try { send(ws, 'phoenix', 'heartbeat', {}, ++ref); } catch { /* اتقفل */ } }, 25000);
     try { await mic(); } catch { status('no-mic'); }
   };
@@ -106,6 +109,12 @@ export function joinVoiceRoom({ room, me, name, onPeers, onStatus, onRemoteStrea
   ws.onmessage = async (ev) => {
     let m = null;
     try { m = JSON.parse(ev.data); } catch { return; }
+    if (m.event === 'phx_reply' && m.ref === '1' && m.payload && m.payload.status !== 'ok') {
+      // السيرفر رفض الدخول (مفيش حساب أو التوكن بايظ): بنقفل ومبنحاولش نتظاهر بالاتصال.
+      status('denied', (m.payload.response && m.payload.response.reason) || '');
+      closed = true; clearInterval(hb); try { ws.close(); } catch { /* اتقفل */ }
+      return;
+    }
     if (m.event === 'phx_reply' && m.payload && m.payload.status === 'ok' && m.ref === '1') {
       // بعد ما القناة تفتح: نعلن نفسنا ونبعت عرض لكل اللي موجود.
       send(ws, topic, 'presence', { type: 'presence', event: 'track', payload: { user: me, name: name || '' } }, ++ref);
