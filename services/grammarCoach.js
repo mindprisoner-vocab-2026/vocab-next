@@ -1,0 +1,237 @@
+// services/grammarCoach.js — تصحيح جمل إنجليزي محلي بالكامل: مفيش سيرفر، مفيش مفتاح، مفيش تكلفة.
+// الموديل ONNX (T5 مخصوص لتصحيح الجرامر) بيشتغل في Web Worker، والشرح والنطق من قواعد data/ai-config.json.
+// الاستخدام:
+//   import { createGrammarCoach, buildResult, pronHint } from '../services/grammarCoach.js';
+//   const coach = createGrammarCoach({ onProgress: (pct) => … });
+//   await coach.ready;                       // بيتحمّل مرة واحدة
+//   const { corrected, wallMs } = await coach.correct('I am nurse in hospital');
+//   const out = buildResult(original, corrected, coach.config);   // الأخطاء + الشرح
+
+/* ------------------------------- diff + rules ------------------------------- */
+
+const norm = (w) => String(w).toLowerCase().replace(/[^a-z0-9']/g, '');
+export const words = (s) => String(s || '').trim().split(/\s+/).filter(Boolean);
+
+export function diffWords(a, b) {
+  const n = a.length, m = b.length;
+  const dp = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) {
+    dp[i][j] = norm(a[i]) === norm(b[j]) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  }
+  const ops = []; let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (norm(a[i]) === norm(b[j])) { ops.push({ op: 'keep', a: a[i], b: b[j] }); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { ops.push({ op: 'del', a: a[i] }); i++; }
+    else { ops.push({ op: 'ins', b: b[j] }); j++; }
+  }
+  while (i < n) { ops.push({ op: 'del', a: a[i] }); i++; }
+  while (j < m) { ops.push({ op: 'ins', b: b[j] }); j++; }
+  return ops;
+}
+
+export function editBlocks(ops) {
+  const blocks = []; let cur = null;
+  for (const o of ops) {
+    if (o.op === 'keep') { if (cur) { blocks.push(cur); cur = null; } continue; }
+    cur = cur || { wrong: [], right: [], before: '', after: '' };
+    if (o.op === 'del') cur.wrong.push(o.a); else cur.right.push(o.b);
+  }
+  if (cur) blocks.push(cur);
+  let wi = 0;
+  for (const b of blocks) {
+    const idx = ops.findIndex((o, k) => k >= wi && o.op !== 'keep' && o.a === b.wrong[0] && o.b === b.right[0]);
+    const start = idx < 0 ? 0 : idx;
+    b.before = ops.slice(Math.max(0, start - 2), start).filter((o) => o.op === 'keep').map((o) => o.a).join(' ');
+    const end = start + b.wrong.length + b.right.length;
+    b.after = ops.slice(end, end + 2).filter((o) => o.op === 'keep').map((o) => o.a).join(' ');
+    wi = end;
+  }
+  return blocks;
+}
+
+const PREPS = new Set(['in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from', 'about', 'into', 'over', 'under', 'since', 'during']);
+const ARTICLES = new Set(['a', 'an', 'the']);
+const IRREG_PAST = new Set(['went', 'saw', 'had', 'took', 'made', 'got', 'came', 'ate', 'said', 'knew', 'did', 'was', 'were', 'gave', 'found', 'told', 'thought', 'bought', 'brought', 'began', 'wrote', 'spoke', 'ran', 'drank', 'felt', 'left', 'met', 'paid', 'read', 'sat', 'slept', 'stood', 'taught', 'understood', 'wore', 'won', 'sent', 'built', 'caught', 'chose', 'drove', 'fell', 'fought', 'flew', 'forgot', 'heard', 'held', 'kept', 'led', 'lost', 'meant', 'rose', 'sold', 'spent', 'swam', 'threw', 'woke']);
+const BASE_VERBS = new Set(['go', 'see', 'have', 'take', 'make', 'get', 'come', 'eat', 'say', 'know', 'do', 'give', 'find', 'tell', 'think', 'buy', 'bring', 'begin', 'write', 'speak', 'run', 'drink', 'feel', 'leave', 'meet', 'pay', 'read', 'sit', 'sleep', 'stand', 'teach', 'understand', 'wear', 'win', 'send', 'build', 'catch', 'choose', 'drive', 'fall', 'fight', 'fly', 'forget', 'hear', 'hold', 'keep', 'lead', 'lose', 'mean', 'rise', 'sell', 'spend', 'swim', 'throw', 'wake', 'work', 'study', 'live', 'like', 'want', 'need', 'play', 'watch', 'help', 'start', 'finish', 'call', 'ask', 'answer', 'learn']);
+
+function lev(a, b) {
+  const m = a.length, n = b.length;
+  const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  }
+  return d[m][n];
+}
+
+export function classify(block) {
+  const ww = block.wrong.map(norm), rw = block.right.map(norm);
+  if (block.right.length && block.right.every((x) => ARTICLES.has(norm(x)))) return 'article';
+  if (block.wrong.length && block.wrong.every((x) => ARTICLES.has(norm(x)))) return 'article';
+  if ((block.right.length === 1 && PREPS.has(rw[0])) || (block.wrong.length === 1 && PREPS.has(ww[0]))) return 'prep';
+  if (ww.length === 1 && rw.length === 1) {
+    const a = ww[0], b = rw[0];
+    if (a !== b) {
+      if (b === a + 's' || b === a + 'es' || (a === "don't" && b === "doesn't")) return 'agree';
+      if (IRREG_PAST.has(b) && BASE_VERBS.has(a)) return 'tense';
+      if (b === a + 'ed' || (a.endsWith('y') && b === a.slice(0, -1) + 'ied')) return 'tense';
+      if (a === 'is' || a === 'am' || a === 'are') return 'tense';
+      if (BASE_VERBS.has(b) && /ed$/.test(a)) return 'verbform';
+      if (b === a + 's' || b === a + 'es' || (a.endsWith('y') && b === a.slice(0, -1) + 'ies')) return 'plural';
+      if ((a === 'child' && b === 'children') || (a === 'person' && b === 'people')) return 'plural';
+      if (lev(a, b) <= 2 && Math.abs(a.length - b.length) <= 2 && a[0] === b[0]) return 'spelling';
+      if (lev(a, b) <= 1) return 'spelling';
+    }
+  }
+  if (block.wrong.length && block.right.length === block.wrong.length) {
+    const pairs = block.wrong.map((x, k) => [norm(x), norm(block.right[k])]);
+    if (pairs.every(([a, b]) => b === a + 's' || b === a + 'es' || (a.endsWith('y') && b === a.slice(0, -1) + 'ies'))) return 'plural';
+    if (pairs.every(([a, b]) => IRREG_PAST.has(b) && BASE_VERBS.has(a))) return 'tense';
+  }
+  return 'word';
+}
+
+export function applyRules(blocks, originalText, config) {
+  const out = blocks.map((b) => ({ ...b }));
+  for (const rule of (config && config.rules) || []) {
+    let re; try { re = new RegExp(rule.find, 'i'); } catch { continue; }
+    const hit = originalText.match(re);
+    if (!hit) continue;
+    const hitText = hit[0].toLowerCase();
+    let best = null, bestScore = -1;
+    for (const b of out) {
+      const w = b.wrong.join(' ').toLowerCase();
+      if (rule.attach && !new RegExp(rule.attach, 'i').test((b.wrong.join(' ') + ' ' + b.right.join(' ')).trim())) continue;
+      let score = rule.attach ? 2 : 0;
+      if (w && hitText.includes(w)) score = Math.max(score, w.length);
+      else if (w && w.includes(hitText)) score = Math.max(score, hitText.length);
+      else if (hitText.split(/\s+/).some((t) => w.split(/\s+/).includes(t))) score = Math.max(score, 1);
+      if (score > bestScore) { bestScore = score; best = b; }
+    }
+    if (best && bestScore > 0 && !best.ruleId) { best.ruleId = rule.id; best.say = rule.say; }
+  }
+  return out;
+}
+
+export function buildResult(originalText, correctedText, config) {
+  const ops = diffWords(words(originalText), words(correctedText));
+  const blocks = applyRules(editBlocks(ops), originalText, config);
+  const mistakes = blocks.map((b) => {
+    const type = classify(b);
+    const wrong = b.wrong.join(' ') || '(ناقص)';
+    const right = b.right.join(' ') || '(زيادة)';
+    const tpl = ((config && config.types) || {})[type] || '';
+    return { type, wrong, right, say: b.say || tpl.replace('{wrong}', wrong).replace('{right}', right), ruleId: b.ruleId || null, before: b.before || '', after: b.after || '' };
+  });
+  return { corrected: correctedText, ops, mistakes };
+}
+
+/* ------------------------------- pronunciation ------------------------------- */
+
+const VOWELS = 'aeiouy';
+
+export function syllabify(word) {
+  const w = String(word || '').toLowerCase().replace(/[^a-z']/g, '');
+  if (w.length < 4) return [w.toUpperCase()];
+  const parts = []; let cur = '';
+  const digraphs = ['th', 'sh', 'ch', 'ph', 'wh', 'ck', 'ng', 'gh'];
+  for (let i = 0; i < w.length; i++) {
+    const c = w[i]; const curV = VOWELS.includes(c);
+    cur += c;
+    if (!curV) continue;
+    let j = i + 1;
+    while (j < w.length && !VOWELS.includes(w[j])) j++;
+    if (j >= w.length) break;
+    const cluster = w.slice(i + 1, j);
+    if (!cluster.length) continue;
+    let splitAt;
+    if (cluster.length === 1) splitAt = i + 1;
+    else if (digraphs.includes(cluster.slice(0, 2))) splitAt = i + 1 + (cluster.length > 2 ? 1 : 0);
+    else splitAt = i + 1 + cluster.length - 1;
+    parts.push(cur);
+    cur = w.slice(i + 1, splitAt);
+    i = splitAt - 1;
+  }
+  if (cur) parts.push(cur);
+  const last = parts[parts.length - 1];
+  if (last && last.length <= 2 && /e$/.test(last) && parts.length > 1) { parts[parts.length - 2] += last; parts.pop(); }
+  return parts.filter(Boolean);
+}
+
+function scoreWord(word, cfg) {
+  const w = word.toLowerCase().replace(/[^a-z']/g, '');
+  let s = 0;
+  for (const t of cfg.tricky || []) { let re; try { re = new RegExp(t.re, 'i'); } catch { continue; } if (re.test(w)) s += 2; }
+  if (cfg.dict && cfg.dict[w]) s += 3;
+  if (w.length >= 8) s += 2; else if (w.length >= 6) s += 1;
+  if (/\d/.test(word)) s -= 2;
+  return s;
+}
+
+export function pronHint(sentence, config) {
+  const cfg = (config && config.pron) || {};
+  const list = String(sentence || '').match(/[A-Za-z][A-Za-z'-]*/g) || [];
+  if (!list.length) return null;
+  let best = null, bestScore = -1;
+  for (const w of list) {
+    const sc = scoreWord(w, cfg);
+    if (sc > bestScore || (sc === bestScore && w.length > (best || '').length)) { best = w; bestScore = sc; }
+  }
+  const key = best.toLowerCase();
+  const known = cfg.dict && (cfg.dict[key] || cfg.dict[best]);
+  const syl = known ? known.syl : syllabify(best).join('-');
+  let say = known ? known.say : '';
+  if (!say) for (const t of cfg.tricky || []) { let re; try { re = new RegExp(t.re, 'i'); } catch { continue; } if (re.test(key)) { say = t.say; break; } }
+  if (!say) say = 'قسّمها مقاطع وابدأ بالشدة: ' + syl;
+  return { word: best, syl, say, exact: !!known };
+}
+
+/* ------------------------------- worker API ------------------------------- */
+
+// بيعمل worker واحد ويعيد استخدامه. الموديل بيتحمّل مرة واحدة ويفضل في الذاكرة.
+export function createGrammarCoach(opts = {}) {
+  const workerUrl = opts.workerUrl || new URL('../workers/grammar.worker.js', import.meta.url);
+  const configUrl = opts.configUrl || new URL('../data/ai-config.json', import.meta.url);
+  const onProgress = opts.onProgress || (() => {});
+  const worker = new Worker(workerUrl, { type: 'module' });
+  let seq = 0;
+  const pending = new Map();
+  let config = null;
+
+  const ready = (async () => {
+    config = await (await fetch(configUrl, { cache: 'no-cache' })).json();
+    worker.postMessage({ type: 'load', config });
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('model load timeout')), 180000);
+      const onMsg = (e) => {
+        const d = e.data || {};
+        if (d.type === 'progress') onProgress(d.pct || 0, d.file);
+        else if (d.type === 'ready') { clearTimeout(t); worker.removeEventListener('message', onMsg); resolve({ loadMs: d.loadMs }); }
+        else if (d.type === 'error') { clearTimeout(t); worker.removeEventListener('message', onMsg); reject(new Error(d.error)); }
+      };
+      worker.addEventListener('message', onMsg);
+    });
+  })();
+
+  worker.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (d.type === 'result' || d.type === 'error') {
+      const p = pending.get(d.id); pending.delete(d.id);
+      if (p) d.type === 'result' ? p.resolve(d) : p.reject(new Error(d.error));
+    }
+  });
+
+  return {
+    get config() { return config; },
+    ready,
+    correct(text) {
+      const id = ++seq;
+      const t0 = performance.now();
+      return new Promise((resolve, reject) => {
+        pending.set(id, { resolve: (d) => resolve({ ...d, wallMs: Math.round(performance.now() - t0) }), reject });
+        worker.postMessage({ type: 'correct', id, text });
+      });
+    },
+    destroy() { worker.terminate(); },
+  };
+}
