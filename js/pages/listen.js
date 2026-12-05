@@ -1,0 +1,144 @@
+// اسمع وانت ماشي: بيقرا كلمات القائمة ورا بعض، والشاشة تقدر تقفل والكلام يكمّل.
+// الفكرة: مفيش مؤقتات هي اللي بتحرّك التسلسل، كل خطوة بتبدأ لما اللي قبلها تخلص (onend)،
+// وفيه مقطع صامت شغال في الخلفية عشان المتصفح يعتبر الصفحة "بتشغّل صوت" وما يجمّدهاش وهو مقفول.
+import { icon } from '../../components/icons.js';
+import { h, clear, notice } from '../dom.js';
+import { getLists, termsOfLists, getWord } from '../store.js';
+import { speechSupported, say, stopSpeaking, accentLang } from '../../services/speechService.js';
+import { t as tr, num } from '../i18n.js';
+
+// مقطع صامت قصير بيلف على نفسه: دوره إنه يخلّي المتصفح شايف إن في صوت شغال.
+const SILENCE = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQQAAAAAAA==';
+
+export async function render(host, { params } = {}) {
+  params = params || {};
+  const lists = await getLists();
+  const title = h('h1', {}, [icon('volume'), tr('ls.title')]);
+  const area = h('div', {});
+  host.append(title, area);
+
+  if (!speechSupported()) { area.append(notice(tr('ls.need_audio'), 'warn')); return; }
+
+  let playing = false, stopped = false, idx = 0, items = [], listName = '';
+  let withExamples = true;
+  let gen = 0;          // كل تشغيل بياخد رقم، والتشغيل القديم بيقف أول ما الرقم يتغيّر
+  let keep = null;      // the silent looping element
+  let wake = null;      // resolves an in-flight pause so the loop stops waiting
+  let view = null;      // the player card, so redraws don't lose the DOM
+
+  const wait = (ms) => new Promise((res) => { const t = setTimeout(() => { wake = null; res(); }, ms); wake = () => { clearTimeout(t); wake = null; res(); }; });
+
+  function meta(it) {
+    try {
+      if (!('mediaSession' in navigator)) return;
+      if (it) navigator.mediaSession.metadata = new MediaMetadata({ title: it.term, artist: it.ar || listName, album: tr('app.name') });
+      navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+    } catch { /* older browser */ }
+  }
+  function handlers() {
+    if (!('mediaSession' in navigator)) return;
+    const set = (name, fn) => { try { navigator.mediaSession.setActionHandler(name, fn); } catch { /* not supported */ } };
+    set('play', () => { if (!playing) resume(); });
+    set('pause', () => { if (playing) pause(); });
+    set('nexttrack', () => jump(1));
+    set('previoustrack', () => jump(-1));
+    set('stop', () => stop());
+  }
+
+  function startKeepAlive() {
+    if (keep) return;
+    try { keep = new Audio(SILENCE); keep.loop = true; keep.volume = 0.01; keep.play().catch(() => {}); } catch { keep = null; }
+  }
+  function stopKeepAlive() { try { keep?.pause(); } catch { /* ignore */ } keep = null; }
+
+  async function buildItems(terms) {
+    const out = [];
+    for (const t of terms) {
+      const e = await getWord(t).catch(() => null);
+      const m = e && Array.isArray(e.meanings) ? (e.meanings.find((x) => x && x.common) || e.meanings[0]) : null;
+      let ex = '';
+      if (e && Array.isArray(e.meanings)) for (const mm of e.meanings) { const found = (mm?.examples || []).find((x) => x && x.en); if (found) { ex = found.en; break; } }
+      out.push({ term: t, ar: (e && e.translation_ar) || (m && m.short_ar) || '', ex });
+    }
+    return out;
+  }
+
+  async function loop() {
+    const my = ++gen;
+    while (playing && idx < items.length && my === gen) {
+      const it = items[idx];
+      draw(); meta(it);
+      await say(it.term, accentLang(), 0.9);
+      if (!playing || my !== gen) break;
+      await wait(550); if (!playing || my !== gen) break;
+      if (it.ar) { await say(it.ar, 'ar', 0.95); if (!playing || my !== gen) break; await wait(250); }
+      if (withExamples && it.ex) { if (!playing || my !== gen) break; await say(it.ex, accentLang(), 0.95); if (!playing || my !== gen) break; await wait(350); }
+      if (my !== gen) break;
+      idx++;
+    }
+    if (playing && my === gen) { playing = false; draw(); meta(items[Math.min(idx, items.length - 1)]); }
+  }
+
+  function draw() {
+    if (!view) return;
+    const it = items[idx];
+    clear(view);
+    view.append(
+      h('p', { class: 'muted small' }, listName + ' · ' + tr('ls.progress', { shown: num(Math.min(idx + 1, items.length)), total: num(items.length) })),
+      h('div', { class: 'ls-word' }, it ? it.term : ''),
+      h('div', { class: 'ls-ar' }, it && it.ar ? it.ar : ''),
+      h('div', { class: 'ls-btns' },
+        h('button', { class: 'btn', onclick: () => jump(-1) }, tr('ls.prev')),
+        h('button', { class: 'btn primary big', onclick: () => (playing ? pause() : resume()) }, playing ? tr('ls.pause') : tr('ls.resume')),
+        h('button', { class: 'btn', onclick: () => jump(1) }, tr('ls.next'))),
+      h('p', { class: 'muted small' }, tr('ls.hint')),
+      h('button', { class: 'btn', onclick: () => stop() }, tr('ls.exit')));
+  }
+
+  function pause() { playing = false; gen++; wake?.(); stopSpeaking(); meta(items[idx]); draw(); }
+  function resume() {
+    if (!items.length || playing) return;
+    playing = true; startKeepAlive(); handlers(); meta(items[idx]); draw(); loop();
+  }
+  function jump(d) {
+    idx = Math.max(0, Math.min(items.length - 1, idx + d));
+    const was = playing;
+    playing = false; gen++; wake?.(); stopSpeaking();
+    if (was) { playing = true; meta(items[idx]); draw(); loop(); } else { meta(items[idx]); draw(); }
+  }
+  function stop() {
+    playing = false; stopped = true; gen++; wake?.(); stopSpeaking(); stopKeepAlive();
+    try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } catch { /* ignore */ }
+    location.hash = '#/lists';
+  }
+  const cleanup = () => { playing = false; gen++; wake?.(); stopSpeaking(); stopKeepAlive(); };
+  window.addEventListener('pagehide', cleanup);
+  window.addEventListener('hashchange', cleanup);
+
+  // ---------- the picker ----------
+  const sel = h('select', { class: 'input', 'aria-label': tr('ls.pick') },
+    lists.map((l) => h('option', { value: l.id, selected: params.list === l.id }, tr('qz.list_opt', { name: l.name, n: (l.terms || []).length }))));
+  const exBox = h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', checked: true, onchange: (e) => { withExamples = e.currentTarget.checked; } }), tr('ls.examples'));
+
+  if (!lists.length) { area.append(notice(tr('ls.empty'), 'warn')); return; }
+
+  area.append(h('div', { class: 'card' },
+    h('label', {}, tr('ls.pick'), sel),
+    h('div', { class: 'checks' }, exBox),
+    h('button', { class: 'btn primary wide big', onclick: async (e) => {
+      const btn = e.currentTarget; btn.disabled = true; btn.textContent = tr('ls.loading');
+      const terms = await termsOfLists([sel.value]);
+      items = await buildItems(terms);
+      listName = (lists.find((l) => l.id === sel.value) || {}).name || '';
+      btn.disabled = false; btn.textContent = tr('ls.start');
+      if (!items.length) { area.append(notice(tr('ls.empty'), 'warn')); return; }
+      idx = 0; stopped = false;
+      clear(area);
+      view = h('div', { class: 'card ls-player' });
+      area.append(view);
+      playing = true; startKeepAlive(); handlers(); draw(); meta(items[0]);
+      loop();
+    } }, tr('ls.start'))));
+  // لو جاي من لينك فيه قائمة معيّنة، ابدأ على طول
+  if (params.list) setTimeout(() => area.querySelector('button.primary')?.click(), 0);
+}
