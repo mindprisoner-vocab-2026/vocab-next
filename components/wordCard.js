@@ -15,7 +15,7 @@ import { isSensitiveTerm } from '../data/sensitive.js';
 import { openModal } from './modal.js';
 import { toast } from './toast.js';
 import { practiceBlock } from './practice.js';
-import { iso } from '../js/utils.js';
+import { iso, dedupeGloss } from '../js/utils.js';
 
 // Parts of speech come from the dictionary data in English.
 const POS_KEY = { noun: 'pos.noun', verb: 'pos.verb', adjective: 'pos.adjective', adverb: 'pos.adverb', pronoun: 'pos.pronoun', preposition: 'pos.preposition', conjunction: 'pos.conjunction', interjection: 'pos.interjection', determiner: 'pos.determiner', numeral: 'pos.numeral', phrase: 'pos.phrase', idiom: 'pos.idiom', 'phrasal verb': 'pos.phrasal_verb', 'auxiliary verb': 'pos.auxiliary_verb' };
@@ -48,7 +48,9 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const mIdx = (m) => entry.meanings.indexOf(m);
   const mShort = (m) => glossAt(gb, m, mIdx(m));
   const mDef = (m) => defAt(gb, m, mIdx(m));
-  const arText = (x) => (isArabicText(x) ? ar(x) : x);
+  // سطر فشل العربي بيظهر بس لو مفيش أي معنى عربي في الكارت كله
+  const anyAr = () => (entry.meanings || []).some((x) => x && x.short_ar);
+  const arText = (x) => { const v = isArabicText(x) ? ar(x) : x; return dedupeGloss(v); };
   meaningTarget().then(async (lang) => { ml = lang; if (lang === 'ar') return; const b = await meaningBundle(entry.term, entry.meanings, lang).catch(() => null); if (b) { gb = b; if (root.isConnected) draw(); } }).catch(() => {});
   getSettings().then((s) => { accent = s.accent; draw(); prewarm(entry.term, accent, entry.audio || {}); });
   const onSet = () => { if (!root.isConnected) return bus.removeEventListener('change', onSet); getSettings().then((s) => { if (s.accent !== accent) { accent = s.accent; draw(); } }); }; bus.addEventListener('change', onSet);
@@ -114,7 +116,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
     const mTitle = multi ? tr('wc.meaning_n', { n: i + 1 }) : tr('wc.meaning');
     return h('section', { class: 'meaning', 'aria-label': mTitle },
       h('div', { class: 'meaning-head' }, h('h3', {}, mTitle), h('span', { class: 'badge' }, posAr(m.pos)), i > 0 ? h('span', { class: 'badge diff' }, tr('wc.other_meaning')) : null),
-      isFirst ? null : (mShort(m) ? h('div', { class: 'short-ar', dir: isArabicText(mShort(m)) ? 'rtl' : 'ltr' }, arText(mShort(m)), m.arSrc && m.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr(m.arSrc === 'unsure' ? 'wc.unsure_gloss' : 'wc.mt_gloss')) : null) : (ml !== 'ar' ? null : h('div', { class: 'muted small' }, entry.arV === 2 ? tr('wc.no_ar_reliable') : (arFailed ? tr('wc.ar_failed') : tr('wc.ar_loading'))))),
+      isFirst ? null : (mShort(m) ? h('div', { class: 'short-ar', dir: isArabicText(mShort(m)) ? 'rtl' : 'ltr' }, arText(mShort(m)), m.arSrc && m.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr(m.arSrc === 'unsure' ? 'wc.unsure_gloss' : 'wc.mt_gloss')) : null) : (ml !== 'ar' || anyAr() ? null : h('div', { class: 'muted small' }, entry.arV === 2 ? tr('wc.no_ar_reliable') : (arFailed ? tr('wc.ar_failed') : tr('wc.ar_loading'))))),
       ((isFirst && !(ml === 'ar' && selfRef(mDef(m), mShort(m)))) || !m.def_en) ? null : h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.en')), m.def_en),
       // الليبل بيتبع النص اللي بيتعرض فعلاً، مش لغة الواجهة: لو رجعنا للعربي يبان «عربي» مش «DEUTSCH».
       (mDef(m) && mDef(m) !== mShort(m)) ? h('p', { class: 'ar-def', dir: isArabicText(mDef(m)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, (ml === 'ar' || isArabicText(mDef(m))) ? tr('wc.ar') : langName(ml)), arText(mDef(m)), (ml === 'ar' && selfRef(mDef(m), mShort(m))) ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : null) : null,
