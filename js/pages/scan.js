@@ -551,7 +551,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
       clear(linkOut);
       if (articleShown < articleFull.length) {
         const more = h('button', { class: 'btn', type: 'button', onclick: () => { const next = articleFull.slice(0, articleShown + ARTICLE_CHUNK); articleShown = next.length; paste.value = next; load(next); paintCut(); } }, tr('scan.load_more'));
-        linkOut.append(h('div', { class: 'notice warn', role: 'status' }, tr('scan.cut_notice', { n: num(wc(paste.value)), m: num(wc(articleFull)) }), more));
+        linkOut.append(h('div', { class: 'notice warn', role: 'status' }, tr('scan.cut_notice', { shown: num(wc(text)), total: num(wc(articleFull)) }), more));
       } else if (articleFull.length > ARTICLE_CHUNK) linkOut.append(notice(tr('scan.cut_done'), 'info'));
     };
     paintCut();
