@@ -107,7 +107,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     return h('section', { class: 'meaning', 'aria-label': tr('wc.meaning_n', { n: i + 1 }) },
       h('div', { class: 'meaning-head' }, h('h3', {}, tr('wc.meaning_n', { n: i + 1 })), h('span', { class: 'badge' }, posAr(m.pos)), i > 0 ? h('span', { class: 'badge diff' }, tr('wc.other_meaning')) : null),
       isFirst ? null : (mShort(m) ? h('div', { class: 'short-ar', dir: isArabicText(mShort(m)) ? 'rtl' : 'ltr' }, arText(mShort(m)), m.arSrc && m.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr(m.arSrc === 'unsure' ? 'wc.unsure_gloss' : 'wc.mt_gloss')) : null) : (ml !== 'ar' ? null : h('div', { class: 'muted small' }, entry.arV === 2 ? tr('wc.no_ar_reliable') : tr('wc.no_ar_yet')))),
-      (isFirst || !m.def_en) ? null : h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, tr('wc.en')), m.def_en),
+      (isFirst || !m.def_en) ? null : h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.en')), m.def_en),
       // الليبل بيتبع النص اللي بيتعرض فعلاً، مش لغة الواجهة: لو رجعنا للعربي يبان «عربي» مش «DEUTSCH».
       (mDef(m) && mDef(m) !== mShort(m)) ? h('p', { class: 'ar-def', dir: isArabicText(mDef(m)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, (ml === 'ar' || isArabicText(mDef(m))) ? tr('wc.ar') : langName(ml)), arText(mDef(m))) : null,
       m.examples.length ? h('details', { class: 'examples fold' }, h('summary', {}, tr('wc.examples', { n: m.examples.length })), m.examples.map((ex) => h('div', { class: 'example' },
@@ -161,7 +161,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       first ? h('div', { class: 'summary' },
         // السطر الكبير قابل للضغط: بيفتح مرشحين المعنى، والمستخدم هو اللي بيحسم المعنى من جملته.
         mShort(first) ? h('div', { class: 'short-ar big pickable', role: 'button', tabindex: '0', 'aria-label': tr('wc.pick_title'), dir: isArabicText(mShort(first)) ? 'rtl' : 'ltr', onclick: () => openPicker(first), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(first); } } }, arText(mShort(first)), (first.arCands && first.arCands.length <= 1 && first.arSrc !== 'dict') ? h('span', { class: 'badge dot', 'aria-hidden': 'true' }) : null) : null,
-        first.def_en ? h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en) : null,
+        first.def_en ? h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en) : null,
         null) : null, pickHost,
       entry.arabicPending && isOnline() ? (arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => { translated = false; arFailed = false; arBusy = false; draw(); } }, tr('wc.retry'))) : h('p', { class: 'muted small' }, tr('wc.ar_loading'))) : null,
       common.map((m, i) => meaningBlock(m, i)),
