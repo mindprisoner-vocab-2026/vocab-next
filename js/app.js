@@ -5,7 +5,6 @@ import { h, clear, spinner, notice } from './dom.js';
 import { mountCounterBar } from '../components/counterBar.js';
 import { getSettings, saveSettings, termsOfLists, bus } from './store.js';
 import { isOnline, onNetworkChange } from '../services/network.js';
-import { lookupWord } from '../services/dictionaryService.js';
 import { todayKey } from './utils.js';
 import { PALETTES, paletteById, isDarkNow, mixHex, hexA, readableOn, contrast } from '../components/themeChooser.js';
 
@@ -107,6 +106,7 @@ function mountNetworkIndicator() {
 // Download details for list words that were added while offline.
 async function backfill() {
   if (!isOnline()) return; const { getWord } = await import('./store.js');
+  const { lookupWord } = await import('../services/dictionaryService.js'); // تحميل عند الحاجة: مش جزء من أول رسمة
   for (const t of await termsOfLists(null)) { if (!isOnline()) return; if (!(await getWord(t))) { try { await lookupWord(t); } catch { /* try later */ } } }
 }
 // Daily review reminders (in-app banner; optional system notification).
