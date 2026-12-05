@@ -3,6 +3,7 @@ import { setAccent } from '../services/speechService.js';
 import { dbGet, dbAll, dbPut, dbDelete, dbClear, storeNames } from './db.js';
 import { isSensitiveTerm, hasSensitive } from '../data/sensitive.js';
 import { uid, todayKey, normalizeTerm, rankMeanings, arDays } from './utils.js';
+import { t, fmtDate } from './i18n.js';
 
 export const bus = new EventTarget();
 export const notifyChange = () => bus.dispatchEvent(new Event('change'));
@@ -226,11 +227,10 @@ export const getAllStates = () => dbAll('states');
 export const isNewState = (s) => !s || (!s.lastReviewed && !s.reps);
 export const isDueState = (s, end = endOfToday()) => !!s && !isNewState(s) && (s.due ?? 0) <= end;
 export function fmtDue(s) {
-  if (!s || isNewState(s)) return 'جديدة: لسه ما تراجعتش';
+  if (!s || isNewState(s)) return t('due.new');
   const d = new Date(s.due); const days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / DAY);
-  if (days <= 0) return 'مستحقة النهاردة'; if (days === 1) return 'المراجعة الجاية: بكرة';
-  const ar = d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
-  return 'المراجعة الجاية: ' + ar + ' (بعد ' + arDays(days) + ')';
+  if (days <= 0) return t('due.today'); if (days === 1) return t('due.tomorrow');
+  return t('due.on', { date: fmtDate(d), n: days });
 }
 export async function setStatus(term, status) {
   const s = await ensureState(term); s.status = status; s.streak = 0;
