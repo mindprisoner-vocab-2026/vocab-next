@@ -102,11 +102,18 @@ export const cheer = async (id) => {
 };
 export const uncheer = (id) => rest('DELETE', `cheers?event_id=eq.${id}&user_id=eq.${load().user_id}`);
 
-// نشر قايمة بنفس الاسم بيحدّث نفس الصف بدل ما يعمل صف جديد كل مرة (المفتاح: الصاحب + الاسم).
+// نشر قايمة بنفس الاسم بيسيب صف واحد بس (المفتاح: الصاحب + الاسم).
+// التعديل المباشر على الصف مقفول بصلاحيات قاعدة البيانات (البوليسي بتاعة التحديث مش موجودة)،
+// فبنعمل صف جديد بالكلمات الجديدة و بعدين نشيل القديم. الترتيب ده مقصود:
+// لو النت قطع بعد الإنشاء وقبل المسح، أسوأ حاجة صف مكرر زي الأول، ومفيش قايمة بتضيع.
 export async function publishList(name, terms) {
   const me = load().user_id; const nm = String(name).slice(0, 60); const list = terms.slice(0, 300);
-  const found = await rest('GET', `shared_lists?select=id&owner=eq.${me}&name=eq.${encodeURIComponent(nm)}&limit=1`).catch(() => []);
-  if (found && found[0]) { await rest('PATCH', `shared_lists?id=eq.${found[0].id}`, { terms: list }, 'return=minimal'); return { ...found[0], name: nm, terms: list }; }
+  const rows = await rest('GET', `shared_lists?select=id&owner=eq.${me}&name=eq.${encodeURIComponent(nm)}`).catch(() => []);
+  if (rows && rows.length) {
+    const made = await rest('POST', 'shared_lists', { owner: me, name: nm, terms: list }, 'return=representation');
+    for (const r of rows) { try { await rest('DELETE', `shared_lists?id=eq.${r.id}`); } catch { /* القديم بيفضل لو المسح فشل */ } }
+    return made[0];
+  }
   const r = await rest('POST', 'shared_lists', { owner: me, name: nm, terms: list }, 'return=representation');
   await postEvent('list', { name: nm, n: list.length });
   return r[0];
@@ -114,11 +121,12 @@ export async function publishList(name, terms) {
 export const friendLists = () => rest('GET', `shared_lists?select=id,name,terms,created_at,owner,profile:profiles!shared_lists_owner_fkey(${PROF})&order=created_at.desc&limit=60`);
 export const deleteSharedList = (id) => rest('DELETE', `shared_lists?id=eq.${id}`);
 
-// نفس القاعدة للنصوص: مشاركة نص بنفس العنوان بتحدّث النص بدل ما تكرر مستند جديد.
+// نفس القاعدة للنصوص: مشاركة نص بنفس العنوان بتحدّث نفس المستند بدل ما تكرر واحد جديد.
+// بنستخدم دالة السيرفر الموجودة (update_doc_body) عشان نحافظ على نفس المستند ونفس المشاركين فيه.
 export async function createDoc(title, body) {
   const me = load().user_id; const t = String(title).slice(0, 80) || 'نص'; const b = String(body).slice(0, 30000);
   const found = await rest('GET', `docs?select=id&owner=eq.${me}&title=eq.${encodeURIComponent(t)}&limit=1`).catch(() => []);
-  if (found && found[0]) { await rest('PATCH', `docs?id=eq.${found[0].id}`, { body: b }, 'return=minimal'); return { ...found[0], title: t, body: b }; }
+  if (found && found[0]) { await rpc('update_doc_body', { p_id: found[0].id, p_body: b }); return { ...found[0], title: t, body: b }; }
   const r = await rest('POST', 'docs', { owner: me, title: t, body: b }, 'return=representation'); return r[0];
 }
 export const openDoc = async (id) => { const r = await rpc('join_doc', { p_id: id }); return r && r.id ? r : null; };
