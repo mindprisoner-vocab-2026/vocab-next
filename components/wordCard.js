@@ -15,6 +15,7 @@ import { isSensitiveTerm } from '../data/sensitive.js';
 import { openModal } from './modal.js';
 import { toast } from './toast.js';
 import { practiceBlock } from './practice.js';
+import { iso } from '../js/utils.js';
 
 // Parts of speech come from the dictionary data in English.
 const POS_KEY = { noun: 'pos.noun', verb: 'pos.verb', adjective: 'pos.adjective', adverb: 'pos.adverb', pronoun: 'pos.pronoun', preposition: 'pos.preposition', conjunction: 'pos.conjunction', interjection: 'pos.interjection', determiner: 'pos.determiner', numeral: 'pos.numeral', phrase: 'pos.phrase', idiom: 'pos.idiom', 'phrasal verb': 'pos.phrasal_verb', 'auxiliary verb': 'pos.auxiliary_verb' };
@@ -90,7 +91,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
         panel.append(
           h('div', { class: 'pron-score' }, tr('wc.pron_panel_score', { s: num(score) })),
           h('div', { class: 'pron-word', dir: 'ltr' }, chars.map((c) => (c.ok ? c.ch : h('span', { class: 'bad' }, c.ch)))),
-          heardText ? h('div', { class: 'pron-heard' }, tr('wc.pron_heard', { h: heardText })) : null,
+          heardText ? h('div', { class: 'pron-heard' }, tr('wc.pron_heard', { h: iso(heardText) })) : null,
           h('div', { class: 'pron-note' }, bad ? tr('wc.pron_off') : tr('wc.pron_perfect')));
       } catch (err) {
         if (err.message === 'not-allowed') toast(tr('wc.mic_blocked'), 'error');
@@ -120,7 +121,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
       m.examples.length ? h('details', { class: 'examples fold' }, h('summary', {}, tr('wc.examples', { n: m.examples.length })), m.examples.map((ex) => h('div', { class: 'example' },
         h('button', { class: 'icon-btn', 'aria-label': tr('wc.listen_example'), onclick: () => speak(ex.en, accent, {}) }, icon('volume')),
         h('div', {}, h('div', { class: 'ex-en' }, ex.en), ex.ar ? h('div', { class: 'ex-ar' }, ar(ex.ar)) : null)))) : (ctxSent ? h('div', { class: 'example' }, h('div', { class: 'ex-en', dir: 'ltr', lang: 'en' }, ctxSent), h('p', { class: 'muted small' }, tr('wc.from_your_sentence'))) : h('p', { class: 'muted small' }, tr('wc.no_example'))),
-      (() => { const syn = (m.synonyms || []).filter((x) => !CRUDE.test(x)); return syn.length ? h('p', { class: 'muted small' }, tr('wc.synonyms', { list: syn.join(tr('wc.list_sep')) })) : null; })());
+      (() => { const syn = (m.synonyms || []).filter((x) => !CRUDE.test(x)); return syn.length ? h('p', { class: 'muted small' }, tr('wc.synonyms', { list: syn.map((x) => iso(x)).join(tr('wc.list_sep')) })) : null; })());
   }
 
   let repaired = false;
