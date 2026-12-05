@@ -145,6 +145,19 @@ export async function render(host, ctx = {}) {
         else gl.textContent = tr('scan.de_no_dict');
         placePop(tok); return;
       }
+      // وضع التوفير: مفيش ترجمة تلقائية للكلمة العربي، فبنحط زرار «ترجم» المستخدم بيدوسه بنفسه.
+      if (wLang === 'ar' && isBlocked('translate')) {
+        const tb = h('button', { class: 'btn small', type: 'button', 'aria-label': tr('scan.tr_btn'), onclick: async () => {
+          tb.disabled = true; tb.textContent = '…'; let out = '';
+          try { const r3 = await translateToEnglish(w); out = ((r3 && r3.words) || []).slice(0, 4).join(' · '); } catch { /* none */ }
+          if (activeTok !== tok) return;
+          if (out) { gl.textContent = out; tb.remove(); placePop(tok); return; }
+          toast(tr('scan.no_translation'), 'info'); tb.textContent = tr('scan.tr_btn'); tb.disabled = false;
+        } }, tr('scan.tr_btn'));
+        gl.textContent = '';
+        pop.querySelector('.wp-row')?.append(tb);
+        placePop(tok); return;
+      }
       if (!isOnline()) { gl.textContent = tr('scan.needs_net_tr'); placePop(tok); return; }
       try { const r2 = await translateToEnglish(w); const ws = (r2 && r2.words) || []; if (activeTok !== tok) return; gl.textContent = ws.length ? ws.slice(0, 4).join(' · ') : tr('scan.no_translation'); } catch { if (activeTok !== tok) return; gl.textContent = tr('scan.no_translation'); }
       placePop(tok); return;
