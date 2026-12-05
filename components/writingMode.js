@@ -4,6 +4,7 @@ import { toast } from './toast.js';
 import { openAddToList } from './addToList.js';
 import { arNum } from '../js/utils.js';
 import { speak, stopSpeaking, speechSupported, getAccent } from '../services/speechService.js';
+import { t as tr, num } from '../js/i18n.js';
 
 // Writing practice over the current Document text.
 // Two modes: copy (text visible) and dictation (text hidden, sentence by sentence TTS).
@@ -19,7 +20,7 @@ function splitSentences(text) {
 
 export function openWritingMode(text) {
   const targetWords = text.split(/\s+/).map(norm).filter(Boolean);
-  if (targetWords.length < 3) { toast('النص قصير أوي للكتابة.', 'error'); return; }
+  if (targetWords.length < 3) { toast(tr('wm.1'), 'error'); return; }
   stopSpeaking();
   let timerId = null;
   const overlay = h('div', { class: 'wm-overlay' });
@@ -42,8 +43,8 @@ export function openWritingMode(text) {
     const pop = h('div', { class: 'wm-fix', dir: 'rtl', role: 'menu' },
       h('div', { class: 'wt-word', dir: 'ltr' }, w.orig),
       h('div', { class: 'row gap' },
-        h('button', { class: 'btn small', role: 'menuitem', onclick: () => { if (!speak(w.cmp, getAccent(), {})) toast('النطق مش متاح على الجهاز ده.', 'error'); } }, [icon('volume'), ' نطق']),
-        h('button', { class: 'btn small', role: 'menuitem', onclick: () => { closeFix(); openAddToList([w.cmp]); } }, [icon('plus'), ' حفظ'])));
+        h('button', { class: 'btn small', role: 'menuitem', onclick: () => { if (!speak(w.cmp, getAccent(), {})) toast(tr('wm.2'), 'error'); } }, [icon('volume'), tr('wm.3')]),
+        h('button', { class: 'btn small', role: 'menuitem', onclick: () => { closeFix(); openAddToList([w.cmp]); } }, [icon('plus'), tr('wm.4')])));
     document.body.append(pop); fixPop = pop;
     const r = w.el.getBoundingClientRect();
     const pw = pop.offsetWidth, ph = pop.offsetHeight;
@@ -55,24 +56,24 @@ export function openWritingMode(text) {
 
   // ---------- setup screen ----------
   let mode = 'copy';
-  const durSel = h('select', { class: 'input', 'aria-label': 'مدة التايمر' },
-    h('option', { value: '0' }, 'بدون تايمر'), h('option', { value: '60' }, 'دقيقة واحدة'), h('option', { value: '180' }, '٣ دقايق'), h('option', { value: '300' }, '٥ دقايق'));
-  const bCopy = h('button', { type: 'button', class: 'btn big wide primary wm-mode', onclick: () => { mode = 'copy'; pick(); } }, [icon('edit'), 'انسخ النص', h('div', { class: 'muted small' }, 'النص ظاهر قدامك وانت بتكتبه')]);
+  const durSel = h('select', { class: 'input', 'aria-label': tr('wm.5') },
+    h('option', { value: '0' }, tr('wm.6')), h('option', { value: '60' }, tr('wm.7')), h('option', { value: '180' }, tr('wm.8')), h('option', { value: '300' }, tr('wm.9')));
+  const bCopy = h('button', { type: 'button', class: 'btn big wide primary wm-mode', onclick: () => { mode = 'copy'; pick(); } }, [icon('edit'), tr('wm.10'), h('div', { class: 'muted small' }, tr('wm.11'))]);
   const bDict = h('button', { type: 'button', class: 'btn big wide wm-mode', onclick: () => {
-    if (!speechSupported()) { toast('النطق مش متاح على الجهاز ده، جرب وضع النسخ.', 'error'); return; }
+    if (!speechSupported()) { toast(tr('wm.12'), 'error'); return; }
     mode = 'dict'; pick();
-  } }, [icon('volume'), 'اكتب من الذاكرة (إملاء)', h('div', { class: 'muted small' }, 'النص مخفي — اسمع كل جملة واكتبها')]);
+  } }, [icon('volume'), tr('wm.13'), h('div', { class: 'muted small' }, tr('wm.14'))]);
   function pick() {
     bCopy.classList.toggle('primary', mode === 'copy'); bDict.classList.toggle('primary', mode === 'dict');
   }
   function setup() {
     clear(overlay);
     overlay.append(h('div', { class: 'wm-wrap' },
-      h('div', { class: 'wm-top' }, h('h1', {}, [icon('edit'), ' كتابة']), h('button', { class: 'icon-btn', 'aria-label': 'اقفل', onclick: close }, icon('x'))),
-      h('p', { class: 'muted' }, `النص فيه ${arNum(targetWords.length)} كلمة. اختار طريقة الكتابة:`),
+      h('div', { class: 'wm-top' }, h('h1', {}, [icon('edit'), tr('wm.15')]), h('button', { class: 'icon-btn', 'aria-label': tr('wm.16'), onclick: close }, icon('x'))),
+      h('p', { class: 'muted' }, tr('wm.text_words', { n: targetWords.length })),
       h('div', { class: 'wm-modes' }, bCopy, bDict),
-      h('label', { class: 'row gap' }, h('span', {}, 'التايمر:'), durSel),
-      h('button', { class: 'btn primary wide big', style: 'margin-top:14px', onclick: () => start(mode, +durSel.value) }, [icon('play'), 'ابدأ'])));
+      h('label', { class: 'row gap' }, h('span', {}, tr('wm.17')), durSel),
+      h('button', { class: 'btn primary wide big', style: 'margin-top:14px', onclick: () => start(mode, +durSel.value) }, [icon('play'), tr('wm.18')])));
     pick();
   }
 
@@ -84,8 +85,8 @@ export function openWritingMode(text) {
     let correct = 0, attempted = 0;
     const timeEl = h('strong', {}, durationSec ? fmtTime(durationSec) : '0:00');
     const accEl = h('strong', {}, '—'); const wpmEl = h('strong', {}, '—');
-    const finishBtn = h('button', { class: 'btn small', onclick: () => finish(false) }, 'أنهي');
-    const stats = h('div', { class: 'wm-stats' }, h('span', {}, '⏱ ', timeEl), h('span', {}, 'الدقة ', accEl), h('span', {}, 'السرعة ', wpmEl), finishBtn);
+    const finishBtn = h('button', { class: 'btn small', onclick: () => finish(false) }, tr('wm.19'));
+    const stats = h('div', { class: 'wm-stats' }, h('span', {}, '⏱ ', timeEl), h('span', {}, tr('wm.20'), accEl), h('span', {}, tr('wm.21'), wpmEl), finishBtn);
     const updStats = () => {
       const elapsed = (Date.now() - t0) / 1000;
       timeEl.textContent = durationSec ? fmtTime(Math.max(0, durationSec - elapsed)) : fmtTime(elapsed);
@@ -105,22 +106,22 @@ export function openWritingMode(text) {
       const wpm = elapsed > 2 && correct ? Math.round(correct / (elapsed / 60)) : 0;
       clear(overlay);
       overlay.append(h('div', { class: 'wm-wrap' },
-        h('div', { class: 'wm-top' }, h('h1', {}, timeUp ? 'الوقت خلص' : [icon('check'), ' خلصت']), h('button', { class: 'icon-btn', 'aria-label': 'اقفل', onclick: close }, icon('x'))),
+        h('div', { class: 'wm-top' }, h('h1', {}, timeUp ? tr('wm.22') : [icon('check'), tr('wm.23')]), h('button', { class: 'icon-btn', 'aria-label': tr('wm.16'), onclick: close }, icon('x'))),
         resultsExtra,
-        resultsExtra ? h('p', { class: 'muted small' }, 'دوس على أي كلمة حمرا تشوف تصحيحها وتسمعها أو تحفظها.') : null,
+        resultsExtra ? h('p', { class: 'muted small' }, tr('wm.24')) : null,
         h('div', { class: 'card', style: 'text-align:center;display:grid;gap:6px' },
           h('div', { class: 'wm-res', dir: 'rtl' },
-            h('span', {}, 'كلمة صح'),
+            h('span', {}, tr('wm.25')),
             h('strong', {}, String(correct)),
-            h('span', {}, 'من'),
+            h('span', {}, tr('wm.26')),
             h('strong', {}, String(attempted))),
-          h('p', {}, `الدقة: `, h('strong', {}, acc + '%')),
-          h('p', {}, `الوقت: `, h('strong', {}, fmtTime(elapsed))),
-          h('p', {}, `السرعة: `, h('strong', {}, arNum(wpm)), ' كلمة/دقيقة')),
+          h('p', {}, tr('wm.acc'), h('strong', {}, acc + '%')),
+          h('p', {}, tr('wm.time'), h('strong', {}, fmtTime(elapsed))),
+          h('p', {}, tr('wm.speed'), h('strong', {}, arNum(wpm)), tr('wm.wpm'))),
         h('div', { class: 'row gap wrap', style: 'margin-top:12px' },
-          h('button', { class: 'btn primary', onclick: () => start(which, durationSec) }, [icon('refresh'), 'من الأول']),
-          h('button', { class: 'btn', onclick: setup }, 'غيّر الوضع'),
-          h('button', { class: 'btn', onclick: close }, 'اقفل'))));
+          h('button', { class: 'btn primary', onclick: () => start(which, durationSec) }, [icon('refresh'), tr('wm.28')]),
+          h('button', { class: 'btn', onclick: setup }, tr('wm.29')),
+          h('button', { class: 'btn', onclick: close }, tr('wm.16')))));
     };
     if (which === 'copy') copyView(stats, updStats, finish, (c, a) => { correct = c; attempted = a; }, (el) => { resultsExtra = el; });
     else dictView(stats, updStats, finish, () => ({ add: (c, a) => { correct += c; attempted += a; } }));
@@ -149,7 +150,7 @@ export function openWritingMode(text) {
     const typeWord = h('span', { class: 'wm-typebar-w', dir: 'ltr' }, '');
     const typeVal = h('span', { class: 'wm-typebar-v', dir: 'ltr' }, '');
     const syncBar = () => { const w = words[wi]; typeWord.textContent = w ? w.orig : ''; typeVal.textContent = input.value || '—'; };
-    const input = h('input', { type: 'text', class: 'wm-ghost', 'aria-label': 'اكتب على النص', lang: 'en', dir: 'ltr', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'done' });
+    const input = h('input', { type: 'text', class: 'wm-ghost', 'aria-label': tr('wm.30'), lang: 'en', dir: 'ltr', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'done' });
     const fold = (s) => s.toLowerCase();
     // Keyboards (Gboard/Samsung) can slip invisible chars (zero-width, NBSP) into the value; strip them or every letter shifts red.
     const clean = (s) => s.replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').replace(/\u00A0/g, ' ');
@@ -227,13 +228,13 @@ export function openWritingMode(text) {
     });
     setExtra(target);
     overlay.append(h('div', { class: 'wm-wrap' },
-      h('div', { class: 'wm-top' }, h('h2', {}, 'انسخ النص'), h('button', { class: 'icon-btn', 'aria-label': 'اقفل', onclick: close }, icon('x'))),
+      h('div', { class: 'wm-top' }, h('h2', {}, tr('wm.10')), h('button', { class: 'icon-btn', 'aria-label': tr('wm.16'), onclick: close }, icon('x'))),
       h('div', { class: 'wm-typebar', dir: 'rtl' },
         h('div', { class: 'grow' },
-          h('div', { class: 'muted small' }, 'اكتب الكلمة دي:'),
+          h('div', { class: 'muted small' }, tr('wm.31')),
           h('div', { class: 'wm-typebar-row' }, typeWord, h('span', { class: 'wm-typebar-sep' }, '→'), typeVal)),
-        h('button', { type: 'button', class: 'btn primary small', onclick: () => input.focus() }, [icon('edit'), ' اكتب هنا'])),
-      h('p', { class: 'muted small' }, 'أو اكتب على الكلام نفسه — المسافة بتنقلك للكلمة اللي بعدها.'),
+        h('button', { type: 'button', class: 'btn primary small', onclick: () => input.focus() }, [icon('edit'), tr('wm.32')])),
+      h('p', { class: 'muted small' }, tr('wm.33')),
       target, input, stats));
     placeInput();
     setTimeout(() => input.focus(), 50);
@@ -249,9 +250,9 @@ export function openWritingMode(text) {
       if (i >= sents.length) { finish(false); return; }
       clear(overlay);
       const sWords = sents[i].split(/\s+/).map(norm).filter(Boolean);
-      const input = h('textarea', { class: 'input wm-ta', rows: 3, placeholder: 'اكتب اللي سمعته…', 'aria-label': 'اكتب اللي سمعته', lang: 'en', dir: 'ltr', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' });
+      const input = h('textarea', { class: 'input wm-ta', rows: 3, placeholder: tr('wm.34'), 'aria-label': tr('wm.35'), lang: 'en', dir: 'ltr', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' });
       const feedback = h('div', {});
-      const hear = () => { if (!speak(sents[i], acc, {})) toast('النطق مش متاح على الجهاز ده.', 'error'); };
+      const hear = () => { if (!speak(sents[i], acc, {})) toast(tr('wm.2'), 'error'); };
       const submit = () => {
         const typed = input.value.split(/\s+/).filter(Boolean).map(norm);
         let c = 0;
@@ -271,17 +272,17 @@ export function openWritingMode(text) {
         add(c, sWords.length); updStats();
         clear(feedback);
         feedback.append(h('div', { class: 'wm-target' }, row),
-          typed.length > sWords.length ? h('p', { class: 'muted small' }, 'كتبت كلمات زيادة عن الجملة.') : null,
-          h('button', { class: 'btn primary wide', onclick: () => { i++; show(); } }, i + 1 >= sents.length ? 'النتيجة' : 'الجملة اللي بعدها'));
+          typed.length > sWords.length ? h('p', { class: 'muted small' }, tr('wm.36')) : null,
+          h('button', { class: 'btn primary wide', onclick: () => { i++; show(); } }, i + 1 >= sents.length ? tr('wm.37') : tr('wm.38')));
         stopSpeaking();
       };
       overlay.append(h('div', { class: 'wm-wrap' },
-        h('div', { class: 'wm-top' }, h('h2', {}, `الجملة ${i + 1} من ${sents.length}`), h('button', { class: 'icon-btn', 'aria-label': 'اقفل', onclick: close }, icon('x'))),
+        h('div', { class: 'wm-top' }, h('h2', {}, tr('wm.sentence_n', { n: i + 1, total: num(sents.length) })), h('button', { class: 'icon-btn', 'aria-label': tr('wm.16'), onclick: close }, icon('x'))),
         h('div', { class: 'row gap wrap' },
-          h('button', { class: 'btn primary', onclick: hear }, [icon('volume'), 'اسمع الجملة']),
-          h('button', { class: 'btn', onclick: () => { add(0, sWords.length); i++; show(); } }, 'عدّيها')),
+          h('button', { class: 'btn primary', onclick: hear }, [icon('volume'), tr('wm.39')]),
+          h('button', { class: 'btn', onclick: () => { add(0, sWords.length); i++; show(); } }, tr('wm.40'))),
         input,
-        h('button', { class: 'btn primary wide', style: 'margin-top:8px', onclick: submit }, 'خلصت الجملة'),
+        h('button', { class: 'btn primary wide', style: 'margin-top:8px', onclick: submit }, tr('wm.41')),
         feedback, stats));
       hear();
       setTimeout(() => input.focus(), 400);
