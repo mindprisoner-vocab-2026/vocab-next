@@ -47,6 +47,7 @@ export async function render(host, { params }) {
 
   let ctrl = null;
   let live = null;
+  let noMic = false; // لو الميكروفون اتقفل، الرسالة تفضل تقول كده حتى بعد ما الغرفة تتوصل
 
   function enter() {
     clear(root);
@@ -98,14 +99,16 @@ export async function render(host, { params }) {
         name: me.display_name || me.username || '',
         onPeers: drawPeers,
         onStatus: (s) => {
-          if (s === 'no-mic') { micBtn.disabled = true; micBtn.textContent = 'تسمع بس'; micBtn.dataset.muted = '1'; }
-          statusLine.textContent = s === 'online' ? 'متصل بالغرفة.' : s === 'no-mic' ? 'مش قادر أوصل للميكروفون، فانت داخل تسمع بس. اسمح للمتصفح وجرب تاني لو عايز تتكلم.' : s === 'offline' ? 'الاتصال بالغرفة اتقطع.' : 'بنجهز الاتصال…';
+          if (s === 'no-mic') { noMic = true; micBtn.disabled = true; micBtn.textContent = 'تسمع بس'; micBtn.dataset.muted = '1'; }
+          statusLine.textContent = s === 'no-mic' ? 'مش قادر أوصل للميكروفون، فانت داخل تسمع بس. اسمح للمتصفح وجرب تاني لو عايز تتكلم.'
+            : s === 'online' ? (noMic ? 'متصل بالغرفة · بتسمع بس (الميكروفون مقفول).' : 'متصل بالغرفة.')
+            : s === 'offline' ? 'الاتصال بالغرفة اتقطع.' : 'بنجهز الاتصال…';
         },
         onData: (d) => {
           if (d.t === 'doc' && d.id) {
             docTitle.textContent = 'المستند المشترك: ' + (d.title || '');
-            toast((d.name || 'حد في الغرفة') + ' عرض مستند.', 'info');
-            showDoc(d.id);
+            showDoc(d.id); // الأول المستند نفسه، وبعدين التنبيه: لو التنبيه فشل المستند يفتح برضه
+            try { toast((d.name || 'حد في الغرفة') + ' عرض مستند.', 'info'); } catch { /* التنبيه مش أساسي */ }
           }
           if (d.t === 'pos' && typeof d.r === 'number') {
             const max = docBody.scrollHeight - docBody.clientHeight;
