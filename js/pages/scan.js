@@ -299,12 +299,27 @@ export async function render(host, ctx = {}) {
   // ---- Documents: a picked file is read into the same reader, with its own headings and paragraphs ----
   const docInput = h('input', { type: 'file', accept: DOC_ACCEPT, class: 'visually-hidden', id: 'doc-input' });
   let lastPdfFile = null; // ملف الـPDF الأصلي، عشان «الأصل» يرسم صفحاته الحقيقية
+  // مقاسات المستند الأصلي على القارئ: هوامش، خط، وأحجام عناوين (تقريبية، مش نسخة حرفية).
+  function applyDocMeta(meta) {
+    const st = textHost.style;
+    st.removeProperty('--doc-pad'); st.removeProperty('--doc-font'); st.removeProperty('--doc-fs');
+    st.removeProperty('--doc-h1'); st.removeProperty('--doc-h2'); st.removeProperty('--doc-h3');
+    if (!meta) return;
+    if (meta.pad) st.setProperty('--doc-pad', `${meta.pad.top}px ${Math.max(meta.pad.right, 12)}px ${meta.pad.bottom}px ${Math.max(meta.pad.left, 12)}px`);
+    if (meta.font) st.setProperty('--doc-font', `"${String(meta.font).replace(/"/g, '')}", var(--app-font, inherit)`);
+    if (meta.fsPt) st.setProperty('--doc-fs', (meta.fsPt / 12).toFixed(2) + 'rem');
+    const h = meta.heads || {};
+    if (h.h1) st.setProperty('--doc-h1', (h.h1 / 12).toFixed(2) + 'rem');
+    if (h.h2) st.setProperty('--doc-h2', (h.h2 / 12).toFixed(2) + 'rem');
+    if (h.h3) st.setProperty('--doc-h3', (h.h3 / 12).toFixed(2) + 'rem');
+  }
   async function openDoc(file) {
     if (!file) return;
     clear(status);
     status.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), tr('scan.doc_reading')));
     try {
-      const { blocks, plain } = await parseDocument(file);
+      const { blocks, plain, meta } = await parseDocument(file);
+      applyDocMeta(meta);
       clear(status);
       lastText = plain; addText(plain);
       lastPdfFile = /\.pdf$/i.test(file.name) ? file : null;
