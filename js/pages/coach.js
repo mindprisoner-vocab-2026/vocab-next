@@ -80,15 +80,16 @@ async function buildOne(t, state) {
   const others = shuffle(state.metaPool.filter((x) => x.t !== t));
   if (sen) { // fill the blank, options are the user's own other words
     const blank = sen.s.replace(new RegExp(esc(sen.w), 'i'), '_____'); const opts = shuffle([t, ...others.slice(0, 3).map((x) => x.t)]);
-    if (blank !== sen.s && opts.length >= 2) return { term: t, mean, sentence: sen.s, own: sen.own, kind: 'blank', q: blank, options: opts, answer: t };
+    if (blank !== sen.s && opts.length >= 3) return { term: t, mean, sentence: sen.s, own: sen.own, kind: 'blank', q: blank, options: opts, answer: t };
   }
   // البدائل بنفس شكل الإجابة: إجابة جملة ← بدائل جمل، إجابة كلمة ← بدائل كلمات
   const myPos = String(entry?.meanings?.[0]?.pos || '').toLowerCase();
   const field = (x) => (shape === 'sentence' ? (x.l || '') : (x.s || ''));
   const samePos = others.filter((x) => x.p === myPos).map(field).filter((x) => x && shapeOf(x) === shape);
   const anyPos = others.map(field).filter((x) => x && shapeOf(x) === shape);
-  const dOpts = samePos.length >= 1 ? samePos : anyPos; // نوع الكلمة الأول، وبعدها نفس الشكل بس
-  if (dOpts.length >= 1) { const opts = shuffle([mean, ...dOpts.slice(0, 3)]); return { term: t, mean, sentence: sen?.s, own: sen?.own, kind: 'meaning', q: t, options: opts, answer: mean }; }
+  // نوع الكلمة الأول، وبعدها نفس الشكل بس (من كلمات تانية عنده). سؤال المعنى ما بيتسألش بأقل من 3 اختيارات: لو مفيش بدايل كفاية بنسيبه.
+  const dOpts = [...new Set([...samePos, ...anyPos])].filter((x) => x !== mean);
+  if (dOpts.length >= 2) { const opts = shuffle([mean, ...dOpts.slice(0, 3)]); return { term: t, mean, sentence: sen?.s, own: sen?.own, kind: 'meaning', q: t, options: opts, answer: mean }; }
   return { term: t, mean, sentence: sen?.s, own: sen?.own, kind: 'show', q: t };
 }
 // نسخة كاملة (بتستنى كل حاجة) — بتستخدمها الاختبارات.
