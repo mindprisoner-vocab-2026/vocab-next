@@ -1,6 +1,6 @@
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
-import { getLists, termsOfLists, getAllStates, dueQueue, dueCounts } from '../store.js';
+import { getLists, termsOfLists, getAllStates, dueQueue, dueCounts, mistakeTerms } from '../store.js';
 import { buildQuestions, QUIZ_KINDS, KIND_LABELS } from '../quizEngine.js';
 import { runSession } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
@@ -30,7 +30,7 @@ export async function render(host, { params }) {
   async function start(terms, opts = {}) {
     clear(area); area.append(spinner(tr('qz.10')));
     const kinds = opts.kinds || kindBoxes.map((l) => l.querySelector('input')).filter((i) => i.checked).map((i) => i.value);
-    const qs = await buildQuestions({ terms, count: +count.value, kinds: kinds.length ? kinds : QUIZ_KINDS, hasAudio: speechSupported() });
+    const qs = await buildQuestions({ terms, count: +count.value, kinds: kinds.length ? kinds : QUIZ_KINDS, hasAudio: speechSupported(), firstTerms: opts.firstTerms || [] });
     clear(area);
     if (!qs.length) { area.append(notice(tr('qz.11'), 'warn'), h('button', { class: 'btn', onclick: () => location.reload() }, tr('qz.12'))); return; }
     const sub = h('div', {}); area.append(sub);
@@ -44,8 +44,9 @@ export async function render(host, { params }) {
     h('details', {}, h('summary', {}, tr('qz.17')), h('div', { class: 'checks' }, kindBoxes)),
     h('button', { class: 'btn primary wide big', onclick: async () => {
       const terms = await termsFor(source.value);
+      const mis = (await mistakeTerms()).filter((t) => terms.includes(t)).slice(0, 5);
       if (!terms.length) { clear(area.querySelector('.err') || area.appendChild(h('div', { class: 'err' }))); area.querySelector('.err').append(notice(tr('qz.18'), 'warn')); return; }
-      start(terms);
+      start(terms, { firstTerms: mis });
     } }, tr('qz.19')), h('div', { class: 'err' })));
   if (params.list) setTimeout(() => area.querySelector('button.primary')?.click(), 0);
 }
