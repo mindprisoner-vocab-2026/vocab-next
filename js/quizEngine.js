@@ -79,7 +79,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     for (const m of e.meanings || []) for (const ex of m.examples || []) { if (ex.mine) return ex.en; if (!fallback) fallback = ex.en; }
     return fallback;
   };
-  const build = (e, kind, m) => { const mm = m || (Array.isArray(e.meanings) ? e.meanings[0] : undefined) || {}; const q = makers[kind]?.(e, mm); return q ? { type: kind, term: e.term, label: KIND_LABELS[kind], example: firstExample(e), ...q } : null; };
+  const build = (e, kind, m) => { const mm = m || (Array.isArray(e.meanings) ? e.meanings[0] : undefined) || {}; const q = makers[kind]?.(e, mm); if (q && Array.isArray(q.options) && q.options.length < 3) return null; return q ? { type: kind, term: e.term, label: KIND_LABELS[kind], example: firstExample(e), ...q } : null; };
   const usable = (e) => (e.meanings || []).filter((m) => m && m.common && realDef(m)).slice(0, 4);
 
   if (oneEach) { // review: exactly one question per word, varied types, never two identical in a row
