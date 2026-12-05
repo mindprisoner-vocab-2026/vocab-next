@@ -123,6 +123,16 @@ export async function render(host, ctx = {}) {
       .catch(() => { deDictP = null; return null; });
     return deDictP;
   }
+  // الكلمة المصرّفة (schläft, beantwortet) مش موجودة زي ما هي: نشيل النهاية أو ge- ونجرب الجذر.
+  function deLemma(dict, w) {
+    const t = String(w || '').toLowerCase().replace(/[^a-zäöüß]/g, '');
+    if (!t || !dict) return null;
+    const tries = [];
+    for (const suf of ['st', 'et', 'en', 'e', 't']) if (t.length > suf.length + 2 && t.endsWith(suf)) tries.push(t.slice(0, -suf.length) + 'en', t.slice(0, -suf.length));
+    if (t.startsWith('ge') && t.length > 4) tries.push(t.slice(2));
+    for (const x of tries) { const hit = dict.get(x); if (hit) return hit; }
+    return null;
+  }
   async function readWord(tok, opts = {}) {
     const w = tok.dataset.w; const sentence = sentenceFor(tok); let baseTerm = w; activeTok?.classList.remove('active'); activeTok = tok; tok.classList.add('active'); closeSheet();
     if (isDocReading()) stopDocRead();
@@ -140,7 +150,7 @@ export async function render(host, ctx = {}) {
       if (wLang === 'de') {
         const dict = await deDict();
         if (activeTok !== tok) return;
-        const hit = dict && (dict.get(w.toLowerCase()) || dict.get(w));
+        const hit = dict && (dict.get(w.toLowerCase()) || dict.get(w) || deLemma(dict, w));
         if (hit) { gl.textContent = hit.mt ? hit.ar + ' · ' + tr('wc.mt_gloss') : hit.ar; placePop(tok); return; }
         // الكلمة مش في قاموس الأوفلاين: بنقول ده صريح. مفيش ترجمة أونلاين للكلمة (de|ar من MyMemory بترجّع كلام غلط).
         gl.textContent = dict ? tr('scan.de_miss') : tr('scan.de_no_dict');
