@@ -1,6 +1,6 @@
 import { icon, dot } from './icons.js';
 import { h, ar, clear, spinner, notice } from '../js/dom.js';
-import { speak, prewarm, listenSupported, listenOnce, pronScore, langFor } from '../services/speechService.js';
+import { speak, prewarm, listenSupported, listenOnce, pronScore, pronDiff, langFor } from '../services/speechService.js';
 import { TYPE_LABELS } from '../services/phraseClassifier.js';
 import { t as tr, num } from '../js/i18n.js';
 import { fillArabic, saveEntry, lookupWord } from '../services/dictionaryService.js';
@@ -62,22 +62,34 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   function sayItButton() {
     if (!listenSupported()) return null; // no speech recognition in this browser: hide rather than show a dead button
     let busy = false;
-    return h('button', { class: 'btn', 'aria-label': tr('wc.say_aria'), onclick: async (e) => {
-      if (busy) return; busy = true; const btn = e.currentTarget; const old = btn.textContent; btn.textContent = tr('wc.listening'); btn.disabled = true;
+    const panel = h('div', { class: 'pron-panel', hidden: true, 'aria-live': 'polite' });
+    const btn = h('button', { class: 'btn', 'aria-label': tr('wc.say_aria'), onclick: async (e) => {
+      if (busy) return; busy = true; const old = btn.textContent; btn.textContent = tr('wc.listening'); btn.disabled = true;
       try {
         const alts = await listenOnce(langFor(accent));
         const score = pronScore(entry.term, alts);
-        const heard = alts[0]?.transcript ? ` (heard: "${alts[0].transcript}")` : '';
+        const heardText = alts[0]?.transcript || '';
+        const heard = heardText ? ` (heard: "${heardText}")` : '';
         if (score >= 85) toast(tr('wc.pron_excellent', { s: num(score), h: heard }), 'success');
         else if (score >= 60) toast(tr('wc.pron_good', { s: num(score), h: heard }), 'success');
         else if (score >= 40) toast(tr('wc.pron_near', { s: num(score), h: heard }), 'warn');
         else toast(tr('wc.pron_low', { s: num(score), h: heard }), 'warn');
+        // اللوحة: بتوريه الحروف اللي متسمعتش صح، مش درجة بس.
+        const { chars } = pronDiff(entry.term, heardText);
+        const bad = chars.filter((c) => !c.ok).length;
+        clear(panel); panel.hidden = false;
+        panel.append(
+          h('div', { class: 'pron-score' }, tr('wc.pron_panel_score', { s: num(score) })),
+          h('div', { class: 'pron-word', dir: 'ltr' }, chars.map((c) => (c.ok ? c.ch : h('span', { class: 'bad' }, c.ch)))),
+          heardText ? h('div', { class: 'pron-heard' }, tr('wc.pron_heard', { h: heardText })) : null,
+          h('div', { class: 'pron-note' }, bad ? tr('wc.pron_off') : tr('wc.pron_perfect')));
       } catch (err) {
         if (err.message === 'not-allowed') toast(tr('wc.mic_blocked'), 'error');
         else if (err.message === 'no-speech') toast(tr('wc.mic_nospeech'), 'warn');
         else toast(tr('wc.pron_na'), 'error');
       } finally { busy = false; btn.disabled = false; btn.textContent = old; }
     } }, [icon('mic'), tr('wc.say')]);
+    return h('div', { class: 'pron-wrap' }, btn, panel);
   }
 
   const CRUDE = /f+u+c+k|shit|cunt|\bdick|\bcock|pussy|bitch|bastard|\bass(hole)?\b|\barse|piss|whore|slut|prick|twat|wank|bollock|nigg|\bfag|retard|bugger/i;
