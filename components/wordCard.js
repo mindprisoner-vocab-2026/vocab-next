@@ -118,30 +118,39 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
 
   let repaired = false;
   const pickHost = h('div', { class: 'pick-host' });
-  // بيكر المعنى: لحد ٣ بدائل، والجملة اللي الكلمة اتخدت منها فوقهم لما تكون متخزنة.
+  // بيكر المعنى: بيفتح كنافذة لوحده (مش جوه الكارت) عشان ما يتقطعش تحت شريط التابات،
+  // وفيه لحد ٤ بدائل وزرار «المزيد» لو القايمة أطول، والجملة اللي الكلمة اتخدت منها فوقهم.
   // اختياره بيتحفظ (arUser) ومفيش أي حاجة آلية بتكتب فوقه، لكن يقدر يغيّره بنفسه في أي وقت.
   async function openPicker(m) {
-    clear(pickHost);
-    let cands = (m.arCands && m.arCands.length) ? m.arCands : [];
-    if (!cands.length) {
-      try { cands = await glossCandidates(entry.term, m, 'ar', 3); } catch { cands = []; }
-      if (cands.length) { m.arCands = cands; await saveEntry(entry).catch(() => {}); }
-    }
+    let cands = [];
+    try { cands = await glossCandidates(entry.term, m, 'ar', 12); } catch { cands = []; }
+    if (!cands.length) cands = (m.arCands && m.arCands.length) ? m.arCands : [];
+    if (cands.length) { m.arCands = cands.slice(0, 12); saveEntry(entry).catch(() => {}); }
     const ctx = await getContexts(entry.term).catch(() => []);
-    const card = h('div', { class: 'card pick-card' }, h('p', { class: 'muted small' }, tr('wc.pick_title')));
-    if (ctx.length && ctx[0] && ctx[0].s) card.append(h('p', { class: 'pick-sentence', dir: 'ltr', lang: 'en' }, ctx[0].s));
-    if (!cands.length) { card.append(h('p', { class: 'muted small' }, tr('wc.pick_none'))); pickHost.append(card); return; }
-    for (const c of cands) {
-      const sel = c.g === m.short_ar;
-      card.append(h('button', { type: 'button', class: 'btn pick-opt' + (sel ? ' primary' : ''), 'aria-pressed': sel ? 'true' : 'false', onclick: async () => {
-        m.short_ar = c.g; m.arSrc = 'user'; m.arUser = 1;
-        await saveEntry(entry).catch(() => {});
-        toast(tr('wc.pick_saved'));
-        draw();
-      } }, [h('span', { class: 'pick-g', dir: 'rtl', lang: 'ar' }, c.g), h('span', { class: 'pick-meta' }, posAr(m.pos) + ((c.rev && c.rev.length) ? ' · ' + c.rev.slice(0, 3).join(', ') : ''))]));
-    }
-    pickHost.append(card);
-    try { card.scrollIntoView({ block: 'nearest' }); } catch { /* ignore */ }
+    const body = h('div', { class: 'pick-body' });
+    if (ctx.length && ctx[0] && ctx[0].s) body.append(h('p', { class: 'pick-sentence', dir: 'ltr', lang: 'en' }, ctx[0].s));
+    if (!cands.length) { body.append(h('p', { class: 'muted small' }, tr('wc.pick_none'))); openModal({ title: tr('wc.pick_title'), body }); return; }
+    const list = h('div', { class: 'pick-list' });
+    const more = h('button', { type: 'button', class: 'btn wide' }, tr('wc.pick_more'));
+    let modal = null;
+    const paint = (n) => {
+      clear(list);
+      for (const c of cands.slice(0, n)) {
+        const sel = c.g === m.short_ar;
+        list.append(h('button', { type: 'button', class: 'btn pick-opt' + (sel ? ' primary' : ''), 'aria-pressed': sel ? 'true' : 'false', onclick: async () => {
+          m.short_ar = c.g; m.arSrc = 'user'; m.arUser = 1;
+          await saveEntry(entry).catch(() => {});
+          if (modal) modal.close();
+          toast(tr('wc.pick_saved'));
+          draw();
+        } }, [h('span', { class: 'pick-g', dir: 'rtl', lang: 'ar' }, c.g), h('span', { class: 'pick-meta' }, posAr(m.pos) + ((c.rev && c.rev.length) ? ' · ' + c.rev.slice(0, 3).join(', ') : ''))]));
+      }
+      more.hidden = cands.length <= n;
+    };
+    paint(4);
+    more.onclick = () => paint(cands.length);
+    body.append(list, more);
+    modal = openModal({ title: tr('wc.pick_title'), body });
   }
   function draw() {
     clear(root); clear(pickHost);
@@ -161,6 +170,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       first ? h('div', { class: 'summary' },
         // السطر الكبير قابل للضغط: بيفتح مرشحين المعنى، والمستخدم هو اللي بيحسم المعنى من جملته.
         mShort(first) ? h('div', { class: 'short-ar big pickable', role: 'button', tabindex: '0', 'aria-label': tr('wc.pick_title'), dir: isArabicText(mShort(first)) ? 'rtl' : 'ltr', onclick: () => openPicker(first), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(first); } } }, arText(mShort(first)), (first.arCands && first.arCands.length <= 1 && first.arSrc !== 'dict') ? h('span', { class: 'badge dot', 'aria-hidden': 'true' }) : null) : null,
+        (first.arUser && first.short_ar) ? h('p', { class: 'pick-mine', dir: 'rtl', lang: 'ar' }, tr('wc.pick_yours', { w: first.short_ar })) : null,
         first.def_en ? h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en) : null,
         null) : null, pickHost,
       entry.arabicPending && isOnline() ? (arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => { translated = false; arFailed = false; arBusy = false; draw(); } }, tr('wc.retry'))) : h('p', { class: 'muted small' }, tr('wc.ar_loading'))) : null,
