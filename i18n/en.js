@@ -1426,6 +1426,8 @@ export default {
   "wc.pron_off": "The underlined letters were not heard right. Try again.",
   "wc.pron_perfect": "Everything was heard right.",
   "ls.done": "That was the whole list.",
+  "ls.mini_aria": "Listening is playing",
+  "ls.mini_stop": "Stop",
   "ls.no_voice": "This device has no English voice, so I can't play the list. Try another browser, or install an English voice in the device's speech settings.",
   "ls.again": "Start again",
   "cm.room_title": "Voice room",
