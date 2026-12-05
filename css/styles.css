@@ -1219,6 +1219,12 @@ body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;p
 .view-docx h2{font-size:var(--doc-h2,1.2rem)}
 .view-docx h3,.view-docx h4{font-size:var(--doc-h3,1.05rem)}
 .doc-table tr:first-child td{background:rgba(128,128,128,.10);font-weight:700}
+.doc-table td{word-break:break-word}
+.doc-table-plain td{border-color:transparent}
+.doc-fig{margin:12px 0;text-align:center}
+.doc-fig .doc-img{margin:0 auto}
+.doc-mode .doc-caption{display:block;margin:4px 0 12px;font-size:.82rem;line-height:1.5;opacity:.72;text-align:center}
+.doc-cap{margin:6px 0 0;font-size:.82rem;line-height:1.5;opacity:.72;text-align:center}
 .doc-page-sep{margin:18px 0 8px;font-size:.8rem;letter-spacing:.02em;color:var(--muted,#777);border-top:1px solid rgba(128,128,128,.25);padding-top:8px}
 
 /* شريط مصدر المستند: نوع واحد ظاهر فوق النص، وأدوات النوع نفسه */
