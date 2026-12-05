@@ -108,8 +108,12 @@ export async function applyTheme() {
   root.dataset.motion = s.motion === 'off' ? 'off' : 'on';
   const f = APP_FONTS[s.font || 'system'] || '';
   if (f) st.setProperty('--app-font', f); else st.removeProperty('--app-font');
+  const fh = APP_FONTS[s.fontHead || s.font || 'system']; // خط العناوين جاي من طقم الخطوط
+  if (fh) st.setProperty('--app-font-head', fh); else st.removeProperty('--app-font-head');
   const af = AR_FONTS[s.fontAr || 'system'] || '';
   if (af) st.setProperty('--ar-font', af); else st.removeProperty('--ar-font');
+  const afh = AR_FONTS[s.fontArHead || s.fontAr || 'system'];
+  if (afh) st.setProperty('--ar-font-head', afh); else st.removeProperty('--ar-font-head');
   // Scale the root font size so every rem-based size (text, buttons, icons) really grows.
   root.style.fontSize = (16 * (+s.fs || 100) / 100) + 'px';
   st.setProperty('--fs-base', '1rem');
