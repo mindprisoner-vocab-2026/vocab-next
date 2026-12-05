@@ -88,7 +88,7 @@ export async function render(host, { params }) {
   await C.loadHiddenImages();
   root.append(spinner(tr('cm.loading')));
   let me; try { me = await C.myProfile(); } catch (e) { clear(root); root.append(notice(msg(e), 'error'), h('button', { class: 'btn', onclick: () => { C.signOut(); render(clear(host), { params }); } }, tr('cm.signout'))); return; }
-  if (!me && C.isGoogleSession()) return googleUsernameView(clear(root));
+  if (!me && (C.isGoogleSession() || C.isEmailSession())) return googleUsernameView(clear(root));
   if (!me) { C.signOut(); return authView(clear(root)); }
   clear(root); mainView(root, me, host);
 }
@@ -107,9 +107,26 @@ function authView(root) {
         await C.signIn(u.value, p.value); location.reload();
       } catch (x) { err.append(notice(x.message === 'الباسورد قصير' ? tr('cm.err_pw_short') : msg(x), 'error')); go.disabled = false; }
     } }, u, mode === 'up' ? d : null, p, go, err);
-    const gbtn = h('button', { class: 'btn wide big', type: 'button', hidden: true, style: 'margin-top:8px;display:none', onclick: () => C.googleStart() }, [h('span', { 'aria-hidden': 'true', style: 'font-weight:800;margin-inline-end:.5rem;color:#4285f4' }, 'G'), tr('cm.google_continue')]);
-    C.googleEnabled().then((ok) => { if (ok) { gbtn.hidden = false; gbtn.style.display = ''; } });
-    box.append(form, gbtn, h('p', { class: 'center' }, h('button', { class: 'link-btn', type: 'button', onclick: () => { mode = mode === 'up' ? 'in' : 'up'; draw(); } }, mode === 'up' ? tr('cm.have_account') : tr('cm.no_account')),
+    // جوجل ظاهر ومكتوب عليه إنه جاي، ومش بيعمل حاجة لما يتداس.
+    const gbtn = h('button', { class: 'btn wide big', type: 'button', disabled: 'disabled', 'aria-disabled': 'true', title: tr('cm.google_soon'), style: 'margin-top:8px' }, [h('span', { 'aria-hidden': 'true', style: 'font-weight:800;margin-inline-end:.5rem;color:#4285f4' }, 'G'), tr('cm.google_soon')]);
+    // دخول بكود على الإيميل: إيميل -> كود ٦ أرقام -> جلسة.
+    const em = h('input', { class: 'input', type: 'email', placeholder: tr('cm.ph_email'), autocomplete: 'email', inputmode: 'email', autocapitalize: 'none', 'aria-label': tr('cm.ph_email'), dir: 'ltr' });
+    const otp = h('input', { class: 'input', placeholder: tr('cm.otp_code'), inputmode: 'numeric', maxlength: 6, 'aria-label': tr('cm.otp_code'), dir: 'ltr', hidden: true });
+    const oerr = h('div', {});
+    const sendB = h('button', { class: 'btn wide big', type: 'button' }, tr('cm.otp_send'));
+    const verifyB = h('button', { class: 'btn primary wide big', type: 'button', hidden: true }, tr('cm.otp_verify'));
+    sendB.onclick = async () => {
+      clear(oerr); sendB.disabled = true;
+      try { await C.emailOtpStart(em.value); otp.hidden = false; verifyB.hidden = false; em.disabled = true; sendB.textContent = tr('cm.otp_sent'); otp.focus(); }
+      catch (x) { oerr.append(notice(msg(x), 'error')); sendB.disabled = false; }
+    };
+    verifyB.onclick = async () => {
+      clear(oerr); verifyB.disabled = true;
+      try { await C.emailOtpVerify(em.value, otp.value); location.reload(); }
+      catch (x) { oerr.append(notice(msg(x), 'error')); verifyB.disabled = false; }
+    };
+    const otpBox = h('div', { class: 'card', style: 'margin-top:12px' }, h('h3', {}, tr('cm.otp_title')), h('p', { class: 'muted small' }, tr('cm.otp_lead')), em, otp, h('div', { class: 'row gap wrap' }, sendB, verifyB), oerr);
+    box.append(form, gbtn, otpBox, h('p', { class: 'center' }, h('button', { class: 'link-btn', type: 'button', onclick: () => { mode = mode === 'up' ? 'in' : 'up'; draw(); } }, mode === 'up' ? tr('cm.have_account') : tr('cm.no_account')),
       mode === 'in' ? [' · ', h('button', { class: 'link-btn', type: 'button', onclick: () => recoverView(root) }, tr('cm.forgot'))] : null));
   };
   root.append(h('div', { class: 'card k-hero' }, h('div', { class: 'k-hero-ico' }, icon('users')), h('h1', {}, tr('cm.hero_title')),
