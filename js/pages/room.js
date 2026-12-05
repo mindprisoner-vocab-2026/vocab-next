@@ -156,11 +156,14 @@ export async function render(host, { params }) {
       pubBtn.textContent = t('rm.pub_make'); pubBtn.classList.remove('danger');
       pubLine.textContent = t('rm.pub_hint');
     };
-    pubBtn.addEventListener('click', () => {
+    pubBtn.addEventListener('click', async () => {
       if (pub) { stopPub(); return; }
+      // مفتاح قناة lobby غير مفتاح الغرفة نفسها — كل واحدة ليها توكنها.
+      let lk = '';
+      try { lk = await C.rpc('room_token', { p_room: 'lobby' }); } catch { pubLine.textContent = t('rm.pub_fail'); return; }
       pub = openLobby({
         token: access,
-        roomKey,
+        roomKey: lk,
         room: { slug: room, name: t('rm.pub_name', { n: myName || t('rm.friend') }), owner: myName || '', count: (ctrl ? ctrl.peers().length : 0) + 1 },
         onStatus: (s) => { if (s === 'denied' || s === 'fail') { stopPub(); pubLine.textContent = t('rm.pub_fail'); } },
       });
