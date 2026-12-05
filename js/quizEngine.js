@@ -2,6 +2,7 @@
 import { getWord, getState, getContexts } from './store.js';
 import { getMainImageUrl, getDistractorImages } from '../services/imageService.js';
 import { shuffle, sample, escapeRegExp, iso } from './utils.js';
+import { realDef, primarySense, quizSenses, primaryOnlyKind } from './quizSenses.js';
 import { t as tr } from './i18n.js';
 
 export const QUIZ_KINDS = ['meaning', 'cloze', 'picture', 'word', 'listen', 'translation', 'context'];
@@ -10,8 +11,6 @@ export const KIND_LABELS = { meaning: tr('qe.1'), cloze: tr('qe.2'), picture: tr
   listen: tr('qe.5'), translation: tr('qe.6'), context: tr('qe.7'), recall: tr('qe.8') };
 let distractorPool;
 async function pool() { if (!distractorPool) { try { distractorPool = await (await fetch('./data/distractors.json')).json(); } catch { distractorPool = []; } } return distractorPool; }
-const NO_DEF = 'No dictionary entry was found. This is the translation.';
-const realDef = (m) => !!(m && m.def_en && !m.noDef && m.def_en !== NO_DEF);
 const cut = (s, n = 95) => (s.length > n ? s.slice(0, n - 1).trim() + '…' : s);
 const stemRe = (term) => {
   const words = term.split(' '); const w = words[0];
@@ -64,7 +63,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     context: (e, m) => {
       if (!realDef(m)) return null;
       const ex = (m.examples || []).find((x) => !x.mine); if (!ex) return null; const re = stemRe(e.term);
-      return { prompt: tr('qe.what_in_sentence', { term: iso(e.term) }), sentence: ex.en.replace(re, (x) => `«${x}»`), options: mkOptions({ text: cut(m.def_en) }, [...(e.meanings || []).filter((o) => o !== m).slice(0, 2).map((o) => ({ text: cut(o.def_en) })), ...wrongDefs(e, m.def_en)].slice(0, 3)), answerText: m.def_en };
+      // البدائل من كلمات تانية بس: معنى تاني لنفس الكلمة مش بديل غلط، ممكن يكون صح في نفس الجملة.
+      return { prompt: tr('qe.what_in_sentence', { term: iso(e.term) }), sentence: ex.en.replace(re, (x) => `«${x}»`), options: mkOptions({ text: cut(m.def_en) }, wrongDefs(e, m.def_en)), answerText: m.def_en };
     },
     picture: (e) => {
       if (!imgMap.has(e.term)) return null;
@@ -79,8 +79,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     for (const m of e.meanings || []) for (const ex of m.examples || []) { if (ex.mine) return ex.en; if (!fallback) fallback = ex.en; }
     return fallback;
   };
-  const build = (e, kind, m) => { const mm = m || (Array.isArray(e.meanings) ? e.meanings[0] : undefined) || {}; const q = makers[kind]?.(e, mm); if (q && Array.isArray(q.options) && q.options.length < 3) return null; return q ? { type: kind, term: e.term, label: KIND_LABELS[kind], example: firstExample(e), ...q } : null; };
-  const usable = (e) => (e.meanings || []).filter((m) => m && m.common && realDef(m)).slice(0, 4);
+  const build = (e, kind, m) => { const mm = m || primarySense(e); const q = makers[kind]?.(e, mm); if (q && Array.isArray(q.options) && q.options.length < 3) return null; return q ? { type: kind, term: e.term, label: KIND_LABELS[kind], example: firstExample(e), ...q } : null; };
+  const usable = (e) => quizSenses(e);
 
   if (oneEach) { // review: exactly one question per word, varied types, never two identical in a row
     const out = []; let last = '';
@@ -88,7 +88,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     const revEntries = prio.size ? [...entries.filter((e) => prio.has(e.term)), ...entries.filter((e) => !prio.has(e.term))] : entries;
     for (const e of revEntries) {
       const ms = usable(e); const order = shuffle(kinds).sort((a, b) => (a === last) - (b === last)); let q = null;
-      for (const k of order) { q = build(e, k, ms[Math.floor(Math.random() * ms.length)]); if (q) break; }
+      for (const k of order) { const pick = primaryOnlyKind(k) ? primarySense(e) : ms[Math.floor(Math.random() * ms.length)]; q = build(e, k, pick); if (q) break; }
       if (q) { out.push(q); last = q.type; }
     }
     return out;
@@ -97,7 +97,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   const prio = new Set(firstTerms);
   const orderedEntries = prio.size ? [...entries.filter((e) => prio.has(e.term)), ...entries.filter((e) => !prio.has(e.term))] : entries;
   const perWord = orderedEntries.map((e) => {
-    const cands = []; usable(e).forEach((m) => kinds.forEach((k) => cands.push([k, m])));
+    const cands = []; const prim = primarySense(e);
+    usable(e).forEach((m) => kinds.forEach((k) => { if (!primaryOnlyKind(k) || m === prim) cands.push([k, m]); }));
     const qs = shuffle(cands).map(([k, m]) => build(e, k, m)).filter(Boolean);
     const seen = new Set(); const uniq = qs.filter((q) => (seen.has(q.type + q.sentence + q.answerText) ? false : seen.add(q.type + q.sentence + q.answerText)));
     // prefer variety: first one of each kind, then the rest
