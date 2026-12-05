@@ -153,7 +153,7 @@ export async function lookupWord(rawTerm, { force = false, light = false } = {})
       const ms = cached.meanings || [];
       const noGloss = !ms.some((m) => String(m.short_ar || '').trim());
       const hasAr = ms.some((m) => String(m.def_ar || '').trim());
-      if (isOnline() && !ms.some((m) => m.arUser) && ((noGloss && hasAr) || ms.some((m) => m.common && !String(m.short_ar || '').trim()))) cached.arV = 0;
+      if (isOnline() && !ms.some((m) => m.arUser) && ((noGloss && hasAr) || ms.some((m) => m.common && !String(m.short_ar || '').trim()) || ms.some((m) => m.arSrc === 'mt'))) cached.arV = 0;
     }
     // مدخلات اتخزنت قبل ما الراوت ده يتعمل: بنجيب علاماتها مرة واحدة في الخلفية ونعيد ترتيبها.
     if (!cached.wlabAt && (cached.meanings || []).length > 1 && isOnline()) refreshLabels(cached);
@@ -222,18 +222,28 @@ async function leadByGloss(entry) {
   if (entry.leadTried && !entry.leadGloss) return null; // جربنا قبل كده ومفيش ترتيب صالح: مش بنكرر النداء كل فتحة
   let sn = null; try { sn = await senses(entry.term, 'ar'); } catch { sn = null; }
   if (!sn || !sn.pos) return null;
-  let top = null;
-  for (const pos of Object.keys(sn.pos)) for (const g of sn.pos[pos] || []) if (g && g.gloss && (!top || (g.score || 0) > (top.score || 0))) top = g;
-  if (!top) { entry.leadTried = 1; return null; }
+  // نوع الكلمة المسيطر = النوع اللي أعلى درجة فيه أعلى من غيره، وأول ترجمة فيه هي الجلوس الكبير (ترتيب جوجل تكراري).
+  let domList = null, domScore = -1;
+  for (const pos of Object.keys(sn.pos)) {
+    const list = (sn.pos[pos] || []).filter((g) => g && g.gloss);
+    if (!list.length) continue;
+    const topScore = Math.max(...list.map((g) => g.score || 0));
+    if (topScore > domScore) { domScore = topScore; domList = list; }
+  }
+  if (!domList) { entry.leadTried = 1; return null; }
   const words = (x) => String(x || '').toLowerCase().match(/[a-z]{3,}/g) || [];
-  let best = -1, bestHits = 0;
-  entry.meanings.forEach((m, i) => {
-    if (isDated(m)) return;
-    // المرادفات بتاعة المعنى نفسه بتتحسب: تعريف «مؤسسة مالية» مش مكتوب فيه bank، بس مرادفاته فيها bank.
-    const def = new Set(words(m.def_en).concat((m.synonyms || []).flatMap(words)));
-    const hits = (top.rev || []).filter((r) => r !== entry.term.toLowerCase() && def.has(r)).length;
-    if (hits > bestHits) { bestHits = hits; best = i; }
-  });
+  let best = -1, bestHits = 0, top = null;
+  // أول ترجمة في النوع المسيطر، ولو مفيش تعريف بيخصها نجرّب اللي بعدها (٣ بحد أقصى).
+  for (const cand of domList.slice(0, 3)) {
+    entry.meanings.forEach((m, i) => {
+      if (isDated(m)) return;
+      // المرادفات بتاعة المعنى نفسه بتتحسب: تعريف «مؤسسة مالية» مش مكتوب فيه bank، بس مرادفاته فيها bank.
+      const def = new Set(words(m.def_en).concat((m.synonyms || []).flatMap(words)));
+      const hits = (cand.rev || []).filter((r) => r !== entry.term.toLowerCase() && def.has(r)).length;
+      if (hits > bestHits) { bestHits = hits; best = i; top = cand; }
+    });
+    if (best >= 0) break;
+  }
   if (best < 0 || !bestHits) { entry.leadTried = 1; return null; } // مفيش معنى بيخص الترجمة دي: نسيب الترتيب زي ما هو
   const m = entry.meanings.splice(best, 1)[0];
   m.short_ar = top.gloss; m.arSrc = 'dict'; entry.leadGloss = top.gloss;
@@ -264,6 +274,9 @@ export async function fillArabic(entry, { onlyCommon = false, glossOnly = false 
         if (picks && picks[i]) m.arMatch = picks[i].src;
         const g = String(glosses[i] || '').trim();
         if (!g) return;
+        const src = multi ? (i === mtIdx ? 'mt' : '') : ((picks[i] && picks[i].src) === 'mt' ? 'mt' : 'dict');
+        // جلوس القاموس ما بيتبدّلش بترجمة آلية؛ والآلي بيتبدّل بجلوس قاموس أول ما يجي.
+        if (m.arSrc === 'dict' && src === 'mt') return;
         m.short_ar = g;
         m.arSrc = multi ? (i === mtIdx ? 'mt' : '') : ((picks[i] && picks[i].src) === 'mt' ? 'mt' : 'dict');
         got++;
