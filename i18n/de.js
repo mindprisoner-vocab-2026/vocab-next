@@ -1,4 +1,12 @@
 export default {
+  "scan.open_doc": "Dokument öffnen",
+  "scan.doc_reading": "Dokument wird gelesen…",
+  "scan.doc_ready": "„{name}“ geöffnet",
+  "scan.doc_failed": "Diese Datei konnte ich nicht lesen.",
+  "scan.doc_unsupported": "Dieses Format wird noch nicht unterstützt. Bisher: TXT, MD und DOCX.",
+  "scan.doc_too_big": "Die Datei ist zu groß — Grenze 8 MB.",
+  "scan.doc_pdf_pending": "PDF-Dateien gehen noch nicht, ich füge sie als Nächstes hinzu. Bis dahin: TXT, MD und DOCX.",
+  "scan.doc_legacy": ".doc-Dateien werden nicht unterstützt — vorher als .docx speichern.",
   "lists.tap_status_aria": "Status von {w} zwischen lernen und gelernt wechseln",
   "lists.tap_status_title": "Tippen, um den Status zu ändern",
   "qz.nodef": "Für diese Wörter gibt es noch keine echte Bedeutung im Wörterbuch, deshalb frage ich sie nicht ab, bis wir eine haben. Versuch ein anderes Wort oder öffne es online, damit ich die Bedeutung holen kann.",
