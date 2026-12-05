@@ -21,10 +21,17 @@ export function registerTranslationProvider(id, provider) { providers[id] = prov
    الترتيب: MyMemory الأول (حد يومي أكبر وثابت، وبيوصل عبر kproxy زي أي نداء تاني)، وجوجل محاولة تانية بس.
    أي فشل (429، مهلة، نص مش عربي) بيرجع فاضي بدل ما يرمي خطأ للمستخدم، والشاشة بتقول «المعنى مش جاي» بزر إعادة.
    كل نجاح بيتخزن على الجهاز بمفتاح فيه اتجاه الترجمة، فالكلمة اللي اتشافت مرة مش بتحتاج نت تاني. ---- */
+// حد MyMemory اليومي (بتاع kproxy كله، مش جهاز واحد): أول ما يرد 429 أو رسالة «استخدمت كل الترجمات» نوقف النداء له ساعتين ونحفظ الوقفة على الجهاز، فمفيش إعادة محاولة ولا صرف حروف.
+let mmUntil = 0;
+kvGet('mmPause').then((v) => { if (Number(v) > mmUntil) mmUntil = Number(v); }).catch(() => {});
+const pauseMM = () => { mmUntil = Date.now() + 2 * 3600e3; kvSet('mmPause', mmUntil).catch(() => {}); };
+export const mmPaused = () => Date.now() < mmUntil;
 async function mmToArabic(text, pair = 'en|ar', pos = '') {
   const url = 'https://api.mymemory.translated.net/get?langpair=' + encodeURIComponent(pair) + '&q=' + encodeURIComponent(text.slice(0, 480));
-  const json = await fetchJson(url, { timeout: 9000 });
+  if (mmPaused()) throw new Error('mm paused');
+  let json; try { json = await fetchJson(url, { timeout: 9000 }); } catch (e) { if (e?.status === 429) pauseMM(); throw e; }
   const t = json?.responseData?.translatedText;
+  if (/USED ALL AVAILABLE FREE TRANSLATIONS|MYMEMORY WARNING/i.test(String(t))) pauseMM();
   if (!t || json.responseStatus !== 200 || /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE/i.test(t)) throw new Error('mm unavailable');
   // ميمزوري بيرجّع بدائل ورا بعض («ثمرة الجهد, حصاد, غلة, محصول…»). للمدخل القصير (كلمة أو جملة قصيرة)
   // بناخد أول بديل بس، عشان السطر الكبير ما يبقاش لستة معاني مفصولة بفواصل.
@@ -52,7 +59,8 @@ export async function translateToArabic(text) {
   const single = !/\s/.test(text);
   const tryM = async () => { try { return await mmToArabic(text, 'en|ar') || ''; } catch { return ''; } };
   const tryG = async () => { try { return await googleToArabic(text) || ''; } catch { return ''; } };
-  let out = single ? ((await tryG()) || (await tryM())) : ((await tryM()) || (await tryG()));
+  // جوجل الأول للكل (بيعيد المحاولة على 429)، وMyMemory احتياطي بس: حده اليومي صغير ومشترك بين كل المستخدمين.
+  let out = (await tryG()) || (await tryM());
   if (!/[\u0600-\u06FF]/.test(out)) out = '';
   // جملة رجعت كلمة أو كلمتين = مقتطف من ذاكرة المزوّد، مش ترجمة: نرفضها.
   if (!single && out.split(/\s+/).filter(Boolean).length <= 2) out = '';
@@ -153,8 +161,8 @@ export async function translateToLang(text, tl = 'ar') {
   const key = 'tr3:en|' + tl + ':' + text.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return '';
   let out = '';
-  try { out = await mmToArabic(text, 'en|' + tl); } catch { out = ''; }
-  if (!out) { try { out = await googleToArabic(text, tl); } catch { out = ''; } }
+  try { out = await googleToArabic(text, tl); } catch { out = ''; }
+  if (!out) { try { out = await mmToArabic(text, 'en|' + tl); } catch { out = ''; } }
   if (out) {
     const norm = (x) => String(x).toLowerCase().replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean);
     const a = norm(out), b2 = norm(text);
@@ -189,7 +197,8 @@ const arProviders = {
     return out.slice(0, 8);
   } },
   myMemory: { name: 'MyMemory', async candidates(text) {
-    const j = await fetchJson('https://api.mymemory.translated.net/get?langpair=ar%7Cen&q=' + encodeURIComponent(text.slice(0, 200)), { timeout: 5000 });
+    if (mmPaused()) return [];
+    let j; try { j = await fetchJson('https://api.mymemory.translated.net/get?langpair=ar%7Cen&q=' + encodeURIComponent(text.slice(0, 200)), { timeout: 5000 }); } catch (e) { if (e?.status === 429) pauseMM(); throw e; }
     const out = [j?.responseData?.translatedText, ...(j?.matches || []).filter((m) => +m.quality >= 50 && !/^-/.test(m.translation)).map((m) => m.translation)];
     return out.map(cleanGloss).filter(Boolean).slice(0, 8);
   }, needsCheck: true },
