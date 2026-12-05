@@ -3,6 +3,7 @@ import { openModal } from './modal.js';
 import { toast } from './toast.js';
 import { getLists, createList, addTermsToList } from '../js/store.js';
 import { t as tr } from '../js/i18n.js';
+import { iso } from '../js/utils.js';
 
 // Add to List dialog: pick one or more lists and/or create a new one. terms: string[]
 export async function openAddToList(terms, { onDone } = {}) {
@@ -21,14 +22,14 @@ export async function openAddToList(terms, { onDone } = {}) {
     try { const l = await createList(newName.value); selected.add(l.id); newName.value = ''; await render(); } catch (e) { toast(e.message, 'error'); }
   } }, tr('atl.new_list_btn'));
   await render();
-  const body = h('div', {}, h('p', { class: 'muted' }, terms.length === 1 ? tr('atl.add_one', { w: terms[0] }) : tr('atl.add_many', { n: terms.length })), box, h('div', { class: 'row gap' }, newName, createBtn));
+  const body = h('div', {}, h('p', { class: 'muted' }, terms.length === 1 ? tr('atl.add_one', { w: iso(terms[0]) }) : tr('atl.add_many', { n: terms.length })), box, h('div', { class: 'row gap' }, newName, createBtn));
   const m = openModal({ title: tr('wc.add_to_list'), body, actions: [h('button', { class: 'btn', onclick: () => m.close() }, tr('common.cancel')),
     h('button', { class: 'btn primary', onclick: async () => {
       if (newName.value.trim()) { try { selected.add((await createList(newName.value)).id); } catch (e) { toast(e.message, 'error'); return; } }
       if (!selected.size) { toast(tr('atl.pick_one'), 'error'); return; }
       const all = await getLists(); const names = [...selected].map((id) => all.find((l) => l.id === id)?.name).filter(Boolean);
       let n = 0; for (const id of selected) n += await addTermsToList(id, terms);
-      m.close(); toast(tr('atl.saved', { names: names.map((x) => `«${x}»`).join(' + ') || tr('atl.your_list') }), 'success'); onDone?.([...selected]);
+      m.close(); toast(tr('atl.saved', { names: names.map((x) => `«${iso(x)}»`).join(' + ') || tr('atl.your_list') }), 'success'); onDone?.([...selected]);
     } }, tr('atl.add'))] });
   // Leaving the page closes the dialog: it used to float over the next screen.
   const closeOnNav = () => { window.removeEventListener('hashchange', closeOnNav); try { m.close(); } catch { /* already closed */ } };
