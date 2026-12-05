@@ -111,7 +111,7 @@ export async function render(host, ctx = {}) {
     // زر «جرّب تاني»: بيعيد السؤال من الأول (force) بدل ما يسيب مكان المعنى فاضي من غير تفسير.
     const retryRow = () => h('button', { class: 'btn small wide', type: 'button', onclick: (ev) => { ev.stopPropagation(); readWord(tok, { force: true, silent: true }); } }, tr('scan.tr_retry'));
     if (!isOnline()) { arEl.textContent = ''; enEl.textContent = tr('scan.needs_net_tr'); placePop(tok); return; }
-    let r = null; for (const c of [w, ...lemmaCandidates(w)]) { try { r = await lookupWord(c, { force: !!opts.force }); if (r) break; } catch { /* try next */ } }
+    let r = null; for (const c of [w, ...lemmaCandidates(w)]) { try { r = await lookupWord(c, { force: !!opts.force, light: true }); if (r) break; } catch { /* try next */ } }
     if (activeTok !== tok) return;
     const e = r && (r.entry || r); const ms = e?.meanings || []; if (e?.term) baseTerm = e.term;
     const arUI = getLang() === 'ar';
