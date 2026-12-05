@@ -1426,6 +1426,8 @@ export default {
   "wc.pron_off": "Die unterstrichenen Buchstaben wurden nicht richtig gehört. Versuch es noch einmal.",
   "wc.pron_perfect": "Alles wurde richtig gehört.",
   "ls.done": "Das war die ganze Liste.",
+  "ls.mini_aria": "Wiedergabe läuft",
+  "ls.mini_stop": "Stopp",
   "ls.no_voice": "Dieses Gerät hat keine englische Stimme, deshalb kann ich die Liste nicht abspielen. Probiere einen anderen Browser oder installiere eine englische Stimme in den Spracheinstellungen.",
   "ls.again": "Noch einmal",
   "cm.room_title": "Sprachraum",
