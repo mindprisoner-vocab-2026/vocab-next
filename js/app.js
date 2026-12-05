@@ -1,4 +1,5 @@
 import { syncDocTheme } from './docThemes.js';
+import { TX_STYLES } from '../components/themes.js';
 import { applyEye, eyeTint } from '../components/eyeComfort.js';
 import { icon } from '../components/icons.js';
 import { initI18n, t } from './i18n.js';
@@ -108,6 +109,15 @@ export async function applyTheme() {
   st.setProperty('--radius', (RADII[s.radius] ?? RADII.balanced) + 'px');
   root.dataset.density = s.density || 'cozy';
   root.dataset.motion = s.motion === 'off' ? 'off' : 'on';
+  // الطقم الكامل: شكل الأيقونات، الخلفية الحية، وسرعة الانتقالات.
+  root.dataset.icons = s.icons || 'line';
+  root.dataset.bg = s.bg || 'none';
+  const tx = TX_STYLES[s.tx] || TX_STYLES.smooth;
+  const still = s.motion === 'off'; // مفتاح إيقاف الحركة بيطفي الانتقالات كمان، مش بس الخلفية
+  st.setProperty('--tx-dur', still ? '0ms' : tx.dur); st.setProperty('--tx-ease', tx.ease);
+  st.setProperty('--amb1', hexA(p, dark ? 0.34 : 0.22));
+  st.setProperty('--amb2', hexA(mixHex(p, text, dark ? 0.35 : 0.25), dark ? 0.26 : 0.18));
+  st.setProperty('--amb3', hexA(text, dark ? 0.10 : 0.055));
   const f = APP_FONTS[s.font || 'system'] || '';
   if (f) st.setProperty('--app-font', f); else st.removeProperty('--app-font');
   const fh = APP_FONTS[s.fontHead || s.font || 'system']; // خط العناوين جاي من طقم الخطوط
