@@ -1500,7 +1500,7 @@ export default {
   "rm.s_offline": "Die Verbindung zum Raum wurde getrennt.",
   "rm.s_connecting": "Verbindung wird aufgebaut…",
   "rm.someone": "Jemand im Raum",
-  "rm.shared_toast": "{n} hat ein Dokument gezeigt.",
+  "rm.shared_toast": "{who} hat ein Dokument gezeigt.",
   "rm.tap_audio": "Tippe auf den Bildschirm, um den Ton zu hören.",
   "rm.open_fail": "Der Raum konnte nicht geöffnet werden: {m}",
   "rm.opening": "Wird geöffnet…",
