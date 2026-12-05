@@ -1426,6 +1426,8 @@ export default {
   "wc.pron_off": "Les lettres soulignées n'ont pas été bien entendues. Réessayez.",
   "wc.pron_perfect": "Tout a été bien entendu.",
   "ls.done": "C’était toute la liste.",
+  "ls.mini_aria": "Lecture en cours",
+  "ls.mini_stop": "Arrêter",
   "ls.no_voice": "Cet appareil n'a pas de voix anglaise, je ne peux donc pas lire la liste. Essaie un autre navigateur ou installe une voix anglaise dans les réglages vocaux.",
   "ls.again": "Recommencer",
   "cm.room_title": "Salon vocal",
