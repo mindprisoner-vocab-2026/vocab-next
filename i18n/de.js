@@ -1668,4 +1668,6 @@ export default {
   "ap.my_rename": "Umbenennen",
   "ap.my_delete": "Vorlage löschen",
   "ap.my_full": "Fünf Vorlagen gespeichert — lösche zuerst eine",
+  "tts.cooldown": "Audio ist gerade nicht verfügbar — der Dienst ist ausgelastet. Versuch es gleich noch einmal.",
+  "tts.unavailable": "Audio konnte gerade nicht geladen werden. Versuch es noch einmal.",
 };
