@@ -17,7 +17,7 @@ const send = (ws, topic, event, payload, ref) => ws.send(JSON.stringify({ topic,
 // قناة الغرفة: نفس كود الغرفة اللي الأصحاب معاهم، عشان محدش يلاقيها بالصدفة.
 const channelOf = (room) => 'realtime:kalima-room-' + String(room).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
 
-export function joinVoiceRoom({ room, me, name, onPeers, onStatus, onRemoteStream }) {
+export function joinVoiceRoom({ room, me, name, onPeers, onStatus, onRemoteStream, onData }) {
   const url = SB_URL; const key = SB_KEY;
   const topic = channelOf(room);
   const ws = new WebSocket(url.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + key + '&vsn=1.0.0');
@@ -127,7 +127,12 @@ export function joinVoiceRoom({ room, me, name, onPeers, onStatus, onRemoteStrea
       peersOut();
       return;
     }
-    if (m.event === 'broadcast' && m.payload && m.payload.event === 'sig') { onSignal(m.payload.payload); }
+    if (m.event === 'broadcast' && m.payload && m.payload.event === 'sig') { onSignal(m.payload.payload); return; }
+    // رسائل الغرفة التانية (زي المستند المشترك): بتوصل للشاشة اللي فوق بس، مش للـ mesh.
+    if (m.event === 'broadcast' && m.payload && m.payload.event === 'data') {
+      const d = m.payload.payload || {};
+      if (d.from !== me) { try { onData && onData(d); } catch { /* عرض بس */ } }
+    }
   };
 
   ws.onclose = () => { if (!closed) status('offline'); };
@@ -135,6 +140,8 @@ export function joinVoiceRoom({ room, me, name, onPeers, onStatus, onRemoteStrea
 
   return {
     peers: () => [...remote.keys()],
+    // بث رسالة لكل اللي في الغرفة (المستند المشترك، موضع القراءة، أي حالة غرفة).
+    send(body) { try { send(ws, topic, 'broadcast', { type: 'broadcast', event: 'data', payload: { from: me, name: name || '', ...body } }, ++ref); } catch { /* اتقفل */ } },
     mute(on) { if (local) local.getAudioTracks().forEach((t) => { t.enabled = !on; }); },
     leave() {
       closed = true;
