@@ -1188,3 +1188,6 @@ body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;p
 .ls-mini-word{flex:1;min-width:0;display:flex;align-items:center;gap:6px;color:var(--text);text-decoration:none;font-weight:700}
 .ls-mini-word span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ls-mini .btn{min-height:40px}
+
+/* الكويز: مساحة تحت آخر اختيار عشان الرابع ما يبقاش مستخبي تحت شريط التابات */
+.q-card{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
