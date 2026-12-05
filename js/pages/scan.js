@@ -111,14 +111,19 @@ export async function render(host, ctx = {}) {
     let r = null; for (const c of [w, ...lemmaCandidates(w)]) { try { r = await lookupWord(c, { force: !!opts.force }); if (r) break; } catch { /* try next */ } }
     if (activeTok !== tok) return;
     const e = r && (r.entry || r); const ms = e?.meanings || []; if (e?.term) baseTerm = e.term;
-    if (!ms.length) { arEl.textContent = ''; enEl.textContent = tr('scan.no_translation'); pop.append(retryRow()); placePop(tok); return; }
-    let ar = ms.find((m) => m.short_ar)?.short_ar || ''; if (!ar) { try { ar = await translateToArabic(e.term || w); } catch { /* none */ } if (activeTok !== tok) return; }
-    const hasAr = /[\u0600-\u06FF]/.test(ar); arEl.textContent = hasAr ? ar : ''; const m0 = ms[0];
-    // The Arabic UI never shows an English definition: Arabic meaning or nothing.
     const arUI = getLang() === 'ar';
-    const defTxt = m0.short_ar || m0.def_ar || (arUI ? '' : shortDef(m0.def_en));
-    enEl.textContent = [m0.pos ? posLabel(m0.pos) : '', defTxt].filter(Boolean).join(' · ') + (e.term && e.term !== w && !arUI ? `  (${e.term})` : '');
-    if (!hasAr && !defTxt) pop.append(retryRow()); // مفيش معنى ولا تعريف: بنقولها صريح بدل الفراغ
+    const m0 = ms[0] || null;
+    // السطر العربي الكبير = معنى القاموس دايمًا. المترجم الآلي (MyMemory) بيسد مكانه بس لو القاموس مالوش معنى،
+    // عشان مايحطّش ترجمة سياقية غلط فوق معنى صح (fox كانت بتطلع «خدع, أربك» بدل «ثعلب»).
+    let ar = ms.find((m) => m.short_ar)?.short_ar || '';
+    if (!ar && isOnline()) { try { ar = await translateToArabic(e?.term || w); } catch { /* none */ } if (activeTok !== tok) return; }
+    if (ar && !/[\u0600-\u06FF]/.test(ar)) ar = ''; // مخرجات المترجم الآلي مش عربية = بنرفضها
+    const posTxt = m0?.pos ? posLabel(m0.pos) : '';
+    const defTxt = (!arUI && m0?.def_en) ? shortDef(m0.def_en) : '';
+    const hasAr = !!ar; arEl.textContent = hasAr ? ar : '';
+    enEl.textContent = [posTxt, defTxt].filter(Boolean).join(' · ') + (m0 && e?.term && e.term !== w && !arUI ? `  (${e.term})` : '');
+    // كلمة القاموس مالوش فيها معنى: بنعرض الملاحظة النحوية لوحدها، ولو مفيش حاجة خالص بنقولها ونعرض زر الإعادة.
+    if (!hasAr && !enEl.textContent) { enEl.textContent = tr('scan.no_translation'); pop.append(retryRow()); }
     placePop(tok);
   }
   // Small action sheet for the last tapped word. It does not block more taps, so multi-select works as before.
