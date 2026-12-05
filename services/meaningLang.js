@@ -29,12 +29,11 @@ export async function meaningBundle(term, meanings, lang) {
   if (!isOnline()) return null;
   let shorts = null;
   try { shorts = await glossesFor(term, list, lang); } catch { shorts = null; }
-  const defs = [];
-  for (const m of list) {
-    let d = '';
-    if (m && m.def_en) { try { d = await translateToLang(m.def_en, lang); } catch { d = ''; } }
-    defs.push(d || '');
-  }
+  // التعريفات على التوازي: كل معنى كان نداء ترجمة لوحده بالترتيب، فكلمة بمعنيين بتستنى ضعف الوقت.
+  const defs = await Promise.all(list.map(async (m) => {
+    if (!m || !m.def_en) return '';
+    try { return (await translateToLang(m.def_en, lang)) || ''; } catch { return ''; }
+  }));
   // مفيش معنى قصير (قوائم المعاني مش متاحة للغة دي): التعريف المترجم بياخد السطر الكبير —
   // معنى صح وطويل أفضل من كلمة واحدة بمعنى غلط.
   const short = (shorts && shorts.length === list.length ? shorts : list.map(() => '')).map((x) => x || '');
