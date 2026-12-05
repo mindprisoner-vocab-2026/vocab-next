@@ -218,7 +218,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   if (!atoms.length) { wrap.classList.remove('is-entering'); enterBtn.remove(); wrap.querySelector('.atom-legend')?.remove(); return wrap; }
 
   const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false }) || canvas.getContext('experimental-webgl');
-  if (!gl) { wrap.classList.remove('is-entering'); wrap.append(h('p', { class: 'muted' }, tr('aw.38'))); return wrap; }
+  if (!gl) { wrap.classList.remove('is-entering'); wrap.append(h('p', { class: 'muted' }, tr('aw.38'))); themeBtn.remove(); return wrap; } // مفيش WebGL: مفيش عالم يتظبط، فمانعرضش زر الثيمات
 
   const progP = program(gl, VS_POINT, FS_POINT), progL = program(gl, VS_LINE, FS_LINE);
   const aPosP = gl.getAttribLocation(progP, 'aPos'), aColP = gl.getAttribLocation(progP, 'aColor'), aSizeP = gl.getAttribLocation(progP, 'aSize');
