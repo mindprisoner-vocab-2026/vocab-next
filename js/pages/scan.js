@@ -18,6 +18,8 @@ import { lemmaCandidates } from '../../services/lemma.js';
 import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor, isArabicText, textLang, langForText } from '../../services/speechService.js';
 import { buildScript, play as playPodcast, stop as stopPodcast, estimateMinutes } from '../../services/podcast.js';
 import { onTts, prefetchRemote } from '../../services/ttsAudio.js';
+import { startDocRead, pauseDocRead, resumeDocRead, stopDocRead, isDocReading, onDocPlayer } from '../../services/docPlayer.js';
+let docUnsub = null; // مشترك واحد بس لشريط القارئ مهما اتعاد رسم الصفحة
 // Part-of-speech label for the word popup: a real translation when we have one, the raw tag otherwise.
 const posLabel = (p) => { const k = 'pos.' + String(p || '').toLowerCase().trim().replace(/\s+/g, '_'); if (k === 'pos.') return p || ''; const v = tr(k); return v === k ? (p || '') : v; };
 
@@ -109,10 +111,11 @@ export async function render(host, ctx = {}) {
   }
   document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest?.('.tok')) hidePop(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hidePop(); });
-  window.addEventListener('hashchange', () => { pop.remove(); if (ra) raStop(false); }, { once: true });
+  window.addEventListener('hashchange', () => { pop.remove(); if (ra) raStop(false); stopDocRead(); }, { once: true });
   const shortDef = (d) => { let t = String(d || '').trim(); const m = t.match(/^\([^)]*\)\s*(.+)$/); if (m && m[1].length > 8) t = m[1]; return t.length > 64 ? t.slice(0, 61).replace(/\s+\S*$/, '') + '…' : t; };
   async function readWord(tok, opts = {}) {
     const w = tok.dataset.w; const sentence = sentenceFor(tok); let baseTerm = w; activeTok?.classList.remove('active'); activeTok = tok; tok.classList.add('active'); closeSheet();
+    if (isDocReading()) stopDocRead();
     if (!opts.silent && !ra?.active) speakMaybe(w);
     // كلمة عربي أو ألماني مش كلمة إنجليزي: مبنبعتهاش للقاموس الإنجليزي (كان بيرجّعها زي ما هي «ترجمة آلية»)
     // ومبنعرضش نضيفها لقوايم إنجليزي.
@@ -308,6 +311,7 @@ export async function render(host, ctx = {}) {
 
   function showText(text, opts = {}) {
     if (ra) raStop(false);
+    stopDocRead();
     sentMode = false;
     readMode = !!opts.read; activeTok = null; textHost.classList.toggle('read-mode', readMode); textHost.setAttribute('aria-label', readMode ? tr('scan.text_hint') : tr('scan.read_hint'));
     clear(textHost); selected.clear(); update(); clear(status); closeSheet(); hidePop();
@@ -333,12 +337,34 @@ export async function render(host, ctx = {}) {
       h('button', { type: 'button', id: 'mode-sent', 'aria-pressed': 'false', onclick: () => setView('sentences') }, tr('scan.sentences'))),
     h('span', { class: 'tb-sep', 'aria-hidden': 'true' }),
     raBtn,
+    docReadBtn,
     h('label', { class: 'tb-sel' }, accentSel, icon('chevron')),
     h('span', { class: 'tb-sep', 'aria-hidden': 'true' }),
     h('button', { type: 'button', class: 'tb-btn', id: 'write-mode', onclick: () => { if (ra?.active) raStop(true); stopPlayer(); stopSpeaking(); import('../../components/writingMode.js').then((m) => m.openWritingMode(lastText)); } }, [icon('edit'), tr('scan.writing')]),
     docThemeButton('tb-btn'), eyeButton('tb-btn'),
     h('button', { type: 'button', class: 'tb-btn tb-quiet', id: 'mute-all', title: tr('scan.mute_all_aria'), onclick: () => { stopPlayer(); setPlaying(false); try { stopSpeaking(); } catch { /* ignore */ } toast(tr('scan.muted_toast'), 'info', 1200); } }, [icon('x'), tr('scan.mute')]));
   // ---- Read-aloud practice: the learner reads the text out loud; the browser's speech recognition follows along and marks each word. ----
+  // «اقرا لي»: التطبيق بيقرا المستند بصوته هو (مش المستخدم)، سطر ورا سطر وبلغة كل سطر.
+  const docReadBtn = h('button', { type: 'button', class: 'tb-btn', id: 'doc-read', onclick: () => {
+    if (isDocReading()) { stopDocRead(); return; }
+    const lines = docLines();
+    if (!lines.length) { toast(tr('doc.nothing'), 'info'); return; }
+    if (ra) raStop(false); stopPlayer(); stopSpeaking();
+    startDocRead(lines, { onDone: (skipped) => { if (skipped) toast(tr('doc.skipped'), 'info', 3000); else toast(tr('doc.done'), 'success', 1600); } });
+  } }, [icon('volume'), tr('doc.read')]);
+  const docBar = h('div', { class: 'doc-bar', dir: 'rtl', hidden: true });
+  function docLines() { return [...textHost.children].map((el) => ({ el, text: el.textContent || '' })).filter((x) => x.text.trim()); }
+  function drawDocBar(st) {
+    if (!st || !st.active) { docBar.hidden = true; clear(docBar); return; }
+    docBar.hidden = false; clear(docBar);
+    const langName = st.lang === 'ar' ? tr('doc.lang_ar') : st.lang === 'de' ? tr('doc.lang_de') : tr('doc.lang_en');
+    docBar.append(
+      h('button', { type: 'button', class: 'btn small primary', onclick: () => { if (st.paused) resumeDocRead(); else pauseDocRead(); } }, st.paused ? tr('doc.resume') : tr('doc.pause')),
+      h('button', { type: 'button', class: 'btn small', onclick: () => { stopDocRead(); toast(tr('doc.stopped'), 'info', 1400); } }, tr('doc.stop')),
+      h('span', { class: 'db-label' }, tr('doc.pos', { i: num(st.i + 1), n: num(st.n) })),
+      h('span', { class: 'db-chip' }, langName));
+  }
+  try { docUnsub?.(); } catch { /* ignore */ } docUnsub = onDocPlayer(drawDocBar);
   const raOut = h('div', { class: 'ra-out', dir: 'rtl', hidden: true });
   let ra = null; // { rec, toks, slots, slotState, ptr, resIdx, active }
   const RA_CONTR = { "don't": ['do', 'not'], "doesn't": ['does', 'not'], "didn't": ['did', 'not'], "can't": ['can', 'not'], cannot: ['can', 'not'], "won't": ['will', 'not'], "isn't": ['is', 'not'], "aren't": ['are', 'not'], "wasn't": ['was', 'not'], "weren't": ['were', 'not'], "haven't": ['have', 'not'], "hasn't": ['has', 'not'], "hadn't": ['had', 'not'], "couldn't": ['could', 'not'], "shouldn't": ['should', 'not'], "wouldn't": ['would', 'not'], "mustn't": ['must', 'not'], "i'm": ['i', 'am'], "you're": ['you', 'are'], "we're": ['we', 'are'], "they're": ['they', 'are'], "he's": ['he', 'is'], "she's": ['she', 'is'], "it's": ['it', 'is'], "that's": ['that', 'is'], "there's": ['there', 'is'], "what's": ['what', 'is'], "who's": ['who', 'is'], "i've": ['i', 'have'], "we've": ['we', 'have'], "they've": ['they', 'have'], "you've": ['you', 'have'], "i'll": ['i', 'will'], "you'll": ['you', 'will'], "he'll": ['he', 'will'], "she'll": ['she', 'will'], "we'll": ['we', 'will'], "they'll": ['they', 'will'], "i'd": ['i', 'would'], "you'd": ['you', 'would'], "he'd": ['he', 'would'], "she'd": ['she', 'would'], "we'd": ['we', 'would'], "they'd": ['they', 'would'], "let's": ['let', 'us'], gonna: ['going', 'to'], wanna: ['want', 'to'], gotta: ['got', 'to'] };
@@ -454,6 +480,7 @@ export async function render(host, ctx = {}) {
       h('p', { class: 'muted small' }, tr('scan.ra_help'))));
   }
   function raStart() {
+    if (isDocReading()) stopDocRead();
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { raOut.hidden = false; clear(raOut); raOut.append(notice(tr('scan.no_sr'), 'warn')); return; }
     if (view !== 'words') setView('words');
@@ -511,7 +538,7 @@ export async function render(host, ctx = {}) {
       h('button', { class: 'btn', onclick: () => copyText([...sentSel].sort((a, b) => a - b).map((i) => sentences[i]).join(' ')) }, tr('scan.copy')),
       h('button', { class: 'btn primary', onclick: () => { const ts = [...sentSel].sort((a, b) => a - b).map((i) => sentences[i]); if (ts.length) openAddToList(ts); } }, [icon('plus'), tr('wc.add_to_list')])));
   function load(text) { lastText = text; if (paste.value !== text) paste.value = text; kvSet('docDraft', { text, at: Date.now() }); addText(text).catch(() => {}); modeBar.hidden = false; refreshVoiceNote(); if (view === 'sentences') showSentences(text); else showWords(text); }
-  function setView(v) { view = v; stopPlayer(); if (ra) raStop(false); selected.clear(); sentSel.clear(); update(); drawSent(); modeBar.querySelector('#mode-words').setAttribute('aria-pressed', v === 'words'); modeBar.querySelector('#mode-sent').setAttribute('aria-pressed', v === 'sentences'); if (lastText) load(lastText); }
+  function setView(v) { view = v; stopPlayer(); stopDocRead(); if (ra) raStop(false); selected.clear(); sentSel.clear(); update(); drawSent(); modeBar.querySelector('#mode-words').setAttribute('aria-pressed', v === 'words'); modeBar.querySelector('#mode-sent').setAttribute('aria-pressed', v === 'sentences'); if (lastText) load(lastText); }
   function stopPlayer() { player?.stop(); player = null; }
   const splitSentences = (text) => { const out = []; for (const para of text.split(/\r?\n+/)) { const t = para.replace(/\s+/g, ' ').trim(); if (!t) continue; const m = t.match(/[^.!?؟…]+(?:[.!?؟…]+["'”’)\]]*|$)/g) || [t]; for (const x of m) { const y = x.trim(); if (/\p{L}/u.test(y)) out.push(y); } } return out; };
   function showSentences(text) {
@@ -905,7 +932,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   host.append(h('h1', {}, [icon('doc'), tr('nav.text')]), h('p', { class: 'muted' }, tr('scan.scan_lead')),
     h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), tr('scan.open_camera')]), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), tr('scan.choose_image')]), camera, gallery),
     pasteCard, linkCard, podCard,
-    !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, cutHost, sourceBar, docPanel, pager, viewer, textHost, pickBar, sentOut, sentBar, sheet);
+    !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, cutHost, sourceBar, docPanel, pager, viewer, docBar, textHost, pickBar, sentOut, sentBar, sheet);
   const runPaste = () => { clear(cutHost); articleFull = ''; setSource('text', '', null); const t = (paste.value || '').trim() ? paste.value : (lastText || ''); if (!t.trim()) { clear(status); status.append(notice(tr('scan.paste_first'), 'warn')); paste.focus(); return; } load(t); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) load(paste.value); }, 50));
   let draftTimer; paste.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => kvSet('docDraft', { text: paste.value, at: Date.now() }), 500); });
