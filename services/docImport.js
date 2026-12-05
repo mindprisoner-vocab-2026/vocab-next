@@ -111,7 +111,83 @@ function blocksFromPlain(text) {
   return out;
 }
 
-export const DOC_ACCEPT = '.txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+// ---- PDF: pdf.js is bundled locally (Apache-2.0, vendor/pdf) so a PDF never leaves the device ----
+let pdfjsReady = null;
+async function pdfjs() {
+  if (!pdfjsReady) {
+    pdfjsReady = import('../vendor/pdf/pdf.min.mjs').then((m) => {
+      m.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdf/pdf.worker.min.mjs', import.meta.url).href;
+      return m;
+    });
+  }
+  return pdfjsReady;
+}
+
+async function blocksFromPdf(file) {
+  const m = await pdfjs();
+  const data = new Uint8Array(await file.arrayBuffer());
+  const doc = await m.getDocument({ data, isEvalSupported: false, useSystemFonts: true }).promise;
+  const lines = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i);
+    const tc = await page.getTextContent();
+    const rows = [];
+    for (const it of tc.items) {
+      if (!it.str || !it.str.trim()) continue;
+      const y = it.transform[5];
+      const size = Math.abs(it.transform[0]) || it.height || 12;
+      const row = rows.find((r) => Math.abs(r.y - y) <= Math.max(2, size * 0.35));
+      if (row) { row.items.push(it); row.size = Math.max(row.size, size); }
+      else rows.push({ y, items: [it], size });
+    }
+    for (const row of rows.sort((a, b) => b.y - a.y)) {
+      row.items.sort((a, b) => a.transform[4] - b.transform[4]);
+      const runs = [];
+      let prevEnd = null;
+      for (const it of row.items) {
+        if (!it.str) continue;
+        const size = Math.abs(it.transform[0]) || it.height || 12;
+        const gap = prevEnd === null ? 0 : it.transform[4] - prevEnd;
+        prevEnd = it.transform[4] + (it.width || 0);
+        if (!it.str.trim()) { if (runs.length) runs[runs.length - 1].text += ' '; continue; }
+        const font = String(it.fontName || '');
+        const bold = /bold|black|heavy|semibold/i.test(font);
+        const italic = /italic|oblique/i.test(font);
+        const last = runs[runs.length - 1];
+        const needSpace = !!last && !/\s$/.test(last.text) && !/^\s/.test(it.str) && gap > size * 0.12;
+        const text = (needSpace ? ' ' : '') + it.str + (it.hasEOL ? ' ' : '');
+        if (last && last.bold === bold && last.italic === italic) last.text += text;
+        else runs.push({ text, bold, italic });
+      }
+      lines.push({ y: row.y, size: row.size, runs });
+    }
+    page.cleanup();
+  }
+  const sizes = lines.map((l) => l.size).sort((a, b) => a - b);
+  const median = sizes[Math.floor(sizes.length / 2)] || 12;
+  const out = [];
+  let para = null;
+  for (const line of lines) {
+    const text = line.runs.map((r) => r.text).join('').trim();
+    if (!text) continue;
+    if (line.size > median * 1.15) {
+      out.push({ tag: line.size > median * 1.45 ? 'h1' : 'h2', runs: line.runs });
+      para = null;
+      continue;
+    }
+    const ends = /[.!?…:]["'”’)\]]?$/.test(text);
+    if (para && !ends && Math.abs(para.size - line.size) < 0.6) {
+      for (const r of line.runs) para.runs.push({ ...r, text: ' ' + r.text });
+      continue;
+    }
+    para = { tag: 'p', runs: line.runs.map((r) => ({ ...r })), size: line.size };
+    out.push(para);
+  }
+  if (!out.length) throw Object.assign(new Error('empty'), { code: 'empty' });
+  return out;
+}
+
+export const DOC_ACCEPT = '.txt,.md,.markdown,.docx,.pdf,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export const DOC_MAX_BYTES = 8 * 1024 * 1024;
 
 export function docKind(file) {
@@ -129,7 +205,10 @@ export async function parseDocument(file) {
   const kind = docKind(file);
   if (!kind) throw Object.assign(new Error('unsupported'), { code: 'unsupported' });
   if (file.size > DOC_MAX_BYTES) throw Object.assign(new Error('too big'), { code: 'too_big' });
-  if (kind === 'pdf') throw Object.assign(new Error('pdf'), { code: 'pdf_pending' });
+  if (kind === 'pdf') {
+    const blocks = await blocksFromPdf(file);
+    return { blocks, plain: blocks.map((b) => b.runs.map((r) => r.text).join('')).join('\n') };
+  }
   if (kind === 'doc') throw Object.assign(new Error('doc'), { code: 'doc_legacy' });
   if (kind === 'docx') {
     const buffer = await file.arrayBuffer();
