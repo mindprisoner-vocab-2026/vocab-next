@@ -1,7 +1,7 @@
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
 import { getLists, termsOfLists, getAllStates, dueQueue, dueCounts, mistakeTerms } from '../store.js';
-import { buildQuestions, QUIZ_KINDS, KIND_LABELS } from '../quizEngine.js';
+import { buildQuestions, QUIZ_KINDS, KIND_LABELS, termsWithoutMeaning } from '../quizEngine.js';
 import { runSession } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
 import { arNum } from '../utils.js';
@@ -32,7 +32,7 @@ export async function render(host, { params }) {
     const kinds = opts.kinds || kindBoxes.map((l) => l.querySelector('input')).filter((i) => i.checked).map((i) => i.value);
     const qs = await buildQuestions({ terms, count: +count.value, kinds: kinds.length ? kinds : QUIZ_KINDS, hasAudio: speechSupported(), firstTerms: opts.firstTerms || [] });
     clear(area);
-    if (!qs.length) { area.append(notice(tr('qz.11'), 'warn'), h('button', { class: 'btn', onclick: () => location.reload() }, tr('qz.12'))); return; }
+    if (!qs.length) { const noDef = await termsWithoutMeaning(terms).catch(() => []); area.append(notice(noDef.length ? tr('qz.nodef') : tr('qz.11'), 'warn'), h('button', { class: 'btn', onclick: () => location.reload() }, tr('qz.12'))); return; }
     const sub = h('div', {}); area.append(sub);
     runSession(sub, qs, { kind: 'quiz', title: terms.length === 1 ? terms[0] : tr('qz.13'), listIds: [], onExit: () => { location.hash = '#/progress'; } });
   }
