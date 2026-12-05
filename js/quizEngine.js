@@ -1,7 +1,7 @@
 // Builds quiz / review questions from cached word entries. Pure logic, no DOM.
 import { getWord, getState, getContexts } from './store.js';
 import { getMainImageUrl, getDistractorImages } from '../services/imageService.js';
-import { shuffle, sample, escapeRegExp } from './utils.js';
+import { shuffle, sample, escapeRegExp, iso } from './utils.js';
 import { t as tr } from './i18n.js';
 
 export const QUIZ_KINDS = ['meaning', 'cloze', 'picture', 'word', 'listen', 'translation', 'context'];
@@ -47,7 +47,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   const arPool = dp.map((d) => d.ar).concat(entries.map((e) => e.translation_ar).filter(Boolean));
 
   const makers = {
-    meaning: (e, m) => (realDef(m) ? { prompt: tr('qe.what_is', { term: e.term }), speak: e.term, options: mkOptions({ text: cut(m.def_en) }, wrongDefs(e, m.def_en)), answerText: m.def_en } : null),
+    meaning: (e, m) => (realDef(m) ? { prompt: tr('qe.what_is', { term: iso(e.term) }), speak: e.term, options: mkOptions({ text: cut(m.def_en) }, wrongDefs(e, m.def_en)), answerText: m.def_en } : null),
     word: (e, m) => (realDef(m) ? { prompt: tr('qe.9'), sentence: m.def_en, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
     cloze: (e, m) => {
       const re0 = stemRe(e.term); const ex = (m.examples || []).find((x) => x.mine || re0.test(x.en)); if (!ex) return null;
@@ -58,19 +58,19 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       if (!m.short_ar) return null;
       if (Math.random() < 0.5) return { prompt: tr('qe.12'), arabic: m.short_ar, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
       const wr = sample(arPool.filter((a) => a !== m.short_ar), 3); if (wr.length < 3) return null;
-      return { prompt: tr('qe.pick_ar', { term: e.term }), speak: e.term, options: mkOptions({ text: m.short_ar, ar: true }, wr.map((t) => ({ text: t, ar: true }))), answerText: m.short_ar };
+      return { prompt: tr('qe.pick_ar', { term: iso(e.term) }), speak: e.term, options: mkOptions({ text: m.short_ar, ar: true }, wr.map((t) => ({ text: t, ar: true }))), answerText: m.short_ar };
     },
     listen: (e) => (hasAudio ? { prompt: tr('qe.13'), audio: e.term, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
     context: (e, m) => {
       if (!realDef(m)) return null;
       const ex = (m.examples || []).find((x) => !x.mine); if (!ex) return null; const re = stemRe(e.term);
-      return { prompt: tr('qe.what_in_sentence', { term: e.term }), sentence: ex.en.replace(re, (x) => `«${x}»`), options: mkOptions({ text: cut(m.def_en) }, [...(e.meanings || []).filter((o) => o !== m).slice(0, 2).map((o) => ({ text: cut(o.def_en) })), ...wrongDefs(e, m.def_en)].slice(0, 3)), answerText: m.def_en };
+      return { prompt: tr('qe.what_in_sentence', { term: iso(e.term) }), sentence: ex.en.replace(re, (x) => `«${x}»`), options: mkOptions({ text: cut(m.def_en) }, [...(e.meanings || []).filter((o) => o !== m).slice(0, 2).map((o) => ({ text: cut(o.def_en) })), ...wrongDefs(e, m.def_en)].slice(0, 3)), answerText: m.def_en };
     },
     picture: (e) => {
       if (!imgMap.has(e.term)) return null;
       const others = [...imgMap.entries()].filter(([t]) => t !== e.term).map(([t, url]) => ({ img: url, text: t })).concat(distImgs.map((d) => ({ img: d.url, text: d.term })));
       if (others.length < 2) return null;
-      return { prompt: tr('qe.pick_image', { term: e.term }), speak: e.term, options: mkOptions({ img: imgMap.get(e.term), text: e.term }, sample(others, 2)), answerText: e.term };
+      return { prompt: tr('qe.pick_image', { term: iso(e.term) }), speak: e.term, options: mkOptions({ img: imgMap.get(e.term), text: e.term }, sample(others, 2)), answerText: e.term };
     },
     recall: (e, m) => (realDef(m) ? { prompt: tr('qe.14'), sentence: m.def_en, arabic: m.short_ar, hint: e.term[0] + ' ' + '_ '.repeat(Math.max(0, e.term.length - 1)).trim(), answerText: e.term, free: true } : null),
   };
