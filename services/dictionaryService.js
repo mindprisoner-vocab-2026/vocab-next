@@ -29,7 +29,15 @@ providers.set('freeDictionary', {
     const audioFor = (re) => phonetics.find((p) => p.audio && re.test(p.audio))?.audio || '';
     const meanings = [];
     for (const d of data) for (const m of d.meanings || []) for (const def of m.definitions || []) {
-      meanings.push({ pos: m.partOfSpeech, def_en: def.definition, synonyms: [...(def.synonyms || []), ...(m.synonyms || [])].slice(0, 4), examples: def.example ? [{ en: def.example }] : [] });
+      // The API returns synonyms twice: on the definition and on the meaning. Concatenating both duplicated them
+      // («dozy, lethargic, dozy, lethargic»), so merge by lowercase key and keep the first spelling.
+      const syn = []; const seenSyn = new Set();
+      for (const raw of [...(def.synonyms || []), ...(m.synonyms || [])]) {
+        const w = String(raw || '').trim(); const k = w.toLowerCase();
+        if (!w || seenSyn.has(k)) continue; seenSyn.add(k); syn.push(w);
+        if (syn.length === 4) break;
+      }
+      meanings.push({ pos: m.partOfSpeech, def_en: def.definition, synonyms: syn, examples: def.example ? [{ en: def.example }] : [] });
     }
     return { source: 'dictionaryapi.dev', phonetic: data.find((d) => d.phonetic)?.phonetic || phonetics.find((p) => p.text)?.text || '',
       audio: { us: audioFor(/-us\.mp3/) || audioFor(/-au\.mp3/), uk: audioFor(/-uk\.mp3/) }, meanings };
