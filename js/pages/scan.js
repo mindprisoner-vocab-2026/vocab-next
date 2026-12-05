@@ -281,6 +281,9 @@ export async function render(host, ctx = {}) {
     const dh = textLang(line) || docHint();
     for (const part of line.split(/(\s+)/)) {
       if (!part) continue;
+      // اللينكات بتفضل لينكات: بتتفتح في تاب جديد بدل ما تتحوّل كلمة عادية.
+      const urlRaw = part.replace(/^[\s(\[<]+|[\s.,;:)\]>]+$/g, '');
+      if (/^(https?:\/\/|www\.)/i.test(urlRaw)) { const href = /^www\./i.test(urlRaw) ? 'https://' + urlRaw : urlRaw; parent.append(h('a', { class: 'doc-link', href, target: '_blank', rel: 'noopener noreferrer', dir: 'ltr', lang: 'en' }, urlRaw)); continue; }
       const clean = normalizeTerm(part.replace(/^[^\p{L}]+|[^\p{L}'-]+$/gu, ''));
       if (/^\s+$/.test(part) || !clean || !/\p{L}/u.test(clean)) { parent.append(part); continue; }
       any = true;
