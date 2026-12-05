@@ -1381,4 +1381,6 @@ export default {
   "wc.pron_heard": "Entendu : {h}",
   "wc.pron_off": "Les lettres soulignées n'ont pas été bien entendues. Réessayez.",
   "wc.pron_perfect": "Tout a été bien entendu.",
+  "ls.done": "C’était toute la liste.",
+  "ls.again": "Recommencer",
 };
