@@ -41,18 +41,16 @@ function roomCard() {
   const box = h('div', { class: 'card k-room' });
   const draw = () => {
     const c = myRoomCode(); clear(box);
+    const enter = () => { location.hash = '#/room?r=' + (c || makeRoomCode()); };
     box.append(
-      h('h2', { style: 'margin:0 0 .3rem' }, [icon('users'), ' ' + tr('cm.room_title')]),
-      h('p', { class: 'muted small', style: 'margin:0 0 .6rem' }, tr('cm.room_lead')),
-      c
-        ? h('div', { class: 'row gap wrap', style: 'align-items:center' },
-            h('span', { class: 'badge', dir: 'ltr' }, c),
-            h('button', { class: 'btn primary', onclick: () => { location.hash = '#/room?r=' + c; } }, tr('cm.room_enter')),
-            h('button', { class: 'btn', onclick: () => copy(roomLink(c), tr('cm.room_copied')) }, [icon('share'), ' ' + tr('cm.room_copy')]))
-        : h('button', { class: 'btn primary wide big', onclick: () => { location.hash = '#/room?r=' + makeRoomCode(); } }, [icon('users'), ' ' + tr('cm.room_make')]),
-      h('p', { class: 'muted small', style: 'margin:.5rem 0 0' }, tr('cm.room_note')),
-      // الباب التاني للأصحاب: السؤال. مكانه هنا جنب الغرفة، مش آخر الرئيسية بعد ألف بكسل.
-      h('div', { class: 'row gap wrap', style: 'margin-top:.6rem' }, h('a', { class: 'btn', href: '#/ask' }, [icon('chat'), ' ' + tr('as.title')])));
+      h('h2', { style: 'margin:0 0 .4rem' }, [icon('users'), ' ' + tr('cm.room_title')]),
+      // صف واحد فيه الاتنين بنفس المقاس: الغرفة والسؤال. السؤال كان جوه كارت الغرفة فمكانش بيتشاف.
+      h('div', { class: 'row gap wrap k-room-actions' },
+        h('button', { class: 'btn primary', style: 'flex:1 1 0;min-width:0', onclick: enter }, [icon('users'), ' ' + (c ? tr('cm.room_enter') : tr('cm.room_make'))]),
+        h('a', { class: 'btn', style: 'flex:1 1 0;min-width:0;text-align:center', href: '#/ask' }, [icon('chat'), ' ' + tr('as.title')])),
+      h('p', { class: 'muted small', style: 'margin:.6rem 0 .4rem' }, tr('cm.room_lead')),
+      c ? h('div', { class: 'row gap wrap', style: 'align-items:center' }, h('span', { class: 'badge', dir: 'ltr' }, c), h('button', { class: 'btn', onclick: () => copy(roomLink(c), tr('cm.room_copied')) }, [icon('share'), ' ' + tr('cm.room_copy')])) : null,
+      h('p', { class: 'muted small', style: 'margin:.5rem 0 0' }, tr('cm.room_note')));
   };
   draw();
   return box;
