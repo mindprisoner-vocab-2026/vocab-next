@@ -17,6 +17,7 @@ import { articleText } from '../../services/articleText.js';
 import { lemmaCandidates } from '../../services/lemma.js';
 import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor, isArabicText, textLang, langForText } from '../../services/speechService.js';
 import { buildScript, play as playPodcast, stop as stopPodcast, estimateMinutes } from '../../services/podcast.js';
+import { onTts, prefetchRemote } from '../../services/ttsAudio.js';
 // Part-of-speech label for the word popup: a real translation when we have one, the raw tag otherwise.
 const posLabel = (p) => { const k = 'pos.' + String(p || '').toLowerCase().trim().replace(/\s+/g, '_'); if (k === 'pos.') return p || ''; const v = tr(k); return v === k ? (p || '') : v; };
 
@@ -41,6 +42,8 @@ export async function render(host, ctx = {}) {
   const noVoiceMsg = (text) => { const l = textLang(text) || docHint(); return l === 'ar' ? tr('tts.no_ar_voice') : l === 'de' ? tr('tts.no_de_voice') : tr('scan.tts_unavailable'); };
   const speakMaybe = (text, audio) => { const ok = speak(text, accentNow, audio || {}, docHint()); if (!ok) toast(noVoiceMsg(text), 'info', 3400); return ok; };
   // ملاحظة ثابتة فوق المستند: لو المستند بلغة مفيهاش صوت على الجهاز، بنقولها قبل ما يدوس.
+  // لو مسار الصوت مردّش (الخدمة مزنوقة أو مفيش نت) بنقولها بدل ما الدوسة تبقى ميتة.
+  onTts((ev) => { if (ev === 'blocked') toast(tr('tts.cooldown'), 'info', 3400); else if (ev === 'failed') toast(tr('tts.unavailable'), 'info', 3400); });
   const voiceNote = h('div', { class: 'doc-note muted small', id: 'doc-no-voice', hidden: true });
   const refreshVoiceNote = () => { const dl = docHint(); const need = dl === 'ar' || dl === 'de'; const ok = need && !!langForText('', dl); voiceNote.hidden = !need || ok; voiceNote.textContent = need && !ok ? tr(dl === 'ar' ? 'tts.no_ar_voice' : 'tts.no_de_voice') : ''; };
   const clearSel = () => { selected.clear(); textHost.querySelectorAll('.tok.sel').forEach((t) => { t.classList.remove('sel'); t.setAttribute('aria-pressed', 'false'); }); update(); };
@@ -119,6 +122,7 @@ export async function render(host, ctx = {}) {
       const say2 = () => { const ok = speak(w, accentNow, {}, wLang); if (!ok) toast(noVoiceMsg(w), 'info', 3400); };
       clear(pop); pop.hidden = false;
       pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word', dir: wLang === 'ar' ? 'rtl' : 'ltr', lang: wLang }, w), h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again_aria', { w }), onclick: say2 }, icon('volume'))), gl);
+      prefetchRemote(wLang, w); // نجهّز الصوت من دلوقتي عشان أول دوسة تبقى جاهزة
       placePop(tok);
       if (wLang === 'de') { gl.textContent = tr('scan.de_no_dict'); placePop(tok); return; }
       if (!isOnline()) { gl.textContent = tr('scan.needs_net_tr'); placePop(tok); return; }
