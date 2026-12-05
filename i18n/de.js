@@ -331,6 +331,7 @@ export default {
   "wc.def_en": "Erklärung auf Englisch",
   "wc.ar_loading": "Die arabische Bedeutung wird geladen…",
   "wc.ar_busy": "Der Übersetzungsdienst ist gerade ausgelastet. Neuer Versuch in einem Moment…",
+  "wc.ar_missing": "Noch kein Arabisch für dieses Wort: das Wörterbuch hat keine arabische Übersetzung und der kostenlose Dienst ist ausgelastet. Wir versuchen es gleich noch einmal…",
   "wc.defs_paused": "Die Übersetzung der Definitionen ist gerade pausiert (der kostenlose Dienst hat sein Tageslimit erreicht). Die Wörterbuchbedeutung funktioniert weiter, die englische Definition wird angezeigt.",
   "wc.show_less": "Zusätzliche Bedeutungen ausblenden",
   "wc.show_more": "Alle Wörterbuchbedeutungen zeigen ({n} mehr)",
