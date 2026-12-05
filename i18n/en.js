@@ -1,4 +1,6 @@
 export default {
+  "lists.tap_status_aria": "Change the status of {w} between learning and learned",
+  "lists.tap_status_title": "Tap to change the status",
   "qz.nodef": "These words have no real dictionary meaning yet, so I won't ask you about them until we find one. Try another word, or open it while you are online so I can fetch the meaning.",
   "a11y.skip": "Skip to content",
   "a11y.home": "Kalima, home",
