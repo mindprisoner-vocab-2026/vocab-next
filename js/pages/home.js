@@ -166,5 +166,14 @@ export async function render(host) {
       h('button', { class: 'btn primary', onclick: async () => { const { kvSet } = await import('../store.js'); await kvSet('tipsSeen', true); tipsHost.hidden = true; } }, tr('home.78')));
   });
 
-  host.append(hero, today, tipStrip, quick, wotdHost, socialHost, migHost, tipsHost);
+  // لو حد رد على سؤال، السطر بيطلع فوق على طول: الردود جوه صفحة الأسئلة ومش باينة من الرئيسية.
+  const askHost = h('div', {});
+  (async () => { try {
+    if (!C.signedIn()) return;
+    const ups = await C.askUpdates(); if (!ups.length) return;
+    const total = ups.reduce((s, x) => s + x.n, 0);
+    askHost.append(h('a', { class: 'card home-ask-line', href: '#/ask', style: 'display:flex;gap:.55rem;align-items:center;text-decoration:none' },
+      icon('chat'), h('span', {}, tr('home.ask_new', { n: total, w: ups[0].word }))));
+  } catch { /* offline */ } })();
+  host.append(hero, askHost, today, tipStrip, quick, wotdHost, socialHost, migHost, tipsHost);
 }
