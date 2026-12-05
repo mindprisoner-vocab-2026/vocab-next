@@ -302,10 +302,15 @@ export async function render(host, ctx = {}) {
   // مقاسات المستند الأصلي على القارئ: هوامش، خط، وأحجام عناوين (تقريبية، مش نسخة حرفية).
   function applyDocMeta(meta) {
     const st = textHost.style;
-    st.removeProperty('--doc-pad'); st.removeProperty('--doc-font'); st.removeProperty('--doc-fs');
+    st.removeProperty('--doc-pad'); st.removeProperty('--doc-pad-m'); st.removeProperty('--doc-font'); st.removeProperty('--doc-fs');
     st.removeProperty('--doc-h1'); st.removeProperty('--doc-h2'); st.removeProperty('--doc-h3');
     if (!meta) return;
-    if (meta.pad) st.setProperty('--doc-pad', `${meta.pad.top}px ${Math.max(meta.pad.right, 12)}px ${meta.pad.bottom}px ${Math.max(meta.pad.left, 12)}px`);
+    if (meta.pad) {
+      const cap = (n) => Math.min(16, Math.max(0, n)) + 'px';
+      st.setProperty('--doc-pad', `${meta.pad.top}px ${Math.max(meta.pad.right, 12)}px ${meta.pad.bottom}px ${Math.max(meta.pad.left, 12)}px`);
+      // على الموبايل الهوامش الأصلية بتاكل الشاشة (390px − 96 = 260 للقراية)، فبنحط سقف 16px من كل ناحية.
+      st.setProperty('--doc-pad-m', `${cap(meta.pad.top)} ${cap(meta.pad.right)} ${cap(meta.pad.bottom)} ${cap(meta.pad.left)}`);
+    }
     if (meta.font) st.setProperty('--doc-font', `"${String(meta.font).replace(/"/g, '')}", var(--app-font, inherit)`);
     if (meta.fsPt) st.setProperty('--doc-fs', (meta.fsPt / 12).toFixed(2) + 'rem');
     const h = meta.heads || {};
