@@ -13,10 +13,15 @@ export function articleText(html) {
   d.querySelectorAll('script,style,nav,footer,header,aside,form,noscript').forEach((n) => n.remove());
   // العناوين وسطور الجدول داخلة مع الفقرات: فهرس الكتاب في Gutenberg عنوان h2 وجدول تحته، ومش هيبان
   // لو قريت الفقرات لوحدها. في المقالات العناوين القصيرة بتتشال بعدين زي أي سطر قصير.
-  let paras = [...d.querySelectorAll('p, h1, h2, h3, h4, tr')].map((p) => {
-    const t = p.tagName === 'TR' ? [...p.cells].map((c) => c.textContent.trim()).filter(Boolean).join(' — ') : p.textContent;
-    return t.replace(/\s+/g, ' ').trim();
-  }).filter(Boolean);
+  // <br> معناه سطر جديد: فهرس مكتوب بسطور <br> كان بيطلع كل الفصول على سطر واحد.
+  d.querySelectorAll('br').forEach((b) => b.replaceWith(d.createTextNode('\n')));
+  let paras = [...d.querySelectorAll('p, h1, h2, h3, h4, tr')].flatMap((p) => {
+    if (p.tagName === 'TR') {
+      const row = [...p.cells].map((c) => c.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' — ');
+      return row ? [row] : [];
+    }
+    return p.textContent.split('\n').map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  });
   // كتاب نصّي (.txt) مالوش وسوم: الصفحة كلها بتبقى فقرة واحدة طويلة، فبنقسّمها بسطر فاضي عشان الفهرس والفصول يتشافوا.
   if (!/<(p|h[1-4]|div)[\s>]/i.test(raw) && raw.length > 2000) {
     paras = raw.replace(/\r/g, '').split(/\n{2,}/).map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
