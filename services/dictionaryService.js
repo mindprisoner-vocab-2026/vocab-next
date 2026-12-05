@@ -124,7 +124,7 @@ export async function lookupWord(rawTerm, { force = false } = {}) {
 export async function entryFromTranslation(term, arabic) {
   term = normalizeTerm(term); const cached = await getWord(term); if (cached) return { entry: cached, fromCache: true, enrich: Promise.resolve(cached) };
   const entry = { term, type: classifyTerm(term), phonetic: '', audio: { us: '', uk: '' }, source: 'translation', arV: 2, exV: 2, cachedAt: Date.now(),
-    meanings: [{ pos: term.includes(' ') ? 'phrase' : 'word', def_en: 'No dictionary entry was found. This is the translation.', short_ar: arabic, def_ar: '', examples: [], synonyms: [], common: true }] };
+    meanings: [{ pos: term.includes(' ') ? 'phrase' : 'word', def_en: 'No dictionary entry was found. This is the translation.', noDef: true, short_ar: arabic, def_ar: '', examples: [], synonyms: [], common: true }] };
   await saveWord(entry); return { entry, fromCache: false, enrich: Promise.resolve(entry) };
 }
 
