@@ -195,7 +195,9 @@ export async function render(host, ctx = {}) {
       const clean = normalizeTerm(part.replace(/^[^\p{L}]+|[^\p{L}'-]+$/gu, ''));
       if (/^\s+$/.test(part) || !clean || !/\p{L}/u.test(clean)) { parent.append(part); continue; }
       any = true;
-      parent.append(h('span', { role: 'button', tabindex: '0', class: 'tok', lang: 'en', dir: 'ltr', 'aria-pressed': 'false', 'data-w': clean, 'data-short': clean.length < 3 || STOP.has(clean) ? '1' : '' }, part));
+      // اتجاه كل كلمة من حروفها هي: العربي rtl والإنجليزي ltr، فالسطر المخلوط ما يتكسرش.
+      const isAr = /[\u0600-\u06FF\u0750-\u077F]/.test(part);
+      parent.append(h('span', { role: 'button', tabindex: '0', class: 'tok', lang: isAr ? 'ar' : 'en', dir: isAr ? 'rtl' : 'ltr', 'aria-pressed': 'false', 'data-w': clean, 'data-short': clean.length < 3 || STOP.has(clean) ? '1' : '' }, part));
     }
     return any;
   }
@@ -250,7 +252,7 @@ export async function render(host, ctx = {}) {
         textHost.append(h('div', { class: 'doc-table-wrap' }, tbl));
         continue;
       }
-      if (b.tag === 'page') { const sep = h('div', { class: 'doc-page-sep' }, tr('scan.page_n', { n: arNum(b.n) })); sep.dataset.bi = bi; textHost.append(sep); continue; }
+      if (b.tag === 'page') { const sep = h('div', { class: 'doc-page-sep' }, tr('scan.page_n', { n: arNum(b.n) })); sep.dataset.bi = bi; sep.dataset.pn = String(b.n); textHost.append(sep); continue; }
       const tag = ['h1', 'h2', 'h3', 'h4', 'p', 'li'].includes(b.tag) ? b.tag : 'p';
       const el = h(tag, { class: 'doc-block doc-' + tag, dir: 'auto', 'data-bi': bi });
       for (const run of b.runs) {
@@ -265,6 +267,9 @@ export async function render(host, ctx = {}) {
         ul.append(el);
       } else textHost.append(el);
     }
+    // رقم الصفحة على كل بلوك: بيخلي قارئ الـPDF يعرض صفحة واحدة في المرة.
+    let pg = 1;
+    for (const child of textHost.children) { if (child.dataset && child.dataset.pn) pg = Number(child.dataset.pn) || pg; if (child.dataset) child.dataset.pg = String(pg); }
     markKnown(); tools.hidden = !any; hint.hidden = !any;
     if (!any) status.append(notice(tr('scan.no_words')));
     update();
@@ -277,7 +282,7 @@ export async function render(host, ctx = {}) {
     clear(textHost); selected.clear(); update(); clear(status); closeSheet(); hidePop();
     const lines = text.split(/\r?\n/); let any = false;
     for (const line of lines) {
-      const p = h('p', { class: 'ocr-line' });
+      const p = h('p', { class: 'ocr-line', dir: 'auto' });
       if (tokensInto(p, line)) any = true;
       textHost.append(p);
     }
@@ -553,10 +558,10 @@ export async function render(host, ctx = {}) {
     preview.hidden = true; preview.removeAttribute('src');
     clear(status);
     const shot = await previewFromFile(file);
-    if (shot) { preview.onerror = () => { preview.hidden = true; }; preview.src = shot; preview.hidden = false; }
+    if (shot) { preview.onerror = () => { preview.hidden = true; }; preview.src = shot; preview.hidden = false; setSource('image', file.name || '', null); }
     else status.append(notice(tr('scan.bad_image'), 'warn'));
     const msg = h('span', {}, tr('scan.reading_image')); status.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), msg));
-    try { const text = await recognizeImage(file, (s, p) => { msg.textContent = tr('scan.reading_progress', { p: num(Math.round(p * 100)) }); }); clear(status); if (!text.trim()) status.append(notice(tr('scan.no_text_in_image'), 'warn')); else { lastText = ''; load(text); setSource('image', file.name || '', null); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+    try { const text = await recognizeImage(file, (s, p) => { msg.textContent = tr('scan.reading_progress', { p: num(Math.round(p * 100)) }); }); clear(status); if (!text.trim()) status.append(notice(tr('scan.no_text_in_image'), 'warn')); else { lastText = ''; load(text); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
     catch (e) { clear(status); status.append(notice(e.message, 'error')); }
   }
   // The same picture must be scannable twice in a row: clear the picker once it is read, otherwise the
@@ -579,6 +584,14 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   const jumpTo = (bi) => { const el = textHost.querySelector('[data-bi="' + bi + '"]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   function setSource(kind, name, blocks) {
     sourceKind = kind; lastBlocks = blocks || null;
+    // كل نوع بياخد عرضه: PDF صفحة بصفحة، وورد بأقسام قابلة للطي، صورة بعارض، لينك/نص كصفحة نضيفة.
+    textHost.classList.toggle('view-pdf', kind === 'pdf');
+    textHost.classList.toggle('view-docx', kind === 'docx');
+    textHost.classList.toggle('view-plain', kind === 'text' || kind === 'link');
+    pager.hidden = kind !== 'pdf'; viewer.hidden = kind !== 'image';
+    docZoom = 1; textHost.style.fontSize = '';
+    if (kind === 'pdf') buildPager(); else { for (const el of textHost.children) el.hidden = false; }
+    if (kind === 'image' && preview.getAttribute('src')) openViewer(preview.getAttribute('src'));
     clear(sourceBar); sourceBar.hidden = false;
     const chip = h('span', { class: 'doc-kind' }, tr(KIND_LABEL[kind] || 'src.kind_text'));
     const row = h('div', { class: 'row gap wrap' }, chip);
@@ -606,6 +619,67 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
 
   // ---- Document actions: explain, summarise, review questions, hard words. All from the document itself. ----
   const docPanel = h('div', { class: 'doc-panel', hidden: true });
+  // ---- Each type gets its own reader, over the same rendered core ----
+  const pager = h('div', { class: 'doc-pager', hidden: true });
+  const pageLabel = h('span', { class: 'doc-pager-label' });
+  let pdfPages = 0, pdfPage = 1, docZoom = 1;
+  const applyZoom = (k) => { docZoom = Math.min(2.4, Math.max(0.7, k)); textHost.style.fontSize = (100 * docZoom) + '%'; };
+  function applyPdfPage(n) {
+    if (pdfPages < 1) return;
+    pdfPage = Math.min(Math.max(1, n), pdfPages);
+    for (const el of textHost.children) el.hidden = Number(el.dataset.pg || 1) !== pdfPage;
+    pageLabel.textContent = tr('src.page_of', { n: arNum(pdfPage), t: arNum(pdfPages) });
+    textHost.scrollIntoView({ block: 'start' });
+  }
+  function buildPager() {
+    const els = [...textHost.children].filter((e) => e.dataset.pg);
+    pdfPages = els.reduce((m, e) => Math.max(m, Number(e.dataset.pg) || 1), 1);
+    clear(pager); pager.hidden = pdfPages < 2;
+    if (pdfPages < 2) { for (const el of textHost.children) el.hidden = false; return; }
+    pager.append(
+      h('button', { class: 'btn small', type: 'button', 'aria-label': tr('src.prev'), onclick: () => applyPdfPage(pdfPage - 1) }, [icon('chevron'), tr('src.prev')]),
+      pageLabel,
+      h('button', { class: 'btn small', type: 'button', 'aria-label': tr('src.next'), onclick: () => applyPdfPage(pdfPage + 1) }, [tr('src.next'), icon('chevron')]),
+      h('button', { class: 'btn small', type: 'button', 'aria-label': tr('src.zoom_out'), onclick: () => applyZoom(docZoom - 0.15) }, '−'),
+      h('button', { class: 'btn small', type: 'button', 'aria-label': tr('src.zoom_in'), onclick: () => applyZoom(docZoom + 0.15) }, '+'));
+    applyPdfPage(1);
+  }
+  let pinch0 = 0, pinchZoom0 = 1;
+  textHost.addEventListener('touchstart', (e) => { if (sourceKind !== 'pdf' || e.touches.length !== 2) return; pinch0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); pinchZoom0 = docZoom; }, { passive: true });
+  textHost.addEventListener('touchmove', (e) => { if (sourceKind !== 'pdf' || e.touches.length !== 2 || !pinch0) return; const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); applyZoom(pinchZoom0 * (d / pinch0)); }, { passive: true });
+  textHost.addEventListener('touchend', () => { pinch0 = 0; }, { passive: true });
+  textHost.addEventListener('click', (e) => {
+    if (sourceKind !== 'docx') return;
+    const hd = e.target.closest('h1.doc-block, h2.doc-block, h3.doc-block, h4.doc-block'); if (!hd) return;
+    const lvl = Number(hd.tagName[1]); const sibs = [...textHost.children]; const at = sibs.indexOf(hd.parentElement && hd.parentElement.tagName === 'UL' ? hd.parentElement : hd);
+    if (at < 0) return;
+    const fold = hd.dataset.fold === '1';
+    for (let i = at + 1; i < sibs.length; i++) {
+      const el = sibs[i]; const hh = el.matches('h1.doc-block,h2.doc-block,h3.doc-block,h4.doc-block') ? el : (el.querySelector ? el.querySelector('h1,h2,h3,h4') : null);
+      if (hh && Number(hh.tagName[1]) <= lvl) break;
+      el.hidden = !fold;
+    }
+    hd.dataset.fold = fold ? '' : '1';
+    hd.classList.toggle('folded', !fold);
+  });
+  const viewer = h('div', { class: 'img-viewer', hidden: true }, h('div', { class: 'img-viewer-stage' }));
+  const vStage = viewer.firstElementChild;
+  let vs = 1, vx = 0, vy = 0; const vApply = () => { const img = vStage.firstElementChild; if (img) img.style.transform = 'translate(' + vx + 'px, ' + vy + 'px) scale(' + vs + ')'; };
+  function openViewer(src) {
+    clear(vStage); vStage.append(h('img', { src, alt: tr('scan.page_alt'), draggable: 'false' }));
+    viewer.hidden = false; vs = 1; vx = 0; vy = 0; vApply();
+  }
+  const ptrs = new Map(); let d0 = 0, s0 = 1;
+  vStage.addEventListener('pointerdown', (e) => { ptrs.set(e.pointerId, e); if (ptrs.size === 2) { const p = [...ptrs.values()]; d0 = Math.hypot(p[0].clientX - p[1].clientX, p[0].clientY - p[1].clientY); s0 = vs; } });
+  vStage.addEventListener('pointermove', (e) => {
+    if (!ptrs.has(e.pointerId)) return; const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, e);
+    if (ptrs.size === 2 && d0) { const p = [...ptrs.values()]; vs = Math.min(4, Math.max(1, s0 * (Math.hypot(p[0].clientX - p[1].clientX, p[0].clientY - p[1].clientY) / d0))); }
+    else if (ptrs.size === 1 && vs > 1) { vx += e.clientX - prev.clientX; vy += e.clientY - prev.clientY; }
+    vApply();
+  });
+  const endPtr = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) d0 = 0; };
+  vStage.addEventListener('pointerup', endPtr); vStage.addEventListener('pointercancel', endPtr);
+
   const esc = (w) => String(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // وحدات النص: سطر/فقرة/خلية جدول من المستند نفسه، مش نص ملزوق في بعضه.
   const docUnits = () => {
@@ -798,7 +872,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   host.append(h('h1', {}, [icon('doc'), tr('nav.text')]), h('p', { class: 'muted' }, tr('scan.scan_lead')),
     h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), tr('scan.open_camera')]), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), tr('scan.choose_image')]), camera, gallery),
     pasteCard, linkCard, podCard,
-    !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, cutHost, sourceBar, docPanel, textHost, pickBar, sentOut, sentBar, sheet);
+    !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, cutHost, sourceBar, docPanel, pager, viewer, textHost, pickBar, sentOut, sentBar, sheet);
   const runPaste = () => { clear(cutHost); articleFull = ''; setSource('text', '', null); const t = (paste.value || '').trim() ? paste.value : (lastText || ''); if (!t.trim()) { clear(status); status.append(notice(tr('scan.paste_first'), 'warn')); paste.focus(); return; } load(t); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) load(paste.value); }, 50));
   let draftTimer; paste.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => kvSet('docDraft', { text: paste.value, at: Date.now() }), 500); });
