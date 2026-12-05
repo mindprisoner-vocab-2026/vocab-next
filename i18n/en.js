@@ -331,6 +331,7 @@ export default {
   "wc.def_en": "Explanation in English",
   "wc.ar_loading": "Getting the Arabic meaning…",
   "wc.ar_busy": "The translation service is busy right now. Trying again in a moment…",
+  "wc.ar_missing": "No Arabic for this word yet: the dictionary has no Arabic translation and the free service is busy. We'll try again shortly…",
   "wc.defs_paused": "Translating definitions is paused right now (the free service reached its daily limit). The dictionary meaning still works and the English definition is shown.",
   "wc.show_less": "Hide the extra meanings",
   "wc.show_more": "Show every dictionary meaning ({n} more)",
