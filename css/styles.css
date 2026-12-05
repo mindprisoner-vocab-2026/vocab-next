@@ -1154,3 +1154,5 @@ html:not([lang=ar]) .tabs a span{line-height:1.35!important;padding-top:1px}
 /* في البيكر: المختار بس هو اللي يبان مختار — الفوكس لونه رمادي محايد مش أزرق */
 .pick-opt:focus{outline:none}
 .pick-opt:focus-visible{outline:2px solid #9aa3b2;outline-offset:2px;box-shadow:none}
+/* لافتة «من جملتك» تحت الجملة نفسها، مش عمود ضيق جانبها */
+.word-card .example .muted.small{flex:1 0 100%;margin:.15rem 0 0}
