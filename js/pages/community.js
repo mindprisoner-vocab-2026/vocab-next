@@ -50,7 +50,9 @@ function roomCard() {
             h('button', { class: 'btn primary', onclick: () => { location.hash = '#/room?r=' + c; } }, tr('cm.room_enter')),
             h('button', { class: 'btn', onclick: () => copy(roomLink(c), tr('cm.room_copied')) }, [icon('share'), ' ' + tr('cm.room_copy')]))
         : h('button', { class: 'btn primary wide big', onclick: () => { location.hash = '#/room?r=' + makeRoomCode(); } }, [icon('users'), ' ' + tr('cm.room_make')]),
-      h('p', { class: 'muted small', style: 'margin:.5rem 0 0' }, tr('cm.room_note')));
+      h('p', { class: 'muted small', style: 'margin:.5rem 0 0' }, tr('cm.room_note')),
+      // الباب التاني للأصحاب: السؤال. مكانه هنا جنب الغرفة، مش آخر الرئيسية بعد ألف بكسل.
+      h('div', { class: 'row gap wrap', style: 'margin-top:.6rem' }, h('a', { class: 'btn', href: '#/ask' }, [icon('chat'), ' ' + tr('as.title')])));
   };
   draw();
   return box;
