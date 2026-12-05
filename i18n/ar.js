@@ -538,7 +538,7 @@ export default {
   "scan.searching_dict": "بدوّر في القاموس…",
   "scan.no_def": "مفيش تعريف.",
   "scan.tr_retry": "المعنى مش جاي، دوس تجيب تاني",
-  "scan.cut_notice": "النص طويل: حمّلنا {n} كلمة من أصل {m}.",
+  "scan.cut_notice": "النص طويل: حمّلنا {shown} كلمة من أصل {total}.",
   "scan.load_more": "حمّل الباقي",
   "scan.cut_done": "حمّلنا النص كله.",
   "wc.mt_gloss": "ترجمة آلية",
