@@ -211,6 +211,7 @@ export async function render(host, ctx = {}) {
       clear(status);
       lastText = plain; addText(plain);
       showDoc(blocks);
+      setSource(/\.pdf$/i.test(file.name) ? 'pdf' : 'docx', file.name, blocks);
       toast(tr('scan.doc_ready', { name: file.name }), 'success', 2200);
       textHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
@@ -226,7 +227,8 @@ export async function render(host, ctx = {}) {
     textHost.classList.add('read-mode', 'doc-mode'); textHost.setAttribute('aria-label', tr('scan.text_hint'));
     clear(textHost); selected.clear(); update(); clear(status); closeSheet(); hidePop();
     let any = false;
-    for (const b of blocks) {
+    for (let bi = 0; bi < blocks.length; bi++) {
+      const b = blocks[bi];
       // صورة من المستند: بتتعرض زي ما هي، مش مربع فاضي.
       if (b.tag === 'img' && b.src) { textHost.append(h('img', { class: 'doc-img', src: b.src, alt: b.alt || '', loading: 'lazy' })); continue; }
       // جدول: صفوف وخلايا حقيقية، والكلمات جواها لسه قابلة للضغط.
@@ -248,9 +250,9 @@ export async function render(host, ctx = {}) {
         textHost.append(h('div', { class: 'doc-table-wrap' }, tbl));
         continue;
       }
-      if (b.tag === 'page') { textHost.append(h('div', { class: 'doc-page-sep' }, tr('scan.page_n', { n: arNum(b.n) }))); continue; }
+      if (b.tag === 'page') { const sep = h('div', { class: 'doc-page-sep' }, tr('scan.page_n', { n: arNum(b.n) })); sep.dataset.bi = bi; textHost.append(sep); continue; }
       const tag = ['h1', 'h2', 'h3', 'h4', 'p', 'li'].includes(b.tag) ? b.tag : 'p';
-      const el = h(tag, { class: 'doc-block doc-' + tag, dir: 'auto' });
+      const el = h(tag, { class: 'doc-block doc-' + tag, dir: 'auto', 'data-bi': bi });
       for (const run of b.runs) {
         const wrap = run.bold ? h('strong', {}) : run.italic ? h('em', {}) : el;
         if (tokensInto(wrap, run.text)) any = true;
@@ -554,7 +556,7 @@ export async function render(host, ctx = {}) {
     if (shot) { preview.onerror = () => { preview.hidden = true; }; preview.src = shot; preview.hidden = false; }
     else status.append(notice(tr('scan.bad_image'), 'warn'));
     const msg = h('span', {}, tr('scan.reading_image')); status.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), msg));
-    try { const text = await recognizeImage(file, (s, p) => { msg.textContent = tr('scan.reading_progress', { p: num(Math.round(p * 100)) }); }); clear(status); if (!text.trim()) status.append(notice(tr('scan.no_text_in_image'), 'warn')); else { lastText = ''; load(text); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+    try { const text = await recognizeImage(file, (s, p) => { msg.textContent = tr('scan.reading_progress', { p: num(Math.round(p * 100)) }); }); clear(status); if (!text.trim()) status.append(notice(tr('scan.no_text_in_image'), 'warn')); else { lastText = ''; load(text); setSource('image', file.name || '', null); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
     catch (e) { clear(status); status.append(notice(e.message, 'error')); }
   }
   // The same picture must be scannable twice in a row: clear the picker once it is read, otherwise the
@@ -570,6 +572,38 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   const ARTICLE_CHUNK = 20000; let articleFull = ''; let articleShown = 0;
   // شريط «النص اتقطع» بيتحط فوق النص نفسه: البلاغ اللي فوق مكان التحميل مش بيتشاف بعد ما الصفحة تنزل للنص.
   const cutHost = h('div', {});
+  // ---- Workspace source bar: one reader, five entry types, each with its own view ----
+  const sourceBar = h('div', { class: 'doc-source', hidden: true });
+  let lastBlocks = null, sourceKind = '';
+  const KIND_LABEL = { docx: 'src.kind_docx', pdf: 'src.kind_pdf', image: 'src.kind_image', text: 'src.kind_text', link: 'src.kind_link' };
+  const jumpTo = (bi) => { const el = textHost.querySelector('[data-bi="' + bi + '"]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  function setSource(kind, name, blocks) {
+    sourceKind = kind; lastBlocks = blocks || null;
+    clear(sourceBar); sourceBar.hidden = false;
+    const chip = h('span', { class: 'doc-kind' }, tr(KIND_LABEL[kind] || 'src.kind_text'));
+    const row = h('div', { class: 'row gap wrap' }, chip);
+    if (name) row.append(h('span', { class: 'doc-name', dir: 'auto' }, String(name).slice(0, 42)));
+    const acts = h('div', { class: 'row gap wrap' });
+    if (kind === 'docx' && lastBlocks) {
+      const heads = lastBlocks.map((b, i) => ({ b, i })).filter((x) => ['h1', 'h2', 'h3', 'h4'].includes(x.b.tag));
+      if (heads.length) acts.append(h('button', { class: 'btn small', type: 'button', onclick: () => { clear(sourceBar); sourceBar.hidden = false; sourceBar.append(h('div', { class: 'doc-jump' }, h('strong', {}, tr('src.sections')), ...heads.map((x) => h('button', { class: 'doc-jump-item', type: 'button', onclick: () => { setSource('docx', name, lastBlocks); jumpTo(x.i); } }, x.b.runs.map((r) => r.text).join('').trim().slice(0, 48) || tr('src.none')))), h('button', { class: 'btn small', type: 'button', onclick: () => setSource('docx', name, lastBlocks) }, tr('common.cancel'))); } }, tr('src.sections')));
+    }
+    if (kind === 'pdf' && lastBlocks) {
+      const pages = lastBlocks.map((b, i) => ({ b, i })).filter((x) => x.b.tag === 'page');
+      acts.append(h('button', { class: 'btn small', type: 'button', onclick: () => { clear(sourceBar); sourceBar.hidden = false; sourceBar.append(h('div', { class: 'doc-jump' }, h('strong', {}, tr('src.pages', { n: arNum(pages.length) })), ...pages.map((x) => h('button', { class: 'doc-jump-item', type: 'button', onclick: () => { setSource('pdf', name, lastBlocks); jumpTo(x.i); } }, arNum(x.b.n)))), h('button', { class: 'btn small', type: 'button', onclick: () => setSource('pdf', name, lastBlocks) }, tr('common.cancel'))); } }, tr('src.pages', { n: arNum(pages.length) })));
+    }
+    if (kind === 'image') {
+      acts.append(h('button', { class: 'btn small', type: 'button', onclick: () => { preview.hidden = !preview.hidden; } }, tr('src.original')));
+    }
+    if (kind === 'text') {
+      acts.append(h('button', { class: 'btn small', type: 'button', onclick: () => { paste.scrollIntoView({ behavior: 'smooth', block: 'center' }); paste.focus(); } }, tr('src.edit')));
+    }
+    if (kind === 'link' && /^https?:/i.test(String(name || ''))) {
+      acts.append(h('a', { class: 'btn small', href: String(name), target: '_blank', rel: 'noopener' }, tr('src.open')));
+    }
+    sourceBar.append(row, acts);
+  }
+
   const wc = (t) => (String(t).match(/\S+/g) || []).length;
   async function fetchArticle(url) {
     // Read through our own server (needs an account, so it cannot be used as an open proxy). Third parties never see the user's IP.
@@ -588,7 +622,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     clear(linkOut);
     if (!text) { linkOut.append(notice(tr('scan.page_unreadable'), 'warn')); return; }
     articleShown = text.length;
-    paste.value = text; load(text);
+    paste.value = text; load(text); setSource('link', u, null);
     // ننزل على الشريط مش على النص، وبإزاحة بمقدار الهيدر الثابت عشان التحذير ما يتخبّاش تحته.
     requestAnimationFrame(() => { const y = cutHost.getBoundingClientRect().top + window.scrollY - 150; window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); });
     // النص اتقطع؟ بنقولها بالأرقام وبندي زر يكمل — والشريط بيتحط مع النص مش بعيد عنه.
@@ -639,8 +673,8 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   host.append(h('h1', {}, [icon('doc'), tr('nav.text')]), h('p', { class: 'muted' }, tr('scan.scan_lead')),
     h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), tr('scan.open_camera')]), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), tr('scan.choose_image')]), camera, gallery),
     pasteCard, linkCard, podCard,
-    !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, cutHost, textHost, pickBar, sentOut, sentBar, sheet);
-  const runPaste = () => { clear(cutHost); articleFull = ''; const t = (paste.value || '').trim() ? paste.value : (lastText || ''); if (!t.trim()) { clear(status); status.append(notice(tr('scan.paste_first'), 'warn')); paste.focus(); return; } load(t); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, cutHost, sourceBar, textHost, pickBar, sentOut, sentBar, sheet);
+  const runPaste = () => { clear(cutHost); articleFull = ''; setSource('text', '', null); const t = (paste.value || '').trim() ? paste.value : (lastText || ''); if (!t.trim()) { clear(status); status.append(notice(tr('scan.paste_first'), 'warn')); paste.focus(); return; } load(t); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) load(paste.value); }, 50));
   let draftTimer; paste.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => kvSet('docDraft', { text: paste.value, at: Date.now() }), 500); });
   if (ctx.doc) {
