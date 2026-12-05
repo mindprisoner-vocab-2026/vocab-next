@@ -17,7 +17,7 @@ const stemRe = (term) => {
   return new RegExp('\\b' + escapeRegExp(stem) + '\\w*' + (words.length > 1 ? '(\\s+\\w+){0,' + (words.length - 1) + '}' : ''), 'i');
 };
 
-export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, oneEach = false, hasAudio = true }) {
+export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, oneEach = false, hasAudio = true, firstTerms = [] }) {
   const entries = (await Promise.all(terms.map(async (t) => {
     const e = await getWord(t); if (!e) return e; const ctx = await getContexts(e.term); if (!ctx.length) return e;
     const mine = ctx.map((c) => ({ en: c.s, ar: '', mine: true, hit: c.w })); // the user's own sentences, used for fill-in-the-blank
@@ -71,14 +71,19 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
 
   if (oneEach) { // review: exactly one question per word, varied types, never two identical in a row
     const out = []; let last = '';
-    for (const e of entries) {
+    const prio = new Set(firstTerms);
+    const revEntries = prio.size ? [...entries.filter((e) => prio.has(e.term)), ...entries.filter((e) => !prio.has(e.term))] : entries;
+    for (const e of revEntries) {
       const ms = usable(e); const order = shuffle(kinds).sort((a, b) => (a === last) - (b === last)); let q = null;
       for (const k of order) { q = build(e, k, ms[Math.floor(Math.random() * ms.length)]); if (q) break; }
       if (q) { out.push(q); last = q.type; }
     }
     return out;
   }
-  const perWord = entries.map((e) => {
+  // صندوق الأخطاء: كلمات غلط فيها بتاخد الأولوية، فبتدخل الجلسة مهما كان عدد الأسئلة صغير.
+  const prio = new Set(firstTerms);
+  const orderedEntries = prio.size ? [...entries.filter((e) => prio.has(e.term)), ...entries.filter((e) => !prio.has(e.term))] : entries;
+  const perWord = orderedEntries.map((e) => {
     const cands = []; usable(e).forEach((m) => kinds.forEach((k) => cands.push([k, m])));
     const qs = shuffle(cands).map(([k, m]) => build(e, k, m)).filter(Boolean);
     const seen = new Set(); const uniq = qs.filter((q) => (seen.has(q.type + q.sentence + q.answerText) ? false : seen.add(q.type + q.sentence + q.answerText)));
@@ -90,7 +95,11 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   const out = []; let i = 0;
   const limit = entries.length === 1 ? Math.min(count, 8) : count;
   while (out.length < limit && perWord.some((l) => l.length)) { const l = perWord[i++ % perWord.length]; if (l.length) out.push(l.shift()); }
-  return shuffle(out);
+  const ordered = shuffle(out);
+  // صندوق الأخطاء: أسئلة الكلمات اللي بيغلط فيها بتيجي الأول في الجلسة.
+  if (!firstTerms.length) return ordered;
+  const first = new Set(firstTerms);
+  return [...ordered.filter((q) => first.has(q.term)), ...ordered.filter((q) => !first.has(q.term))];
 }
 
 // Smart focus for review: words you miss more often are more likely to be picked.
