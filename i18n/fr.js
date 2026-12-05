@@ -1559,4 +1559,5 @@ export default {
   "home.start_paste": "Colle ton texte",
   "home.start_sample_lbl": "Ou essaie celui-ci",
   "home.start_sample_btn": "Ouvrir ce texte et choisir des mots",
+  "rm.s_denied": "Le serveur a refusé l'entrée. Tu dois être connecté.",
 };
