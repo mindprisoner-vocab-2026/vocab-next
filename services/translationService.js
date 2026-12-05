@@ -1,4 +1,5 @@
 // English -> Arabic translation. Provider is swappable; results are cached in IndexedDB so they work offline afterwards.
+import { isBlocked, noteBlocked } from './dataSaver.js';
 import { fetchJson, SERVICE_CONFIG } from './config.js';
 import { kvGet, kvSet } from '../js/store.js';
 import { isOnline } from './network.js';
@@ -135,8 +136,10 @@ export async function translateBatch(texts, tl = 'ar') {
   await p;
   return out;
 }
-export async function translateToArabic(text) {
+export async function translateToArabic(text, opts = {}) {
   text = String(text || '').trim(); if (!text) return '';
+  // وضع توفير البيانات: مفيش ترجمة تلقائية أول ما الكلمة تتفتح. اللي بيتنادى من زر «ترجم» بيعدّي بـ force.
+  if (!opts.force && isBlocked('translate')) { noteBlocked('translate'); return ''; }
   const key = 'tr3:en|ar:' + text.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return '';
   // كلمة واحدة: جوجل الأول لأنه بيرجّع ترجمة واحدة ونوعها أدق، وميمزوري احتياطي.
