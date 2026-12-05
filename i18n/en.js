@@ -330,6 +330,7 @@ export default {
   "wc.image_credit": "Picture: {c}",
   "wc.def_en": "Explanation in English",
   "wc.ar_loading": "Getting the Arabic meaning…",
+  "wc.ar_busy": "The translation service is busy right now. Trying again in a moment…",
   "wc.defs_paused": "Translating definitions is paused right now (the free service reached its daily limit). The dictionary meaning still works and the English definition is shown.",
   "wc.show_less": "Hide the extra meanings",
   "wc.show_more": "Show every dictionary meaning ({n} more)",
