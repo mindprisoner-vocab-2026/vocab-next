@@ -94,6 +94,7 @@ export default {
   "title.appearance": "الشكل",
   "title.gallery": "معرض الصور",
   "title.help": "مساعدة",
+  "title.writing": "صحّح جملتك",
   "err.page_missing": "الصفحة دي مش موجودة.",
   "loading.page": "ثواني، بنحضّر الصفحة…",
   "err.page_load": "حصلت مشكلة في تحميل الصفحة. جرب تاني بعد شوية.",
