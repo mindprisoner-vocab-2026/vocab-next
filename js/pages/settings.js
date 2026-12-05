@@ -11,6 +11,8 @@ import { toast } from '../../components/toast.js';
 import { applyTheme } from '../app.js';
 import { WHATS_NEW } from '../../services/features.js';
 import { saverState, setSaver, blockedToday, refreshSaver, KINDS } from '../../services/dataSaver.js';
+import { notifSupport, notifSettings, syncPrefs } from '../../services/notifyCenter.js';
+import { pushSupported, pushEnabled, enablePush, disablePush } from '../../services/push.js';
 
 // A backup nobody takes is the same as no backup, so the page always says when the last one was.
 let lastAt = null;
@@ -120,6 +122,54 @@ export async function render(host) {
     for (const it of WHATS_NEW) box.append(h('div', { class: 'whats-row' }, h('span', { class: 'whats-date muted small' }, arNum(it.d)), h('span', { class: 'grow' }, it.t)));
     return box;
   };
+  // الإشعارات: تذكير يومي (افتراضي ٨ مساءً بتوقيت القاهرة)، مفاتيح لكل نوع حدث، وحالة صريحة مش لون.
+  const notifCard = () => {
+    const box = h('section', { class: 'card' }, h('h2', {}, [icon('bell'), t('st.notif_title')]), h('p', { class: 'muted small' }, t('st.notif_lead')));
+    const body = h('div', { class: 'col gap' });
+    const status = h('p', { class: 'muted small', role: 'status' });
+    box.append(body, status);
+    const saveNotif = async (patch) => {
+      const cur = (await getSettings()).notif || {};
+      const next = {
+        daily: { on: true, time: '20:00', ...(cur.daily || {}), ...(patch.daily || {}) },
+        events: { follow: true, like: true, comment: true, room: true, ...(cur.events || {}), ...(patch.events || {}) },
+      };
+      await saveSettings({ notif: next });
+      await syncPrefs();
+      status.textContent = t('st.notif_saved');
+    };
+    (async () => {
+      const n = await notifSettings();
+      const sup = notifSupport();
+      const on = await pushEnabled().catch(() => false);
+      const pushBtn = h('button', { class: 'btn' + (on ? '' : ' primary'), type: 'button', disabled: !sup.supported || sup.permission === 'denied', onclick: async (e) => {
+        const b = e.currentTarget; b.disabled = true;
+        try {
+          if (on) { await disablePush(); status.textContent = t('st.notif_push_off'); }
+          else { await enablePush(); status.textContent = t('st.notif_push_on'); await syncPrefs(); }
+          const fresh = h('div', {});
+          box.replaceWith(fresh); fresh.replaceWith(notifCard());
+        } catch (err) {
+          status.textContent = String(err && err.message) === 'denied' ? t('st.notif_push_denied') : t('st.notif_push_fail');
+        }
+        b.disabled = false;
+      } }, on ? t('st.notif_push_disable') : t('st.notif_push_enable'));
+      const stateLine = h('p', { class: 'muted small' }, !sup.supported ? t('st.notif_unsupported') : sup.permission === 'denied' ? t('st.notif_push_denied') : on ? t('st.notif_push_state_on') : t('st.notif_push_state_off'));
+      body.append(h('div', { class: 'row gap wrap' }, pushBtn), stateLine);
+      if (sup.iosNeedsInstall) body.append(h('p', { class: 'muted small' }, t('st.notif_ios')));
+      const timeIn = h('input', { class: 'input', type: 'time', lang: 'ar-EG', value: n.daily.time || '20:00', 'aria-label': t('st.notif_time_aria'), onchange: (e) => saveNotif({ daily: { time: e.target.value || '20:00' } }) });
+      const dailyOn = h('input', { type: 'checkbox', checked: n.daily.on !== false, 'aria-label': t('st.notif_daily'), onchange: (e) => saveNotif({ daily: { on: !!e.target.checked } }) });
+      body.append(h('div', { class: 'row gap wrap', style: 'align-items:center' }, h('label', { class: 'row gap grow' }, dailyOn, ' ' + t('st.notif_daily')), timeIn));
+      body.append(h('p', { class: 'muted small' }, t('st.notif_daily_note')));
+      const evRow = h('div', { class: 'col gap' });
+      for (const [k, key] of [['follow', 'st.notif_ev_follow'], ['like', 'st.notif_ev_like'], ['comment', 'st.notif_ev_comment'], ['room', 'st.notif_ev_room']]) {
+        const cb = h('input', { type: 'checkbox', checked: n.events[k] !== false, onchange: (e) => saveNotif({ events: { [k]: !!e.target.checked } }) });
+        evRow.append(h('label', { class: 'row gap' }, cb, ' ' + t(key)));
+      }
+      body.append(h('p', { class: 'muted small' }, t('st.notif_events_lead')), evRow);
+    })();
+    return box;
+  };
   const mig = h('section', { class: 'card', dir: 'rtl', hidden: true });
   import('../../services/migrate.js').then(async (M) => { const sum = await M.readOldSummary().catch(() => null); if (!sum || !(sum.words || sum.lists)) return; mig.hidden = false;
     mig.append(h('h2', {}, t('st.migrate_title')), h('p', { class: 'muted' }, t('st.migrate_body', { l: arNum(sum.lists), w: arNum(sum.words) })),
@@ -150,6 +200,7 @@ export async function render(host) {
     h('section', { class: 'card' }, h('h2', {}, t('st.sound_colors')), h('label', {}, t('st.accent'), accentSel),
       h('p', { class: 'muted small' }, t('st.theme_lead')), h('button', { class: 'btn primary', type: 'button', onclick: () => document.getElementById('theme-btn')?.click() }, [icon('palette'), t('st.open_theme')])),
     h('section', { class: 'card' }, h('h2', {}, [icon('bell'), t('st.wotd_title')]), h('p', { class: 'muted' }, t('st.wotd_lead')), wotdRow),
+    notifCard(),
   h('section', { class: 'card' }, h('h2', {}, t('st.backup_section')), h('p', { class: 'muted' }, t('st.backup_lead')),
       h('p', { class: 'muted small', id: 'last-backup' }, lastLine()), h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: async () => { downloadText(`vocab-backup-${todayKey()}.json`, await exportAll()); await kvSet('lastBackup', Date.now()); lastAt = Date.now(); const el = document.getElementById('last-backup'); if (el) el.textContent = lastLine(); toast(t('st.backup_kept_safe'), 'success', 5000); } }, [icon('download'), t('st.download_json')]), shareBtn,
         h('button', { class: 'btn', onclick: async () => { try { downloadText(`kalima-words-${todayKey()}.csv`, await wordsCsv()); toast(t('st.csv_done'), 'success'); } catch (e) { toast(t('st.csv_fail') + (e.message || ''), 'error'); } } }, [icon('download'), t('st.download_csv')]),
