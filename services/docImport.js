@@ -5,7 +5,10 @@
 const ZIP_EOCD = 0x06054b50;
 const ZIP_CEN = 0x02014b50;
 
-async function unzipText(buffer, wanted) {
+async function unzipText(buffer, wanted) { return unzipEntry(buffer, wanted, false); }
+
+// نفس الفتح، بس بيرجّع بايتات (لصور الوورد) بدل نص.
+async function unzipEntry(buffer, wanted, asBytes) {
   const dv = new DataView(buffer);
   let eocd = -1;
   const floor = Math.max(0, buffer.byteLength - 66000);
@@ -27,11 +30,11 @@ async function unzipText(buffer, wanted) {
       const lextraLen = dv.getUint16(localOff + 28, true);
       const start = localOff + 30 + lnameLen + lextraLen;
       const data = new Uint8Array(buffer, start, compSize);
-      if (method === 0) return new TextDecoder().decode(data);
+      if (method === 0) return asBytes ? data.slice() : new TextDecoder().decode(data);
       if (method !== 8) throw new Error('zip method ' + method);
       if (typeof DecompressionStream !== 'function') throw new Error('no DecompressionStream');
       const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-      return await new Response(stream).text();
+      return asBytes ? new Uint8Array(await new Response(stream).arrayBuffer()) : await new Response(stream).text();
     }
     off += 46 + nameLen + extraLen + commentLen;
   }
@@ -40,35 +43,74 @@ async function unzipText(buffer, wanted) {
 
 const HEADING_TAGS = { title: 'h1', subtitle: 'h2', heading1: 'h1', heading2: 'h2', heading3: 'h3', heading4: 'h3', heading5: 'h4', heading6: 'h4' };
 
-function blocksFromDocxXml(xml) {
+function runsOf(p) {
+  const runs = [];
+  for (const r of p.getElementsByTagName('w:r')) {
+    const rPr = r.getElementsByTagName('w:rPr')[0];
+    const bEl = rPr?.getElementsByTagName('w:b')[0];
+    const iEl = rPr?.getElementsByTagName('w:i')[0];
+    const bold = !!bEl && bEl.getAttribute('w:val') !== '0';
+    const italic = !!iEl && iEl.getAttribute('w:val') !== '0';
+    let text = '';
+    for (const node of r.childNodes) {
+      const n = node.nodeName;
+      if (n === 'w:t') text += node.textContent;
+      else if (n === 'w:tab') text += '\t';
+      else if (n === 'w:br' || n === 'w:cr') text += ' ';
+    }
+    if (!text) continue;
+    const last = runs[runs.length - 1];
+    if (last && last.bold === bold && last.italic === italic) last.text += text;
+    else runs.push({ text, bold, italic });
+  }
+  return runs;
+}
+
+// صورة داخل فقرة: w:drawing//a:blip/@r:embed -> rId، والـ rId بيتحوّل لملف في word/media.
+function imageIdsOf(p) {
+  const ids = [];
+  for (const blip of p.getElementsByTagName('a:blip')) {
+    const id = blip.getAttribute('r:embed') || blip.getAttribute('r:link');
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
+
+function blocksFromDocxXml(xml, media = {}) {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   const out = [];
-  const paras = doc.getElementsByTagName('w:p');
-  for (const p of paras) {
-    const styleEl = p.getElementsByTagName('w:pStyle')[0];
-    const style = (styleEl?.getAttribute('w:val') || '').toLowerCase().replace(/\s+/g, '');
-    const isList = !!p.getElementsByTagName('w:numPr')[0];
-    const runs = [];
-    for (const r of p.getElementsByTagName('w:r')) {
-      const rPr = r.getElementsByTagName('w:rPr')[0];
-      const bold = !!rPr?.getElementsByTagName('w:b')[0] && rPr.getElementsByTagName('w:b')[0].getAttribute('w:val') !== '0';
-      const italic = !!rPr?.getElementsByTagName('w:i')[0] && rPr.getElementsByTagName('w:i')[0].getAttribute('w:val') !== '0';
-      let text = '';
-      for (const node of r.childNodes) {
-        const n = node.nodeName;
-        if (n === 'w:t') text += node.textContent;
-        else if (n === 'w:tab') text += '\t';
-        else if (n === 'w:br' || n === 'w:cr') text += ' ';
-      }
-      if (!text) continue;
-      const last = runs[runs.length - 1];
-      if (last && last.bold === bold && last.italic === italic) last.text += text;
-      else runs.push({ text, bold, italic });
+  const body = doc.getElementsByTagName('w:body')[0] || doc.documentElement;
+  const pushImages = (p) => {
+    for (const id of imageIdsOf(p)) {
+      const src = media[id];
+      if (src) out.push({ tag: 'img', src, alt: '' });
     }
+  };
+  for (const node of body.children || []) {
+    const name = node.nodeName;
+    if (name === 'w:tbl') {
+      const rows = [];
+      for (const tr of node.getElementsByTagName('w:tr')) {
+        const cells = [];
+        for (const tc of tr.getElementsByTagName('w:tc')) {
+          const runs = [];
+          for (const p of tc.getElementsByTagName('w:p')) for (const r of runsOf(p)) runs.push(r);
+          cells.push(runs);
+        }
+        if (cells.length) rows.push(cells);
+      }
+      if (rows.length) out.push({ tag: 'table', rows });
+      continue;
+    }
+    if (name !== 'w:p') continue;
+    pushImages(node);
+    const styleEl = node.getElementsByTagName('w:pStyle')[0];
+    const style = (styleEl?.getAttribute('w:val') || '').toLowerCase().replace(/\s+/g, '');
+    const isList = !!node.getElementsByTagName('w:numPr')[0];
+    const runs = runsOf(node);
     const plain = runs.map((r) => r.text).join('').trim();
-    if (!plain) { continue; }
-    const tag = HEADING_TAGS[style] || (isList ? 'li' : 'p');
-    out.push({ tag, runs });
+    if (!plain) continue;
+    out.push({ tag: HEADING_TAGS[style] || (isList ? 'li' : 'p'), runs });
   }
   return out;
 }
@@ -130,6 +172,7 @@ async function blocksFromPdf(file) {
   const lines = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i);
+    lines.push({ y: null, size: -1, runs: [], page: i });
     const tc = await page.getTextContent();
     const rows = [];
     for (const it of tc.items) {
@@ -168,6 +211,7 @@ async function blocksFromPdf(file) {
   const out = [];
   let para = null;
   for (const line of lines) {
+    if (line.page) { out.push({ tag: 'page', n: line.page }); para = null; continue; }
     const text = line.runs.map((r) => r.text).join('').trim();
     if (!text) continue;
     if (line.size > median * 1.15) {
@@ -184,6 +228,27 @@ async function blocksFromPdf(file) {
     out.push(para);
   }
   if (!out.length) throw Object.assign(new Error('empty'), { code: 'empty' });
+  return out;
+}
+
+
+// صور الوورد: العلاقات بتربط rId باسم الملف جوه word/media، والبايتات بتتحول لـblob URL محلي.
+async function docxMedia(buffer) {
+  const out = {};
+  let rels = '';
+  try { rels = await unzipText(buffer, 'word/_rels/document.xml.rels'); } catch { return out; }
+  const doc = new DOMParser().parseFromString(rels, 'application/xml');
+  for (const rel of doc.getElementsByTagName('Relationship')) {
+    const target = rel.getAttribute('Target') || '';
+    if (!/media\//i.test(target)) continue;
+    const path = 'word/' + target.replace(/^\.\//, '').replace(/^word\//, '');
+    try {
+      const bytes = await unzipEntry(buffer, path, true);
+      const ext = (path.split('.').pop() || 'png').toLowerCase();
+      const type = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'gif' ? 'image/gif' : ext === 'svg' ? 'image/svg+xml' : 'image/png';
+      out[rel.getAttribute('Id')] = URL.createObjectURL(new Blob([bytes], { type }));
+    } catch { /* صورة ناقصة: بنكمّل من غيرها */ }
+  }
   return out;
 }
 
@@ -213,7 +278,8 @@ export async function parseDocument(file) {
   if (kind === 'docx') {
     const buffer = await file.arrayBuffer();
     const xml = await unzipText(buffer, 'word/document.xml');
-    const blocks = blocksFromDocxXml(xml);
+    const media = await docxMedia(buffer);
+    const blocks = blocksFromDocxXml(xml, media);
     if (!blocks.length) throw Object.assign(new Error('empty'), { code: 'empty' });
     return { blocks, plain: blocks.map((b) => b.runs.map((r) => r.text).join('')).join('\n') };
   }
