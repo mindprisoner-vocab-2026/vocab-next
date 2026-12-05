@@ -2,6 +2,8 @@
 // kproxy only talks to a fixed allowlist, has per-IP rate limits, and stores/logs nothing.
 const BASE = 'https://ihuspujnudlrtiafxbyd.supabase.co/functions/v1/kproxy';
 export const kUrl = (k, params = {}) => BASE + '?' + new URLSearchParams({ k, ...params }).toString();
+// علامات المعاني (obsolete/archaic/dated) من صفحة ويكشنري نفسها: راوت واحد للكلمة، بيتكاش أسبوع في المتصفح.
+export const wlabUrl = (q) => kUrl('wlab', { q });
 
 // Maps a known upstream URL to the same call through kproxy. Returns null when the URL is not one we proxy.
 export function proxied(url) {
