@@ -205,7 +205,7 @@ export async function renderDetail(host, { arg }) {
           h('div', { class: 'wed-title' },
             h('a', { class: 'word-link', href: '#/word/' + encodeURIComponent(t) }, t),
             w?.meanings?.[0]?.short_ar ? h('span', { class: 'wed-ar' }, ar(w.meanings[0].short_ar)) : null,
-            h('span', { class: 'pill ' + (isLearned ? 'learned' : 'learning') }, isLearned ? tr('counter.learned') : tr('counter.learning'))),
+            h('button', { type: 'button', class: 'pill pill-btn ' + (isLearned ? 'learned' : 'learning'), 'aria-pressed': String(isLearned), 'aria-label': tr('lists.tap_status_aria', { w: t }), title: tr('lists.tap_status_title'), onclick: async (e) => { e.preventDefault(); e.stopPropagation(); await setStatus(t, isLearned ? 'learning' : 'learned'); await draw(); } }, isLearned ? tr('counter.learned') : tr('counter.learning'))),
           !w ? h('p', { class: 'muted small' }, tr('lists.not_loaded')) : h('p', { class: 'muted small wed-def' }, clip(w.meanings[0]?.def_en, 90)),
           h('p', { class: 'muted small due-txt' }, fmtDue(st)),
           exLine ? h('p', { class: 'ex-line', dir: 'ltr', lang: 'en' }, exLine) : null,
