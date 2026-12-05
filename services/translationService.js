@@ -100,7 +100,7 @@ export async function glossPick(term, meanings, tl = 'ar') {
     const text = new Set(toks(m.def_en).concat((m.synonyms || []).flatMap(toks)));
     // ترتيب ثابت (درجة المزوّد، وبعدها نص المعنى): نفس الكلمة بتاخد نفس المعنى في كل نداء وفي كل جهاز.
     const scored = list.map((x) => ({ ...x, m: x.rev.filter((r) => r !== term.toLowerCase() && text.has(r)).length }))
-      .sort((a, b) => (b.score - a.score) || (a.gloss < b.gloss ? -1 : a.gloss > b.gloss ? 1 : 0));
+      .sort((a, b) => (b.score - a.score) || (Number(b.rev[0] === term.toLowerCase()) - Number(a.rev[0] === term.toLowerCase())) || (a.gloss < b.gloss ? -1 : a.gloss > b.gloss ? 1 : 0));
     if (!scored.length) return { gloss: '', src: 'dict' };
     let pick = null;
     if (k === 0) {
