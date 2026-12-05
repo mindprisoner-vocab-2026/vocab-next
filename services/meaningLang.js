@@ -7,7 +7,9 @@ import { glossesFor, translateToLang } from './translationService.js';
 import { isOnline } from './network.js';
 
 export const langName = (id) => (LANGS.find((l) => l.id === id) || {}).name || id;
-const ck = (lang, term) => 'mn:v2:' + lang + ':' + String(term || '').toLowerCase().trim();
+const sig = (list) => { let h = 0; for (const m of list) { const t = String((m && m.def_en) || ''); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; } return (h >>> 0).toString(36); };
+// المفتاح بيشيل توقيع التعريفات: نفس الكلمة بمعنيين مختلفين (light فعل / light صفة) مكانتش بتاخد كاش واحد.
+const ck = (lang, term, list) => 'mn:v2:' + lang + ':' + String(term || '').toLowerCase().trim() + ':' + sig(list || []);
 
 // اللغة اللي المفروض تظهر بيها المعاني دلوقتي. 'ar' = العربي زي ما هو.
 export async function meaningTarget() {
@@ -21,7 +23,7 @@ export async function meaningBundle(term, meanings, lang) {
   const list = Array.isArray(meanings) ? meanings : [];
   if (!list.length) return null;
   if (lang === 'en') return { s: list.map(() => ''), d: list.map((m) => m.def_en || '') };
-  const key = ck(lang, term);
+  const key = ck(lang, term, list);
   const hit = await kvGet(key).catch(() => null);
   if (hit && Array.isArray(hit.s) && hit.s.length === list.length) return hit;
   if (!isOnline()) return null;
