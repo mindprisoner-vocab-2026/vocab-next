@@ -1114,3 +1114,6 @@ html:not([lang=ar]) .tabs a span{line-height:1.35!important;padding-top:1px}
 .doc-mode li.doc-block{margin:0 0 .35rem}
 .doc-mode .doc-block strong{font-weight:800}
 .doc-mode .doc-block em{font-style:italic}
+
+/* الضغط الطويل على كلمة في وضع القراءة: منع قايمة النسخ الأصلية من خطف الإيماءة */
+.read-mode .tok{-webkit-touch-callout:none}
