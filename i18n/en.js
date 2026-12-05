@@ -1554,4 +1554,9 @@ export default {
   "eye.size": "Text size",
   "eye.reset": "Reset to defaults",
   "eye.note": "Dimming and warmth are capped so text stays readable.",
+  "home.start_h": "Start with a text",
+  "home.start_lead": "Paste any English text and pick the words you want to learn.",
+  "home.start_paste": "Paste your text",
+  "home.start_sample_lbl": "Or try this one",
+  "home.start_sample_btn": "Open this text and pick words",
 };
