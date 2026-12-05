@@ -10,12 +10,22 @@ export const KIND_LABELS = { meaning: tr('qe.1'), cloze: tr('qe.2'), picture: tr
   listen: tr('qe.5'), translation: tr('qe.6'), context: tr('qe.7'), recall: tr('qe.8') };
 let distractorPool;
 async function pool() { if (!distractorPool) { try { distractorPool = await (await fetch('./data/distractors.json')).json(); } catch { distractorPool = []; } } return distractorPool; }
+const NO_DEF = 'No dictionary entry was found. This is the translation.';
+const realDef = (m) => !!(m && m.def_en && !m.noDef && m.def_en !== NO_DEF);
 const cut = (s, n = 95) => (s.length > n ? s.slice(0, n - 1).trim() + '…' : s);
 const stemRe = (term) => {
   const words = term.split(' '); const w = words[0];
   const stem = words.length === 1 ? (w.length > 4 ? w.slice(0, w.length - 2) : w) : (w.length > 4 ? w.slice(0, w.length - 2) : w);
   return new RegExp('\\b' + escapeRegExp(stem) + '\\w*' + (words.length > 1 ? '(\\s+\\w+){0,' + (words.length - 1) + '}' : ''), 'i');
 };
+
+// كلمات من غير معنى حقيقي (ترجمة بس): بتتساب بره الجلسات وبتتعلّم إنها محتاجة معنى.
+export const hasRealMeaning = (e) => !!(e && Array.isArray(e.meanings) && e.meanings.some(realDef));
+export async function termsWithoutMeaning(terms) {
+  const out = [];
+  for (const t of terms) { const e = await getWord(t); if (!hasRealMeaning(e)) out.push(t); }
+  return out;
+}
 
 export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, oneEach = false, hasAudio = true, firstTerms = [] }) {
   const entries = (await Promise.all(terms.map(async (t) => {
@@ -27,7 +37,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   const dp = await pool();
   const imgMap = new Map(); for (const e of entries) { const u = await getMainImageUrl(e); if (u) imgMap.set(e.term, u); }
   const distImgs = imgMap.size && imgMap.size < 3 ? await getDistractorImages(3 - imgMap.size + 1, entries.map((e) => e.term)) : [];
-  const allDefs = entries.flatMap((e) => e.meanings.map((m) => ({ term: e.term, text: m.def_en }))).concat(dp.map((d) => ({ term: d.w, text: d.def })));
+  const allDefs = entries.flatMap((e) => e.meanings.filter(realDef).map((m) => ({ term: e.term, text: m.def_en }))).concat(dp.map((d) => ({ term: d.w, text: d.def })));
   const allWords = [...new Set(entries.map((e) => e.term).concat(dp.map((d) => d.w)))];
   const mkOptions = (correct, wrongs) => shuffle([{ ...correct, correct: true }, ...wrongs.map((w) => ({ ...w, correct: false }))]);
   const wrongDefs = (entry, correctText) => sample(allDefs.filter((d) => d.term !== entry.term && d.text !== correctText), 3).map((d) => ({ text: cut(d.text) }));
@@ -35,8 +45,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   const arPool = dp.map((d) => d.ar).concat(entries.map((e) => e.translation_ar).filter(Boolean));
 
   const makers = {
-    meaning: (e, m) => ({ prompt: tr('qe.what_is', { term: e.term }), speak: e.term, options: mkOptions({ text: cut(m.def_en) }, wrongDefs(e, m.def_en)), answerText: m.def_en }),
-    word: (e, m) => ({ prompt: tr('qe.9'), sentence: m.def_en, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term }),
+    meaning: (e, m) => (realDef(m) ? { prompt: tr('qe.what_is', { term: e.term }), speak: e.term, options: mkOptions({ text: cut(m.def_en) }, wrongDefs(e, m.def_en)), answerText: m.def_en } : null),
+    word: (e, m) => (realDef(m) ? { prompt: tr('qe.9'), sentence: m.def_en, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
     cloze: (e, m) => {
       const re0 = stemRe(e.term); const ex = m.examples.find((x) => x.mine || re0.test(x.en)); if (!ex) return null;
       const re = ex.mine ? new RegExp('\\b' + escapeRegExp(ex.hit) + '\\b', 'i') : re0; if (ex.mine && !re.test(ex.en)) return null;
@@ -50,6 +60,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     },
     listen: (e) => (hasAudio ? { prompt: tr('qe.13'), audio: e.term, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
     context: (e, m) => {
+      if (!realDef(m)) return null;
       const ex = m.examples.find((x) => !x.mine); if (!ex) return null; const re = stemRe(e.term);
       return { prompt: tr('qe.what_in_sentence', { term: e.term }), sentence: ex.en.replace(re, (x) => `«${x}»`), options: mkOptions({ text: cut(m.def_en) }, [...e.meanings.filter((o) => o !== m).slice(0, 2).map((o) => ({ text: cut(o.def_en) })), ...wrongDefs(e, m.def_en)].slice(0, 3)), answerText: m.def_en };
     },
@@ -59,7 +70,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       if (others.length < 2) return null;
       return { prompt: tr('qe.pick_image', { term: e.term }), speak: e.term, options: mkOptions({ img: imgMap.get(e.term), text: e.term }, sample(others, 2)), answerText: e.term };
     },
-    recall: (e, m) => ({ prompt: tr('qe.14'), sentence: m.def_en, arabic: m.short_ar, hint: e.term[0] + ' ' + '_ '.repeat(Math.max(0, e.term.length - 1)).trim(), answerText: e.term, free: true }),
+    recall: (e, m) => (realDef(m) ? { prompt: tr('qe.14'), sentence: m.def_en, arabic: m.short_ar, hint: e.term[0] + ' ' + '_ '.repeat(Math.max(0, e.term.length - 1)).trim(), answerText: e.term, free: true } : null),
   };
   const firstExample = (e) => {
     let fallback = '';
@@ -67,7 +78,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     return fallback;
   };
   const build = (e, kind, m) => { const q = makers[kind]?.(e, m || e.meanings[0]); return q ? { type: kind, term: e.term, label: KIND_LABELS[kind], example: firstExample(e), ...q } : null; };
-  const usable = (e) => e.meanings.filter((m) => m.common).slice(0, 4).concat(e.meanings.filter((m) => !m.common).slice(0, 0));
+  const usable = (e) => e.meanings.filter((m) => m.common && realDef(m)).slice(0, 4).concat(e.meanings.filter((m) => !m.common).slice(0, 0));
 
   if (oneEach) { // review: exactly one question per word, varied types, never two identical in a row
     const out = []; let last = '';
