@@ -59,9 +59,12 @@ function dataSavingCard() {
     clear(swHost);
     if (st.mode === 'saver') {
       for (const [k, labKey, noteKey] of ROWS) {
+        const blocked = st.block[k] !== false;
         const cb = h('input', { type: 'checkbox', onchange: async (e) => { await setSaver({ block: { [k]: !!e.target.checked } }); draw(); } });
-        cb.checked = st.block[k] !== false;
-        swHost.append(h('label', { class: 'row gap', style: 'align-items:flex-start;gap:8px' }, cb, h('span', {}, h('strong', {}, t(labKey)), h('span', { class: 'muted small', style: 'display:block' }, t(noteKey)))));
+        cb.checked = blocked;
+        // العلامة معناها «ممنوع» مش «مفعّل»، فبنكتب الحالة بالنص جنب كل سويتش بدل ما نسيبها للون.
+        const stateEl = h('span', { class: 'small', role: 'status', style: 'display:block;font-weight:600;' + (blocked ? 'color:#f59e0b' : 'color:#34d399') }, t(blocked ? 'st.ds_state_off' : 'st.ds_state_on', { k: t('st.ds_k_' + k) }));
+        swHost.append(h('label', { class: 'row gap', style: 'align-items:flex-start;gap:8px' }, cb, h('span', {}, h('strong', {}, t(labKey)), stateEl, h('span', { class: 'muted small', style: 'display:block' }, t(noteKey)))));
       }
     }
     const bt = blockedToday();
