@@ -3,7 +3,7 @@ import { h, ar, clear } from '../js/dom.js';
 import { speak, speechSupported } from '../services/speechService.js';
 import { recordAnswer, saveResult } from '../js/store.js';
 import { fmtDuration, arNum } from '../js/utils.js';
-import { t as tr } from '../js/i18n.js';
+import { t as tr, num } from '../js/i18n.js';
 
 // Runs a list of questions inside `host`. Stops at the last question or when timeLimitSec runs out (whichever is first).
 export function runSession(host, questions, { kind = 'quiz', title = '', timeLimitSec = 0, listIds = [], onExit } = {}) {
@@ -49,7 +49,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
       }));
     }
     host.append(
-      h('div', { class: 'quiz-top' }, h('span', { class: 'muted' }, (title ? title + ' · ' : '') + tr('qr.progress', { n: idx + 1, total: questions.length })), timeLimitSec ? timerEl : null),
+      h('div', { class: 'quiz-top' }, h('span', { class: 'muted' }, (title ? title + ' · ' : '') + tr('qr.progress', { n: idx + 1, total: num(questions.length) })), timeLimitSec ? timerEl : null),
       h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': questions.length, 'aria-valuenow': idx }, h('div', { style: `width:${(idx / questions.length) * 100}%` })),
       h('div', { class: 'card q-card' }, h('span', { class: 'badge' }, q.label), h('h2', { class: 'q-prompt' }, q.prompt),
         q.arabic ? h('div', { class: 'short-ar big' }, ar(q.arabic)) : null, q.sentence ? h('p', { class: 'q-sentence' }, q.sentence) : null,
