@@ -29,15 +29,17 @@ export async function termsWithoutMeaning(terms) {
 
 export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, oneEach = false, hasAudio = true, firstTerms = [] }) {
   const entries = (await Promise.all(terms.map(async (t) => {
-    const e = await getWord(t); if (!e) return e; const ctx = await getContexts(e.term); if (!ctx.length) return e;
+    const e = await getWord(t); if (!e) return e;
+    const means = Array.isArray(e.meanings) ? e.meanings : []; // a word can be saved with no dictionary entry at all
+    const ctx = await getContexts(e.term); if (!ctx.length) return { ...e, meanings: means };
     const mine = ctx.map((c) => ({ en: c.s, ar: '', mine: true, hit: c.w })); // the user's own sentences, used for fill-in-the-blank
-    return { ...e, meanings: e.meanings.map((m) => ({ ...m, examples: [...mine, ...(m.examples || [])] })) };
+    return { ...e, meanings: means.map((m) => ({ ...(m || {}), examples: [...mine, ...((m && m.examples) || [])] })) };
   }))).filter(Boolean);
   if (!entries.length) return [];
   const dp = await pool();
   const imgMap = new Map(); for (const e of entries) { const u = await getMainImageUrl(e); if (u) imgMap.set(e.term, u); }
   const distImgs = imgMap.size && imgMap.size < 3 ? await getDistractorImages(3 - imgMap.size + 1, entries.map((e) => e.term)) : [];
-  const allDefs = entries.flatMap((e) => e.meanings.filter(realDef).map((m) => ({ term: e.term, text: m.def_en }))).concat(dp.map((d) => ({ term: d.w, text: d.def })));
+  const allDefs = entries.flatMap((e) => (e.meanings || []).filter(realDef).map((m) => ({ term: e.term, text: m.def_en }))).concat(dp.map((d) => ({ term: d.w, text: d.def })));
   const allWords = [...new Set(entries.map((e) => e.term).concat(dp.map((d) => d.w)))];
   const mkOptions = (correct, wrongs) => shuffle([{ ...correct, correct: true }, ...wrongs.map((w) => ({ ...w, correct: false }))]);
   const wrongDefs = (entry, correctText) => sample(allDefs.filter((d) => d.term !== entry.term && d.text !== correctText), 3).map((d) => ({ text: cut(d.text) }));
@@ -48,7 +50,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     meaning: (e, m) => (realDef(m) ? { prompt: tr('qe.what_is', { term: e.term }), speak: e.term, options: mkOptions({ text: cut(m.def_en) }, wrongDefs(e, m.def_en)), answerText: m.def_en } : null),
     word: (e, m) => (realDef(m) ? { prompt: tr('qe.9'), sentence: m.def_en, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
     cloze: (e, m) => {
-      const re0 = stemRe(e.term); const ex = m.examples.find((x) => x.mine || re0.test(x.en)); if (!ex) return null;
+      const re0 = stemRe(e.term); const ex = (m.examples || []).find((x) => x.mine || re0.test(x.en)); if (!ex) return null;
       const re = ex.mine ? new RegExp('\\b' + escapeRegExp(ex.hit) + '\\b', 'i') : re0; if (ex.mine && !re.test(ex.en)) return null;
       return { prompt: ex.mine ? tr('qe.10') : tr('qe.11'), sentence: ex.en.replace(re, '_____'), options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term, reveal: ex.en };
     },
@@ -61,8 +63,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     listen: (e) => (hasAudio ? { prompt: tr('qe.13'), audio: e.term, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
     context: (e, m) => {
       if (!realDef(m)) return null;
-      const ex = m.examples.find((x) => !x.mine); if (!ex) return null; const re = stemRe(e.term);
-      return { prompt: tr('qe.what_in_sentence', { term: e.term }), sentence: ex.en.replace(re, (x) => `«${x}»`), options: mkOptions({ text: cut(m.def_en) }, [...e.meanings.filter((o) => o !== m).slice(0, 2).map((o) => ({ text: cut(o.def_en) })), ...wrongDefs(e, m.def_en)].slice(0, 3)), answerText: m.def_en };
+      const ex = (m.examples || []).find((x) => !x.mine); if (!ex) return null; const re = stemRe(e.term);
+      return { prompt: tr('qe.what_in_sentence', { term: e.term }), sentence: ex.en.replace(re, (x) => `«${x}»`), options: mkOptions({ text: cut(m.def_en) }, [...(e.meanings || []).filter((o) => o !== m).slice(0, 2).map((o) => ({ text: cut(o.def_en) })), ...wrongDefs(e, m.def_en)].slice(0, 3)), answerText: m.def_en };
     },
     picture: (e) => {
       if (!imgMap.has(e.term)) return null;
@@ -74,11 +76,11 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   };
   const firstExample = (e) => {
     let fallback = '';
-    for (const m of e.meanings) for (const ex of m.examples || []) { if (ex.mine) return ex.en; if (!fallback) fallback = ex.en; }
+    for (const m of e.meanings || []) for (const ex of m.examples || []) { if (ex.mine) return ex.en; if (!fallback) fallback = ex.en; }
     return fallback;
   };
-  const build = (e, kind, m) => { const q = makers[kind]?.(e, m || e.meanings[0]); return q ? { type: kind, term: e.term, label: KIND_LABELS[kind], example: firstExample(e), ...q } : null; };
-  const usable = (e) => e.meanings.filter((m) => m.common && realDef(m)).slice(0, 4).concat(e.meanings.filter((m) => !m.common).slice(0, 0));
+  const build = (e, kind, m) => { const mm = m || (Array.isArray(e.meanings) ? e.meanings[0] : undefined) || {}; const q = makers[kind]?.(e, mm); return q ? { type: kind, term: e.term, label: KIND_LABELS[kind], example: firstExample(e), ...q } : null; };
+  const usable = (e) => (e.meanings || []).filter((m) => m && m.common && realDef(m)).slice(0, 4);
 
   if (oneEach) { // review: exactly one question per word, varied types, never two identical in a row
     const out = []; let last = '';
@@ -112,6 +114,9 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   const first = new Set(firstTerms);
   return [...ordered.filter((q) => first.has(q.term)), ...ordered.filter((q) => !first.has(q.term))];
 }
+
+// صندوق الأخطاء: كلمات غلط بتتقدم على غيرها، فبتاخد أسئلة الأول مهما كان عدد الأسئلة صغير.
+export const withFirst = (terms, firstTerms = []) => (firstTerms.length ? [...new Set([...firstTerms, ...terms])] : terms);
 
 // Smart focus for review: words you miss more often are more likely to be picked.
 export async function pickReviewTerms(terms, n) {
