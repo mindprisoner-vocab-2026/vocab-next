@@ -3,6 +3,8 @@
 // finishes Arabic/examples in `enrich` (a promise) so slow secondary services can never freeze a search.
 import { fetchJson } from './config.js';
 import { wlabUrl } from './proxy.js';
+// نسخة الراوت في الرابط: أي رد قديم متكاش على الحافة (من غير عرض الترجمات) مايتستخدمش.
+const wlabU = (t) => wlabUrl(t) + '&sv=3';
 import { OfflineError, NotFoundError, isOnline } from './network.js';
 import { classifyTerm } from './phraseClassifier.js';
 import { fetchExamples } from './exampleService.js';
@@ -88,7 +90,7 @@ async function wikitextLabels(term) {
   if (term.includes(' ')) return [];
   const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 6000);
   try {
-    const res = await fetch(wlabUrl(term), { signal: ctrl.signal });
+    const res = await fetch(wlabU(term), { signal: ctrl.signal });
     if (!res.ok) return [];
     const j = await res.json();
     return Array.isArray(j && j.dated) ? j.dated.filter((x) => x && x.d && Array.isArray(x.l) && x.l.length) : [];
@@ -102,7 +104,7 @@ async function wikitextSal(term) {
   if (salCache.has(term)) return salCache.get(term);
   const p = (async () => {
     const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 6000);
-    try { const res = await fetch(wlabUrl(term), { signal: ctrl.signal }); if (!res.ok) return []; const j = await res.json(); return Array.isArray(j.sal) ? j.sal : []; }
+    try { const res = await fetch(wlabU(term), { signal: ctrl.signal }); if (!res.ok) return []; const j = await res.json(); return Array.isArray(j.sal) ? j.sal : []; }
     catch { return []; } finally { clearTimeout(t); }
   })();
   salCache.set(term, p); return p;
