@@ -4,6 +4,7 @@ import { h, clear } from '../js/dom.js';
 import { icon } from './icons.js';
 import { getSettings, saveSettings } from '../js/store.js';
 import { themeChooser, PALETTES, paletteById, isDarkNow, contrast, readableOn, mixHex } from './themeChooser.js';
+import { PRESETS, presetById, currentPreset, applyPreset, presetPreview, ICON_STYLES, BACKGROUNDS, TX_STYLES } from './themes.js';
 import { speak } from '../services/speechService.js';
 import { t as tr, num } from '../js/i18n.js';
 
@@ -36,11 +37,11 @@ export function mountThemePicker(applyTheme) {
     tabs, body);
   const overlay = h('div', { class: 'ap-overlay', hidden: true, onclick: (e) => { if (e.target === overlay) close(); } }, panel);
 
-  let tab = 'theme';
-  const TABS = [['theme', 'ap.tab.theme', 'palette'], ['colors', 'ap.tab.colors', 'sliders'], ['text', 'ap.tab.text', 'type']];
+  let tab = 'presets';
+  const TABS = [['presets', 'ap.tab.presets', 'sparkles'], ['theme', 'ap.tab.theme', 'palette'], ['colors', 'ap.tab.colors', 'sliders'], ['text', 'ap.tab.text', 'type']];
 
   async function resetAll() {
-    await saveSettings({ palette: 'blue', theme: 'auto', font: 'system', fontAr: 'system', fs: 100, radius: 'balanced', density: 'cozy', motion: 'on', custom: null });
+    await saveSettings({ palette: 'blue', theme: 'auto', font: 'system', fontAr: 'system', fs: 100, radius: 'balanced', density: 'cozy', motion: 'on', custom: null, preset: '', icons: 'line', bg: 'none', tx: 'smooth', fontSet: 'system' });
     await applyTheme(); await draw();
   }
 
@@ -51,7 +52,43 @@ export function mountThemePicker(applyTheme) {
       type: 'button', class: 'ap-tab', role: 'tab', 'aria-selected': tab === id, onclick: async () => { tab = id; await draw(); }
     }, [icon(ic), h('span', {}, tr(label))]));
     clear(body);
-    if (tab === 'theme') drawTheme(s); else if (tab === 'colors') drawColors(s); else drawText(s);
+    if (tab === 'presets') drawPresets(s); else if (tab === 'theme') drawTheme(s); else if (tab === 'colors') drawColors(s); else drawText(s);
+  }
+
+  /* ----- أطقم كاملة ----- */
+  function drawPresets(s) {
+    const cur = currentPreset(s);
+    const motionOn = (s.motion || 'on') !== 'off';
+    const grid = h('div', { class: 'preset-grid', role: 'radiogroup', 'aria-label': tr('ap.presets_aria') });
+    for (const p of PRESETS) {
+      const on = cur === p.id;
+      grid.append(h('button', {
+        type: 'button', class: 'preset-card' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on,
+        'aria-label': tr('preset.' + p.id + '.name') + ' — ' + tr('preset.' + p.id + '.desc'),
+        onclick: async () => { await applyPreset(p, saveSettings, applyTheme); await draw(); },
+      },
+        presetPreview(p, s.theme),
+        h('span', { class: 'preset-name' }, h('b', {}, tr('preset.' + p.id + '.name')),
+          p.live ? h('span', { class: 'preset-live' }, tr('ap.live_badge')) : null,
+          on ? h('span', { class: 'preset-on', 'aria-hidden': 'true' }, icon('check')) : null),
+        h('span', { class: 'preset-desc' }, tr('preset.' + p.id + '.desc'))));
+    }
+    const seg = (key, items, label) => h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, label),
+      h('div', { class: 'ap-seg wrap', role: 'group', 'aria-label': label }, items.map(([v, l]) => h('button', {
+        type: 'button', class: 'ap-opt', 'aria-pressed': String(s[key] ?? items[0][0]) === String(v),
+        onclick: async () => { await saveSettings({ [key]: v }); await applyTheme(); await draw(); },
+      }, tr(l)))));
+    body.append(
+      h('p', { class: 'ap-lead' }, tr('ap.presets_lead')),
+      h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, tr('ap.motion_lead')),
+        h('button', {
+          type: 'button', class: 'ap-toggle' + (motionOn ? ' on' : ''), 'aria-pressed': motionOn,
+          onclick: async () => { await saveSettings({ motion: motionOn ? 'off' : 'on' }); await applyTheme(); await draw(); },
+        }, [h('span', { class: 'ap-switch', 'aria-hidden': 'true' }), h('span', {}, tr(motionOn ? 'ap.motion_on' : 'ap.motion_off'))])),
+      grid,
+      seg('icons', ICON_STYLES.map((v) => [v, 'icon.' + v]), tr('ap.icons')),
+      seg('bg', BACKGROUNDS.map((v) => [v, 'bg.' + v]), tr('ap.bg')),
+      seg('tx', Object.keys(TX_STYLES).map((v) => [v, 'tx.' + v]), tr('ap.tx')));
   }
 
   /* ----- themes ----- */
