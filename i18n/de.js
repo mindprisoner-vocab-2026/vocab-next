@@ -595,6 +595,7 @@ export default {
   "scan.page_alt": "Ausgewähltes Bild",
   "scan.sel_words_aria": "Ausgewählte Wörter",
   "scan.tts_unavailable": "Die Aussprache ist auf diesem Gerät nicht verfügbar.",
+  "tts.no_ar_voice": "Auf diesem Gerät ist keine arabische Stimme installiert, daher erscheint das Wort ohne Audio. Du kannst eine in den Geräte- oder Browsereinstellungen installieren.",
   "scan.help_long": "Tippe ein Wort an, um es zu hören und seine Bedeutung zu sehen. Ziehe mit dem Finger über einen Teil, um ihn auszuwählen und zu kopieren. Unterstrichene Wörter stehen schon in deinen Listen.",
   "scan.pos_word": "Wort",
   "scan.copied": "Kopiert.",
