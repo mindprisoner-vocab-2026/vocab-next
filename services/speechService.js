@@ -23,11 +23,28 @@ const GOOD = /(google|natural|neural|enhanced|premium|siri|samantha|daniel|seren
 const BAD = /(espeak|compact|novelty|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|pipe organ|trinoids|whisper|zarvox|albert|fred|junior|kathy|ralph)/i;
 export function pickVoice(lang) {
   if (!voices.length && speechSupported()) loadVoices();
-  const l = lang.toLowerCase(); const cand = voices.filter((v) => v.lang.replace('_', '-').toLowerCase() === l && !BAD.test(v.name));
-  const pool = cand.length ? cand : voices.filter((v) => v.lang.toLowerCase().startsWith('en') && !BAD.test(v.name));
+  const l = lang.toLowerCase().replace('_', '-');
+  const cand = voices.filter((v) => v.lang.replace('_', '-').toLowerCase() === l && !BAD.test(v.name));
+  // لغة تانية غير الإنجليزي ما تاخدش صوت إنجليزي بالغلط: لو مفيش صوت ليها، بنقولها بصراحة.
+  const same = voices.filter((v) => v.lang.toLowerCase().startsWith(l.slice(0, 2)) && !BAD.test(v.name));
+  const pool = cand.length ? cand : same.length ? same : (l.startsWith('en') ? voices.filter((v) => v.lang.toLowerCase().startsWith('en') && !BAD.test(v.name)) : []);
   const score = (v) => (GOOD.test(v.name) ? 4 : 0) + (v.lang.replace('_', '-').toLowerCase() === l ? 2 : 0) + (/online|neural|natural/i.test(v.name) ? 2 : 0) + (v.localService ? 3 : 0);
   return pool.sort((a, b) => score(b) - score(a))[0];
 }
+
+// ---- اتجاه/لغة النص: العربي يتقرأ بصوت عربي، والإنجليزي بصوت إنجليزي ----
+export const isArabicText = (t) => /[\u0600-\u06FF\u0750-\u077F]/.test(String(t || ''));
+export const hasVoiceFor = (lang) => !!pickVoice(lang);
+export function langForText(text) {
+  if (!isArabicText(text)) return accentLang();
+  if (pickVoice('ar-EG')) return 'ar-EG';
+  if (pickVoice('ar')) return 'ar';
+  return ''; // مفيش صوت عربي على الجهاز
+}
+export const voiceReport = () => {
+  if (!voices.length && speechSupported()) loadVoices();
+  return voices.map((v) => v.lang + ':' + v.name).slice(0, 12);
+};
 const audioCache = new Map(); let current = null; let token = 0;
 const LS = 'kaud1:';
 function stored(w) { try { const v = localStorage.getItem(LS + w); return v ? JSON.parse(v) : undefined; } catch { return undefined; } }
@@ -81,6 +98,7 @@ const tts = ttsNow;
 export const speechStats = { started: 0 };
 export function say(text, lang = 'en-US', rate = 0.9) {
   if (lang.toLowerCase().startsWith('en')) lang = accentLang();
+  if (isArabicText(text)) { const al = langForText(text); if (!al) return Promise.resolve(); lang = al; }
   return new Promise((res) => {
     if (!speechSupported()) return res();
     const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = rate;
@@ -101,7 +119,11 @@ function play(src, onFail) {
 export function speak(text, _accent, audio = {}) {
   const accent = pref;
   const recKey = accent === 'us' ? 'us' : 'uk'; // recordings exist in US/UK only; AU/IN take the UK one
-  const lang = accentLang(); const isWord = !/\s/.test(String(text).trim());
+  const lang = langForText(text);
+  if (!lang) return false; // مفيش صوت للغة النص: المتصل هو اللي بيشرح للمستخدم
+  const isWord = !/\s/.test(String(text).trim());
+  // العربي مالوش تسجيلات إنجليزي، فبيروح على صوت الجهاز العربي على طول.
+  if (isArabicText(text)) { token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
   if (!isWord) { token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
   const w = String(text).trim().toLowerCase(); const known = audio?.[recKey] || audio?.us || audio?.uk || (() => { const a = audioCache.get(w) || stored(w); return a && (a[recKey] || a.any || a.us || a.uk); })();
   if (known && navigator.onLine !== false) { const wa = warmAudio(known); if (wa.readyState >= 3) return play(known, () => tts(text, lang)); /* not buffered yet: instant local voice now, recording ready next tap */ token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
@@ -112,12 +134,13 @@ export function speak(text, _accent, audio = {}) {
 
 // Read several sentences one after another with the best local voice. Returns { stop }.
 export function speakSequence(texts, _accent, onStep) {
-  const accent = pref; let stopped = false; const lang = accentLang();
+  const accent = pref; let stopped = false;
   if (!speechSupported()) return { stop() {}, supported: false };
   speechSynthesis.cancel();
   const items = [...texts];
-  setTimeout(() => items.forEach((t, i) => { const u = new SpeechSynthesisUtterance(t); u.lang = lang; const v = pickVoice(lang); if (v) u.voice = v; u.rate = 0.92; u.onstart = () => { if (!stopped) onStep?.(i); }; u.onend = () => { if (i === items.length - 1) onStep?.(-1); }; if (!stopped) speechSynthesis.speak(u); }), 30);
-  return { stop() { stopped = true; speechSynthesis.cancel(); onStep?.(-1); }, supported: true };
+  const skipped = items.filter((t) => !langForText(t)).length;
+  setTimeout(() => items.forEach((t, i) => { const lang = langForText(t); if (!lang) { onStep?.(i); return; } const u = new SpeechSynthesisUtterance(t); u.lang = lang; const v = pickVoice(lang); if (v) u.voice = v; u.rate = 0.92; u.onstart = () => { if (!stopped) onStep?.(i); }; u.onend = () => { if (i === items.length - 1) onStep?.(-1); }; if (!stopped) speechSynthesis.speak(u); }), 30);
+  return { stop() { stopped = true; speechSynthesis.cancel(); onStep?.(-1); }, supported: true, skipped };
 }
 
 // --- Pronunciation check: listen to the learner and score how close they were to the target word. ---
