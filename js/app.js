@@ -138,6 +138,7 @@ async function installErrorSurface() {
 }
 async function boot() {
   await initI18n(); document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('[data-t-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.tAria)); });
   installErrorSurface();
   await getSettings(); await applyTheme(); mountCounterBar(document.getElementById('counter')); mountNetworkIndicator(); startScheduler(); import('../components/themePicker.js').then((m) => m.mountThemePicker(applyTheme)).catch(() => {});
   if (/[?&](code|error)=/.test(location.search)) { try { const C = await import('../services/community.js'); const r = await C.googleFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('err.google'), 'error'); } } catch { /* ignore */ } }
