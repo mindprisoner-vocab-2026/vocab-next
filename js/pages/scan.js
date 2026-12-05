@@ -32,7 +32,7 @@ export async function render(host, ctx = {}) {
   const paste = h('textarea', { class: 'input', rows: 8, dir: 'auto', placeholder: tr('scan.paste_ph'), 'aria-label': tr('scan.paste_pick_ph') });
   const preview = h('img', { class: 'scan-preview', alt: tr('scan.page_alt'), hidden: true });
   const chips = h('div', { class: 'sel-chips', 'aria-label': tr('scan.sel_words_aria') });
-  const drawChips = () => { clear(chips); const acc = accentNow; for (const w of selected) chips.append(h('span', { class: 'sel-chip' }, h('span', {}, w), h('button', { type: 'button', class: 'icon-btn small', 'aria-label': tr('scan.listen_word_aria', { w }), onclick: () => { if (!speak(w, acc, {})) toast(tr('scan.tts_unavailable'), 'info'); } }, icon('volume')), h('button', { type: 'button', class: 'icon-btn small', 'aria-label': tr('scan.remove_word_aria', { w }), onclick: () => { const t = textHost.querySelector(`.tok[data-w="${CSS.escape(w)}"]`); if (t) toggle(t, false); else { selected.delete(w); update(); } } }, icon('x')))); };
+  const drawChips = () => { clear(chips); const acc = accentNow; for (const w of selected) chips.append(h('span', { class: 'sel-chip' }, h('span', {}, w), h('button', { type: 'button', class: 'icon-btn small', 'aria-label': tr('scan.listen_word_aria', { w }), onclick: () => speakMaybe(w) }, icon('volume')), h('button', { type: 'button', class: 'icon-btn small', 'aria-label': tr('scan.remove_word_aria', { w }), onclick: () => { const t = textHost.querySelector(`.tok[data-w="${CSS.escape(w)}"]`); if (t) toggle(t, false); else { selected.delete(w); update(); } } }, icon('x')))); };
   let accentNow = 'us'; getSettings().then((st) => { accentNow = st.accent || 'us'; });
   const hint = h('p', { class: 'muted small', hidden: true }, tr('scan.help_long'));
   const pickCount = h('strong', {}, '0');
@@ -105,7 +105,7 @@ export async function render(host, ctx = {}) {
   const shortDef = (d) => { let t = String(d || '').trim(); const m = t.match(/^\([^)]*\)\s*(.+)$/); if (m && m[1].length > 8) t = m[1]; return t.length > 64 ? t.slice(0, 61).replace(/\s+\S*$/, '') + '…' : t; };
   async function readWord(tok, opts = {}) {
     const w = tok.dataset.w; const sentence = sentenceFor(tok); let baseTerm = w; activeTok?.classList.remove('active'); activeTok = tok; tok.classList.add('active'); closeSheet();
-    if (!opts.silent && !ra?.active && !speakMaybe(w)) toast(tr('scan.tts_unavailable'), 'info');
+    if (!opts.silent && !ra?.active) speakMaybe(w);
     const arEl = h('span', { class: 'wp-ar ar', dir: 'rtl', lang: 'ar' }, '…'); const enEl = h('div', { class: 'wp-en' });
     const addBtnP = h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.add_word_aria', { w }), onclick: () => openAddToList([baseTerm], { onDone: async () => { if (sentence) { await addContext(baseTerm, sentence, w); toast(tr('scan.saved_with_sentence'), 'success'); } markKnown(); if (isOnline()) lookupWord(baseTerm).catch(() => {}); } }) }, icon('plus'));
     clear(pop); pop.hidden = false;
@@ -169,7 +169,7 @@ export async function render(host, ctx = {}) {
     const accent = (await getSettings()).accent;
     sheet.append(h('div', { class: 'row between' }, h('strong', { class: 'sheet-word' }, w), h('button', { class: 'icon-btn', 'aria-label': tr('scan.close_steps_aria'), onclick: closeSheet }, tr('common.close'))),
       h('div', { class: 'row gap wrap' },
-        h('button', { class: 'btn', onclick: () => { if (!speak(w, accent, {})) toast(tr('scan.tts_unavailable'), 'info'); } }, tr('wc.listen')),
+        h('button', { class: 'btn', onclick: () => speakMaybe(w) }, tr('wc.listen')),
         h('button', { class: 'btn', onclick: async () => {
           if (!isOnline()) { info.textContent = tr('scan.dict_needs_net'); return; }
           info.textContent = tr('scan.searching_dict');
