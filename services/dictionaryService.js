@@ -237,7 +237,8 @@ export async function fillArabic(entry, { onlyCommon = false, glossOnly = false 
     ar.forEach((v, i) => { const s = slots[i]; if (!v || !s) return; if (s.kind === 'def') s.m.def_ar = v; else s.ex.ar = v; });
   }
   entry.arBusy = googleDown && entry.meanings.some((m) => m.common && !m.def_ar);
-  entry.arabicPending = entry.arV !== 2 || entry.meanings.some((m) => m.common && !m.def_ar);
+  // أي معنى لسه من غير ترجمة تعريف (مش الأساسي بس) بيخلي الصفحة تكمّل في الزيارة الجاية، بحد المزوّد لكل زيارة.
+  entry.arabicPending = entry.arV !== 2 || entry.meanings.some((m) => m.def_en && !m.def_ar);
   return entry;
 }
 export async function saveEntry(entry) { await saveWord(entry); }
