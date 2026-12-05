@@ -16,6 +16,7 @@ import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFo
 const posLabel = (p) => { const k = 'pos.' + String(p || '').toLowerCase().trim().replace(/\s+/g, '_'); if (k === 'pos.') return p || ''; const v = tr(k); return v === k ? (p || '') : v; };
 
 import { getSettings, saveSettings, addContext, addText, kvGet, kvSet, getAllStates, termsOfLists, isDueState } from '../store.js';
+import { parseDocument, DOC_ACCEPT } from '../../services/docImport.js';
 
 const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'is', 'it', 'on', 'at', 'for', 'be', 'as', 'by']);
 export async function render(host, ctx = {}) {
@@ -40,7 +41,14 @@ export async function render(host, ctx = {}) {
     h('button', { class: 'btn', type: 'button', onclick: () => { textHost.querySelectorAll('.tok').forEach((tk) => { if (!selected.has(tk.dataset.w)) toggle(tk, true); }); } }, tr('scan.select_all')),
     h('button', { class: 'btn', type: 'button', onclick: () => copyText([...selected].join(', ')) }, tr('scan.copy')),
     h('button', { class: 'btn', type: 'button', 'aria-label': tr('scan.clear_sel_aria'), onclick: () => clearSel() }, [icon('x'), tr('scan.delete')]));
-  const update = () => { counter.textContent = arNum(selected.size); pickCount.textContent = arNum(selected.size); pickBar.hidden = !(readMode && selected.size); addBtn.disabled = !selected.size; drawChips(); };
+  const syncBarPad = () => {
+    if (pickBar.hidden) { textHost.style.paddingBottom = ''; return; }
+    const nav = document.querySelector('.tabbar, nav.tabbar, .bottom-nav');
+    const navH = nav ? nav.getBoundingClientRect().height : 0;
+    textHost.style.paddingBottom = (pickBar.getBoundingClientRect().height + navH + 24) + 'px';
+  };
+  const update = () => { counter.textContent = arNum(selected.size); pickCount.textContent = arNum(selected.size); pickBar.hidden = !(readMode && selected.size); addBtn.disabled = !selected.size; drawChips(); syncBarPad(); requestAnimationFrame(syncBarPad); };
+  window.addEventListener('resize', () => syncBarPad());
   const addBtn = h('button', { class: 'btn primary', disabled: true, onclick: async () => {
     const terms = [...selected]; openAddToList(terms, { onDone: () => { toast(tr('scan.prefetching')); terms.reduce((p, t) => p.then(() => lookupWord(t).catch((e) => { if (e && e.name === 'OfflineError') toast(tr('scan.offline_details'), 'info'); })), Promise.resolve()); } });
   } }, tr('scan.add_selected'));
@@ -136,6 +144,66 @@ export async function render(host, ctx = {}) {
       textHost.querySelectorAll('.tok').forEach((t) => { const w = t.dataset.w; const hit = [w, ...lemmaCandidates(w)].find((c) => terms.has(c)); const s2 = hit ? st.get(hit) : null; t.classList.toggle('known', !!hit); t.classList.toggle('known-learned', !!hit && s2?.status === 'learned'); t.classList.toggle('due-tok', !!hit && isDueState(s2)); });
     } catch { /* marking is optional */ }
   }
+  // Builds the tappable word tokens inside any element. Shared by the pasted text and the document reader,
+  // so a word behaves the same wherever it came from.
+  function tokensInto(parent, text) {
+    let any = false;
+    for (const part of String(text).split(/(\s+)/)) {
+      if (!part) continue;
+      const clean = normalizeTerm(part.replace(/^[^\p{L}]+|[^\p{L}'-]+$/gu, ''));
+      if (/^\s+$/.test(part) || !clean || !/\p{L}/u.test(clean)) { parent.append(part); continue; }
+      any = true;
+      parent.append(h('span', { role: 'button', tabindex: '0', class: 'tok', lang: 'en', dir: 'ltr', 'aria-pressed': 'false', 'data-w': clean, 'data-short': clean.length < 3 || STOP.has(clean) ? '1' : '' }, part));
+    }
+    return any;
+  }
+
+  // ---- Documents: a picked file is read into the same reader, with its own headings and paragraphs ----
+  const docInput = h('input', { type: 'file', accept: DOC_ACCEPT, class: 'visually-hidden', id: 'doc-input' });
+  async function openDoc(file) {
+    if (!file) return;
+    clear(status);
+    status.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), tr('scan.doc_reading')));
+    try {
+      const { blocks, plain } = await parseDocument(file);
+      clear(status);
+      lastText = plain; addText(plain);
+      showDoc(blocks);
+      toast(tr('scan.doc_ready', { name: file.name }), 'success', 2200);
+      textHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) {
+      clear(status);
+      const code = e && e.code;
+      const key = code === 'pdf_pending' ? 'scan.doc_pdf_pending' : code === 'doc_legacy' ? 'scan.doc_legacy' : code === 'too_big' ? 'scan.doc_too_big' : code === 'unsupported' ? 'scan.doc_unsupported' : 'scan.doc_failed';
+      status.append(notice(tr(key), 'warn'));
+    } finally { try { docInput.value = ''; } catch { /* ignore */ } }
+  }
+  docInput.addEventListener('change', () => openDoc(docInput.files && docInput.files[0]));
+  function showDoc(blocks) {
+    sentMode = false; readMode = true; activeTok = null;
+    textHost.classList.add('read-mode', 'doc-mode'); textHost.setAttribute('aria-label', tr('scan.text_hint'));
+    clear(textHost); selected.clear(); update(); clear(status); closeSheet(); hidePop();
+    let any = false;
+    for (const b of blocks) {
+      const tag = ['h1', 'h2', 'h3', 'h4', 'p', 'li'].includes(b.tag) ? b.tag : 'p';
+      const el = h(tag, { class: 'doc-block doc-' + tag, dir: 'auto' });
+      for (const run of b.runs) {
+        const wrap = run.bold ? h('strong', {}) : run.italic ? h('em', {}) : el;
+        if (tokensInto(wrap, run.text)) any = true;
+        if (wrap !== el) el.append(wrap);
+      }
+      if (tag === 'li') {
+        const last = textHost.lastElementChild;
+        const ul = last && last.tagName === 'UL' ? last : h('ul', { class: 'doc-list' });
+        if (!ul.parentNode) textHost.append(ul);
+        ul.append(el);
+      } else textHost.append(el);
+    }
+    markKnown(); tools.hidden = !any; hint.hidden = !any;
+    if (!any) status.append(notice(tr('scan.no_words')));
+    update();
+  }
+
   function showText(text, opts = {}) {
     if (ra) raStop(false);
     sentMode = false;
@@ -144,14 +212,7 @@ export async function render(host, ctx = {}) {
     const lines = text.split(/\r?\n/); let any = false;
     for (const line of lines) {
       const p = h('p', { class: 'ocr-line' });
-      for (const part of line.split(/(\s+)/)) {
-        if (!part) continue;
-        const clean = normalizeTerm(part.replace(/^[^\p{L}]+|[^\p{L}'-]+$/gu, ''));
-        if (/^\s+$/.test(part) || !clean || !/\p{L}/u.test(clean)) { p.append(part); continue; }
-        any = true;
-        const tok = h('span', { role: 'button', tabindex: '0', class: 'tok', lang: 'en', dir: 'ltr', 'aria-pressed': 'false', 'data-w': clean, 'data-short': clean.length < 3 || STOP.has(clean) ? '1' : '' }, part);
-        p.append(tok);
-      }
+      if (tokensInto(p, line)) any = true;
       textHost.append(p);
     }
     markKnown(); tools.hidden = readMode || !any; hint.hidden = !(readMode && any); if (!any) status.append(notice(tr('scan.no_words')));
@@ -436,7 +497,7 @@ export async function render(host, ctx = {}) {
 const onPick = (input) => { const f = input.files && input.files[0]; if (!f) return; Promise.resolve(handleFile(f)).finally(() => { try { input.value = ''; } catch { /* ignore */ } }); };
   camera.addEventListener('change', () => onPick(camera)); gallery.addEventListener('change', () => onPick(gallery));
   const pasteCard = h('section', { class: 'card paste-card' }, h('h2', {}, [icon('keyboard'), tr('scan.paste_or_type')]), h('p', { class: 'muted small' }, tr('scan.paste_lead')), paste,
-      h('div', { class: 'row gap wrap bar' }, h('button', { class: 'btn primary', onclick: () => runPaste() }, [icon('search'), tr('scan.show_words')]), h('button', { class: 'btn', onclick: () => { paste.value = ''; lastText = ''; kvSet('docDraft', null); modeBar.hidden = true; clear(textHost); clear(status); clear(sentOut); sentBar.hidden = true; tools.hidden = true; preview.hidden = true; preview.removeAttribute('src'); selected.clear(); update(); paste.focus(); } }, tr('scan.clear_text'))));
+      h('div', { class: 'row gap wrap bar' }, h('button', { class: 'btn primary', onclick: () => runPaste() }, [icon('search'), tr('scan.show_words')]), h('button', { class: 'btn', type: 'button', onclick: () => docInput.click() }, [icon('doc'), tr('scan.open_doc')]), docInput, h('button', { class: 'btn', onclick: () => { paste.value = ''; lastText = ''; kvSet('docDraft', null); modeBar.hidden = true; clear(textHost); clear(status); clear(sentOut); sentBar.hidden = true; tools.hidden = true; preview.hidden = true; preview.removeAttribute('src'); selected.clear(); update(); paste.focus(); } }, tr('scan.clear_text'))));
   // Article by link: read the page text through a free reader service, then optionally pick the hard words.
   const linkIn = h('input', { class: 'input', type: 'url', dir: 'ltr', placeholder: tr('scan.link_ph'), 'aria-label': tr('scan.article_link'), inputmode: 'url' }); const linkOut = h('div', {});
   const stripMd = (t) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/[*_`>|]+/g, '').replace(/\n{3,}/g, '\n\n').trim();
