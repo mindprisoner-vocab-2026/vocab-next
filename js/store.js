@@ -251,7 +251,7 @@ export async function setStatus(term, status) {
 export async function recordAnswer(term, correct, grade) {
   const settings = await getSettings(); const s = await ensureState(term); const now = Date.now();
   const early = s.reps > 0 && s.due > endOfToday(); // answered before it was due: counts, but grows more gently
-  s.lastReviewed = now;
+  s.lastReviewed = now; await logTerm(term);
   if (correct) {
     s.right++; s.streak++; s.reps++;
     let iv = s.reps === 1 ? 1 : s.reps === 2 ? 3 : Math.round((s.interval || 1) * s.ease * (grade === 'easy' ? 1.3 : 1));
@@ -284,6 +284,11 @@ export async function saveNote(term, text) {
 export async function logActivity(seconds = 0, events = 1) {
   const day = todayKey(); const a = (await dbGet('activity', day)) || { day, seconds: 0, events: 0 };
   a.seconds += seconds; a.events += events; await dbPut('activity', a);
+}
+// كلمات اتمرّنت النهارده (مرة واحدة لكل كلمة): مراجعة أو اختبار أو تدريب، مش بس اللي اتحفظت.
+export async function logTerm(term) {
+  const day = todayKey(); const a = (await dbGet('activity', day)) || { day, seconds: 0, events: 0 };
+  const terms = a.terms || []; if (terms.includes(term)) return; terms.push(term); a.terms = terms; await dbPut('activity', a);
 }
 export async function saveResult(r) { await dbPut('results', { ts: Date.now(), ...r }); await logActivity(r.durationSec || 0, 1); notifyChange(); }
 
@@ -343,7 +348,11 @@ export async function getStats() {
   const [settings, restores] = await Promise.all([getSettings(), kvGet('streakRestores')]);
   return { ...counts, quizzes: quizzes.length, reviews: reviews.length, accuracy: tot ? Math.round((ok / tot) * 100) : 0,
     streak: computeStreak(activity.filter((a) => a.events > 0).map((a) => a.day), { dayOff: settings.dayOff, restores }),
-    studySeconds: activity.reduce((a, d) => a + d.seconds, 0), results, activity, learnedByDay: byDay };
+    studySeconds: activity.reduce((a, d) => a + d.seconds, 0), results, activity, learnedByDay: byDay, practicedByDay: (() => {
+      const m = {}; for (const a of activity) m[a.day] = (a.terms || []).length;
+      const tk = todayKey(); const seen = new Set((activity.find((a) => a.day === tk)?.terms) || []);
+      for (const s of states) if (s.lastReviewed && todayKey(new Date(s.lastReviewed)) === tk) seen.add(s.term);
+      m[tk] = seen.size; return m; })() };
 }
 
 /* ---------- backup / restore ---------- */
