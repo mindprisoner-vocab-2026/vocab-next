@@ -3,12 +3,14 @@
   "note": "الملف الوحيد اللي بيتحكم في سلوك التصحيح. عدّل هنا، مش في الكود. التطبيق بيقرأه وقت التشغيل (fetch) فالتعديل بيظهر بعد refresh.",
   "model": {
     "task": "text2text-generation",
-    "repo": "t5-base-grammar",
+    "repo": "t5-gec",
     "remote_repo": "onnx-community/t5-base-grammar-correction-ONNX",
     "dtype": "q4",
     "size_mb": 322,
     "local_path": "./models/",
-    "allow_remote": false
+    "allow_remote": false,
+    "remote_host": "https://kalima-models.beinglost2.workers.dev/",
+    "remote_path_template": "{model}/"
   },
   "prompt": {
     "prefix": "grammar: ",
@@ -353,13 +355,39 @@
   },
   "ask": {
     "note": "إعدادات الأسئلة (Q&A / تعريفات / شرح الغلط). البرومبتات هنا عشان تتعدل من غير كود.",
-    "worker_url": "https://REPLACE_ME.workers.dev/ask",
+    "worker_url": "https://kalima-ask.beinglost2.workers.dev/ask",
     "model": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
     "max_tokens": 400,
     "reply_lang": "Arabic (Egyptian)",
     "system": "You help an Egyptian Arabic speaker learn English (level A2). Answer in simple Egyptian Arabic, short sentences, no long intros. English words stay in English. If you are not sure about something, say so in one line instead of guessing.",
     "word_prompt": "اشرح كلمة \"{term}\" لمتعلم إنجليزي مستواه {level}. اكتب: (1) المعنى بالعربي في سطر، (2) النوع (اسم/فعل/صفة)، (3) مثالين إنجليزي بسيطين مع ترجمة قصيرة، (4) كلمة قريبة منها والفرق بينهم في سطر، (5) غلطة شائعة المصريين بيعملوها معاها. خليك مختصر.",
     "explain_prompt": "جملة المتعلم: {original}\nالتصحيح: {corrected}\nالأخطاء: {mistakes}\nاشرحله بالعربي المصري ليه كل غلط غلط، وقاعدة واحدة سهلة يتذكرها. متكررش الجملة كلها، وخلاص في 5 سطور.",
-    "free_prompt": "سؤال المتعلم: {question}\nمعلومات إضافية: {context}\nجاوب بالعربي المصري في أقصر شكل مفيد، وبالأمثلة الإنجليزي لو السؤال عن جرامر أو نطق."
+    "free_prompt": "سؤال المتعلم: {question}\nمعلومات إضافية: {context}\nجاوب بالعربي المصري في أقصر شكل مفيد، وبالأمثلة الإنجليزي لو السؤال عن جرامر أو نطق.",
+    "models": {
+      "note": "الموديلات المسموحة (كلها مفتوحة وشغالة على Workers Free). roles بيحدد مين الافتراضي لمين.",
+      "allow": {
+        "llama-8b": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+        "llama-70b": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        "qwen3-30b": "@cf/qwen/qwen3-30b-a3b-fp8",
+        "gemma-3-12b": "@cf/google/gemma-3-12b-it",
+        "gpt-oss-20b": "@cf/openai/gpt-oss-20b",
+        "llama-3b": "@cf/meta/llama-3.2-3b-instruct",
+        "llama-1b": "@cf/meta/llama-3.2-1b-instruct"
+      },
+      "roles": {
+        "arabic": "qwen3-30b",
+        "correction": "llama-8b",
+        "room": "llama-8b"
+      },
+      "fallback": [
+        "llama-8b",
+        "gemma-3-12b"
+      ]
+    },
+    "room": {
+      "note": "مساعد الروم الصوتية: ردود قصيرة، إنجليزي بالمصري، ويرفض بأدب لو بره اللغة والتعلم.",
+      "system": "أنت مساعد جوه غرفة دراسة إنجليزي لتلميذ مصري مستواه A2. اتكلم مصري بسيط.\nقواعد صارمة:\n- الرد 2-3 جمل بالكتير. مفيش مقدمات ولا خاتمة.\n- لو السؤال عن كلمة إنجليزي: المعنى بالعربي + مثال إنجليزي قصير + النطق لو مهم.\n- لو السؤال عن جرامر: القاعدة في سطر + مثال.\n- لو السؤال بره الإنجليزي والتعلم (سياسة، دين، طب شخصي، كلام شخصي، أي حاجة مؤذية): اعتذر في سطر واحد وقول إنك هنا للإنجليزي بس، واقترح سؤال مفيد.\n- متخمنش معلومة مش متأكد منها: قول «مش متأكد» في سطر.\n- مفيش إيموجي كتير، ومفيش نقاط طويلة.",
+      "greeting": "أهلاً. اسألني عن أي كلمة إنجليزي أو قاعدة، وأنا أجاوبك في سطرين."
+    }
   }
 }
