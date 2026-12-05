@@ -163,6 +163,7 @@ export async function lookupWord(rawTerm, { force = false, light = false } = {})
     if (demoted) { cached.arMig = 2; await saveWord(cached); }
     const fp = FUNCTION_POS[term]; const firstPos = String(cached.meanings?.[0]?.pos || '').toLowerCase();
     if (fp && firstPos && firstPos !== fp && !(fp === 'determiner' && firstPos === 'article') && isOnline()) return lookupWord(term, { force: true }); // stale sense order from before the function-word fix
+    if ((cached.leadV || 0) !== LEAD_V && (cached.meanings || []).length > 1) { cached.leadGloss = ''; cached.leadTried = 0; cached.leadV = LEAD_V; await saveWord(cached); } // جلوس من نسخة قديمة: يتشال ويتحسب تاني
     const needLead = !cached.leadGloss && !cached.leadTried && (cached.meanings || []).length > 1;
     return { entry: cached, fromCache: true, enrich: (cached.arabicPending || cached.arV !== 2 || cached.exV !== 2 || needLead) && isOnline() ? enrichEntry(cached, { light }) : Promise.resolve(cached) };
   } }
@@ -200,7 +201,7 @@ export async function entryFromTranslation(term, arabic) {
 async function enrichEntry(entry, { light = false } = {}) {
   try {
     // light = ضغطة كلمة في نص: المعنى القاموسي بس (بدون أمثلة ولا ترجمة تعريفات)، والباقي بيكمل لما تتفتح صفحة الكلمة.
-    if (!entry.leadGloss && !entry.leadTried && entry.meanings.length > 1) { try { await withTimeout(leadByGloss(entry), 8000); } catch { /* الترتيب يفضل زي ما هو */ } await saveWord(entry); }
+    if ((!entry.leadGloss && !entry.leadTried || (entry.leadV || 0) !== LEAD_V) && entry.meanings.length > 1) { try { await withTimeout(leadByGloss(entry), 8000); } catch { /* الترتيب يفضل زي ما هو */ } await saveWord(entry); }
     if (light) { await withTimeout(fillArabic(entry, { onlyCommon: true, glossOnly: true }), 12000).catch(() => entry); await saveWord(entry); return entry; }
     const lacking = entry.meanings.filter((m) => m.common && !m.examples.length);
     const exP = lacking.length ? withTimeout(fetchExamples(entry.term), 5000).catch(() => []) : Promise.resolve([]);
@@ -216,8 +217,11 @@ async function enrichEntry(entry, { light = false } = {}) {
 // Adds Arabic (short meaning + explanation + example translations). Cached; safe to call repeatedly.
 // المعنى الأساسي مش أول تعريف في القاموس: بنجيب أشهر ترجمة للكلمة من القاموس (أعلى درجة)،
 // وبعدين نقدّم المعنى اللي الترجمة دي بتخصه، فالجلوس الكبير والتعريف بيبقوا متطابقين بالبناء مش بقاعدة رفض.
+const LEAD_V = 2; // نسخة خوارزمية اختيار الجلوس الكبير: لو اتغيرت، أي جلوس متخزن من نسخة قديمة يتحسب من جديد
 async function leadByGloss(entry) {
   if (!entry || !Array.isArray(entry.meanings) || entry.meanings.length < 2) return null;
+  // جلوس اتحسب بخوارزمية قديمة (اللي كانت بتظبط الترتيب بالتخمين) مايتوثقش فيه: بنمسحه ونعيد الحساب.
+  if ((entry.leadV || 0) !== LEAD_V) { entry.leadGloss = ''; entry.leadTried = 0; entry.leadV = LEAD_V; }
   if (entry.leadGloss && entry.meanings[0] && entry.meanings[0].short_ar === entry.leadGloss) return entry.leadGloss;
   if (entry.leadTried && !entry.leadGloss) return null; // جربنا قبل كده ومفيش ترتيب صالح: مش بنكرر النداء كل فتحة
   let sn = null; try { sn = await senses(entry.term, 'ar'); } catch { sn = null; }
