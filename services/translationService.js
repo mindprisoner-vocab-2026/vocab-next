@@ -95,18 +95,27 @@ export async function glossPick(term, meanings, tl = 'ar') {
     const p = POS_MAP[String(m.pos || '').toLowerCase()] || String(m.pos || '').toLowerCase();
     const k = seenPos[p] = (seenPos[p] ?? -1) + 1;
     if (!single) return { gloss: idx === 0 && sn.whole ? sn.whole : '', src: 'dict' };
-    // ترتيب ثابت (درجة، وبعدها نص المعنى): نفس الكلمة بتاخد نفس المعنى في كل نداء وفي كل جهاز.
-    const list = (sn.pos[p] || []).filter((x) => x.score > 0.0001 || k === 0)
-      .slice().sort((a, b) => (b.score - a.score) || (a.gloss < b.gloss ? -1 : a.gloss > b.gloss ? 1 : 0));
+    const list = (sn.pos[p] || []).filter((x) => x.score > 0.0001 || k === 0);
     if (!list.length) return { gloss: '', src: 'dict' };
     const text = new Set(toks(m.def_en).concat((m.synonyms || []).flatMap(toks)));
-    // الأول: المعنى اللي ترجمته العكسية فيها كلمة من التعريف/المرادفات (تطابق معنى حقيقي).
-    const hit = list.find((x) => !used.has(x.gloss) && x.rev.some((r) => r !== term.toLowerCase() && text.has(r)));
-    if (hit) { used.add(hit.gloss); return { gloss: hit.gloss, src: 'dict' }; }
-    if (k > 0) return { gloss: '', src: 'dict' };
-    // مفيش تطابق: بنعرض أول بديل بس معلَّم «ترجمة آلية» — معنى غلط بيبان كأنه مضبوط أسوأ.
-    const first = list[0]; if (!first) return { gloss: '', src: 'dict' };
-    used.add(first.gloss); return { gloss: first.gloss, src: 'mt' };
+    // ترتيب ثابت (درجة المزوّد، وبعدها نص المعنى): نفس الكلمة بتاخد نفس المعنى في كل نداء وفي كل جهاز.
+    const scored = list.map((x) => ({ ...x, m: x.rev.filter((r) => r !== term.toLowerCase() && text.has(r)).length }))
+      .sort((a, b) => (b.score - a.score) || (a.gloss < b.gloss ? -1 : a.gloss > b.gloss ? 1 : 0));
+    if (!scored.length) return { gloss: '', src: 'dict' };
+    let pick = null;
+    if (k === 0) {
+      // الأولوية لدرجة المزوّد (بتعكس الاستخدام الشائع: light صفة ← خفيف مش هين)،
+      // وتطابق المعنى بياخد الأولوية بس لو درجته قريبة (١٠٠×) من الأعلى.
+      pick = scored[0];
+      const best = scored.filter((x) => x.m > 0).sort((a, b) => (b.m - a.m) || (b.score - a.score) || (a.gloss < b.gloss ? -1 : 1))[0];
+      if (best && best.score * 100 >= pick.score) pick = best;
+    } else {
+      pick = scored.find((x) => x.m > 0 && !used.has(x.gloss)) || null;
+    }
+    if (!pick) return { gloss: '', src: 'dict' };
+    used.add(pick.gloss);
+    // مش متطابق مع التعريف = مش متأكدين من المعنى: بنعرضه بشارة «معنى غير مؤكد» بدل ما يبان مضبوط.
+    return { gloss: pick.gloss, src: pick.m > 0 ? 'dict' : 'unsure' };
   });
 }
 export async function glossesFor(term, meanings, tl = 'ar') {
