@@ -71,8 +71,11 @@ const greeting = () => {
   return tr('home.21');
 };
 
+// أول حساب: نص قصير جاهز بدل شاشة فاضية. كلماته شائعة وبسيطة وبتطلّع معاني كويسة.
+const FRESH_SAMPLE = 'Every spring the town holds a small fair by the bank of the river. Lanterns hang above the stalls, and the air smells of bread and rain. My sister buys a paper kite; I buy nothing and watch the water.';
+
 export async function render(host) {
-  let recent = (await kvGet('recent')) || []; const stats = await getStats();
+  let recent = (await kvGet('recent')) || []; const stats = await getStats(); const isFresh = !(stats.learning + stats.learned);
   const recentBlock = () => {
     const box = h('div', { class: 'home-recent' });
     const paint = () => {
@@ -176,5 +179,14 @@ export async function render(host) {
     askHost.append(h('a', { class: 'card home-ask-line', href: '#/ask', style: 'display:flex;gap:.55rem;align-items:center;text-decoration:none' },
       icon('chat'), h('span', {}, tr('home.ask_new', { n: total, w: ups[0].word }))));
   } catch { /* offline */ } })();
-  host.append(hero, askHost, today, tipStrip, quick, wotdHost, socialHost, migHost, tipsHost);
+  // أول حساب: الكروت كلها أصفار، فبدلها بلوك واحد: نص قصير جاهز + زر «الصق نصك».
+  const freshHost = h('section', { class: 'card home-start' },
+    h('h2', {}, [icon('sparkles'), tr('home.start_h')]),
+    h('p', { class: 'muted small' }, tr('home.start_lead')),
+    h('a', { class: 'btn primary big wide', href: '#/scan', onclick: () => sessionStorage.setItem('kFocusPaste', '1') }, [icon('keyboard'), tr('home.start_paste')]),
+    h('div', { class: 'home-sample' },
+      h('span', { class: 'lbl' }, tr('home.start_sample_lbl')),
+      h('blockquote', { class: 'sample-text', dir: 'ltr', lang: 'en' }, FRESH_SAMPLE),
+      h('button', { class: 'btn wide', type: 'button', onclick: () => { sessionStorage.setItem('kSampleText', FRESH_SAMPLE); location.hash = '#/scan'; } }, [icon('doc'), tr('home.start_sample_btn')])));
+  host.append(hero, askHost, isFresh ? freshHost : today, tipStrip, quick, wotdHost, socialHost, migHost, isFresh ? null : tipsHost);
 }
