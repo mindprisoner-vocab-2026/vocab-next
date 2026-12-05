@@ -1383,4 +1383,11 @@ export default {
   "wc.pron_perfect": "Everything was heard right.",
   "ls.done": "That was the whole list.",
   "ls.again": "Start again",
+  "cm.room_title": "Voice room",
+  "cm.room_lead": "Talk to your friend by voice, with nobody else listening. The audio goes straight from your device to theirs.",
+  "cm.room_make": "Make a voice room",
+  "cm.room_enter": "Enter the room",
+  "cm.room_copy": "Copy room link",
+  "cm.room_copied": "Room link copied. Send it to your friend.",
+  "cm.room_note": "The link is the room key: whoever has it can join. Do not send it to someone you do not want listening.",
 };
