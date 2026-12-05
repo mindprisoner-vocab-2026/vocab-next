@@ -32,6 +32,7 @@ const routes = {
   account: () => import('./pages/community.js').then((m) => m.renderAccount),
   sessions: () => import('./pages/sessions.js').then((m) => m.render),
   room: () => import('./pages/room.js').then((m) => m.render),
+  rooms: () => import('./pages/rooms.js').then((m) => m.render),
   listen: () => import('./pages/listen.js').then((m) => m.render),
   ask: () => import('./pages/ask.js').then((m) => m.render),
   doc: () => import('./pages/scan.js').then((m) => (host, ctx) => m.render(host, { ...ctx, doc: ctx.arg })),
@@ -41,7 +42,7 @@ const routes = {
   settings: () => import('./pages/settings.js').then((m) => m.render),
   writing: () => import('./pages/writing.js').then((m) => m.render),
 };
-const TITLES = {'': 'title.home', home: 'title.home', word: 'title.word', list: 'title.list', lists: 'title.lists', quiz: 'title.quiz', review: 'title.review', practice: 'title.practice', progress: 'title.progress', sessions: 'title.sessions', room: 'title.sessions', listen: 'title.listen', community: 'title.friends', friends: 'title.friends', scan: 'title.text', doc: 'title.text', account: 'title.account', ask: 'title.ask', coach: 'title.coach', challenge: 'title.challenge', appearance: 'title.appearance', gallery: 'title.gallery', help: 'title.help', writing: 'title.writing'};
+const TITLES = {'': 'title.home', home: 'title.home', word: 'title.word', list: 'title.list', lists: 'title.lists', quiz: 'title.quiz', review: 'title.review', practice: 'title.practice', progress: 'title.progress', sessions: 'title.sessions', room: 'title.sessions', rooms: 'title.rooms', listen: 'title.listen', community: 'title.friends', friends: 'title.friends', scan: 'title.text', doc: 'title.text', account: 'title.account', ask: 'title.ask', coach: 'title.coach', challenge: 'title.challenge', appearance: 'title.appearance', gallery: 'title.gallery', help: 'title.help', writing: 'title.writing'};
 const main = () => document.getElementById('app');
 let renderToken = 0;
 export function parseHash() {
