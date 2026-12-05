@@ -1,6 +1,7 @@
 // صوت من عندنا: الكلمة أو السطر بيتقرا من مقطع MP3 بيعدي على بروكسي kproxy، مش من صوت الجهاز.
 // المقطع بيتحفظ على الجهاز أول مرة (base64 صغير) فبعد كده بيشتغل من غير نت، ومش بيتحمّل تاني.
 import { kUrl } from './proxy.js';
+import { isBlocked, noteBlocked } from './dataSaver.js';
 
 const PREFIX = 'tts3:';
 const CAP = 120; // أقصى عدد مقاطع محفوظة على الجهاز (المقطع ≈ ١٥ كيلوبايت)
@@ -70,7 +71,7 @@ export async function probeRoute() {
 }
 
 // تحميل مسبق: بيتنادى وقت عرض الكلمة عشان أول دوسة تبقى جاهزة.
-export async function prefetchRemote(lang, text) { if (!remoteReady()) return ''; return cachedSrc(lang, text) || download(lang, text); }
+export async function prefetchRemote(lang, text) { if (isBlocked('audio')) { noteBlocked('audio'); return ''; } if (!remoteReady()) return ''; return cachedSrc(lang, text) || download(lang, text); }
 
 // المقطع جاهز للتشغيل (من الكاش أو من الشبكة) — بيرجّع data URL أو '' لو مش متاح.
 export async function remoteSrc(lang, text) {
