@@ -1383,4 +1383,11 @@ export default {
   "wc.pron_perfect": "Tout a été bien entendu.",
   "ls.done": "C’était toute la liste.",
   "ls.again": "Recommencer",
+  "cm.room_title": "Salon vocal",
+  "cm.room_lead": "Parlez avec votre ami en vocal, sans que personne d’autre écoute. Le son va directement de votre appareil au sien.",
+  "cm.room_make": "Créer un salon vocal",
+  "cm.room_enter": "Entrer dans le salon",
+  "cm.room_copy": "Copier le lien du salon",
+  "cm.room_copied": "Lien du salon copié. Envoyez-le à votre ami.",
+  "cm.room_note": "Le lien est la clé du salon : quiconque l’a peut entrer. Ne l’envoyez pas à quelqu’un que vous ne voulez pas écouter.",
 };
