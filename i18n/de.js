@@ -1,4 +1,6 @@
 export default {
+  "lists.tap_status_aria": "Status von {w} zwischen lernen und gelernt wechseln",
+  "lists.tap_status_title": "Tippen, um den Status zu ändern",
   "qz.nodef": "Für diese Wörter gibt es noch keine echte Bedeutung im Wörterbuch, deshalb frage ich sie nicht ab, bis wir eine haben. Versuch ein anderes Wort oder öffne es online, damit ich die Bedeutung holen kann.",
   "a11y.skip": "Zum Inhalt springen",
   "a11y.home": "Kalima, Startseite",
