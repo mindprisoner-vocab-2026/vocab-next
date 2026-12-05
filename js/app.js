@@ -207,6 +207,7 @@ async function boot() {
   if (/access_token=|refresh_token=|[?&](code|token_hash|token|error)=/.test(location.href)) { try { const C = await import('../services/community.js'); const r = await C.emailLinkFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('cm.link_failed'), 'error'); } } catch { /* ignore */ } }
   if (/[?&](code|error)=/.test(location.search)) { try { const C = await import('../services/community.js'); const r = await C.googleFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('err.google'), 'error'); } } catch { /* ignore */ } }
   window.addEventListener('hashchange', route); route(); setTimeout(() => import('../components/whatsNew.js').then((m) => m.maybeShowWhatsNew()).catch(() => {}), 1600); setTimeout(() => import('../services/cloudBackup.js').then((m) => m.autoBackupIfDue()).catch(() => {}), 8000);
+  setTimeout(() => import('../services/notifyCenter.js').then((m) => m.syncPrefs()).catch(() => {}), 12000);
   document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = document.getElementById('search-input'); if (i) { e.preventDefault(); i.focus(); } else location.hash = '#/'; } });
   if ('serviceWorker' in navigator) {
     // One-time cleanup: drop any worker registered for this app that is not the current script.
