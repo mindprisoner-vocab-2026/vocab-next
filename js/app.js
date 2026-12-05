@@ -61,7 +61,7 @@ async function route() {
   clear(host); const loader = routes[name]; if (!loader) { host.append(notice(t('err.page_missing'), 'error'), h('a', { class: 'btn', href: '#/' }, t('nav.home'))); return; }
   host.append(spinner(t('loading.page')));
   try {
-    if (await staleBuild()) { location.reload(); return; }
+    if (!window.__listenActive && await staleBuild()) { location.reload(); return; }
     await syncDocTheme(name);
     const render = await loader(); if (token !== renderToken) return; clear(host);
     await render(host, { arg, params });
@@ -182,7 +182,7 @@ async function boot() {
     let reloaded = false; const hadController = !!navigator.serviceWorker.controller; // أول تثبيت: مفيش داعي نعيد تحميل الصفحة وهي شغالة
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (reloaded || !hadController) return;
-      if (['room', 'coach', 'quiz', 'practice', 'review', 'challenge', 'listen'].includes(parseHash().name)) return; // مكالمة أو تمرين شغّال: ما نقطعوش. التحميل بيحصل عند أول تنقل بعده (staleBuild).
+      if (['room', 'coach', 'quiz', 'practice', 'review', 'challenge', 'listen'].includes(parseHash().name) || window.__listenActive) return; // مكالمة أو تمرين شغّال: ما نقطعوش. التحميل بيحصل عند أول تنقل بعده (staleBuild).
       reloaded = true; location.reload();
     });
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
