@@ -1,5 +1,6 @@
 import { kUrl, audioUrl } from './proxy.js';
 import { remoteLang, playRemote, stopRemote } from './ttsAudio.js';
+import { isBlocked, noteBlocked } from './dataSaver.js';
 // Pronunciation. Order: (1) real recorded audio (from the saved word, else fetched from dictionaryapi.dev, US/UK where available),
 // played through a normal audio element; (2) only if no recording exists, the best available local browser voice.
 // The chosen accent ('us' | 'uk' | 'au' | 'in') applies to every spoken word and sentence in the app.
@@ -94,6 +95,8 @@ function warmAudio(src) {
 }
 // Call when a word is shown: makes its next tap instant.
 export function prewarm(word, _accent, audio = {}) {
+  // وضع توفير البيانات: مفيش تحميل صوت ولا تجهيز مسبق. الصوت بيشتغل بس لما المستخدم يدوس «اسمع».
+  if (isBlocked('audio')) { noteBlocked('audio'); return; }
   const accent = pref; const recKey = accent === 'us' ? 'us' : 'uk';
   const src = audio?.[recKey] || audio?.us || audio?.uk; if (src) { warmAudio(src); return; }
   recordedAudio(word).then((a) => { const s = a && (a[recKey] || a.any || a.us || a.uk); if (s) warmAudio(s); }).catch(() => {});
