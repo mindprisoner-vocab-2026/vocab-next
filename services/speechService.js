@@ -78,13 +78,14 @@ function ttsNow(text, lang, rate = 0.92) {
 }
 const tts = ttsNow;
 // Speak one utterance and resolve when it ends (or after a safe timeout). Used by listen mode.
+export const speechStats = { started: 0 };
 export function say(text, lang = 'en-US', rate = 0.9) {
   if (lang.toLowerCase().startsWith('en')) lang = accentLang();
   return new Promise((res) => {
     if (!speechSupported()) return res();
     const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = rate;
     const vs = speechSynthesis.getVoices(); const v = lang.startsWith('en') ? pickVoice(lang) : (vs.find((x) => x.lang.replace('_', '-').toLowerCase() === lang.toLowerCase()) || vs.find((x) => x.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()))); if (v) u.voice = v;
-    const t = setTimeout(res, Math.min(9000, 1800 + text.length * 110)); const done = () => { clearTimeout(t); res(); }; u.onend = done; u.onerror = done; try { speechSynthesis.resume(); } catch { /* ignore */ } speechSynthesis.speak(u);
+    const t = setTimeout(res, Math.min(9000, 1800 + text.length * 110)); const done = () => { clearTimeout(t); res(); }; u.onstart = () => { speechStats.started++; }; u.onend = done; u.onerror = done; try { speechSynthesis.resume(); } catch { /* ignore */ } speechSynthesis.speak(u);
   });
 }
 // Play a recording. If it has not started within ~0.8 s, switch to the local voice so the tap never feels dead.
