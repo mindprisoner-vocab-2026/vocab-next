@@ -34,7 +34,7 @@ main{max-width:1000px;margin:0 auto;padding:12px 14px;outline:none}
 .reminder[hidden],.offline-banner[hidden]{display:none}
 .tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--surface);border-top:1px solid var(--border);z-index:30;padding-bottom:env(safe-area-inset-bottom)}
 .tabs a{flex:1;text-align:center;text-decoration:none;color:var(--muted);padding:8px 2px;font-size:1.25rem;display:flex;flex-direction:column;line-height:1.2}
-.tabs a span{font-size:.7rem;font-weight:600}.tabs a[aria-current]{color:var(--primary);background:rgba(59,100,232,.08)}
+.tabs a span{font-size:.7rem;font-weight:600}.tabs a[aria-current]{color:var(--primary);background:var(--primary-soft)}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:12px 0;box-shadow:var(--shadow)}
 .row{display:flex;align-items:center}.gap{gap:10px}.wrap{flex-wrap:wrap}.between{justify-content:space-between}.grow{flex:1;min-width:0}.bar{margin:10px 0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:650;cursor:pointer;text-decoration:none}
@@ -131,7 +131,8 @@ h2{font-size:var(--fs-lg);font-weight:650;margin:0 0 var(--s2);display:flex;alig
 .card{padding:var(--s4);margin:var(--s3) 0;border-radius:var(--radius);box-shadow:var(--shadow)}
 .btn{border-radius:10px;font-weight:600;padding:8px 14px;min-height:44px}
 .btn.primary{box-shadow:none}
-.tabs{box-shadow:0 -1px 0 var(--border);padding-top:2px}
+.tabs{box-shadow:0 -1px 0 var(--border);padding-top:2px;transition:opacity .22s ease,transform .22s ease}
+.tabs.nav-min{opacity:0;pointer-events:none;transform:translateY(10px)}
 .tabs a{font-size:1rem;padding:8px 2px 6px;gap:2px;align-items:center;min-height:56px;justify-content:center}
 .tabs a .ico{width:24px;height:24px}.tabs a span{font-size:.6875rem;font-weight:600}
 .tabs a[aria-current]{background:none;color:var(--primary)}.tabs a[aria-current] .ico{stroke-width:2.2}
