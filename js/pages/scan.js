@@ -190,6 +190,9 @@ export async function render(host, ctx = {}) {
   }
   // Builds the tappable word tokens inside any element. Shared by the pasted text and the document reader,
   // so a word behaves the same wherever it came from.
+
+  // اتجاه السطر من أول حرف قوي فيه. dir=auto مش بينفع هنا لأن كل كلمة span معزول، فال-auto بيرجع ltr.
+  const dirOf = (t) => { const m = String(t || '').match(/[\p{L}]/u); if (!m) return 'ltr'; return /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(m[0]) ? 'rtl' : 'ltr'; };
   function tokensInto(parent, text) {
     let any = false;
     for (const part of String(text).split(/(\s+)/)) {
@@ -256,7 +259,7 @@ export async function render(host, ctx = {}) {
       }
       if (b.tag === 'page') { const sep = h('div', { class: 'doc-page-sep' }, tr('scan.page_n', { n: arNum(b.n) })); sep.dataset.bi = bi; sep.dataset.pn = String(b.n); textHost.append(sep); continue; }
       const tag = ['h1', 'h2', 'h3', 'h4', 'p', 'li'].includes(b.tag) ? b.tag : 'p';
-      const el = h(tag, { class: 'doc-block doc-' + tag, dir: 'auto', 'data-bi': bi });
+      const el = h(tag, { class: 'doc-block doc-' + tag, dir: dirOf(b.runs.map((r) => r.text).join('')), 'data-bi': bi });
       for (const run of b.runs) {
         const wrap = run.bold ? h('strong', {}) : run.italic ? h('em', {}) : el;
         if (tokensInto(wrap, run.text)) any = true;
@@ -284,7 +287,7 @@ export async function render(host, ctx = {}) {
     clear(textHost); selected.clear(); update(); clear(status); closeSheet(); hidePop();
     const lines = text.split(/\r?\n/); let any = false;
     for (const line of lines) {
-      const p = h('p', { class: 'ocr-line', dir: 'auto' });
+      const p = h('p', { class: 'ocr-line', dir: dirOf(line) });
       if (tokensInto(p, line)) any = true;
       textHost.append(p);
     }
