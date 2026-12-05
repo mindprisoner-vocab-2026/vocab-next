@@ -1120,3 +1120,19 @@ html:not([lang=ar]) .tabs a span{line-height:1.35!important;padding-top:1px}
 
 /* الضغط الطويل على كلمة في وضع القراءة: منع قايمة النسخ الأصلية من خطف الإيماءة */
 .read-mode .tok{-webkit-touch-callout:none}
+
+/* اسمع وانت ماشي */
+.ls-player .ls-word { font-size: 1.9rem; font-weight: 700; line-height: 1.35; margin: .35rem 0 .15rem; word-break: break-word; }
+.ls-player .ls-ar { font-size: 1.2rem; color: var(--muted); min-height: 1.7em; }
+.ls-player .ls-btns { display: flex; gap: .5rem; flex-wrap: wrap; margin: .8rem 0; }
+.ls-player .ls-btns .btn { flex: 1 1 auto; }
+
+/* لوحة النطق: الدرجة + الحروف اللي متسمعتش صح */
+.pron-wrap { display: flex; flex-direction: column; gap: .4rem; width: 100%; }
+.pron-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: .6rem .7rem; font-size: .95rem; }
+.pron-panel[hidden] { display: none; }
+.pron-score { font-weight: 700; }
+.pron-word { font-size: 1.35rem; letter-spacing: .06em; font-weight: 600; margin: .15rem 0; }
+.pron-word .bad { color: var(--bad); text-decoration: underline wavy var(--bad); }
+.pron-heard { color: var(--muted); font-size: .85rem; }
+.pron-note { color: var(--muted); font-size: .85rem; }
