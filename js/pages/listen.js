@@ -4,7 +4,7 @@
 import { icon } from '../../components/icons.js';
 import { h, clear, notice } from '../dom.js';
 import { getLists, termsOfLists, getWord } from '../store.js';
-import { speechSupported, say, stopSpeaking, accentLang } from '../../services/speechService.js';
+import { speechSupported, say, stopSpeaking, accentLang, speechStats } from '../../services/speechService.js';
 import { t as tr, num } from '../i18n.js';
 
 // مقطع صامت قصير بيلف على نفسه: دوره إنه يخلّي المتصفح شايف إن في صوت شغال.
@@ -21,6 +21,7 @@ export async function render(host, { params } = {}) {
 
   let playing = false, stopped = false, idx = 0, items = [], listName = '';
   let withExamples = true;
+  let voiceChecked = false, noVoice = false;
   let gen = 0;          // كل تشغيل بياخد رقم، والتشغيل القديم بيقف أول ما الرقم يتغيّر
   let keep = null;      // the silent looping element
   let wake = null;      // resolves an in-flight pause so the loop stops waiting
@@ -68,8 +69,13 @@ export async function render(host, { params } = {}) {
     while (playing && idx < items.length && my === gen) {
       const it = items[idx];
       draw(); meta(it);
+      const st0 = speechStats.started, t0 = Date.now();
       await say(it.term, accentLang(), 0.9);
       if (!playing || my !== gen) break;
+      if (!voiceChecked) { // أول كلمة خلصت من غير ما الصوت يبدأ وبسرعة مش معقولة = الجهاز مالوش صوت
+        voiceChecked = true;
+        if (speechStats.started === st0 && Date.now() - t0 < 700) { playing = false; gen++; stopSpeaking(); stopKeepAlive(); noVoice = true; draw(); return; }
+      }
       await wait(550); if (!playing || my !== gen) break;
       if (it.ar) { await say(it.ar, 'ar', 0.95); if (!playing || my !== gen) break; await wait(250); }
       if (withExamples && it.ex) { if (!playing || my !== gen) break; await say(it.ex, accentLang(), 0.95); if (!playing || my !== gen) break; await wait(350); }
@@ -81,6 +87,7 @@ export async function render(host, { params } = {}) {
 
   function draw() {
     if (!view) return;
+    if (noVoice) { clear(view); view.append(notice(tr('ls.no_voice', { lang: accentLang() }), 'warn'), h('div', { class: 'ls-btns' }, h('button', { class: 'btn', onclick: () => stop() }, tr('ls.exit')))); return; }
     const done = idx >= items.length;
     const it = done ? items[items.length - 1] : items[idx];
     clear(view);
@@ -96,7 +103,7 @@ export async function render(host, { params } = {}) {
       h('p', { class: 'muted small' }, tr('ls.hint')),
       h('button', { class: 'btn', onclick: () => stop() }, tr('ls.exit')));
   }
-  function restart() { idx = 0; playing = true; startKeepAlive(); handlers(); meta(items[0]); draw(); loop(); }
+  function restart() { idx = 0; voiceChecked = false; noVoice = false; playing = true; startKeepAlive(); handlers(); meta(items[0]); draw(); loop(); }
 
   function pause() { playing = false; gen++; wake?.(); stopSpeaking(); meta(items[idx]); draw(); }
   function resume() {
