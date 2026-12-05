@@ -538,7 +538,7 @@ export default {
   "scan.searching_dict": "Wörterbuch wird durchsucht…",
   "scan.no_def": "Keine Definition.",
   "scan.tr_retry": "Die Bedeutung kam nicht. Zum erneuten Versuch tippen.",
-  "scan.cut_notice": "Der Text ist lang: {n} von {m} Wörtern geladen.",
+  "scan.cut_notice": "Der Text ist lang: {shown} von {total} Wörtern geladen.",
   "scan.load_more": "Rest laden",
   "scan.cut_done": "Der ganze Text ist geladen.",
   "wc.mt_gloss": "maschinelle Übersetzung",
