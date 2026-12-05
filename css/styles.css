@@ -1183,3 +1183,8 @@ body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;p
 /* ٧ تابات: على الموبايل الضيق نقلل الهوامش الجانبية بس، من غير ما نصغّر الخط أو هدف الضغط (≥ ٤٤ بكسل عرض) */
 @media(max-width:480px){.tabs{padding-left:2px;padding-right:2px}.tabs a{margin:0 1px;padding-left:0;padding-right:0;min-width:0}.tabs a span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:clip}}
 @media(max-width:480px){.tabs{left:6px;right:6px}html:not([lang=ar]) .tabs a span,html[lang=de] .tabs a span{font-size:10px!important;letter-spacing:0}}
+.ls-mini{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:29;display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 24px -10px rgba(15,23,42,.4)}
+.ls-mini[hidden]{display:none}
+.ls-mini-word{flex:1;min-width:0;display:flex;align-items:center;gap:6px;color:var(--text);text-decoration:none;font-weight:700}
+.ls-mini-word span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-mini .btn{min-height:40px}
