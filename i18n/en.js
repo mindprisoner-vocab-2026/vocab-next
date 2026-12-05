@@ -537,6 +537,7 @@ export default {
   "scan.dict_needs_net": "Dictionary search needs a connection.",
   "scan.searching_dict": "Searching the dictionary…",
   "scan.no_def": "No definition.",
+  "scan.tr_retry": "The meaning didn't load. Tap to try again.",
   "scan.open_full_card": "Open the full word card",
   "scan.word_not_found": "I couldn't find this word.",
   "scan.search_dict": "Search the dictionary",
