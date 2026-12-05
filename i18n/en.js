@@ -1500,7 +1500,7 @@ export default {
   "rm.s_offline": "The connection to the room was lost.",
   "rm.s_connecting": "Setting up the connection…",
   "rm.someone": "Someone in the room",
-  "rm.shared_toast": "{n} shared a document.",
+  "rm.shared_toast": "{who} shared a document.",
   "rm.tap_audio": "Tap the screen to hear the audio.",
   "rm.open_fail": "Could not open the room: {m}",
   "rm.opening": "Opening…",
