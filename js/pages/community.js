@@ -50,6 +50,7 @@ function roomCard() {
         h('a', { class: 'btn', style: 'flex:1 1 0;min-width:0;text-align:center', href: '#/ask' }, [icon('chat'), ' ' + tr('as.title')])),
       h('p', { class: 'muted small', style: 'margin:.6rem 0 .4rem' }, tr('cm.room_lead')),
       c ? h('div', { class: 'row gap wrap', style: 'align-items:center' }, h('span', { class: 'badge', dir: 'ltr' }, c), h('button', { class: 'btn', onclick: () => copy(roomLink(c), tr('cm.room_copied')) }, [icon('share'), ' ' + tr('cm.room_copy')])) : null,
+      h('div', { class: 'row gap wrap', style: 'margin:.5rem 0 0' }, h('a', { class: 'btn', href: '#/rooms' }, [icon('users'), ' ' + tr('rm.pub_browse')])),
       h('p', { class: 'muted small', style: 'margin:.5rem 0 0' }, tr('cm.room_note')));
   };
   draw();
