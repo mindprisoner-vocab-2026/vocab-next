@@ -60,7 +60,7 @@ export function joinVoiceRoom({ room, me, name, onPeers, onStatus, onRemoteStrea
   }
 
   function signal(to, body) {
-    send(ws, topic, 'broadcast', { type: 'broadcast', event: 'sig', payload: { from: me, to, ...body } }, ++ref);
+    send(ws, topic, 'broadcast', { type: 'broadcast', event: 'sig', payload: { from: me, to, name: name || '', ...body } }, ++ref);
   }
 
   async function offer(id) {
@@ -84,7 +84,8 @@ export function joinVoiceRoom({ room, me, name, onPeers, onStatus, onRemoteStrea
       if (p.t === 'offer') {
         await answer(p.from, p.sdp);
         // اللي بيعرض هو اللي بيبدأ، والرد بيوصله على نفس القناة.
-        if (p.sdp && !remote.has(p.from)) { remote.set(p.from, { name: '' }); peersOut(); }
+        // الاسم بيروح مع الإشارة كمان، عشان اللي بيرد يعرف اسم اللي اتصل بيه قبل ما الـ presence يوصل.
+        if (!remote.has(p.from) || (p.name && remote.get(p.from).name !== p.name)) { remote.set(p.from, { name: p.name || (remote.get(p.from) || {}).name || '' }); peersOut(); }
       } else if (p.t === 'answer') {
         const rec = peers.get(p.from);
         if (rec) await rec.pc.setRemoteDescription(p.sdp);
