@@ -21,9 +21,14 @@ export async function getSettings() {
   if (!settingsCache) { const row = await dbGet('kv', 'settings'); settingsCache = { ...DEFAULT_SETTINGS, ...(row?.value || {}) }; if (settingsCache.accent === 'in') { settingsCache.accent = 'us'; dbPut('kv', { key: 'settings', value: settingsCache }).catch(() => {}); } setAccent(settingsCache.accent); }
   return settingsCache;
 }
+// تاب تاني ممكن يكون لسه شايل إعدادات قديمة في الذاكرة ويكتبها فوق الجديدة،
+// فبنقرا المحفوظ الحقيقي قبل الدمج، وبنبلّغ التابات التانية تسيب الكاش.
+const SC = (typeof BroadcastChannel === 'function') ? new BroadcastChannel('kalima-settings') : null;
+if (SC) SC.onmessage = (e) => { if (e.data === 'settings') settingsCache = null; };
 export async function saveSettings(patch) {
-  const s = { ...(await getSettings()), ...patch };
-  settingsCache = s; if (patch.accent) setAccent(patch.accent); await dbPut('kv', { key: 'settings', value: s }); notifyChange(); return s;
+  const stored = (await dbGet('kv', 'settings'))?.value || {};
+  const s = { ...DEFAULT_SETTINGS, ...stored, ...patch };
+  settingsCache = s; if (patch.accent) setAccent(patch.accent); await dbPut('kv', { key: 'settings', value: s }); try { SC && SC.postMessage('settings'); } catch { /* ignore */ } notifyChange(); return s;
 }
 export const kvGet = async (key) => (await dbGet('kv', key))?.value;
 export const kvSet = (key, value) => dbPut('kv', { key, value });
