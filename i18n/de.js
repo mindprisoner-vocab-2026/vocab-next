@@ -358,6 +358,7 @@ export default {
   "wc.zoom_hint": "Zum Vergrößern tippen",
   "wc.image_credit": "Bild: {c}",
   "wc.def_en": "Erklärung auf Englisch",
+  "wc.def_tr": "Übersetzung der Definition",
   "wc.ar_loading": "Die arabische Bedeutung wird geladen…",
   "wc.ar_busy": "Der Übersetzungsdienst ist gerade ausgelastet. Neuer Versuch in einem Moment…",
   "wc.ar_missing": "Noch kein Arabisch für dieses Wort: das Wörterbuch hat keine arabische Übersetzung und der kostenlose Dienst ist ausgelastet. Wir versuchen es gleich noch einmal…",
