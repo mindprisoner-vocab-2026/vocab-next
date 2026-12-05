@@ -22,6 +22,7 @@ export default {
   "nav.text": "Text",
   "nav.lists": "Lists",
   "nav.practice": "Practice",
+  "nav.listen": "Listen",
   "nav.progress": "Progress",
   "nav.friends": "Friends",
   "settings.language": "Interface language",
