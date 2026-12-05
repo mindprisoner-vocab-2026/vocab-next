@@ -264,6 +264,16 @@ export async function glossesFor(term, meanings, tl = 'ar') {
 export const arabicForMeanings = (term, meanings) => glossesFor(term, meanings, 'ar');
 export const arabicGlossPicks = (term, meanings) => glossPick(term, meanings, 'ar');
 
+/* ---- German word -> Arabic, for words outside the offline pack. User-tapped only (force), cached, never silent. ---- */
+export async function deWordToArabic(term, opts = {}) {
+  term = String(term || '').trim(); if (!term) return '';
+  if (trBlocked(opts.force)) return '';
+  const key = 'de3:' + term.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
+  if (!isOnline()) return '';
+  let out = ''; try { out = await mmToArabic(term, 'de|ar'); } catch { out = ''; }
+  if (out && /[\u0600-\u06FF]/.test(out)) { await kvSet(key, out); return out; }
+  return '';
+}
 /* ---- English -> any target language, sentence level (used for definitions in a German/French UI). ---- */
 export async function translateToLang(text, tl = 'ar') {
   text = String(text || '').trim(); if (!text || !tl || tl === 'ar') return translateToArabic(text);
