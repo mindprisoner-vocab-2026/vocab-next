@@ -95,6 +95,36 @@ async function wikitextLabels(term) {
   } catch { return []; } finally { clearTimeout(t); }
 }
 // نوصّل علامة التعريف المعلّم بالمعنى اللي في القاموس بتشابه الكلمات (الاثنين نفس مصدر ويكشنري، فالتشابه عالي).
+// عرض الترجمات لكل معنى (من الويكي، مش من جوجل): أكتر معنى متترجم للغات هو المعنى المقصود.
+const salCache = new Map();
+async function wikitextSal(term) {
+  if (term.includes(' ')) return [];
+  if (salCache.has(term)) return salCache.get(term);
+  const p = (async () => {
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 6000);
+    try { const res = await fetch(wlabUrl(term), { signal: ctrl.signal }); if (!res.ok) return []; const j = await res.json(); return Array.isArray(j.sal) ? j.sal : []; }
+    catch { return []; } finally { clearTimeout(t); }
+  })();
+  salCache.set(term, p); return p;
+}
+const SAL_STOP = new Set(['the', 'and', 'for', 'from', 'with', 'used', 'act', 'one', 'that', 'this', 'into', 'its', 'his', 'her', 'something', 'someone', 'person', 'thing']);
+// أشهر معنى (أكتر ترجمات) وبعدين نلاقي التعريف اللي بيوصفه.
+function bestBySalience(meanings, sal) {
+  if (!Array.isArray(sal) || !sal.length) return null;
+  const toks = (x) => (String(x || '').toLowerCase().match(/[a-z]{3,}/g) || []).filter((w) => !SAL_STOP.has(w));
+  for (const cand of sal.slice(0, 4)) {
+    const ct = toks(cand.g); if (!ct.length) continue;
+    let bi = -1, bh = 0;
+    meanings.forEach((m, i) => {
+      if (isDated(m)) return;
+      const d = new Set(toks(m.def_en).concat((m.synonyms || []).flatMap(toks)));
+      const hits = ct.filter((t) => d.has(t)).length;
+      if (hits > bh) { bh = hits; bi = i; }
+    });
+    if (bi >= 0 && bh >= Math.max(1, Math.ceil(ct.length * 0.4))) return { i: bi, n: cand.n };
+  }
+  return null;
+}
 function attachLabels(meanings, dated) {
   if (!Array.isArray(meanings) || !Array.isArray(dated) || !dated.length) return 0;
   const sets = meanings.map((m) => new Set(labelTokens(m.def_en)));
@@ -218,15 +248,23 @@ async function enrichEntry(entry, { light = false } = {}) {
 // المعنى الأساسي مش أول تعريف في القاموس: بنجيب أشهر ترجمة للكلمة من القاموس (أعلى درجة)،
 // وبعدين نقدّم المعنى اللي الترجمة دي بتخصه، فالجلوس الكبير والتعريف بيبقوا متطابقين بالبناء مش بقاعدة رفض.
 const LEAD_V = 2; // نسخة خوارزمية اختيار الجلوس الكبير: لو اتغيرت، أي جلوس متخزن من نسخة قديمة يتحسب من جديد
+// المعنى الأساسي مش أول تعريف في القاموس، وترتيب الويكي أصلاً اشتقاقي (تاريخي) فمش دليل على الاستخدام.
+// الترتيب بقى من عرض الترجمات (بيشتغل من غير جوجل)، وجوجل بقى بيدّي الجلوس العربي بس.
 async function leadByGloss(entry) {
   if (!entry || !Array.isArray(entry.meanings) || entry.meanings.length < 2) return null;
-  // جلوس اتحسب بخوارزمية قديمة (اللي كانت بتظبط الترتيب بالتخمين) مايتوثقش فيه: بنمسحه ونعيد الحساب.
   if ((entry.leadV || 0) !== LEAD_V) { entry.leadGloss = ''; entry.leadTried = 0; entry.leadV = LEAD_V; }
-  if (entry.leadGloss && entry.meanings[0] && entry.meanings[0].short_ar === entry.leadGloss) return entry.leadGloss;
-  if (entry.leadTried && !entry.leadGloss) return null; // جربنا قبل كده ومفيش ترتيب صالح: مش بنكرر النداء كل فتحة
+  // ١) الترتيب: أشهر معنى حسب عدد اللغات اللي مترجمة المعنى ده في الويكي.
+  let moved = false;
+  if ((entry.salV || 0) !== LEAD_V) {
+    try {
+      const best = bestBySalience(entry.meanings, await wikitextSal(entry.term));
+      entry.salV = LEAD_V;
+      if (best && best.i > 0) { const m = entry.meanings.splice(best.i, 1)[0]; entry.meanings.unshift(m); moved = true; entry.meanings.forEach((x, i) => { x.common = i < 4; }); }
+    } catch { /* مفيش بيانات عرض ترجمات: نسيب ترتيب القاموس */ }
+  }
+  // ٢) الجلوس العربي من جوجل (لو الراوت شغال). لو الترتيب اتحسب فوق، جوجل مش بيرجع يغيّره.
   let sn = null; try { sn = await senses(entry.term, 'ar'); } catch { sn = null; }
-  if (!sn || !sn.pos) return null;
-  // نوع الكلمة المسيطر = النوع اللي أعلى درجة فيه أعلى من غيره، وأول ترجمة فيه هي الجلوس الكبير (ترتيب جوجل تكراري).
+  if (!sn || !sn.pos) return null; // جوجل مقفول: الترتيب صح والجلوس بيفضل فاضي لحد ما يرجع (ولا ترجمة آلية في السطر الكبير)
   let domList = null, domScore = -1;
   for (const pos of Object.keys(sn.pos)) {
     const list = (sn.pos[pos] || []).filter((g) => g && g.gloss);
@@ -234,24 +272,23 @@ async function leadByGloss(entry) {
     const topScore = Math.max(...list.map((g) => g.score || 0));
     if (topScore > domScore) { domScore = topScore; domList = list; }
   }
-  if (!domList) { entry.leadTried = 1; return null; }
+  if (!domList) { if (!moved) entry.leadTried = 1; return null; }
   const words = (x) => String(x || '').toLowerCase().match(/[a-z]{3,}/g) || [];
   let best = -1, bestHits = 0, top = null;
-  // أول ترجمة في النوع المسيطر، ولو مفيش تعريف بيخصها نجرّب اللي بعدها (٣ بحد أقصى).
   for (const cand of domList.slice(0, 3)) {
     entry.meanings.forEach((m, i) => {
       if (isDated(m)) return;
-      // المرادفات بتاعة المعنى نفسه بتتحسب: تعريف «مؤسسة مالية» مش مكتوب فيه bank، بس مرادفاته فيها bank.
+      if (moved && i > 0) return; // الترتيب محسوم من عرض الترجمات
       const def = new Set(words(m.def_en).concat((m.synonyms || []).flatMap(words)));
       const hits = (cand.rev || []).filter((r) => r !== entry.term.toLowerCase() && def.has(r)).length;
       if (hits > bestHits) { bestHits = hits; best = i; top = cand; }
     });
     if (best >= 0) break;
   }
-  if (best < 0 || !bestHits) { entry.leadTried = 1; return null; } // مفيش معنى بيخص الترجمة دي: نسيب الترتيب زي ما هو
-  const m = entry.meanings.splice(best, 1)[0];
+  if (best < 0 || !bestHits) { if (!moved) entry.leadTried = 1; return null; }
+  const m = best === 0 ? entry.meanings[0] : entry.meanings.splice(best, 1)[0];
+  if (best > 0) entry.meanings.unshift(m);
   m.short_ar = top.gloss; m.arSrc = 'dict'; entry.leadGloss = top.gloss;
-  entry.meanings.unshift(m);
   entry.meanings.forEach((x, i) => { x.common = i < 4; });
   return top.gloss;
 }
