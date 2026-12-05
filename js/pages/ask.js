@@ -5,7 +5,7 @@ import * as C from '../../services/community.js';
 import { toast } from '../../components/toast.js';
 import { openModal, confirmDialog } from '../../components/modal.js';
 import { attachWordTools } from '../../components/wordTap.js';
-import { t as tr } from '../i18n.js';
+import { t as tr, uiDir, uiLang } from '../i18n.js';
 
 const msg = (e) => {
   const m = (e && e.message) || '';
@@ -60,7 +60,7 @@ function askCard(a, me, host, params) {
     answersBox);
 }
 export async function render(host, { params }) {
-  const root = h('div', { class: 'asks', dir: 'rtl', lang: 'ar' }); host.append(root);
+  const root = h('div', { class: 'asks', dir: uiDir(), lang: uiLang() }); host.append(root);
   if (!C.signedIn()) { root.append(h('h1', {}, tr('as.title')), h('p', { class: 'muted' }, tr('as.need_account')), h('a', { class: 'btn primary', href: '#/friends' }, tr('cm.open_account'))); return; }
   root.append(spinner(tr('cm.loading')));
   let me, list;
