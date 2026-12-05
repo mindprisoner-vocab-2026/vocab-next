@@ -18,13 +18,22 @@ let active = null; // الغرفة المفتوحة، عشان نقفلها لو
 export async function render(host, { params }) {
   const root = h('div', { class: 'room', dir: uiDir(), lang: uiLang() }); host.append(root);
   cleanUp();
-  if (!C.signedIn()) { root.append(notice(t('rm.need_account')), h('a', { class: 'btn primary', href: '#/friends' }, t('rm.open_account'))); return; }
   const room = String((params && params.r) || '').trim();
+  if (!C.signedIn()) {
+    // الرابط اللي يتفتح وهو مش مسجل: بنحفظ الروم ونرجّعه له بعد ما يسجل.
+    if (room) { try { sessionStorage.setItem('kRoom', room); } catch { /* مش مشكلة */ } }
+    root.append(notice(t('rm.need_account')), h('a', { class: 'btn primary', href: '#/friends' }, t('rm.open_account'))); return;
+  }
   if (!room) { root.append(notice(t('rm.no_code'))); return; }
   root.append(spinner(t('rm.preparing')));
   let me;
   try { me = await C.myProfile(); } catch (e) { clear(root); root.append(notice(t('rm.acct_fail', { m: ((e && e.message) || '').slice(0, 60) }), 'error')); return; }
   clear(root);
+  // مفتاح القناة من السيرفر: من غير حساب مسجل مفيش مفتاح، فمفيش دخول للروم.
+  let access = ''; let roomKey = '';
+  try { access = await C.accessToken(); roomKey = await C.rpc('room_token', { p_room: room }); }
+  catch (e) { clear(root); root.append(notice(t('rm.need_account'), 'error'), h('a', { class: 'btn primary', href: '#/friends' }, t('rm.open_account'))); return; }
+  if (!roomKey) { clear(root); root.append(notice(t('rm.open_fail', { m: 'no_room_key' }), 'error')); return; }
 
   const startBtn = h('button', { class: 'btn primary big', onclick: () => enter() }, [icon('users'), ' ' + t('rm.enter').trim()]);
   const gate = h('section', { class: 'card' },
@@ -91,10 +100,13 @@ export async function render(host, { params }) {
         room,
         me: me.id,
         name: me.display_name || me.username || '',
+        token: access,
+        roomKey,
         onPeers: drawPeers,
         onStatus: (s) => {
           if (s === 'no-mic') { noMic = true; micBtn.disabled = true; micBtn.textContent = t('rm.listen_only'); micBtn.dataset.muted = '1'; }
-          statusLine.textContent = s === 'no-mic' ? t('rm.s_nomic')
+          statusLine.textContent = s === 'denied' ? t('rm.s_denied')
+            : s === 'no-mic' ? t('rm.s_nomic')
             : s === 'online' ? (noMic ? t('rm.s_online_nomic') : t('rm.s_online'))
             : s === 'offline' ? t('rm.s_offline') : t('rm.s_connecting');
         },
