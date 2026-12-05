@@ -21,7 +21,7 @@ export function registerTranslationProvider(id, provider) { providers[id] = prov
    الترتيب: MyMemory الأول (حد يومي أكبر وثابت، وبيوصل عبر kproxy زي أي نداء تاني)، وجوجل محاولة تانية بس.
    أي فشل (429، مهلة، نص مش عربي) بيرجع فاضي بدل ما يرمي خطأ للمستخدم، والشاشة بتقول «المعنى مش جاي» بزر إعادة.
    كل نجاح بيتخزن على الجهاز بمفتاح فيه اتجاه الترجمة، فالكلمة اللي اتشافت مرة مش بتحتاج نت تاني. ---- */
-async function mmToArabic(text, pair = 'en|ar') {
+async function mmToArabic(text, pair = 'en|ar', pos = '') {
   const url = 'https://api.mymemory.translated.net/get?langpair=' + encodeURIComponent(pair) + '&q=' + encodeURIComponent(text.slice(0, 480));
   const json = await fetchJson(url, { timeout: 9000 });
   const t = json?.responseData?.translatedText;
@@ -29,7 +29,7 @@ async function mmToArabic(text, pair = 'en|ar') {
   // ميمزوري بيرجّع بدائل ورا بعض («ثمرة الجهد, حصاد, غلة, محصول…»). للمدخل القصير (كلمة أو جملة قصيرة)
   // بناخد أول بديل بس، عشان السطر الكبير ما يبقاش لستة معاني مفصولة بفواصل.
   const out0 = t.normalize('NFKC').trim();
-  const out = text.trim().split(/\s+/).length <= 4 ? out0.split(/[,،\/;؛]+/)[0].trim() : out0;
+  const out = text.trim().split(/\s+/).length <= 4 ? pickAlt(out0, pos) : out0;
   return pair === 'en|ar' ? (/[\u0600-\u06FF]/.test(out) ? out : '') : out; // فحص الحروف العربي للعربي بس
 }
 async function googleToArabic(text, tl = 'ar') {
@@ -40,9 +40,12 @@ export async function translateToArabic(text) {
   text = String(text || '').trim(); if (!text) return '';
   const key = 'tr2:en|ar:' + text.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return '';
-  let out = '';
-  try { out = await mmToArabic(text, 'en|ar'); } catch { out = ''; }               // المسار الأساسي
-  if (!/[\u0600-\u06FF]/.test(out)) { try { out = await googleToArabic(text); } catch { out = ''; } } // محاولة تانية بس
+  // كلمة واحدة: جوجل الأول لأنه بيرجّع ترجمة واحدة ونوعها أدق، وميمزوري احتياطي.
+  // جملة: ميمزوري الأول (أرخص) وجوجل احتياطي — زي ما كان.
+  const single = !/\s/.test(text);
+  const tryM = async () => { try { return await mmToArabic(text, 'en|ar') || ''; } catch { return ''; } };
+  const tryG = async () => { try { return await googleToArabic(text) || ''; } catch { return ''; } };
+  let out = single ? ((await tryG()) || (await tryM())) : ((await tryM()) || (await tryG()));
   if (!/[\u0600-\u06FF]/.test(out)) out = '';
   if (out) await kvSet(key, out);
   return out;
@@ -51,6 +54,21 @@ export async function translateToArabic(text) {
 /* ---- Word-level English -> Arabic, per part of speech and sense. Keyless Google dictionary endpoint (gtx) gives Arabic words grouped by part of speech,
    each with the English words it comes back to. A gloss is used only when its part of speech and sense match; otherwise the meaning has no reliable Arabic. ---- */
 const POS_MAP = { noun: 'noun', verb: 'verb', adjective: 'adjective', adverb: 'adverb', 'phrasal verb': 'verb', phrasal_verb: 'verb', preposition: 'preposition', pronoun: 'pronoun', conjunction: 'conjunction', interjection: 'interjection' };
+// لستة بدائل من ميمزوري («ثمرة الجهد, حصاد, غلة, …»): بنختار اللي نوعه يطابق نوع المدخل،
+// وبعده الأقصر. «الأول على طول» كان بيدي معنى مجازي («ثمرة الجهد» لـ harvest).
+const VERBISH = /^[يتنأ]/;
+export function pickAlt(list, pos = '') {
+  const alts = String(list || '').split(/[,،\/;؛]+/).map((x) => x.trim()).filter(Boolean);
+  if (!alts.length) return '';
+  if (alts.length === 1) return alts[0];
+  const p = String(pos || '').toLowerCase();
+  let pool = alts;
+  if (p.includes('verb')) pool = alts.filter((a) => VERBISH.test(a));
+  else if (p.includes('noun') || p.includes('adjective')) pool = alts.filter((a) => !VERBISH.test(a));
+  if (!pool.length) pool = alts;
+  return pool.slice().sort((a, b) => a.length - b.length)[0];
+}
+
 // نفس النداء بس لأي لغة هدف (de, fr, ar). مفتاح الكاش بيشيل اللغة، فكل لغة بتتحفظ لوحدها.
 export async function senses(term, tl = 'ar') {
   const key = (tl === 'ar' ? 'gtx2:' : 'gtx2:' + tl + ':') + term.toLowerCase();
