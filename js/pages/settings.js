@@ -105,8 +105,21 @@ export async function render(host) {
     h('section', { class: 'card' }, h('h2', {}, [icon('image'), t('st.gallery_title')]), h('p', { class: 'muted small' }, t('st.gallery_lead')), h('a', { class: 'btn primary', href: '#/gallery' }, t('st.open_gallery'))),
     imageSources(),
     h('section', { class: 'card' }, h('h2', {}, t('settings.language')), h('div', { class: 'row gap wrap', role: 'radiogroup', 'aria-label': t('settings.language') }, LANGS.map((l) => h('button', { class: 'btn' + (l.id === getLang() ? ' primary' : ''), type: 'button', role: 'radio', 'aria-checked': String(l.id === getLang()), lang: l.id, dir: l.dir, onclick: () => setLang(l.id) }, l.name))), h('p', { class: 'muted small' }, t('settings.language.note'))),
+    meaningLangCard(s),
     h('section', { class: 'card' }, h('h2', {}, t('st.legal')), h('p', { class: 'small' }, h('a', { href: './privacy.html', target: '_blank', rel: 'noopener' }, t('st.privacy')), ' · ', h('a', { href: './terms.html', target: '_blank', rel: 'noopener' }, t('st.terms')), h('span', { class: 'muted' }, ' (عربي · English · Deutsch · Français)'))),
     h('section', { class: 'card' }, h('h2', {}, t('st.danger')), h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog(t('st.wipe_title'), t('st.wipe_body'), t('st.wipe_btn'), true)) { await resetAll(); toast(t('st.wiped')); } } }, [icon('trash'), t('st.wipe_all_btn')])));
+}
+
+// لغة المعاني: تتبع لغة الواجهة (الافتراضي) أو عربي دائمًا. العربي احتياطي في الحالتين، فمفيش كارت فاضي.
+function meaningLangCard(s) {
+  const cur = s.meaningLang === 'ar' ? 'ar' : 'ui';
+  const opts = [{ id: 'ui', label: t('st.mean_ui') }, { id: 'ar', label: t('st.mean_ar') }];
+  const btns = opts.map((o) => h('button', { class: 'btn' + (o.id === cur ? ' primary' : ''), type: 'button', role: 'radio', 'aria-checked': String(o.id === cur), onclick: async () => {
+    await saveSettings({ meaningLang: o.id });
+    btns.forEach((b, k) => { const on = opts[k].id === o.id; b.classList.toggle('primary', on); b.setAttribute('aria-checked', String(on)); });
+    toast(t('st.saved'), 'success');
+  } }, o.label));
+  return h('section', { class: 'card' }, h('h2', {}, t('st.mean_lang')), h('div', { class: 'row gap wrap', role: 'radiogroup', 'aria-label': t('st.mean_lang') }, btns), h('p', { class: 'muted small' }, t('st.mean_note')));
 }
 
 // مصادر الصور: بتقرا من نفس بيانات المكتبة (المصور + الترخيص + اللينك). مطلوبة قانونيًا لتراخيص CC BY / CC BY-SA.
