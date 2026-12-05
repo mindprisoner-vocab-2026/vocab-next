@@ -1136,3 +1136,6 @@ html:not([lang=ar]) .tabs a span{line-height:1.35!important;padding-top:1px}
 .pron-word .bad { color: var(--bad); text-decoration: underline wavy var(--bad); }
 .pron-heard { color: var(--muted); font-size: .85rem; }
 .pron-note { color: var(--muted); font-size: .85rem; }
+/* سطر رد الكوتش: يتقرا كامل فوق شريط التابات، ولو طويل بيلف على سطرين */
+.coach-fb{font-weight:600;overflow-wrap:anywhere}
+#app .card .coach-fb{padding-bottom:.25rem}
