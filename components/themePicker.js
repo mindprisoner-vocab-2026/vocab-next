@@ -8,6 +8,13 @@ import { speak } from '../services/speechService.js';
 import { t as tr, num } from '../js/i18n.js';
 
 const FONTS = [['system', 'font.system'], ['serif', 'font.serif'], ['rounded', 'font.rounded'], ['naskh', 'font.naskh'], ['mono', 'font.mono']];
+// أطقم خطوط: بتظبط خط الواجهة والخط العربي مع بعض بضغطة واحدة (الفردي تحت لسه شغال للتخصيص).
+const FONT_SETS = [
+  ['system', 'ap.fontset_system', { font: 'system', fontAr: 'system' }],
+  ['naskh', 'ap.fontset_naskh', { font: 'naskh', fontAr: 'naskh' }],
+  ['classic', 'ap.fontset_classic', { font: 'serif', fontAr: 'classic' }],
+  ['modern', 'ap.fontset_modern', { font: 'rounded', fontAr: 'sans' }],
+];
 const AR_FONTS = [['system', 'fontAr.system'], ['naskh', 'fontAr.naskh'], ['classic', 'fontAr.classic'], ['sans', 'fontAr.sans']];
 const RADII = [['square', 'radius.square'], ['soft', 'radius.soft'], ['balanced', 'radius.balanced'], ['round', 'radius.round']];
 const DENSITY = [['compact', 'density.compact'], ['cozy', 'density.cozy'], ['roomy', 'density.roomy']];
@@ -123,6 +130,12 @@ export function mountThemePicker(applyTheme) {
     const sample = h('div', { class: 'ap-sample' }, h('span', { class: 'lbl' }, tr('ap.sample')), h('p', { class: 'ap-sample-word' }, 'Improve · ' + tr('ap.pv_word')), h('p', { class: 'muted' }, 'She worked hard to improve her English.'));
     body.append(
       h('p', { class: 'ap-lead' }, tr('ap.text_lead')),
+      h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, tr('ap.fontset')),
+        h('div', { class: 'ap-seg wrap', role: 'group', 'aria-label': tr('ap.fontset') }, FONT_SETS.map(([id, lbl, pair]) => h('button', {
+          type: 'button', class: 'ap-opt',
+          'aria-pressed': (String(s.font || 'system') === pair.font && String(s.fontAr || 'system') === pair.fontAr),
+          onclick: async () => { await saveSettings({ font: pair.font, fontAr: pair.fontAr }); await applyTheme(); await draw(); }
+        }, tr(lbl))))),
       seg('font', FONTS, tr('ap.font')),
       seg('fontAr', AR_FONTS, tr('ap.font_ar')),
       h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, tr('ap.size')), h('div', { class: 'ap-size' }, slider, sizeLabel)),
