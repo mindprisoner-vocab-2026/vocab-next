@@ -113,8 +113,41 @@ export function applyRules(blocks, originalText, config) {
   return out;
 }
 
+/* ------------------------ حاجز بعد التصحيح (مش من الموديل) ------------------------ */
+// كلمة زمن أو ظرف: الموديل ممنوع يغيّرها. تغييرها تغيير معنى مش تصحيح.
+export const TIME_WORDS = new Set(['yesterday', 'today', 'tomorrow', 'tonight', 'now', 'then', 'ago', 'last', 'next', 'this', 'morning', 'afternoon', 'evening', 'night', 'week', 'weeks', 'month', 'months', 'year', 'years', 'day', 'days', 'always', 'never', 'sometimes', 'often', 'usually', 'already', 'still', 'yet', 'soon', 'later', 'before', 'after', 'since', 'until', 'till', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']);
+
+// بيعدّل الـops: (١) يرجّع أي كلمة زمن اتغيّرت، (٢) يرفض أي بلوك بيزوّد أو بيشيل أكتر من كلمة واحدة.
+// بيرجّع ops نضيفة + النص النهائي اللي بيتعرض ويتنطق ويتنسخ.
+export function guardCorrection(originalText, correctedText) {
+  const ops = diffWords(words(originalText), words(correctedText)).map((o) => ({ ...o }));
+  for (let i = 0; i < ops.length; i++) {
+    const o = ops[i];
+    if (o.op !== 'del' || !TIME_WORDS.has(norm(o.a))) continue;
+    let j = i + 1;
+    while (j < ops.length && ops[j].op === 'del') j++;
+    if (j < ops.length && ops[j].op === 'ins') { ops[j] = { op: 'keep', a: o.a, b: o.a }; ops[i] = { op: 'drop' }; }
+    else ops[i] = { op: 'keep', a: o.a, b: o.a };
+  }
+  let k = 0;
+  while (k < ops.length) {
+    if (ops[k].op === 'keep' || ops[k].op === 'drop') { k++; continue; }
+    let e = k; const dels = [], inss = [];
+    while (e < ops.length && ops[e].op !== 'keep' && ops[e].op !== 'drop') { (ops[e].op === 'del' ? dels : inss).push(e); e++; }
+    if (dels.length > 1 || inss.length > 1) {
+      for (const d of dels) ops[d] = { op: 'keep', a: ops[d].a, b: ops[d].a };
+      for (const n of inss) ops[n] = { op: 'drop' };
+    }
+    k = e;
+  }
+  const clean = ops.filter((o) => o.op !== 'drop');
+  const joined = clean.map((o) => (o.op === 'keep' || o.op === 'ins' ? o.b : '')).filter(Boolean).join(' ');
+  return { ops: clean, corrected: joined || correctedText };
+}
+
 export function buildResult(originalText, correctedText, config) {
-  const ops = diffWords(words(originalText), words(correctedText));
+  const g = guardCorrection(originalText, correctedText);
+  const ops = g.ops;
   const blocks = applyRules(editBlocks(ops), originalText, config);
   const mistakes = blocks.map((b) => {
     const type = classify(b);
@@ -123,7 +156,7 @@ export function buildResult(originalText, correctedText, config) {
     const tpl = ((config && config.types) || {})[type] || '';
     return { type, wrong, right, say: b.say || tpl.replace('{wrong}', wrong).replace('{right}', right), ruleId: b.ruleId || null, before: b.before || '', after: b.after || '' };
   });
-  return { corrected: correctedText, ops, mistakes };
+  return { corrected: g.corrected, ops, mistakes };
 }
 
 /* ------------------------------- pronunciation ------------------------------- */
