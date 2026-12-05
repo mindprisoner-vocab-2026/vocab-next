@@ -1559,4 +1559,5 @@ export default {
   "home.start_paste": "Text einfügen",
   "home.start_sample_lbl": "Oder probier diesen",
   "home.start_sample_btn": "Diesen Text öffnen und Wörter wählen",
+  "rm.s_denied": "Der Server hat den Beitritt abgelehnt. Du musst angemeldet sein.",
 };
