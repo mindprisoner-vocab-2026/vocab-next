@@ -569,6 +569,7 @@ export default {
   "scan.load_more": "Load the rest",
   "scan.cut_done": "The whole text is loaded.",
   "wc.mt_gloss": "machine translation",
+  "wc.unsure_gloss": "unconfirmed sense",
   "scan.open_full_card": "Open the full word card",
   "scan.word_not_found": "I couldn't find this word.",
   "scan.search_dict": "Search the dictionary",
