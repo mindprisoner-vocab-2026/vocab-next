@@ -3,7 +3,7 @@ import { h, ar, clear, spinner, notice } from '../js/dom.js';
 import { speak, prewarm, listenSupported, listenOnce, pronScore, pronDiff, langFor } from '../services/speechService.js';
 import { TYPE_LABELS } from '../services/phraseClassifier.js';
 import { t as tr, num } from '../js/i18n.js';
-import { fillArabic, saveEntry, lookupWord } from '../services/dictionaryService.js';
+import { fillArabic, fillMore, saveEntry, lookupWord } from '../services/dictionaryService.js';
 import { getMainImageUrl, imageCredit } from '../services/imageService.js';
 import { isOnline } from '../services/network.js';
 import { meaningTarget, meaningBundle, glossAt, defAt, isArabicText, langName } from '../services/meaningLang.js';
@@ -196,7 +196,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
       showAll ? rest.map((m, i) => meaningBlock(m, common.length + i)) : null,
       rest.length ? h('button', { class: 'btn wide', 'aria-expanded': showAll, onclick: async () => {
         showAll = !showAll; draw();
-        if (showAll && isOnline() && rest.some((m) => !m.def_ar)) { await fillArabic(entry); await saveEntry(entry); draw(); }
+        if (showAll && isOnline() && rest.some((m) => !m.def_ar)) { await fillMore(entry); await saveEntry(entry); draw(); }
       } }, showAll ? tr('wc.show_less') : tr('wc.show_more', { n: rest.length })) : null,
       h('div', { class: 'actions-row' }, actionsBlock()),
       contextBlock(), seenBlock(), (practiceEl ||= practiceBlock(entry, accent)), noteBlock());
