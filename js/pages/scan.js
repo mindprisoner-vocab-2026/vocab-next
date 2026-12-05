@@ -18,6 +18,9 @@ import { lemmaCandidates } from '../../services/lemma.js';
 import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor, isArabicText, textLang, langForText } from '../../services/speechService.js';
 import { buildScript, play as playPodcast, stop as stopPodcast, estimateMinutes } from '../../services/podcast.js';
 import { onTts, prefetchRemote } from '../../services/ttsAudio.js';
+import { pickWords, toTerms } from '../../services/wordPicker.js';
+import { generateQuestions, toRunner } from '../../services/quizGen.js';
+import { n as runQuiz } from '../../components/quizRunner.js';
 import { isBlocked, noteBlocked } from '../../services/dataSaver.js';
 import { startDocRead, pauseDocRead, resumeDocRead, stopDocRead, isDocReading, onDocPlayer } from '../../services/docPlayer.js';
 let docUnsub = null; // مشترك واحد بس لشريط القارئ مهما اتعاد رسم الصفحة
@@ -1074,18 +1077,37 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     paintCut();
   };
   const hardBtn = h('button', { class: 'btn', type: 'button', onclick: async (e) => {
-    if (!lastText) { toast(tr('scan.load_text_first'), 'info'); return; } if (view !== 'words') setView('words'); const b = e.currentTarget; b.disabled = true; clear(linkOut);
+    if (!lastText) { toast(tr('scan.load_text_first'), 'info'); return; }
+    if (view !== 'words') setView('words');
+    const b = e.currentTarget; b.disabled = true; clear(linkOut);
     try {
-      const toks = [...textHost.querySelectorAll('.tok:not(.known)')]; const seen = new Map(); for (const t of toks) { const w = t.dataset.w; if (/^[a-z]{6,}$/.test(w) && !seen.has(w)) seen.set(w, t); }
-      let cands = [...seen.keys()].sort((a, c) => c.length - a.length).slice(0, 36); const freq = new Map();
-      let idx = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (idx < cands.length) { const w = cands[idx++]; try { const r = await (await fetch(kUrl('muse', { sp: w, md: 'f', max: '1' }))).json(); const f = (r[0]?.tags || []).find((x) => x.startsWith('f:')); if (r[0]?.word === w && f) freq.set(w, parseFloat(f.slice(2))); } catch { /* skip */ } } }));
-      const ranked = freq.size ? cands.filter((w) => freq.has(w)).sort((a, c) => freq.get(a) - freq.get(c)) : cands; const pick = ranked.slice(0, 15);
-      clearSel(); for (const w of pick) toggle(seen.get(w), true);
-      linkOut.append(notice(pick.length ? `I picked ${pick.length} hard words. Remove any you know, then tap Add to list.` : 'I did not find hard words in this text.', 'info'));
-    } catch { linkOut.append(notice(tr('scan.pick_hard_fail'), 'warn')); } b.disabled = false;
+      // wordPicker: الموديل يختار الكلمات اللي تستاهل الحفظ، ولو الـworker وقع بيختار محليًا (تكرار + طول + مش في core-2000).
+      const res = await pickWords({ text: String(lastText || '').trim(), count: 10 });
+      const seen = new Map(); for (const t of textHost.querySelectorAll('.tok')) if (!seen.has(t.dataset.w)) seen.set(t.dataset.w, t);
+      clearSel(); let n = 0;
+      for (const row of (res.words || [])) { const tok = seen.get(row.w); if (tok) { toggle(tok, true); n++; } }
+      linkOut.append(notice(n ? tr('scan.hard_picked', { n: arNum(n) }) : tr('scan.hard_none'), 'info'));
+    } catch { linkOut.append(notice(tr('scan.pick_hard_fail'), 'warn')); }
+    b.disabled = false;
   } }, [icon('sparkles'), tr('scan.pick_hard')]);
+  const quizBtn = h('button', { class: 'btn', type: 'button', onclick: async (e) => {
+    const text = String(lastText || paste.value || '').trim();
+    if (!text) { toast(tr('scan.load_text_first'), 'info'); return; }
+    const b = e.currentTarget; b.disabled = true; clear(linkOut);
+    linkOut.append(notice(tr('scan.quiz_making'), 'info'));
+    try {
+      const entries = [];
+      const { questions } = await generateQuestions({ text, entries, count: 6 });
+      const qs = (questions || []).map((q) => ({ ...q, why: q.why || q.example || '' }));
+      if (!qs.length) { linkOut.replaceChildren(notice(tr('scan.quiz_none'), 'warn')); return; }
+      const qHost = h('div', {});
+      linkOut.replaceChildren(qHost);
+      runQuiz(qHost, toRunner(qs), { kind: 'quiz', title: tr('scan.make_quiz'), listIds: [], onExit: () => { location.hash = '#/progress'; } });
+    } catch { linkOut.replaceChildren(notice(tr('scan.quiz_fail'), 'warn')); }
+    b.disabled = false;
+  } }, [icon('help'), tr('scan.make_quiz')]);
   const shareBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { const { shareText } = await import('./community.js'); shareText(lastText || paste.value); } }, [icon('users'), tr('scan.share_text')]);
-  const linkCard = h('section', { class: 'card' }, h('h2', {}, [icon('share'), tr('scan.from_link')]), h('div', { class: 'row gap bar' }, linkIn, h('button', { class: 'btn primary', type: 'button', onclick: loadLink }, tr('scan.download'))), hardBtn, shareBtn, linkOut);
+  const linkCard = h('section', { class: 'card' }, h('h2', {}, [icon('share'), tr('scan.from_link')]), h('div', { class: 'row gap bar' }, linkIn, h('button', { class: 'btn primary', type: 'button', onclick: loadLink }, tr('scan.download'))), hardBtn, quizBtn, shareBtn, linkOut);
   // منيو «اعمل من النص ده»: أول حاجة البودكاست. بيتولد من النص نفسه، مفيش خدمة مدفوعة.
   const podOut = h('div', { class: 'muted small', 'aria-live': 'polite' });
   const podCard = h('section', { class: 'card' }, h('h2', {}, [icon('volume'), tr('pod.title')]), h('p', { class: 'muted small' }, tr('pod.lead')), podOut);
