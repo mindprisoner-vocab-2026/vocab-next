@@ -80,6 +80,8 @@ async function rememberBlocked(p) {
 }
 
 export async function render(host, { params }) {
+  // لو فتح رابط روم قبل ما يسجل، بنرجّعه للروم بعد التسجيل.
+  try { const r = sessionStorage.getItem('kRoom'); if (r && C.signedIn()) { sessionStorage.removeItem('kRoom'); location.hash = '#/room/' + r; return; } } catch { /* مش مشكلة */ }
   const root = h('div', { class: 'community', dir: uiDir(), lang: uiLang() }); host.append(root);
   if (params.add) sessionStorage.setItem('kAdd', String(params.add).toLowerCase().slice(0, 20));
   if (!C.signedIn()) return authView(root);
