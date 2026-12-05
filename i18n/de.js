@@ -94,6 +94,7 @@ export default {
   "title.appearance": "Aussehen",
   "title.gallery": "Bildergalerie",
   "title.help": "Hilfe",
+  "title.writing": "Satz korrigieren",
   "err.page_missing": "Diese Seite gibt es nicht.",
   "loading.page": "Einen Moment, die Seite wird vorbereitet …",
   "err.page_load": "Die Seite konnte nicht geladen werden. Bitte versuche es gleich noch einmal.",
