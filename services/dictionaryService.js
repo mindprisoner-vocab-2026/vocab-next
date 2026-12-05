@@ -2,6 +2,8 @@
 // Rendering never waits for translation/examples: lookupWord returns the entry as soon as a provider answers and
 // finishes Arabic/examples in `enrich` (a promise) so slow secondary services can never freeze a search.
 import { fetchJson } from './config.js';
+import { proxied } from './proxy.js';
+const viaProxy = (url) => { const u = proxied(url); if (!u) throw new Error('blocked host'); return u; };
 import { OfflineError, NotFoundError, isOnline } from './network.js';
 import { classifyTerm } from './phraseClassifier.js';
 import { fetchExamples } from './exampleService.js';
@@ -22,7 +24,7 @@ providers.set('freeDictionary', {
   name: 'dictionaryapi.dev',
   async lookup(term) {
     let data;
-    try { data = await fetchJson('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(term), { timeout: 6000 }); }
+    try { data = await fetchJson(viaProxy('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(term)), { timeout: 6000 }); }
     catch (e) { if (e.status === 404) return null; throw e; }
     if (!Array.isArray(data)) return null;
     const phonetics = data.flatMap((d) => d.phonetics || []);
@@ -40,7 +42,7 @@ providers.set('wiktionary', {
   name: 'Wiktionary',
   async lookup(term) {
     let json;
-    try { json = await fetchJson('https://en.wiktionary.org/api/rest_v1/page/definition/' + encodeURIComponent(term.replace(/ /g, '_')), { timeout: 6000 }); }
+    try { json = await fetchJson(viaProxy('https://en.wiktionary.org/api/rest_v1/page/definition/' + encodeURIComponent(term.replace(/ /g, '_'))), { timeout: 6000 }); }
     catch (e) { if (e.status === 404) return null; throw e; }
     const meanings = [];
     for (const g of json.en || []) for (const d of g.definitions || []) {
@@ -56,7 +58,7 @@ providers.set('wiktionary', {
 const TAGS = { n: 'noun', v: 'verb', adj: 'adjective', adv: 'adverb' };
 async function partOfSpeechOrder(term) {
   if (term.includes(' ')) return [];
-  try { const j = await fetchJson('https://api.datamuse.com/words?md=p&max=1&sp=' + encodeURIComponent(term), { timeout: 2000 }); return (j[0]?.tags || []).map((t) => TAGS[t]).filter(Boolean); }
+  try { const j = await fetchJson(viaProxy('https://api.datamuse.com/words?md=p&max=1&sp=' + encodeURIComponent(term)), { timeout: 2000 }); return (j[0]?.tags || []).map((t) => TAGS[t]).filter(Boolean); }
   catch { return []; }
 }
 
