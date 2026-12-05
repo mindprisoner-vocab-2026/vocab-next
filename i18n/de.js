@@ -538,6 +538,7 @@ export default {
   "scan.searching_dict": "Wörterbuch wird durchsucht…",
   "scan.no_def": "Keine Definition.",
   "scan.tr_retry": "Die Bedeutung kam nicht. Zum erneuten Versuch tippen.",
+  "wc.mt_gloss": "maschinelle Übersetzung",
   "scan.open_full_card": "Vollständige Wortkarte öffnen",
   "scan.word_not_found": "Dieses Wort habe ich nicht gefunden.",
   "scan.search_dict": "Im Wörterbuch suchen",
