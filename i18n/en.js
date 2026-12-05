@@ -1770,4 +1770,5 @@ export default {
   "wr.explain": "Explain the mistake",
   "wr.ask_fail": "Questions are unavailable right now: ",
   "wr.no_mic": "Recording is not supported in this browser",
+  "scan.near": "close to “{w}”",
 };
