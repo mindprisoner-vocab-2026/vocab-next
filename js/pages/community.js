@@ -61,7 +61,10 @@ const av = (p, big, uid) => h('span', { class: 'k-av' + (big ? ' big' : '') }, (
 const nm = (p) => p?.display_name || p?.username || tr('cm.unknown_name');
 // عربي سليم للأعداد: واحد / اتنين / ٣-١٠ / ١١+ (بدل «١ متابِع» و«٢ متابِع»).
 
-const followTxt = (fl, fo) => tr('cm.followers_n', { n: fl }) + ' · ' + tr('cm.following_n', { n: fo });
+// أعداد المتابعين: أي قيمة ناقصة (صف مش راجع من follow_counts) تتحسب صفر،
+// بدل ما النص يطلع من غير رقم خالص.
+const cnt = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const followTxt = (fl, fo) => tr('cm.followers_n', { n: cnt(fl) }) + ' · ' + tr('cm.following_n', { n: cnt(fo) });
 // My own follower/following numbers in the card at the top: they used to stay stale until a reload.
 let meCountsEl = null, meId = null;
 // The numbers come from the same queries that feed the two lists, so the card and the lists agree.
