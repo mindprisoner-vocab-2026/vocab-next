@@ -8,6 +8,7 @@ import { fetchExamples } from './exampleService.js';
 import { translateToArabic, arabicForMeanings, arabicGlossPicks, glossCandidates } from './translationService.js';
 import { getWord, saveWord } from '../js/store.js';
 import { normalizeTerm, rankMeanings } from '../js/utils.js';
+import { isDatedSense } from '../js/quizSenses.js';
 
 /* Provider contract: { name, lookup(term) -> {phonetic, audio:{us,uk}, meanings:[{pos,def_en,examples:[{en}],synonyms}]} | null }.
    Throw on network failure (so the chain tries the next provider); return null when the word is simply not found.
@@ -75,7 +76,8 @@ const FUNCTION_POS = { of: 'preposition', the: 'determiner', a: 'determiner', an
 // Dictionaries list the oldest sense of a word first, so 'record' taught 'قرص فونوغراف' before the everyday
 // meaning. Senses that name an old object, or that a dictionary itself marks as dated, go to the back.
 const DATED_SENSE = /\b(phonograph|gramophone|obsolete|archaic|dated|now rare|historical)\b/i;
-const isDated = (def) => DATED_SENSE.test(String(def || ''));
+// ترتيب المعاني واختيار «المعنى الأساسي» في الكويز بيستخدموا نفس الحكم ده، عشان الصفحة والفلاش كاردز والكويز يتفقوا.
+const isDated = (x) => (typeof x === 'string' ? isDatedSense({ def_en: x }) : isDatedSense(x));
 function pushDatedLast(meanings) {
   if (!Array.isArray(meanings)) return meanings;
   return meanings.map((m, i) => ({ m, i })).sort((a, b) => (isDated(a.m.def_en) ? 1 : 0) - (isDated(b.m.def_en) ? 1 : 0) || a.i - b.i).map((x) => x.m);
