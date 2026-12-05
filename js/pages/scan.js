@@ -189,7 +189,7 @@ export async function render(host, ctx = {}) {
         placePop(tok); return;
       }
       if (!isOnline()) { gl.textContent = tr('scan.needs_net_tr'); placePop(tok); return; }
-      try { const r2 = await translateToEnglish(w); const ws = (r2 && r2.words) || []; if (activeTok !== tok) return; gl.textContent = ws.length ? ws.slice(0, 4).join(' · ') : tr('scan.no_translation'); } catch { if (activeTok !== tok) return; gl.textContent = tr('scan.no_translation'); }
+      try { const r2 = await translateToEnglish(w); const ws = (r2 && r2.words) || []; if (activeTok !== tok) return; gl.textContent = ws.length ? (ws.slice(0, 4).join(' · ') + (r2.approx ? ' · ' + tr('scan.near', { w: r2.approx }) : '')) : tr('scan.no_translation'); } catch { if (activeTok !== tok) return; gl.textContent = tr('scan.no_translation'); }
       placePop(tok); return;
     }
     const arEl = h('span', { class: 'wp-ar ar', dir: 'rtl', lang: 'ar' }, '…'); const enEl = h('div', { class: 'wp-en' });
