@@ -157,9 +157,36 @@ export async function render(host) {
       const stateLine = h('p', { class: 'muted small' }, !sup.supported ? t('st.notif_unsupported') : sup.permission === 'denied' ? t('st.notif_push_denied') : on ? t('st.notif_push_state_on') : t('st.notif_push_state_off'));
       body.append(h('div', { class: 'row gap wrap' }, pushBtn), stateLine);
       if (sup.iosNeedsInstall) body.append(h('p', { class: 'muted small' }, t('st.notif_ios')));
-      const timeIn = h('input', { class: 'input', type: 'time', lang: 'ar-EG', value: n.daily.time || '20:00', 'aria-label': t('st.notif_time_aria'), onchange: (e) => saveNotif({ daily: { time: e.target.value || '20:00' } }) });
+      // منتقي وقت عربي بنفسه: أداة المتصفح الأصلية بتطلع AM/PM بالإنجليزي جوه واجهة عربية.
+      const parse12 = (t24) => {
+        const parts = String(t24 || '20:00').split(':');
+        const H = Number(parts[0]); const M = Number(parts[1]);
+        return { h12: (H % 12) || 12, m: (Math.round((isNaN(M) ? 0 : M) / 5) * 5) % 60, pm: H >= 12 };
+      };
+      const start = parse12(n.daily.time || '20:00');
+      let pm = start.pm;
+      const hourSel = h('select', { class: 'input', 'aria-label': t('st.notif_hour'), style: 'width:auto' },
+        ...Array.from({ length: 12 }, (_, i) => i + 1).map((v) => h('option', { value: String(v), selected: v === start.h12 }, arNum(v))));
+      const minSel = h('select', { class: 'input', 'aria-label': t('st.notif_min'), style: 'width:auto' },
+        ...Array.from({ length: 12 }, (_, i) => i * 5).map((v) => h('option', { value: String(v), selected: v === start.m }, arNum(String(v).padStart(2, '0')))));
+      const amBtn = h('button', { class: 'btn', type: 'button', 'aria-pressed': String(!pm) }, t('st.notif_am'));
+      const pmBtn = h('button', { class: 'btn', type: 'button', 'aria-pressed': String(pm) }, t('st.notif_pm'));
+      const paint = () => {
+        amBtn.classList.toggle('primary', !pm); pmBtn.classList.toggle('primary', pm);
+        amBtn.setAttribute('aria-pressed', String(!pm)); pmBtn.setAttribute('aria-pressed', String(pm));
+      };
+      paint();
+      const commitTime = () => {
+        const hh = (Number(hourSel.value) % 12) + (pm ? 12 : 0);
+        saveNotif({ daily: { time: String(hh).padStart(2, '0') + ':' + String(minSel.value).padStart(2, '0') } });
+      };
+      amBtn.addEventListener('click', () => { pm = false; paint(); commitTime(); });
+      pmBtn.addEventListener('click', () => { pm = true; paint(); commitTime(); });
+      hourSel.addEventListener('change', commitTime);
+      minSel.addEventListener('change', commitTime);
       const dailyOn = h('input', { type: 'checkbox', checked: n.daily.on !== false, 'aria-label': t('st.notif_daily'), onchange: (e) => saveNotif({ daily: { on: !!e.target.checked } }) });
-      body.append(h('div', { class: 'row gap wrap', style: 'align-items:center' }, h('label', { class: 'row gap grow' }, dailyOn, ' ' + t('st.notif_daily')), timeIn));
+      body.append(h('div', { class: 'row gap wrap', style: 'align-items:center' }, h('label', { class: 'row gap grow' }, dailyOn, ' ' + t('st.notif_daily'))));
+      body.append(h('div', { class: 'row gap wrap', style: 'align-items:center', 'aria-label': t('st.notif_time_aria') }, hourSel, h('span', {}, ':'), minSel, amBtn, pmBtn));
       body.append(h('p', { class: 'muted small' }, t('st.notif_daily_note')));
       const evRow = h('div', { class: 'col gap' });
       for (const [k, key] of [['follow', 'st.notif_ev_follow'], ['like', 'st.notif_ev_like'], ['comment', 'st.notif_ev_comment'], ['room', 'st.notif_ev_room']]) {
