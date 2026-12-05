@@ -329,6 +329,7 @@ export default {
   "wc.image_credit": "Image : {c}",
   "wc.def_en": "Explication en anglais",
   "wc.ar_loading": "Chargement du sens arabe…",
+  "wc.defs_paused": "La traduction des définitions est en pause (le service gratuit a atteint sa limite du jour). Le sens du dictionnaire fonctionne toujours et la définition anglaise est affichée.",
   "wc.show_less": "Masquer les sens supplémentaires",
   "wc.show_more": "Afficher tous les sens du dictionnaire ({n} de plus)",
   "wc.status_aria": "Changer le statut. Actuellement {s}",
