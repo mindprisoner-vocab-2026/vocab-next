@@ -1097,3 +1097,8 @@ html:not([lang=ar]) .tabs a span{line-height:1.35!important;padding-top:1px}
 .goal-card.compact .seg-toggle{flex-wrap:wrap;flex:1 1 auto;min-width:0;justify-content:flex-start}
 .goal-card.compact .seg-btn{flex:0 0 auto;white-space:nowrap;font-size:.8rem;padding:.26rem .5rem}
 .goal-card.compact .row{min-width:0}
+
+/* شارة الحالة في القايمة: تتضغط عشان تتنقل بين بتتعلم ومتعلمة */
+.pill-btn{border:0;font:inherit;font-family:inherit;font-weight:800;cursor:pointer;min-height:34px;padding:4px 10px;-webkit-tap-highlight-color:transparent}
+.pill-btn:active{transform:scale(.96)}
+.pill-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
