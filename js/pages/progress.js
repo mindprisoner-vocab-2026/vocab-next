@@ -58,7 +58,7 @@ export async function render(host) {
     if (v === 'atoms') { atomsHost.hidden = false; buildAtoms(); const c = atomsHost.querySelector('.atom-wrap'); if (c) c.dispatchEvent(new Event('atom:enter')); }
     else { const c = atomsHost.querySelector('.atom-wrap'); if (c && !atomsHost.hidden) { c.dispatchEvent(new Event('atom:exit')); setTimeout(() => { atomsHost.hidden = true; }, 430); } else atomsHost.hidden = true; }
   }
-  host.append(h('h1', {}, [icon('chart'), tr('pr.title')]), await dailyGoalCard({ learnedByDay: st.learnedByDay, learned: learnedCount }), toggle, atomsHost, numsHost);
+  host.append(h('h1', {}, [icon('chart'), tr('pr.title')]), await dailyGoalCard({ learnedByDay: st.learnedByDay, practicedByDay: st.practicedByDay, learned: learnedCount }), toggle, atomsHost, numsHost);
   host.append(await streakGuardCard({ streak: st.streak }));
   numsHost.append(weekCard,
     h('div', { class: 'stats-grid big' }, stat(dot('learned'), arNum(st.learned), tr('pr.learned')), stat(dot('learning'), arNum(st.learning), tr('pr.learning')), stat(icon('quiz'), arNum(st.quizzes), tr('pr.quizzes')), stat(icon('check'), arNum(st.accuracy) + '%', tr('pr.accuracy')),
