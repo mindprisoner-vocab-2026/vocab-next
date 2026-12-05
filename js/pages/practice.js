@@ -52,7 +52,7 @@ export async function render(host, { params }) {
   const avail = defSource === 'due' ? dc.due + dc.fresh : defSource === 'learning' ? learning : all.length;
   const sourceSel = h('select', { class: 'input', 'aria-label': tr('pr.14') },
     h('option', { value: 'due' }, tr('pr.src_due', { n: dc.due + dc.fresh })), h('option', { value: 'learning' }, tr('pr.src_learning', { n: learning })), h('option', { value: 'all' }, tr('pr.src_all', { n: all.length })), h('option', { value: 'learned' }, tr('pr.15')), h('option', { value: 'lists' }, tr('pr.16')));
-  const listChecks = h('div', { class: 'checks', hidden: true }, h('p', { class: 'muted small' }, tr('pr.17')), lists.map((l) => h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', value: l.id }), `${l.name} (${l.terms.length})`)));
+  const listChecks = h('div', { class: 'checks', hidden: true }, h('p', { class: 'muted small' }, tr('pr.17')), lists.map((l) => h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', value: l.id }), `${l.name} (${num(l.terms.length)})`)));
   sourceSel.value = defSource; sourceSel.addEventListener('change', () => (listChecks.hidden = sourceSel.value !== 'lists'));
   const countSel = h('select', { class: 'input', 'aria-label': tr('pr.18') }, [5, 10, 15, 20, 30].map((n) => h('option', { value: n }, tr('pr.count_n', { n }))));
   countSel.value = avail && avail < 10 ? '5' : '10';
@@ -70,7 +70,7 @@ export async function render(host, { params }) {
   area.append(
     h('section', { class: 'card practice-hero' },
       h('div', { class: 'ph-top' },
-        h('div', { class: 'ph-num' }, String(waiting)),
+        h('div', { class: 'ph-num' }, num(waiting)),
         h('div', { class: 'ph-txt' }, h('strong', {}, waiting ? tr('pr.23') : tr('pr.24')),
           h('span', { class: 'muted small' }, tr('pr.due_line', { due: num(dc.due), fresh: num(dc.fresh), learning: num(learning) })))),
       h('button', { class: 'btn primary wide big', onclick: () => go({ source: defSource, count: startN }) }, [icon('play'), tr('pr.start_btn', { n: startN })]),
