@@ -122,13 +122,23 @@ export async function render(host, ctx = {}) {
     if (mtAr && !/[\u0600-\u06FF]/.test(mtAr)) mtAr = ''; // مخرجات المترجم الآلي مش عربية = بنرفضها
     const posTxt = m0?.pos ? posLabel(m0.pos) : '';
     const defTxt = (!arUI && m0?.def_en) ? shortDef(m0.def_en) : '';
-    clear(arEl);
-    if (bigAr) arEl.textContent = bigAr;
-    else if (mtAr) arEl.append(document.createTextNode(mtAr), h('span', { class: 'wp-mt' }, tr('wc.mt_gloss')));
-    enEl.textContent = [posTxt, defTxt].filter(Boolean).join(' · ') + (m0 && e?.term && e.term !== w && !arUI ? `  (${e.term})` : '');
-    // مفيش معنى قاموس ومفيش ترجمة آلية: الملاحظة النحوية لوحدها، ولو مفيش حاجة خالص نقولها ونعرض زر الإعادة.
-    if (!bigAr && !mtAr && !enEl.textContent) { enEl.textContent = tr('scan.no_translation'); pop.append(retryRow()); }
-    placePop(tok);
+    const paint = () => {
+      clear(arEl);
+      if (bigAr) arEl.textContent = bigAr;
+      else if (mtAr) arEl.append(document.createTextNode(mtAr), h('span', { class: 'wp-mt' }, tr('wc.mt_gloss')));
+      enEl.textContent = [posTxt, defTxt].filter(Boolean).join(' · ') + (m0 && e?.term && e.term !== w && !arUI ? `  (${e.term})` : '');
+      // مفيش معنى قاموس ومفيش ترجمة آلية: الملاحظة النحوية لوحدها، ولو مفيش حاجة خالص نقولها ونعرض زر الإعادة.
+      if (!bigAr && !mtAr && !enEl.textContent) { enEl.textContent = tr('scan.no_translation'); if (!pop.querySelector('.btn.small.wide')) pop.append(retryRow()); }
+      placePop(tok);
+    };
+    paint();
+    // معنى القاموس بيتعبّى في الخلفية بعد لحظة: أول ما يوصل بنشيل الترجمة الآلية من السطر الكبير.
+    if (!bigAr && r?.enrich) {
+      await Promise.race([r.enrich.catch(() => null), new Promise((res) => setTimeout(() => res(null), 5000))]);
+      if (activeTok !== tok) return;
+      const d = (e?.meanings || []).find((m) => m.short_ar && m.arSrc === 'dict')?.short_ar || '';
+      if (d) { bigAr = d; paint(); }
+    }
   }
   // Small action sheet for the last tapped word. It does not block more taps, so multi-select works as before.
   const sheet = h('div', { class: 'tok-sheet', hidden: true, role: 'region', 'aria-label': tr('scan.word_steps') });
