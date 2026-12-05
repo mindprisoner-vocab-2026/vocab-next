@@ -555,7 +555,8 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
       clear(cutHost);
       if (articleShown < articleFull.length) {
         const more = h('button', { class: 'btn', type: 'button', onclick: () => { const next = articleFull.slice(0, articleShown + ARTICLE_CHUNK); articleShown = next.length; paste.value = next; load(next); paintCut(); } }, tr('scan.load_more'));
-        cutHost.append(h('div', { class: 'notice warn cut-bar', role: 'status' }, h('span', {}, tr('scan.cut_notice', { shown: num(wc(text)), total: num(wc(articleFull)) })), more));
+        // الرقم اللي بيتكتب هو اللي متحمّل فعلاً دلوقتي، مش أول جزء — قبل كده الشريط كان بيفضل زي ما هو بعد «حمّل الباقي».
+        cutHost.append(h('div', { class: 'notice warn cut-bar', role: 'status' }, h('span', {}, tr('scan.cut_notice', { shown: num(wc(paste.value)), total: num(wc(articleFull)) })), more));
       } else if (articleFull.length > ARTICLE_CHUNK) cutHost.append(notice(tr('scan.cut_done'), 'info'));
     };
     paintCut();
