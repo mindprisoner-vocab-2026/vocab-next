@@ -361,6 +361,33 @@ export async function translateToEnglish(arabicText, opts = {}) {
   lists.forEach((l, li) => l.forEach((w, i) => score.set(w, (score.get(w) || 0) + (10 - i) + (li === 0 ? 3 : 0))));
   await Promise.all([...score.keys()].map(async (w) => { const f = await wordFreq(w); if (f !== null) score.set(w, score.get(w) + 4 * Math.log10(f + 0.1) + 4); }));
   const words = [...score.entries()].sort((a, b) => b[1] - a[1]).map(([w]) => w).slice(0, 6);
-  if (!words.length) throw new NotFoundError('Could not find an English word for “' + text + '”. Check the spelling or try the base form of the word.');
+  if (!words.length && !opts.__noStem) {
+    // fallback عربي بسيط: نشيل السوابق واللواحق الشائعة ونجرّب الجذر (ذهبت → ذهب، الكتاب → كتاب).
+    const roots = arabicRoots(text);
+    for (const root of roots) {
+      try {
+        const r = await translateToEnglish(root, { ...opts, force: true, __noStem: true });
+        const w = (r && r.words) || [];
+        if (w.length) { await kvSet(key, w); return { arabic: text, words: w, approx: root, approxOf: root }; }
+      } catch { /* جرّب الجذر اللي بعده */ }
+    }
+    throw new NotFoundError('Could not find an English word for “' + text + '”. Check the spelling or try the base form of the word.');
+  }
   await kvSet(key, words); return { arabic: text, words };
+}
+
+// سوابق ولواحق عربي شائعة: بنشيلها ونجرّب الجذر. مش صرف كامل، بس بيغطي الحالات اللي بتقع كتير.
+const AR_PREFIX = ['وال', 'بال', 'كال', 'فال', 'لل', 'ال', 'و', 'ف', 'ب', 'ك', 'ل', 'ات'];
+const AR_SUFFIX = ['ها', 'هما', 'كما', 'هم', 'هن', 'كم', 'نا', 'ني', 'ون', 'ين', 'ات', 'ان', 'وا', 'ت', 'ه', 'ي'];
+export function arabicRoots(text) {
+  const out = [];
+  for (const raw of String(text || '').split(/\s+/)) {
+    const w = raw.replace(/[^\u0600-\u06FF]/g, '');
+    if (w.length < 3) continue;
+    const bases = new Set([w]);
+    for (const pre of AR_PREFIX) if (w.startsWith(pre) && w.length - pre.length >= 3) bases.add(w.slice(pre.length));
+    for (const b of [...bases]) for (const suf of AR_SUFFIX) if (b.endsWith(suf) && b.length - suf.length >= 3) bases.add(b.slice(0, -suf.length));
+    for (const b of bases) if (b !== w && b.length >= 3 && !out.includes(b)) out.push(b);
+  }
+  return out.slice(0, 4);
 }
