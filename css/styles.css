@@ -1179,3 +1179,7 @@ body[data-doctheme=magazine] .card{border:0;border-inline-start:3px solid var(--
 body[data-doctheme=magazine] .ocr-text{font-size:1.2rem;border:0;border-top:3px double var(--primary);border-bottom:1px solid var(--border);border-radius:0;padding:16px 0 18px;background:transparent}
 body[data-doctheme=mint] .card,body[data-doctheme=mint] .ocr-text{border:0;box-shadow:var(--shadow)}
 body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;padding:0 2px}
+
+/* ٧ تابات: على الموبايل الضيق نقلل الهوامش الجانبية بس، من غير ما نصغّر الخط أو هدف الضغط (≥ ٤٤ بكسل عرض) */
+@media(max-width:480px){.tabs{padding-left:2px;padding-right:2px}.tabs a{margin:0 1px;padding-left:0;padding-right:0;min-width:0}.tabs a span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:clip}}
+@media(max-width:480px){.tabs{left:6px;right:6px}html:not([lang=ar]) .tabs a span,html[lang=de] .tabs a span{font-size:10px!important;letter-spacing:0}}
