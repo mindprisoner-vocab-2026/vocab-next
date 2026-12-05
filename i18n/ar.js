@@ -22,6 +22,7 @@ export default {
   "nav.text": "نص",
   "nav.lists": "قوايمي",
   "nav.practice": "تمرين",
+  "nav.listen": "اسمع",
   "nav.progress": "تقدّمي",
   "nav.friends": "أصحاب",
   "settings.language": "لغة الواجهة",
