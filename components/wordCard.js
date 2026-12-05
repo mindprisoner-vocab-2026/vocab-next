@@ -270,7 +270,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
   const settle = async () => { arBusy = false; arFailed = !!entry.arabicPending; try { await saveEntry(entry); } catch { /* ignore */ } if (root.isConnected) draw();
     const wait = serviceBusyMs() > 0 ? serviceBusyMs() + 500 : (mmPaused() ? 0 : 6000);
     if (arFailed && wait && !autoRetried && root.isConnected && isOnline() && !isBlocked('translate')) { autoRetried = true; setTimeout(() => { if (root.isConnected && isOnline() && !isBlocked('translate')) startFill(); }, wait); } };
-  function startFill() { arFailed = false; arBusy = true; translated = true; if (root.isConnected) draw(); Promise.race([fillArabic(entry), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 20000))]).then(settle).catch(() => { entry.arabicPending = true; settle(); }); }
+  function startFill() { arFailed = false; arBusy = true; translated = true; if (root.isConnected) draw(); Promise.race([fillArabic(entry, { force: true }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 20000))]).then(settle).catch(() => { entry.arabicPending = true; settle(); }); }
   if (enrich) enrich.then(settle).catch(settle);
   else if ((entry.arabicPending || entry.arV !== 2) && isOnline() && !translated && !isBlocked('translate')) startFill();
   return root;
