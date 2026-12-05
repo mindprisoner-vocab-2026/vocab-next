@@ -368,20 +368,19 @@
       "allow": {
         "llama-8b": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
         "llama-70b": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-        "qwen3-30b": "@cf/qwen/qwen3-30b-a3b-fp8",
         "gemma-3-12b": "@cf/google/gemma-3-12b-it",
         "gpt-oss-20b": "@cf/openai/gpt-oss-20b",
         "llama-3b": "@cf/meta/llama-3.2-3b-instruct",
-        "llama-1b": "@cf/meta/llama-3.2-1b-instruct"
+        "llama-1b": "@cf/meta/llama-3.2-1b-instruct",
+        "qwen3-27b": "@cf/qwen/qwen3.8-27b"
       },
       "roles": {
-        "arabic": "qwen3-30b",
+        "arabic": "qwen3-27b",
         "correction": "llama-8b",
         "room": "llama-8b"
       },
       "fallback": [
-        "llama-8b",
-        "gemma-3-12b"
+        "llama-8b"
       ]
     },
     "room": {
