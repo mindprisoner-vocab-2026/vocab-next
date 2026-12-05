@@ -1,12 +1,12 @@
 // English -> Arabic translation. Provider is swappable; results are cached in IndexedDB so they work offline afterwards.
 import { isBlocked, noteBlocked, ensureSaver } from './dataSaver.js';
-import { fetchJson, SERVICE_CONFIG } from './config.js';
+import { fetchJson, SERVICE_CONFIG, setNetForce } from './config.js';
 import { kvGet, kvSet } from '../js/store.js';
 import { isOnline } from './network.js';
 
 // وضع التوفير: مفيش أي نداء ترجمة تلقائي على مستوى الشبكة. البوابة دي بتتقفل بس لما المستخدم يدوس «ترجم» بنفسه.
 let trForce = 0;
-export function setForceTranslate(on) { trForce = on ? trForce + 1 : Math.max(0, trForce - 1); }
+export function setForceTranslate(on) { trForce = on ? trForce + 1 : Math.max(0, trForce - 1); setNetForce(on); }
 const trBlocked = (force) => !force && trForce === 0 && isBlocked('translate');
 // نفس البوابة بس بتتأكد إن حالة وضع التوفير متحمّلة قبل ما تقرر: قبل كده كانت أول لحظة في الصفحة
 // (الإعدادات لسه ما وصلتش) بتعدّي كأن وضع التوفير مقفول، فالترجمة بتتصرف من غير طلب.
