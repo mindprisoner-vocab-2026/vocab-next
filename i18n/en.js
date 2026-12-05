@@ -1142,7 +1142,7 @@ export default {
   "pq.29": "Stop",
   "pq.30": "Pronunciation",
   "pq.31": "Say the word, then compare it with the dictionary. The recording stays on your phone.",
-  "pq.32": "Practise this word",
+  "pq.32": "Check a sentence and your pronunciation",
   "pq.33": "This browser can't read aloud.",
   "pq.34": "Pause",
   "pq.35": "Close",
