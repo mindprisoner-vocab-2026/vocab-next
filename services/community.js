@@ -183,7 +183,11 @@ export const sendChat = (otherId, body) => rest('POST', 'messages', { sender: lo
 export const markRead = (otherId) => rpc('mark_read', { p_from: otherId });
 export const unreadCounts = async () => { const r = await rpc('unread_counts'); const m = {}; for (const x of r || []) m[x.sender] = Number(x.n); return m; };
 
-export const followCounts = async (ids) => { if (!ids.length) return {}; const r = await rpc('follow_counts', { p_ids: ids }); const m = {}; for (const x of r || []) m[x.id] = { followers: Number(x.followers), following: Number(x.following) }; return m; };
+export const followCounts = async (ids) => { if (!ids.length) return {}; const r = await rpc('follow_counts', { p_ids: ids }); const m = {};
+  for (const x of r || []) m[x.id] = { followers: Number(x.followers) || 0, following: Number(x.following) || 0 };
+  // المستخدم اللي مش راجع له صف خالص (صفر متابعين مثلا) لازم يتحسب صفر مش ناقص.
+  for (const id of ids) if (!m[id]) m[id] = { followers: 0, following: 0 };
+  return m; };
 export async function sendMedia(otherId, blob, kind, ext) {
   const me = load().user_id; const path = `${me}/${otherId}/${crypto.randomUUID()}.${ext}`;
   const res = await fetch(`${URL_}/storage/v1/object/chat/${path}`, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': 'false' }, body: blob });
