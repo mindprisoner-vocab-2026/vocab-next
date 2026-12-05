@@ -9,11 +9,13 @@ import { t as tr, num } from '../js/i18n.js';
 
 const FONTS = [['system', 'font.system'], ['serif', 'font.serif'], ['rounded', 'font.rounded'], ['naskh', 'font.naskh'], ['mono', 'font.mono']];
 // أطقم خطوط: بتظبط خط الواجهة والخط العربي مع بعض بضغطة واحدة (الفردي تحت لسه شغال للتخصيص).
+// كل طقم = خط للعناوين + خط للنص، والاتنين فيهم عربي وإنجليزي مع بعض.
+// font/fontAr = النص، fontHead/fontArHead = العناوين.
 const FONT_SETS = [
-  ['system', 'ap.fontset_system', { font: 'system', fontAr: 'system' }],
-  ['naskh', 'ap.fontset_naskh', { font: 'naskh', fontAr: 'naskh' }],
-  ['classic', 'ap.fontset_classic', { font: 'serif', fontAr: 'classic' }],
-  ['modern', 'ap.fontset_modern', { font: 'rounded', fontAr: 'sans' }],
+  ['system', 'ap.fontset_system', { font: 'system', fontAr: 'system', fontHead: 'system', fontArHead: 'system' }],
+  ['naskh', 'ap.fontset_naskh', { font: 'system', fontAr: 'system', fontHead: 'naskh', fontArHead: 'naskh' }],
+  ['classic', 'ap.fontset_classic', { font: 'serif', fontAr: 'naskh', fontHead: 'serif', fontArHead: 'classic' }],
+  ['modern', 'ap.fontset_modern', { font: 'rounded', fontAr: 'sans', fontHead: 'rounded', fontArHead: 'sans' }],
 ];
 const AR_FONTS = [['system', 'fontAr.system'], ['naskh', 'fontAr.naskh'], ['classic', 'fontAr.classic'], ['sans', 'fontAr.sans']];
 const RADII = [['square', 'radius.square'], ['soft', 'radius.soft'], ['balanced', 'radius.balanced'], ['round', 'radius.round']];
@@ -133,8 +135,8 @@ export function mountThemePicker(applyTheme) {
       h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, tr('ap.fontset')),
         h('div', { class: 'ap-seg wrap', role: 'group', 'aria-label': tr('ap.fontset') }, FONT_SETS.map(([id, lbl, pair]) => h('button', {
           type: 'button', class: 'ap-opt',
-          'aria-pressed': (String(s.font || 'system') === pair.font && String(s.fontAr || 'system') === pair.fontAr),
-          onclick: async () => { await saveSettings({ font: pair.font, fontAr: pair.fontAr }); await applyTheme(); await draw(); }
+          'aria-pressed': (String(s.font || 'system') === pair.font && String(s.fontAr || 'system') === pair.fontAr && String(s.fontHead || s.font || 'system') === pair.fontHead && String(s.fontArHead || s.fontAr || 'system') === pair.fontArHead),
+          onclick: async () => { await saveSettings({ font: pair.font, fontAr: pair.fontAr, fontHead: pair.fontHead, fontArHead: pair.fontArHead }); await applyTheme(); await draw(); }
         }, tr(lbl))))),
       seg('font', FONTS, tr('ap.font')),
       seg('fontAr', AR_FONTS, tr('ap.font_ar')),
