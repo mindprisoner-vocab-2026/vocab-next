@@ -1,3 +1,5 @@
+import { syncDocTheme } from './docThemes.js';
+import { applyEye, eyeTint } from '../components/eyeComfort.js';
 import { icon } from '../components/icons.js';
 import { initI18n, t } from './i18n.js';
 document.querySelectorAll('i[data-i]').forEach((el) => el.replaceWith(icon(el.dataset.i)));
@@ -60,6 +62,7 @@ async function route() {
   host.append(spinner(t('loading.page')));
   try {
     if (await staleBuild()) { location.reload(); return; }
+    await syncDocTheme(name);
     const render = await loader(); if (token !== renderToken) return; clear(host);
     await render(host, { arg, params });
     if (token === renderToken) { window.scrollTo(0, 0); document.title = t('app.name') + ' · ' + t(TITLES[name] || 'title.home'); host.focus({ preventScroll: true }); host.classList.add('enter'); setTimeout(() => host.classList.remove('enter'), 700); }
@@ -69,6 +72,7 @@ const APP_FONTS = { system: '', serif: 'Georgia,"Times New Roman","Noto Naskh Ar
 const AR_FONTS = { system: '', naskh: '"Noto Naskh Arabic","Traditional Arabic",serif', classic: '"Traditional Arabic","Amiri","Noto Naskh Arabic",serif', sans: '"Noto Sans Arabic","Segoe UI",Tahoma,sans-serif' };
 const RADII = { square: 4, soft: 12, balanced: 18, round: 26 };
 // One function paints the whole app: palette (or the user's own colours), corners, spacing, fonts and text size.
+window.__reapplyTheme = async () => { await applyTheme(); await syncDocTheme(parseHash().name); };
 export async function applyTheme() {
   const s = await getSettings(); const root = document.documentElement;
   root.dataset.theme = s.theme === 'auto' ? '' : s.theme;
@@ -83,6 +87,7 @@ export async function applyTheme() {
     border = mixHex(bg, text, dark ? 0.26 : 0.13);
   }
   const st = root.style;
+  ({ bg, text, surf, border } = eyeTint({ bg, text, surf, border }, s, dark, mixHex, contrast)); // راحة العين: تعتيم/دفء/ورق على ألوان الخلفية مع الحفاظ على التباين
   st.setProperty('--primary', p);
   st.setProperty('--primary-d', mixHex(p, dark ? '#ffffff' : '#000000', 0.18));
   st.setProperty('--primary-soft', hexA(p, dark ? 0.24 : 0.13));
@@ -108,6 +113,7 @@ export async function applyTheme() {
   // Scale the root font size so every rem-based size (text, buttons, icons) really grows.
   root.style.fontSize = (16 * (+s.fs || 100) / 100) + 'px';
   st.setProperty('--fs-base', '1rem');
+  applyEye(s);
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = p;
 }
 
@@ -163,7 +169,7 @@ async function boot() {
   await initI18n(); document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll('[data-t-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.tAria)); });
   installErrorSurface();
-  await getSettings(); await applyTheme(); mountCounterBar(document.getElementById('counter')); mountNetworkIndicator(); startScheduler(); import('../components/themePicker.js').then((m) => m.mountThemePicker(applyTheme)).catch(() => {});
+  await getSettings(); await applyTheme(); mountCounterBar(document.getElementById('counter')); mountNetworkIndicator(); startScheduler(); import('../components/themePicker.js').then((m) => { m.mountThemePicker(applyTheme); import('../components/eyeComfort.js').then((e) => e.mountEyeButton()).catch(() => {}); }).catch(() => {});
   if (/[?&](code|error)=/.test(location.search)) { try { const C = await import('../services/community.js'); const r = await C.googleFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('err.google'), 'error'); } } catch { /* ignore */ } }
   window.addEventListener('hashchange', route); route(); setTimeout(() => import('../components/whatsNew.js').then((m) => m.maybeShowWhatsNew()).catch(() => {}), 1600); setTimeout(() => import('../services/cloudBackup.js').then((m) => m.autoBackupIfDue()).catch(() => {}), 8000);
   document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = document.getElementById('search-input'); if (i) { e.preventDefault(); i.focus(); } else location.hash = '#/'; } });
