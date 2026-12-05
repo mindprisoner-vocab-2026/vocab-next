@@ -10,6 +10,8 @@ let lang = 'ar'; let dict = {}; let base = {}; let plural = new Intl.PluralRules
 const info = () => LANGS.find((l) => l.id === lang) || LANGS[0];
 export const getLang = () => lang;
 export const isRtl = () => info().dir === 'rtl';
+export const uiDir = () => info().dir; // اتجاه الواجهة الحالية: أي صفحة نصها مترجم تاخده من هنا مش 'rtl' ثابت
+export const uiLang = () => lang;
 export const locale = () => info().locale;
 function detect() {
   try { const s = localStorage.getItem(KEY); if (LANGS.some((l) => l.id === s)) return s; } catch { /* ignore */ }
