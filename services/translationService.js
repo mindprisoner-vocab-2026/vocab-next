@@ -66,7 +66,13 @@ const toks = (s) => String(s || '').toLowerCase().match(/[a-z]{3,}/g) || [];
 export async function glossesFor(term, meanings, tl = 'ar') {
   const sn = await senses(term, tl);
   // مفيش قوائم معاني (المزوّد رافض اللغة دي): بنترجم الكلمة نفسها ونحطها معنى أول، بدل ما الكارت يرجع عربي.
-  if (!sn) { if (tl === 'ar') return null; const one = await translateToLang(term, tl).catch(() => ''); return meanings.map((m, i) => (i === 0 ? one : '')); }
+  if (!sn) {
+    if (tl === 'ar') return null;
+    // MyMemory بيرجّع بدائل كتير مفصولة بـ«/» (récolte/récolter/cru/…) — بناخد أول بديل بس
+    const raw = await translateToLang(term, tl).catch(() => '');
+    const one = String(raw).split('/')[0].trim();
+    return meanings.map((m, i) => (i === 0 ? (one.length > 48 ? one.slice(0, one.lastIndexOf(' ', 48) > 20 ? one.lastIndexOf(' ', 48) : 48).trim() : one) : ''));
+  }
   const single = !/\s/.test(term.trim()); const used = new Set(); const seenPos = {};
   return meanings.map((m, idx) => {
     const p = POS_MAP[String(m.pos || '').toLowerCase()] || String(m.pos || '').toLowerCase();
