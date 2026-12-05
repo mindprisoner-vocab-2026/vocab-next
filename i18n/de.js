@@ -1383,4 +1383,11 @@ export default {
   "wc.pron_perfect": "Alles wurde richtig gehört.",
   "ls.done": "Das war die ganze Liste.",
   "ls.again": "Noch einmal",
+  "cm.room_title": "Sprachraum",
+  "cm.room_lead": "Sprich mit deinem Freund per Stimme, ohne dass jemand anderes zuhört. Der Ton geht direkt von deinem Gerät zu seinem.",
+  "cm.room_make": "Sprachraum erstellen",
+  "cm.room_enter": "Raum betreten",
+  "cm.room_copy": "Raumlink kopieren",
+  "cm.room_copied": "Raumlink kopiert. Schick ihn deinem Freund.",
+  "cm.room_note": "Der Link ist der Schlüssel zum Raum: Wer ihn hat, kann beitreten. Schick ihn niemandem, der nicht zuhören soll.",
 };
