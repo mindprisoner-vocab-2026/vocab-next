@@ -12,6 +12,7 @@ import { translateToArabic, arabicForMeanings, arabicGlossPicks, glossCandidates
 import { getWord, saveWord } from '../js/store.js';
 import { normalizeTerm, rankMeanings } from '../js/utils.js';
 import { isDatedSense } from '../js/quizSenses.js';
+import { isBlocked } from './dataSaver.js';
 
 /* Provider contract: { name, lookup(term) -> {phonetic, audio:{us,uk}, meanings:[{pos,def_en,examples:[{en}],synonyms}]} | null }.
    Throw on network failure (so the chain tries the next provider); return null when the word is simply not found.
@@ -325,7 +326,8 @@ async function wiktArabicGlosses(entry) {
   }
   return n;
 }
-export async function fillArabic(entry, { onlyCommon = false, glossOnly = false } = {}) {
+export async function fillArabic(entry, { onlyCommon = false, glossOnly = false, force = false } = {}) {
+  if (!force && isBlocked('translate')) return entry;   // وضع التوفير: مفيش تعريب تلقائي — الزر اليدوي بيبعت force
   if (!isOnline()) return entry;
   // الخدمة مشغولة (429 من البروكسي): مفيش فايدة من أي نداء دلوقتي، فبنرجع فورًا والشاشة بتقول «الخدمة مشغولة».
   // جوجل محجوب؟ بنكمل بالمزوّد البديل بدل ما نقف مكانا؛ «مشغولة» تظهر بس لو مفيش عربي جاي خالص.
