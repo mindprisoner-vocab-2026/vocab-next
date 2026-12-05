@@ -12,7 +12,7 @@ export const notifyChange = () => bus.dispatchEvent(new Event('change'));
 export const DEFAULT_SETTINGS = {
   accent: 'us', palette: 'blue', learnThreshold: 3, theme: 'auto', font: 'system', fontAr: 'system', fs: 100, custom: null,
   radius: 'balanced', density: 'cozy', motion: 'on', knownWordsInText: false,
-  reviewSchedules: [], notifications: false, wotd: { on: false, time: '09:00' }, dailyGoalWords: 5,
+  reviewSchedules: [], notifications: false, wotd: { on: false, time: '09:00' }, dailyGoalWords: 5, dayOff: null,
 };
 let settingsCache = null;
 export async function getSettings() {
@@ -280,11 +280,34 @@ export async function logActivity(seconds = 0, events = 1) {
 }
 export async function saveResult(r) { await dbPut('results', { ts: Date.now(), ...r }); await logActivity(r.durationSec || 0, 1); notifyChange(); }
 
-export function computeStreak(activityDays) {
-  const set = new Set(activityDays); let d = new Date(); let n = 0;
-  if (!set.has(todayKey(d))) d.setDate(d.getDate() - 1); // today not yet done: streak still alive from yesterday
-  while (set.has(todayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+// الستريك: يوم الراحة المختار ويوم مسترجع ما بيكسروش السلسلة، بس ما بيحسبوش يوم مذاكرة.
+export function computeStreak(activityDays, opts = {}) {
+  const set = new Set(activityDays); const rest = new Set(opts.restores || []);
+  const off = opts.dayOff === 0 || opts.dayOff ? Number(opts.dayOff) : null;
+  const kept = (d) => set.has(todayKey(d)) || rest.has(todayKey(d)) || (off !== null && d.getDay() === off);
+  let d = new Date(); let n = 0;
+  if (!kept(d)) d.setDate(d.getDate() - 1); // today not yet done: streak still alive from yesterday
+  let guard = 0;
+  while (kept(d) && guard++ < 4000) { if (set.has(todayKey(d))) n++; d.setDate(d.getDate() - 1); }
   return n;
+}
+// استرجاع الستريك: مرة واحدة في الشهر، بيسد الفراغ لحد آخر يوم مذاكرة (بحد أقصى أسبوع).
+export async function restoreStreak() {
+  const [activity, restores, used, settings] = await Promise.all([dbAll('activity'), kvGet('streakRestores'), kvGet('streakRestoreMonth'), getSettings()]);
+  const set = new Set(activity.filter((a) => a.events > 0).map((a) => a.day));
+  const rest = new Set(restores || []);
+  const off = settings.dayOff === 0 || settings.dayOff ? Number(settings.dayOff) : null;
+  const kept = (d) => set.has(todayKey(d)) || rest.has(todayKey(d)) || (off !== null && d.getDay() === off);
+  const month = todayKey().slice(0, 7);
+  const today = new Date(); const missing = [];
+  const d = new Date(); d.setDate(d.getDate() - 1);
+  while (!kept(d) && missing.length <= 8) { missing.push(todayKey(d)); d.setDate(d.getDate() - 1); }
+  if (!missing.length) return { ok: false, reason: 'none' };
+  if (!kept(d)) return { ok: false, reason: 'long' };
+  if (used === month) return { ok: false, reason: 'used' };
+  if (missing.length > 7) return { ok: false, reason: 'long' };
+  await kvSet('streakRestores', [...rest, ...missing]); await kvSet('streakRestoreMonth', month);
+  notifyChange(); return { ok: true, days: missing.length };
 }
 export async function getCounts() {
   const [lists, states] = await Promise.all([getLists(), getAllStates()]);
@@ -303,8 +326,9 @@ export async function getStats() {
   const quizzes = results.filter((r) => r.kind === 'quiz'); const reviews = results.filter((r) => r.kind === 'review');
   const tot = results.reduce((a, r) => a + (r.total || 0), 0); const ok = results.reduce((a, r) => a + (r.correct || 0), 0);
   const byDay = {}; for (const s of states) if (s.status === 'learned' && s.learnedAt) { const k = todayKey(new Date(s.learnedAt)); byDay[k] = (byDay[k] || 0) + 1; }
+  const [settings, restores] = await Promise.all([getSettings(), kvGet('streakRestores')]);
   return { ...counts, quizzes: quizzes.length, reviews: reviews.length, accuracy: tot ? Math.round((ok / tot) * 100) : 0,
-    streak: computeStreak(activity.filter((a) => a.events > 0).map((a) => a.day)),
+    streak: computeStreak(activity.filter((a) => a.events > 0).map((a) => a.day), { dayOff: settings.dayOff, restores }),
     studySeconds: activity.reduce((a, d) => a + d.seconds, 0), results, activity, learnedByDay: byDay };
 }
 
