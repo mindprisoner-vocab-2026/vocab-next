@@ -4,6 +4,7 @@ import { icon } from '../../components/icons.js';
 import { termsOfLists, getState, getWord, getContexts, recordAnswer, kvGet, kvSet, isDueState } from '../store.js';
 import { speak } from '../../services/speechService.js';
 import { todayKey } from '../utils.js';
+import { t as tr, num, uiDir } from '../i18n.js';
 
 const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -39,25 +40,26 @@ export async function buildItems(terms, pool) {
   return items;
 }
 export async function render(host) {
-  host.append(h('h1', { dir: 'rtl' }, [icon('sparkles'), 'مساعد كلمتك']));
-  const box = h('div', { dir: 'rtl' }); host.append(box);
+  // نصوص الصفحة مترجمة كلها، فالجذر بياخد اتجاه اللغة. المعاني نفسها عربي (محتوى) فبتاخد dir="rtl" لوحدها.
+  host.append(h('h1', { dir: uiDir() }, [icon('sparkles'), ' ' + tr('coach.title')]));
+  const box = h('div', { dir: uiDir() }); host.append(box);
   const terms = await pickDaily(5);
-  if (!terms.length) { box.append(h('p', { class: 'muted' }, 'ضيف كلمات لقوايمك الأول، وأنا هختار منها كل يوم كلمات تذاكرها.'), h('a', { class: 'btn primary', href: '#/' }, 'ابحث عن كلمة')); return; }
-  box.append(h('p', { class: 'muted' }, 'اخترتلك النهاردة الكلمات اللي محتاجة تركيز من قوايمك، وكل الأسئلة من جمل وكلمات انت حفظتها بنفسك.'));
+  if (!terms.length) { box.append(h('p', { class: 'muted' }, tr('coach.empty')), h('a', { class: 'btn primary', href: '#/' }, tr('coach.search_cta'))); return; }
+  box.append(h('p', { class: 'muted' }, tr('coach.lead')));
   const items = await buildItems(terms, await termsOfLists(null)); let i = 0, right = 0;
   const stage = h('div', {}); box.append(stage);
   const next = () => {
     clear(stage);
-    if (i >= items.length) { stage.append(h('div', { class: 'card' }, h('h2', {}, `خلصت: ${right} من ${items.length}`), h('p', { class: 'muted' }, 'الكلمات اللي غلطت فيها هتظهرلك تاني في التمرين.'), h('a', { class: 'btn primary', href: '#/quiz' }, 'كمّل تمرين'), ' ', h('a', { class: 'btn', href: '#/' }, 'الرئيسية'))); return; }
-    const it = items[i]; const card = h('div', { class: 'card' }); stage.append(h('p', { class: 'muted small' }, `${i + 1} / ${items.length}`), card);
-    const say = h('button', { class: 'icon-btn', 'aria-label': 'سمّع', onclick: () => speak(it.term, 'us', {}) }, icon('volume'));
-    if (it.kind === 'show') { card.append(h('div', { class: 'row between' }, h('strong', { dir: 'ltr' }, it.term), say), h('p', { class: 'ar' }, it.mean || ''), it.sentence ? h('p', { dir: 'ltr' }, it.sentence) : null, h('button', { class: 'btn primary', onclick: () => { i++; next(); } }, 'التالي')); return; }
-    card.append(h('p', { class: 'muted small' }, it.kind === 'blank' ? (it.own ? 'من جملة انت حفظتها: اختار الكلمة الناقصة' : 'اختار الكلمة الناقصة') : 'معنى الكلمة دي إيه؟'),
+    if (i >= items.length) { stage.append(h('div', { class: 'card' }, h('h2', {}, tr('coach.done', { r: num(right), n: num(items.length) })), h('p', { class: 'muted' }, tr('coach.wrong_again')), h('a', { class: 'btn primary', href: '#/quiz' }, tr('coach.continue')), ' ', h('a', { class: 'btn', href: '#/' }, tr('title.home')))); return; }
+    const it = items[i]; const card = h('div', { class: 'card' }); stage.append(h('p', { class: 'muted small' }, `${num(i + 1)} / ${num(items.length)}`), card);
+    const say = h('button', { class: 'icon-btn', 'aria-label': tr('wc.listen'), onclick: () => speak(it.term, 'us', {}) }, icon('volume'));
+    if (it.kind === 'show') { card.append(h('div', { class: 'row between' }, h('strong', { dir: 'ltr' }, it.term), say), h('p', { class: 'ar', dir: 'rtl', lang: 'ar' }, it.mean || ''), it.sentence ? h('p', { dir: 'ltr' }, it.sentence) : null, h('button', { class: 'btn primary', onclick: () => { i++; next(); } }, tr('coach.next'))); return; }
+    card.append(h('p', { class: 'muted small' }, it.kind === 'blank' ? (it.own ? tr('coach.blank_own') : tr('coach.blank')) : tr('coach.meaning_q')),
       it.kind === 'blank' ? h('p', { dir: 'ltr', style: 'font-size:1.15rem' }, it.q) : h('div', { class: 'row between' }, h('strong', { dir: 'ltr', style: 'font-size:1.4rem' }, it.q), say));
     const fb = h('div', {}); const btns = it.options.map((o) => h('button', { class: 'btn', style: 'display:block;width:100%;margin:6px 0', dir: it.kind === 'blank' ? 'ltr' : 'rtl', onclick: async () => {
       btns.forEach((b) => (b.disabled = true)); const ok = o === it.answer; if (ok) right++; await recordAnswer(it.term, ok);
       btns.forEach((b, k) => { if (it.options[k] === it.answer) b.classList.add('primary'); });
-      fb.append(h('p', {}, ok ? 'صح 👏' : `غلط. الإجابة: ${it.answer}`), h('p', { class: 'muted small', dir: 'ltr' }, it.kind === 'blank' ? it.sentence : (it.sentence || '')), h('button', { class: 'btn primary', onclick: () => { i++; next(); } }, 'التالي')); } }, o));
+      fb.append(h('p', {}, ok ? tr('coach.right') : tr('coach.wrong', { a: it.answer })), h('p', { class: 'muted small', dir: 'ltr' }, it.kind === 'blank' ? it.sentence : (it.sentence || '')), h('button', { class: 'btn primary', onclick: () => { i++; next(); } }, tr('coach.next'))); } }, o));
     card.append(...btns, fb);
   };
   next();
