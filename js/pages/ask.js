@@ -68,7 +68,7 @@ export async function render(host, { params }) {
   if (!C.signedIn()) { root.append(h('h1', {}, tr('as.title')), h('p', { class: 'muted' }, tr('as.need_account')), h('a', { class: 'btn primary', href: '#/friends' }, tr('cm.open_account'))); return; }
   root.append(spinner(tr('cm.loading')));
   let me, list;
-  try { me = await C.myProfile(); list = await C.askList(); C.markAsksSeen().catch(() => {}); } catch (e) { clear(root); root.append(notice(msg(e), 'error')); return; }
+  try { me = await C.myProfile(); list = await C.askList(); if (C.markAsksSeen) C.markAsksSeen().catch(() => {}); } catch (e) { clear(root); root.append(notice(msg(e), 'error')); return; }
   clear(root);
   root.append(h('div', { class: 'row between' }, h('h1', {}, [icon('sparkles'), ' ' + tr('as.title')]),
     h('button', { class: 'btn primary', onclick: () => askModal(async (v) => { await C.askPost(v); toast(tr('as.posted'), 'success'); render(clear(host), { params }); }) }, tr('as.ask_plus'))),
