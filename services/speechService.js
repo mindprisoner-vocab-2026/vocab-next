@@ -1,4 +1,5 @@
 import { kUrl, audioUrl } from './proxy.js';
+import { remoteLang, playRemote, stopRemote } from './ttsAudio.js';
 // Pronunciation. Order: (1) real recorded audio (from the saved word, else fetched from dictionaryapi.dev, US/UK where available),
 // played through a normal audio element; (2) only if no recording exists, the best available local browser voice.
 // The chosen accent ('us' | 'uk' | 'au' | 'in') applies to every spoken word and sentence in the app.
@@ -140,6 +141,13 @@ export function speak(text, _accent, audio = {}, hint = '') {
   const accent = pref;
   const recKey = accent === 'us' ? 'us' : 'uk'; // recordings exist in US/UK only; AU/IN take the UK one
   const lang = langForText(text, hint);
+  // العربي والألماني: الصوت بييجي من مسارنا (بروكسي kproxy + المقطع محفوظ على الجهاز)، وصوت الجهاز احتياطي بس.
+  const rl = remoteLang(lang || textLang(text) || hint);
+  if (rl && !(lang && lang.toLowerCase().startsWith('en'))) {
+    token++; try { current?.pause(); } catch { /* ignore */ } stopRemote();
+    playRemote(text, rl).then((ok) => { if (!ok && lang) tts(text, lang); });
+    return true;
+  }
   if (!lang) return false; // مفيش صوت للغة النص: المتصل هو اللي بيشرح للمستخدم
   const isWord = !/\s/.test(String(text).trim());
   // العربي والألماني مالهمش تسجيلات إنجليزي، فبيروحوا على صوت الجهاز بتاع لغتهم على طول.
