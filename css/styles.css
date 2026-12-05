@@ -1215,6 +1215,7 @@ body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;p
 .doc-table td{border:1px solid rgba(128,128,128,.35);padding:6px 8px;vertical-align:top}
 .doc-link{color:var(--primary-text,var(--primary));text-decoration:underline;text-underline-offset:2px;word-break:break-word}
 .view-docx.doc-mode{padding:var(--doc-pad,0);font-family:var(--doc-font,inherit);font-size:var(--doc-fs,1rem)}
+@media (max-width:600px){.view-docx.doc-mode{padding:var(--doc-pad-m,var(--doc-pad,0))}}
 .view-docx h1{font-size:var(--doc-h1,1.45rem)}
 .view-docx h2{font-size:var(--doc-h2,1.2rem)}
 .view-docx h3,.view-docx h4{font-size:var(--doc-h3,1.05rem)}
