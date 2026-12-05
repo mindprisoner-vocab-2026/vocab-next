@@ -10,6 +10,25 @@ import { t as tr, num } from '../i18n.js';
 // مقطع صامت قصير بيلف على نفسه: دوره إنه يخلّي المتصفح شايف إن في صوت شغال.
 const SILENCE = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQQAAAAAAA==';
 
+// جلسة الاستماع الشغّالة (واحدة بس): بتفضل شغّالة لما تفتح تاب تاني، ومعاها شريط صغير ثابت فيه الكلمة الحالية وإيقاف مؤقت وإيقاف تام.
+let activeSession = null; let mini = null;
+function syncMini() {
+  if (activeSession && activeSession.isDone() && !/^#\/listen/.test(location.hash)) { activeSession.halt(); return; } // خلصت القايمة وانت في تاب تاني: الجلسة بتتقفل لوحدها
+  window.__listenActive = !!activeSession;
+  const show = !!activeSession && !activeSession.isDone() && !/^#\/listen/.test(location.hash);
+  if (!show) { if (mini) mini.hidden = true; return; }
+  if (!mini) {
+    mini = h('div', { class: 'ls-mini', role: 'region', 'aria-label': tr('ls.mini_aria') });
+    document.body.append(mini);
+  }
+  const s = activeSession; clear(mini); mini.hidden = false;
+  mini.append(
+    h('a', { class: 'ls-mini-word', href: '#/listen', dir: 'ltr', lang: 'en' }, icon('headphones'), h('span', {}, s.label())),
+    h('button', { class: 'btn small', type: 'button', onclick: () => (s.isPlaying() ? s.pause() : s.resume()) }, s.isPlaying() ? tr('ls.pause') : tr('ls.resume')),
+    h('button', { class: 'btn small danger-outline', type: 'button', onclick: () => s.halt() }, tr('ls.mini_stop')));
+}
+window.addEventListener('hashchange', () => { if (activeSession && activeSession.isDone()) activeSession.halt(); syncMini(); });
+
 export async function render(host, { params } = {}) {
   params = params || {};
   const lists = await getLists();
@@ -17,6 +36,7 @@ export async function render(host, { params } = {}) {
   const area = h('div', {});
   host.append(title, area);
 
+  if (activeSession) { const v = h('div', { class: 'card ls-player' }); area.append(v); activeSession.setView(v); syncMini(); return; } // رجعت لصفحة الاستماع والجلسة شغّالة: نعرض المشغّل بتاعها
   if (!speechSupported()) { area.append(notice(tr('ls.need_audio'), 'warn')); return; }
 
   let playing = false, stopped = false, idx = 0, items = [], listName = '';
@@ -82,10 +102,11 @@ export async function render(host, { params } = {}) {
       if (my !== gen) break;
       idx++;
     }
-    if (playing && my === gen) { playing = false; draw(); meta(items[Math.min(idx, items.length - 1)]); }
+    if (playing && my === gen) { playing = false; stopKeepAlive(); draw(); meta(items[Math.min(idx, items.length - 1)]); }
   }
 
   function draw() {
+    syncMini();
     if (!view) return;
     if (noVoice) { clear(view); view.append(notice(tr('ls.no_voice', { lang: accentLang() }), 'warn'), h('div', { class: 'ls-btns' }, h('button', { class: 'btn', onclick: () => stop() }, tr('ls.exit')))); return; }
     const done = idx >= items.length;
@@ -105,7 +126,7 @@ export async function render(host, { params } = {}) {
   }
   function restart() { idx = 0; voiceChecked = false; noVoice = false; playing = true; startKeepAlive(); handlers(); meta(items[0]); draw(); loop(); }
 
-  function pause() { playing = false; gen++; wake?.(); stopSpeaking(); meta(items[idx]); draw(); }
+  function pause() { playing = false; gen++; wake?.(); stopSpeaking(); stopKeepAlive(); meta(items[idx]); draw(); }
   function resume() {
     if (!items.length || playing) return;
     playing = true; startKeepAlive(); handlers(); meta(items[idx]); draw(); loop();
@@ -116,14 +137,13 @@ export async function render(host, { params } = {}) {
     playing = false; gen++; wake?.(); stopSpeaking();
     if (was) { playing = true; meta(items[idx]); draw(); loop(); } else { meta(items[idx]); draw(); }
   }
-  function stop() {
+  function halt() {
     playing = false; stopped = true; gen++; wake?.(); stopSpeaking(); stopKeepAlive();
-    try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } catch { /* ignore */ }
-    location.hash = '#/lists';
+    try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none'; } catch { /* ignore */ }
+    if (activeSession === session) activeSession = null; syncMini();
   }
-  const cleanup = () => { playing = false; gen++; wake?.(); stopSpeaking(); stopKeepAlive(); };
-  window.addEventListener('pagehide', cleanup);
-  window.addEventListener('hashchange', cleanup);
+  function stop() { halt(); location.hash = '#/lists'; }
+  const session = { isPlaying: () => playing, isDone: () => !items.length || idx >= items.length, label: () => (items[Math.min(idx, Math.max(0, items.length - 1))] || {}).term || '', pause: () => pause(), resume: () => resume(), halt: () => halt(), setView: (v) => { view = v; draw(); } };
 
   // ---------- the picker ----------
   const sel = h('select', { class: 'input', 'aria-label': tr('ls.pick') },
@@ -146,7 +166,7 @@ export async function render(host, { params } = {}) {
       clear(area);
       view = h('div', { class: 'card ls-player' });
       area.append(view);
-      playing = true; startKeepAlive(); handlers(); draw(); meta(items[0]);
+      activeSession = session; playing = true; startKeepAlive(); handlers(); draw(); meta(items[0]);
       loop();
     } }, tr('ls.start'))));
   // لو جاي من لينك فيه قائمة معيّنة، ابدأ على طول
