@@ -1,16 +1,21 @@
-// تنظيف صفحة مقال أو كتاب: بيشيل القوائم والحقوق وكلام المقدمة، ويبدأ من أول فقرة حقيقية في الحكاية.
-// مستخدم في صفحة النص لما حد يلزق لينك (js/pages/scan.js).
+// تنظيف صفحة مقال أو كتاب: بيشيل القوائم والحقوق وكلام المقدمة، ويبدأ من الفهرس لو الكتاب فيه فهرس،
+// وإلا من أول فقرة حقيقية في الحكاية. مستخدم في صفحة النص لما حد يلزق لينك (js/pages/scan.js).
 const FRONT = /^(contents|table of contents|copyright|transcriber|produced by|prepared by|preface|dedication|illustrations?|list of illustrations|title page|index|by the same author|note\b)/i;
 const START = /\*\*\*\s*START OF (THE|THIS) PROJECT GUTENBERG/i;
 const END = /\*\*\*\s*END OF (THE|THIS) PROJECT GUTENBERG/i;
+// فهرس المحتويات: سطر عنوان لوحده. الكتب بتبدأ بيه ومانشيلهوش — القارئ عايز يشوف الفصول قبل ما يقرا.
+const TOC = /^(table of )?contents\b|^contents$|^فهرس(\s+المحتويات)?$|^المحتويات$/i;
 const words = (t) => (String(t).match(/[A-Za-z'’-]+/g) || []).length;
 
 export function articleText(html) {
-  const d = new DOMParser().parseFromString(String(html || ''), 'text/html');
+  const raw = String(html || '');
+  const d = new DOMParser().parseFromString(raw, 'text/html');
   d.querySelectorAll('script,style,nav,footer,header,aside,form,noscript').forEach((n) => n.remove());
-  let paras = [...d.querySelectorAll('article p, main p, p')]
-    .map((p) => p.textContent.replace(/\s+/g, ' ').trim())
-    .filter((x) => x.length > 40);
+  let paras = [...d.querySelectorAll('article p, main p, p')].map((p) => p.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  // كتاب نصّي (.txt) مالوش وسوم: الصفحة كلها بتبقى فقرة واحدة طويلة، فبنقسّمها بسطر فاضي عشان الفهرس والفصول يتشافوا.
+  if (!/<p[\s>]/i.test(raw) && raw.length > 2000) {
+    paras = raw.replace(/\r/g, '').split(/\n{2,}/).map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  }
   // كتب Project Gutenberg: النص الحقيقي محصور بين علامتي البداية والنهاية
   const s = paras.findIndex((t) => START.test(t));
   const e = paras.findIndex((t) => END.test(t));
@@ -19,8 +24,11 @@ export function articleText(html) {
   const isFrontish = (t) => (FRONT.test(t) && words(t) < 60) || /^[A-Z0-9\s.,;:'"“”’()-]{0,60}$/.test(t);
   const isReal = (t) => words(t) >= 25 && /[.!?]["'”’)]?(\s|$)/.test(t) && !isFrontish(t);
   const i = paras.findIndex(isReal);
-  if (i > 0) paras = paras.slice(i);
-  return paras
-    .filter((t) => !/^(\*\*\*|contents$|chapter\s+[ivxlcdm\d]+\.?$|book\s+[ivxlcdm\d]+\.?$)/i.test(t))
-    .join('\n\n');
+  const toc = paras.findIndex((t) => TOC.test(t));
+  const keepToc = toc >= 0 && (i < 0 || toc < i);
+  const from = keepToc ? toc : (i > 0 ? i : 0);
+  let out = paras.slice(from).filter((t) => !/^\*{3,}$/.test(t));
+  if (keepToc) return out.join('\n\n'); // الفهرس بيفضل زي ما هو، بسطر الفصل وعنوانه
+  out = out.filter((t) => t.length > 40);
+  return out.filter((t) => !/^(contents$|chapter\s+[ivxlcdm\d]+\.?$|book\s+[ivxlcdm\d]+\.?$)/i.test(t)).join('\n\n');
 }
