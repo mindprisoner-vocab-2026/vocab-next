@@ -942,6 +942,7 @@ export default {
   'cm.otp_verify': "Sign in",
   'cm.otp_sent': "Code sent. Check your email and type it here.",
   'cm.google_soon': "Continue with Google — coming soon",
+  "cm.google_signin": "Continue with Google",
   'cm.otp_title': "Sign in with an email link",
   'cm.otp_lead': "Type your email and we will send you a link. Tap the link in the message and you are in.",
   'cm.link_send': "Send me the sign-in link",
