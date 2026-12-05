@@ -1249,7 +1249,9 @@ body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;p
 .def-pair .ar-def.def-tr{font-size:.92rem;opacity:.92;padding-inline-start:10px;border-inline-start:2px solid rgba(128,128,128,.25)}
 
 /* قارئ PDF: صفحة واحدة + شريط تنقّل وزوم */
-.doc-pager{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0;padding:8px;border-radius:12px;background:rgba(128,128,128,.10)}
+.doc-pager{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:8px 0;padding:8px;border-radius:12px;background:rgba(128,128,128,.10)}
+.doc-pager .btn.small{flex:0 0 auto;padding:6px 9px;white-space:nowrap}
+.doc-zoom{display:flex;gap:4px;flex:0 0 auto;margin-inline-start:auto}
 .doc-pager-label{font-size:.85rem;font-weight:700;padding:0 6px}
 .view-pdf .doc-page-sep{display:none}
 .view-pdf{padding-bottom:8px}
