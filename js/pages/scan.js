@@ -527,11 +527,13 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   const stripMd = (t) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/[*_`>|]+/g, '').replace(/\n{3,}/g, '\n\n').trim();
   // النص الكامل للمقال/الكتاب بيتحفظ هنا، وأول تحميل بياخد جزء منه بس — والباقي بزر «حمّل الباقي».
   const ARTICLE_CHUNK = 20000; let articleFull = ''; let articleShown = 0;
+  // شريط «النص اتقطع» بيتحط فوق النص نفسه: البلاغ اللي فوق مكان التحميل مش بيتشاف بعد ما الصفحة تنزل للنص.
+  const cutHost = h('div', {});
   const wc = (t) => (String(t).match(/\S+/g) || []).length;
   async function fetchArticle(url) {
     // Read through our own server (needs an account, so it cannot be used as an open proxy). Third parties never see the user's IP.
     const tok = await accessToken(); const r = await fetch(kUrl('page', { url }), { headers: { Authorization: 'Bearer ' + tok } }); if (!r.ok) throw new Error('http');
-    const full = articleText(await r.text()); // بتبدأ من أول فقرة حقيقية، مش من فهرس الكتاب
+    const full = articleText(await r.text()); // الكتاب بيبدأ من الفهرس، والمقال من أول فقرة حقيقية
     if (!full || full.length <= 200) return '';
     articleFull = full; return full.slice(0, ARTICLE_CHUNK);
   }
@@ -546,13 +548,13 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     if (!text) { linkOut.append(notice(tr('scan.page_unreadable'), 'warn')); return; }
     articleShown = text.length;
     paste.value = text; load(text); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    // النص اتقطع؟ بنقولها بالأرقام وبندي زر يكمل.
+    // النص اتقطع؟ بنقولها بالأرقام وبندي زر يكمل — والشريط بيتحط مع النص مش بعيد عنه.
     const paintCut = () => {
-      clear(linkOut);
+      clear(cutHost);
       if (articleShown < articleFull.length) {
         const more = h('button', { class: 'btn', type: 'button', onclick: () => { const next = articleFull.slice(0, articleShown + ARTICLE_CHUNK); articleShown = next.length; paste.value = next; load(next); paintCut(); } }, tr('scan.load_more'));
-        linkOut.append(h('div', { class: 'notice warn cut-bar', role: 'status' }, h('span', {}, tr('scan.cut_notice', { shown: num(wc(text)), total: num(wc(articleFull)) })), more));
-      } else if (articleFull.length > ARTICLE_CHUNK) linkOut.append(notice(tr('scan.cut_done'), 'info'));
+        cutHost.append(h('div', { class: 'notice warn cut-bar', role: 'status' }, h('span', {}, tr('scan.cut_notice', { shown: num(wc(text)), total: num(wc(articleFull)) })), more));
+      } else if (articleFull.length > ARTICLE_CHUNK) cutHost.append(notice(tr('scan.cut_done'), 'info'));
     };
     paintCut();
   };
@@ -572,8 +574,8 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   host.append(h('h1', {}, [icon('doc'), tr('nav.text')]), h('p', { class: 'muted' }, tr('scan.scan_lead')),
     h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), tr('scan.open_camera')]), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), tr('scan.choose_image')]), camera, gallery),
     pasteCard, linkCard,
-    !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, textHost, pickBar, sentOut, sentBar, sheet);
-  const runPaste = () => { const t = (paste.value || '').trim() ? paste.value : (lastText || ''); if (!t.trim()) { clear(status); status.append(notice(tr('scan.paste_first'), 'warn')); paste.focus(); return; } load(t); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, cutHost, textHost, pickBar, sentOut, sentBar, sheet);
+  const runPaste = () => { clear(cutHost); articleFull = ''; const t = (paste.value || '').trim() ? paste.value : (lastText || ''); if (!t.trim()) { clear(status); status.append(notice(tr('scan.paste_first'), 'warn')); paste.focus(); return; } load(t); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) load(paste.value); }, 50));
   let draftTimer; paste.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => kvSet('docDraft', { text: paste.value, at: Date.now() }), 500); });
   if (ctx.doc) {
