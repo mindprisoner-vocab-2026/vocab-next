@@ -104,7 +104,7 @@ export async function render(host, { arg }) {
       }
       if (isArabic(t)) {
         label.textContent = tr('search.looking_en');
-        const en = await translateToEnglish(t); word = pick || en.words[0];
+        const en = await translateToEnglish(t, { force: true }); word = pick || en.words[0];
         banner = h('div', { class: 'ar-banner', role: 'status' }, h('div', {}, h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t), ' \u2192 ', h('strong', {}, word)),
           en.words.length > 1 ? h('div', { class: 'row gap wrap' }, h('span', { class: 'muted small' }, tr('search.did_you_mean')), en.words.filter((w) => w !== word).slice(0, 4).map((w) => h('button', { class: 'badge link', type: 'button', onclick: () => searchOne(t, i, w) }, w))) : null);
       }
@@ -118,7 +118,7 @@ export async function render(host, { arg }) {
         try { res = await lookupWord(word); }
         catch (err) {
           if (!(err instanceof NotFoundError) || !isArabic(t)) throw err;
-          const alts = (banner && !pick) ? (await translateToEnglish(t)).words.filter((w) => w !== word).slice(0, 3) : [];
+          const alts = (banner && !pick) ? (await translateToEnglish(t, { force: true })).words.filter((w) => w !== word).slice(0, 3) : [];
           for (const w of alts) { try { res = await lookupWord(w); word = w; break; } catch { /* next */ } }
           if (!res) { res = await entryFromTranslation(word, t); arabicSrc = true; }
         }
