@@ -1142,7 +1142,7 @@ export default {
   "pq.29": "Arrêter",
   "pq.30": "Prononciation",
   "pq.31": "Dis le mot, puis compare-le au dictionnaire. L'enregistrement reste sur ton téléphone.",
-  "pq.32": "Entraîne-toi sur ce mot",
+  "pq.32": "Vérifie une phrase et ta prononciation",
   "pq.33": "Ce navigateur ne peut pas lire à voix haute.",
   "pq.34": "Pause",
   "pq.35": "Fermer",
