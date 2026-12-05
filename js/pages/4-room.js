@@ -1,0 +1,121 @@
+// غرفة صوت: المكالمة بين الأجهزة مباشرة (WebRTC) + مستند مشترك يفتحه الكل في نفس الوقت.
+// التحذيرات الأربعة بتظهر قبل الدخول، بكلام واضح مش هامش صغير.
+import { icon } from '../../components/icons.js';
+import { h, clear, notice, spinner } from '../dom.js';
+import * as C from '../../services/community.js';
+import { joinVoiceRoom } from '../../services/rtc.js';
+import { FLAGS } from '../../services/flags.js';
+import { toast } from '../../components/toast.js';
+
+const AUDIO = new Map(); // userId -> audio element
+
+const WARNINGS = [
+  'الصوت بينك وبين اللي في الغرفة على طول، جهاز لجهاز. مفيش سيرفر بيرحّل الصوت.',
+  'محدش بيسجل المكالمة، لا إحنا ولا أي حد تاني.',
+  'عناوين الـIP بتاعتكم ظاهرة لبعض، لأن الاتصال مباشر بين الأجهزة.',
+  'على شبكات شغل أو موبايل مزنوقة، المكالمة ممكن متوصلش.',
+];
+
+const cleanUp = () => { for (const a of AUDIO.values()) a.remove(); AUDIO.clear(); };
+let active = null; // الغرفة المفتوحة، عشان نقفلها لو المستخدم خرج من الشاشة
+
+export async function render(host, { params }) {
+  const root = h('div', { class: 'room', dir: 'rtl', lang: 'ar' }); host.append(root);
+  cleanUp();
+  if (!FLAGS.voiceSessions) { root.append(notice('الغرف الصوتية متقفلة دلوقتي. بنجهز طريقة تخلي الصوت بينك وبين أصحابك على طول، من غير سيرفر في النص.')); return; }
+  if (!C.signedIn()) { root.append(notice('الغرف لأصحابك في كلمة. اعمل حساب الأول.'), h('a', { class: 'btn primary', href: '#/friends' }, 'افتح حساب')); return; }
+  const room = String((params && params.r) || '').trim();
+  if (!room) { root.append(notice('اللينك ناقص كود الغرفة.')); return; }
+  root.append(spinner('بنجهز الغرفة…'));
+  let me;
+  try { me = await C.myProfile(); } catch (e) { clear(root); root.append(notice('مش قادر أفتح حسابك: ' + ((e && e.message) || '').slice(0, 60), 'error')); return; }
+  clear(root);
+
+  const startBtn = h('button', { class: 'btn primary big', onclick: () => enter() }, [icon('users'), ' ادخل الغرفة بالصوت']);
+  const gate = h('section', { class: 'card' },
+    h('h2', { style: 'margin-top:0' }, 'قبل ما تدخل'),
+    h('ul', { class: 'room-warn', style: 'margin:.4rem 0 .8rem; padding-inline-start:1.1rem' },
+      ...WARNINGS.map((w) => h('li', { style: 'margin:.35rem 0' }, w))),
+    startBtn,
+    h('p', { class: 'muted small', style: 'margin-top:.6rem' }, 'لما تدوس، المتصفح هيطلب إذن الميكروفون. لو رفضت، تقدر تدخل تسمع بس.'));
+  root.append(
+    h('div', { class: 'row between wrap' }, h('h1', {}, [icon('users'), ' غرفة صوت']),
+      h('a', { class: 'btn', href: '#/sessions' }, 'رجوع')),
+    gate,
+  );
+
+  let ctrl = null;
+  let live = null;
+
+  function enter() {
+    clear(root);
+    const people = h('div', { class: 'row gap wrap' }, h('span', { class: 'badge' }, 'انت بس لسه'));
+    const docPanel = h('div', { class: 'card', style: 'margin-top:.8rem' }, h('div', { class: 'muted small' }, 'المستند المشترك'));
+    const statusLine = h('p', { class: 'muted small' }, 'بنجهز الميكروفون…');
+    const micBtn = h('button', { class: 'btn', onclick: () => {
+      const muted = micBtn.dataset.muted === '1';
+      micBtn.dataset.muted = muted ? '0' : '1';
+      micBtn.textContent = muted ? 'اكتم الصوت' : 'شغّل الصوت';
+      if (ctrl) ctrl.mute(!muted);
+    } }, 'اكتم الصوت');
+    micBtn.dataset.muted = '0';
+    const hang = () => { try { if (active) active.leave(); } catch { /* اتقفل */ } active = null; cleanUp(); };
+    const leaveBtn = h('button', { class: 'btn danger', onclick: () => { hang(); location.hash = '#/sessions'; } }, 'اخرج من الغرفة');
+    const linkBtn = h('button', { class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(location.href); toast('لينك الغرفة اتنسخ.', 'success'); } catch { prompt('انسخ اللينك:', location.href); } } }, 'لينك الغرفة');
+    const onGone = () => hang();
+    window.addEventListener('pagehide', onGone);
+    window.addEventListener('hashchange', onGone, { once: true });
+
+    live = h('section', {},
+      h('div', { class: 'row between wrap' }, h('h1', {}, [icon('users'), ' غرفة صوت']), h('div', { class: 'row gap' }, linkBtn, micBtn, leaveBtn)),
+      notice('الصوت جهاز لجهاز، مفيش تسجيل، وعناوين الـIP ظاهرة لبعض. لو الشبكة مزنوقة المكالمة ممكن متوصلش.', 'warn'),
+      statusLine,
+      people,
+      docPanel,
+    );
+    root.append(live);
+
+    const drawPeers = (list) => {
+      clear(people);
+      people.append(h('span', { class: 'badge' }, list.length ? `${list.length + 1} في الغرفة` : 'انت بس لسه'));
+      for (const p of list) {
+        people.append(h('div', { class: 'card', style: 'padding:.5rem .7rem; min-width:7rem' },
+          h('strong', {}, p.name || 'صاحبك'),
+          h('div', { class: 'muted small' }, p.live ? 'متصل · بسمعه' : 'بيوصل…')));
+      }
+    };
+
+    try {
+      ctrl = joinVoiceRoom({
+        room,
+        me: me.id,
+        name: me.display_name || me.username || '',
+        onPeers: drawPeers,
+        onStatus: (s) => {
+          if (s === 'no-mic') { micBtn.disabled = true; micBtn.textContent = 'تسمع بس'; micBtn.dataset.muted = '1'; }
+          statusLine.textContent = s === 'online' ? 'متصل بالغرفة.' : s === 'no-mic' ? 'مش قادر أوصل للميكروفون، فانت داخل تسمع بس. اسمح للمتصفح وجرب تاني لو عايز تتكلم.' : s === 'offline' ? 'الاتصال بالغرفة اتقطع.' : 'بنجهز الاتصال…';
+        },
+        onRemoteStream: (id, stream) => {
+          let a = AUDIO.get(id);
+          if (!a) { a = h('audio', { autoplay: true, playsinline: true }); a.style.display = 'none'; document.body.append(a); AUDIO.set(id, a); }
+          a.srcObject = stream;
+          a.play().catch(() => toast('دوس على الشاشة عشان تسمع الصوت.', 'info'));
+        },
+      });
+      active = ctrl;
+    } catch (e) { statusLine.textContent = 'مش قادر أفتح الغرفة: ' + ((e && e.message) || '').slice(0, 60); return; }
+
+    // المستند المشترك: مستند من مستنداتك، واللي بيفتحه بيتقرا هنا.
+    C.myDocs().then((docs) => {
+      if (!docs.length) { docPanel.append(h('p', { class: 'muted small' }, 'مفيش مستندات عندك. اعمل واحد من «نص» الأول.')); return; }
+      const body = h('div', { style: 'white-space:pre-wrap; max-height:40vh; overflow:auto; margin-top:.5rem' }, h('span', { class: 'muted small' }, 'اختار مستند.'));
+      const sel = h('select', { class: 'input', onchange: async (e) => {
+        const id = e.target.value; if (!id) return;
+        body.textContent = 'بفتح…';
+        try { const rows = await C.rest('GET', 'docs?select=id,title,body&id=eq.' + encodeURIComponent(id)); body.textContent = (rows[0] && rows[0].body) || '(فاضي)'; }
+        catch { body.textContent = 'مش قادر أفتح المستند.'; }
+      } }, h('option', { value: '' }, 'اختار مستند…'), ...docs.map((d) => h('option', { value: d.id }, d.title)));
+      docPanel.append(sel, body);
+    }).catch(() => docPanel.append(h('p', { class: 'muted small' }, 'مش قادر أجيب المستندات دلوقتي.')));
+  }
+}
