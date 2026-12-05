@@ -357,13 +357,15 @@ export async function render(host, ctx = {}) {
         const firstRow = (b.rows[0] || []).map((c) => cellRuns(c).map((r) => r.text).join(' ')).join(' ');
         const arTable = /[\u0600-\u06FF]/.test(firstRow);
         const tbl = h('table', { class: 'doc-table' + (b.plain ? ' doc-table-plain' : ''), dir: arTable ? 'rtl' : 'ltr' });
-        // عروض الأعمدة الحقيقية من w:gridCol: الجدول بيعرض بنفس نسب الأعمدة في الملف.
+        // عروض الأعمدة الحقيقية من w:gridCol، بالسنتيمتر الحقيقي (twips → px) مش نسبة،
+        // فالجدول الواسع بيتسحب أفقيًا جوه إطاره بدل ما النص يتقص أو الخط يصغر.
         const grid = Array.isArray(b.grid) ? b.grid : [];
-        const total = grid.reduce((a, n) => a + n, 0);
-        if (total > 0) {
+        const px = grid.map((w) => Math.round((w / 1440) * 96));
+        const totalPx = px.reduce((a, n) => a + n, 0);
+        if (totalPx > 0) {
           tbl.style.tableLayout = 'fixed';
-          tbl.append(h('colgroup', {}, ...grid.map((w) => h('col', { style: `width:${((w / total) * 100).toFixed(2)}%` }))));
-          if (grid.length >= 5) tbl.style.minWidth = (grid.length * 64) + 'px';
+          tbl.style.width = Math.max(totalPx, 260) + 'px';
+          tbl.append(h('colgroup', {}, ...px.map((w) => h('col', { style: `width:${w}px` }))));
         }
         // الدمج الرأسي (vMerge): الصفوف اللي بعدها بتزود rowSpan للخلية اللي فوق بدل ما تعمل خلية جديدة.
         let anchors = new Map();
