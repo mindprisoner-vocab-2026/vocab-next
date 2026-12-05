@@ -1,26 +1,27 @@
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
 import { getLists, termsOfLists, getAllStates, dueQueue, dueCounts, mistakeTerms } from '../store.js';
-import { buildQuestions, QUIZ_KINDS, KIND_LABELS, termsWithoutMeaning } from '../quizEngine.js';
+import { buildQuestions, QUIZ_KINDS, KIND_LABELS, termsWithoutMeaning, withFirst } from '../quizEngine.js';
 import { runSession } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
 import { arNum } from '../utils.js';
 import { t as tr, num } from '../i18n.js';
 
-export async function render(host, { params }) {
+export async function render(host, { params } = {}) {
+  params = params || {};
   const lists = await getLists();
   const area = h('div', {});
   const source = h('select', { class: 'input', 'aria-label': tr('qz.1') },
     h('option', { value: 'due' }, tr('qz.2')), h('option', { value: 'lists' }, tr('qz.3')), h('option', { value: 'all' }, tr('qz.4')), h('option', { value: 'learning' }, tr('qz.5')), h('option', { value: 'learned' }, tr('qz.6')),
-    lists.map((l) => h('option', { value: 'list:' + l.id }, tr('qz.list_opt', { name: l.name, n: l.terms.length }))));
+    lists.map((l) => h('option', { value: 'list:' + l.id }, tr('qz.list_opt', { name: l.name, n: (l.terms || []).length }))));
   const count = h('select', { class: 'input', 'aria-label': tr('qz.7') }, [5, 10, 15, 20, 30].map((n) => h('option', { value: n, selected: n === 10 }, tr('qz.count_n', { n }))));
   const kindBoxes = QUIZ_KINDS.map((k) => h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', checked: true, value: k }), KIND_LABELS[k]));
-  const listChecks = h('div', { class: 'checks', hidden: true }, h('p', { class: 'muted small' }, tr('qz.9')), lists.map((l) => h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', value: l.id }), h('span', { class: 'dueLbl', 'data-id': l.id }, `${l.name} (${l.terms.length})`))));
+  const listChecks = h('div', { class: 'checks', hidden: true }, h('p', { class: 'muted small' }, tr('qz.9')), lists.map((l) => h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', value: l.id }), h('span', { class: 'dueLbl', 'data-id': l.id }, `${l.name} (${(l.terms || []).length})`))));
   source.addEventListener('change', () => (listChecks.hidden = !['lists', 'due'].includes(source.value)));
-  (async () => { for (const l of lists) { const c = await dueCounts([l.id]); const e = listChecks.querySelector(`.dueLbl[data-id="${l.id}"]`); if (e) e.textContent = tr('qz.list_due', { name: l.name, n: l.terms.length, due: num(c.due), fresh: num(c.fresh) }); } })();
+  (async () => { for (const l of lists) { const c = await dueCounts([l.id]); const e = listChecks.querySelector(`.dueLbl[data-id="${l.id}"]`); if (e) e.textContent = tr('qz.list_due', { name: l.name, n: (l.terms || []).length, due: num(c.due), fresh: num(c.fresh) }); } })();
   const chosenLists = () => [...listChecks.querySelectorAll('input:checked')].map((i) => i.value);
-  async function termsFor(v) {
-    if (v === 'due') return (await dueQueue(chosenLists(), +count.value)).queue;
+  async function termsFor(v, cap = +count.value) {
+    if (v === 'due') return (await dueQueue(chosenLists(), cap)).queue;
     if (v === 'lists') return termsOfLists(chosenLists().length ? chosenLists() : null);
     if (v === 'all') return termsOfLists(null);
     if (v.startsWith('list:')) return termsOfLists([v.slice(5)]);
@@ -43,9 +44,12 @@ export async function render(host, { params }) {
   area.append(h('div', { class: 'card' }, h('label', {}, tr('qz.15'), source), listChecks, h('label', {}, tr('qz.16'), count),
     h('details', {}, h('summary', {}, tr('qz.17')), h('div', { class: 'checks' }, kindBoxes)),
     h('button', { class: 'btn primary wide big', onclick: async () => {
-      const terms = await termsFor(source.value);
-      const mis = (await mistakeTerms()).filter((t) => terms.includes(t)).slice(0, 5);
-      if (!terms.length) { clear(area.querySelector('.err') || area.appendChild(h('div', { class: 'err' }))); area.querySelector('.err').append(notice(tr('qz.18'), 'warn')); return; }
+      const chosen = await termsFor(source.value);
+      // كلمات صندوق الأخطاء لازم تدخل الجلسة حتى لو المصدر رجّع كلمات أقل من عدد الأسئلة.
+      const universe = new Set(await termsFor(source.value, 500));
+      const mis = (await mistakeTerms()).filter((t) => universe.has(t)).slice(0, 5);
+      const terms = withFirst(chosen, mis);
+      if (!chosen.length) { clear(area.querySelector('.err') || area.appendChild(h('div', { class: 'err' }))); area.querySelector('.err').append(notice(tr('qz.18'), 'warn')); return; }
       start(terms, { firstTerms: mis });
     } }, tr('qz.19')), h('div', { class: 'err' })));
   if (params.list) setTimeout(() => area.querySelector('button.primary')?.click(), 0);
