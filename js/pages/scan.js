@@ -333,19 +333,6 @@ export async function render(host, ctx = {}) {
   const accentSel = h('select', { class: 'tb-select', 'aria-label': tr('scan.accent_aria'), title: tr('scan.accent_desc'), onchange: async (e) => { accentNow = e.target.value; await saveSettings({ accent: accentNow }); toast(tr('scan.accent_changed'), 'success', 1200); } },
     [['us', tr('accent.us')], ['uk', tr('accent.uk')], ['au', tr('accent.au')]].map(([v, l]) => h('option', { value: v, selected: v === 'us' }, l)));
   getSettings().then((st) => { accentSel.value = st.accent || 'us'; });
-  const modeBar = h('div', { class: 'mode-bar tb', hidden: true, role: 'toolbar', 'aria-label': tr('scan.text_tools') },
-    h('div', { class: 'tb-seg', role: 'group', 'aria-label': tr('scan.tap_mode') },
-      h('button', { type: 'button', id: 'mode-words', 'aria-pressed': 'true', onclick: () => setView('words') }, tr('scan.words')),
-      h('button', { type: 'button', id: 'mode-sent', 'aria-pressed': 'false', onclick: () => setView('sentences') }, tr('scan.sentences'))),
-    h('span', { class: 'tb-sep', 'aria-hidden': 'true' }),
-    raBtn,
-    docReadBtn,
-    h('label', { class: 'tb-sel' }, accentSel, icon('chevron')),
-    h('span', { class: 'tb-sep', 'aria-hidden': 'true' }),
-    h('button', { type: 'button', class: 'tb-btn', id: 'write-mode', onclick: () => { if (ra?.active) raStop(true); stopPlayer(); stopSpeaking(); import('../../components/writingMode.js').then((m) => m.openWritingMode(lastText)); } }, [icon('edit'), tr('scan.writing')]),
-    docThemeButton('tb-btn'), eyeButton('tb-btn'),
-    h('button', { type: 'button', class: 'tb-btn tb-quiet', id: 'mute-all', title: tr('scan.mute_all_aria'), onclick: () => { stopPlayer(); setPlaying(false); try { stopSpeaking(); } catch { /* ignore */ } toast(tr('scan.muted_toast'), 'info', 1200); } }, [icon('x'), tr('scan.mute')]));
-  // ---- Read-aloud practice: the learner reads the text out loud; the browser's speech recognition follows along and marks each word. ----
   // «اقرا لي»: التطبيق بيقرا المستند بصوته هو (مش المستخدم)، سطر ورا سطر وبلغة كل سطر.
   const docReadBtn = h('button', { type: 'button', class: 'tb-btn', id: 'doc-read', onclick: () => {
     if (isDocReading()) { stopDocRead(); return; }
@@ -367,6 +354,20 @@ export async function render(host, ctx = {}) {
       h('span', { class: 'db-chip' }, langName));
   }
   try { docUnsub?.(); } catch { /* ignore */ } docUnsub = onDocPlayer(drawDocBar);
+
+  const modeBar = h('div', { class: 'mode-bar tb', hidden: true, role: 'toolbar', 'aria-label': tr('scan.text_tools') },
+    h('div', { class: 'tb-seg', role: 'group', 'aria-label': tr('scan.tap_mode') },
+      h('button', { type: 'button', id: 'mode-words', 'aria-pressed': 'true', onclick: () => setView('words') }, tr('scan.words')),
+      h('button', { type: 'button', id: 'mode-sent', 'aria-pressed': 'false', onclick: () => setView('sentences') }, tr('scan.sentences'))),
+    h('span', { class: 'tb-sep', 'aria-hidden': 'true' }),
+    raBtn,
+    docReadBtn,
+    h('label', { class: 'tb-sel' }, accentSel, icon('chevron')),
+    h('span', { class: 'tb-sep', 'aria-hidden': 'true' }),
+    h('button', { type: 'button', class: 'tb-btn', id: 'write-mode', onclick: () => { if (ra?.active) raStop(true); stopPlayer(); stopSpeaking(); import('../../components/writingMode.js').then((m) => m.openWritingMode(lastText)); } }, [icon('edit'), tr('scan.writing')]),
+    docThemeButton('tb-btn'), eyeButton('tb-btn'),
+    h('button', { type: 'button', class: 'tb-btn tb-quiet', id: 'mute-all', title: tr('scan.mute_all_aria'), onclick: () => { stopPlayer(); setPlaying(false); try { stopSpeaking(); } catch { /* ignore */ } toast(tr('scan.muted_toast'), 'info', 1200); } }, [icon('x'), tr('scan.mute')]));
+  // ---- Read-aloud practice: the learner reads the text out loud; the browser's speech recognition follows along and marks each word. ----
   const raOut = h('div', { class: 'ra-out', dir: 'rtl', hidden: true });
   let ra = null; // { rec, toks, slots, slotState, ptr, resIdx, active }
   const RA_CONTR = { "don't": ['do', 'not'], "doesn't": ['does', 'not'], "didn't": ['did', 'not'], "can't": ['can', 'not'], cannot: ['can', 'not'], "won't": ['will', 'not'], "isn't": ['is', 'not'], "aren't": ['are', 'not'], "wasn't": ['was', 'not'], "weren't": ['were', 'not'], "haven't": ['have', 'not'], "hasn't": ['has', 'not'], "hadn't": ['had', 'not'], "couldn't": ['could', 'not'], "shouldn't": ['should', 'not'], "wouldn't": ['would', 'not'], "mustn't": ['must', 'not'], "i'm": ['i', 'am'], "you're": ['you', 'are'], "we're": ['we', 'are'], "they're": ['they', 'are'], "he's": ['he', 'is'], "she's": ['she', 'is'], "it's": ['it', 'is'], "that's": ['that', 'is'], "there's": ['there', 'is'], "what's": ['what', 'is'], "who's": ['who', 'is'], "i've": ['i', 'have'], "we've": ['we', 'have'], "they've": ['they', 'have'], "you've": ['you', 'have'], "i'll": ['i', 'will'], "you'll": ['you', 'will'], "he'll": ['he', 'will'], "she'll": ['she', 'will'], "we'll": ['we', 'will'], "they'll": ['they', 'will'], "i'd": ['i', 'would'], "you'd": ['you', 'would'], "he'd": ['he', 'would'], "she'd": ['she', 'would'], "we'd": ['we', 'would'], "they'd": ['they', 'would'], "let's": ['let', 'us'], gonna: ['going', 'to'], wanna: ['want', 'to'], gotta: ['got', 'to'] };
