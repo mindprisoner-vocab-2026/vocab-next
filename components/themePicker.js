@@ -78,6 +78,47 @@ export function mountThemePicker(applyTheme) {
         type: 'button', class: 'ap-opt', 'aria-pressed': String(s[key] ?? items[0][0]) === String(v),
         onclick: async () => { await saveSettings({ [key]: v }); await applyTheme(); await draw(); },
       }, tr(l)))));
+    // شارة «معدّل» + رجّع لطقم: الطقم افتراضات بس، وأي تعديل بعده بيبان فورًا.
+    const applied = presetById(s.preset);
+    const dirty = !!applied && cur !== applied.id;
+    const stateRow = h('div', { class: 'row between preset-state' },
+      dirty
+        ? h('span', { class: 'preset-dirty' }, tr('ap.preset_edited', { name: tr('preset.' + applied.id + '.name') }))
+        : h('span', { class: 'muted small' }, cur ? tr('ap.preset_clean', { name: tr('preset.' + cur + '.name') }) : tr('ap.preset_none')),
+      dirty ? h('button', { type: 'button', class: 'btn small', onclick: async () => { await applyPreset(applied, saveSettings, applyTheme); await draw(); } }, tr('ap.preset_revert')) : null);
+    // أطقمي: لحد ٥ تركيبات محفوظة على الجهاز، باسم ومسح وتغيير اسم.
+    const mine = Array.isArray(s.myThemes) ? s.myThemes : [];
+    const STYLE_KEYS = ['theme', 'palette', 'custom', 'radius', 'density', 'fontSet', 'font', 'fontAr', 'fontHead', 'fontArHead', 'fs', 'icons', 'bg', 'tx', 'motion'];
+    const snapshot = () => { const cfg = {}; for (const k of STYLE_KEYS) if (s[k] !== undefined) cfg[k] = s[k]; return cfg; };
+    const myWrap = h('div', { class: 'my-themes' });
+    for (const t of mine) {
+      myWrap.append(h('div', { class: 'my-card' },
+        h('button', { type: 'button', class: 'btn small primary', onclick: async () => { await saveSettings({ ...t.cfg, preset: '', myId: t.id }); await applyTheme(); await draw(); } }, tr('ap.my_apply')),
+        h('span', { class: 'my-name' }, t.name),
+        h('button', {
+          type: 'button', class: 'icon-btn small', 'aria-label': tr('ap.my_rename'), title: tr('ap.my_rename'), onclick: async () => {
+            const n = window.prompt(tr('ap.my_name_ph'), t.name); if (n == null) return;
+            const name = String(n).trim().slice(0, 24); if (!name) return;
+            await saveSettings({ myThemes: mine.map((x) => (x.id === t.id ? { ...x, name } : x)) }); await draw();
+          },
+        }, icon('edit')),
+        h('button', {
+          type: 'button', class: 'icon-btn small', 'aria-label': tr('ap.my_delete'), title: tr('ap.my_delete'), onclick: async () => {
+            await saveSettings({ myThemes: mine.filter((x) => x.id !== t.id) }); await draw();
+          },
+        }, icon('trash'))));
+    }
+    const nameInput = h('input', { type: 'text', class: 'input', maxlength: '24', placeholder: tr('ap.my_name_ph'), 'aria-label': tr('ap.my_name_ph') });
+    const saveRow = h('div', { class: 'row gap' }, nameInput,
+      h('button', {
+        type: 'button', class: 'btn small', onclick: async () => {
+          const name = String(nameInput.value || '').trim().slice(0, 24);
+          if (!name) { nameInput.focus(); return; }
+          if (mine.length >= 5) { nameInput.value = ''; nameInput.placeholder = tr('ap.my_full'); return; }
+          await saveSettings({ myThemes: [...mine, { id: 'm' + Date.now(), name, cfg: snapshot() }] }); await draw();
+        },
+      }, tr('ap.my_save')));
+
     body.append(
       h('p', { class: 'ap-lead' }, tr('ap.presets_lead')),
       h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, tr('ap.motion_lead')),
@@ -85,10 +126,12 @@ export function mountThemePicker(applyTheme) {
           type: 'button', class: 'ap-toggle' + (motionOn ? ' on' : ''), 'aria-pressed': motionOn,
           onclick: async () => { await saveSettings({ motion: motionOn ? 'off' : 'on' }); await applyTheme(); await draw(); },
         }, [h('span', { class: 'ap-switch', 'aria-hidden': 'true' }), h('span', {}, tr(motionOn ? 'ap.motion_on' : 'ap.motion_off'))])),
+      stateRow,
       grid,
       seg('icons', ICON_STYLES.map((v) => [v, 'icon.' + v]), tr('ap.icons')),
       seg('bg', BACKGROUNDS.map((v) => [v, 'bg.' + v]), tr('ap.bg')),
-      seg('tx', Object.keys(TX_STYLES).map((v) => [v, 'tx.' + v]), tr('ap.tx')));
+      seg('tx', Object.keys(TX_STYLES).map((v) => [v, 'tx.' + v]), tr('ap.tx')),
+      h('div', { class: 'ap-field' }, h('span', { class: 'lbl' }, tr('ap.my_themes')), myWrap, saveRow));
   }
 
   /* ----- themes ----- */
