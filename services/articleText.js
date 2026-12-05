@@ -24,7 +24,21 @@ export function articleText(html) {
   });
   // كتاب نصّي (.txt) مالوش وسوم: الصفحة كلها بتبقى فقرة واحدة طويلة، فبنقسّمها بسطر فاضي عشان الفهرس والفصول يتشافوا.
   if (!/<(p|h[1-4]|div)[\s>]/i.test(raw) && raw.length > 2000) {
-    paras = raw.replace(/\r/g, '').split(/\n{2,}/).map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    // نص خام: السطر الفاضي بيفصل فقرات، بس الفهرس/العناوين سطورها قصيرة وورا بعضها من غير سطر فاضي.
+    // فالسطر القصير اللي قبله سطر قصير أو بعده سطر فاضي = سطر لوحده؛ غير كده بيكمّل الفقرة (Gutenberg بيلف السطور عند ٧٠ حرف).
+    const lines = raw.replace(/\r/g, '').split('\n').map((t) => t.replace(/\s+/g, ' ').trim());
+    const HEAD = /^(chapter|part|book|section|contents|preface|prologue|epilogue|appendix|فصل|باب|مقدمة|فهرس)\b/i;
+    const out = []; let buf = ''; let prevShort = false;
+    for (let k = 0; k < lines.length; k++) {
+      const t = lines[k];
+      if (!t) { if (buf) { out.push(buf); buf = ''; } prevShort = false; continue; }
+      const short = t.length < 60;
+      const nextBlank = k + 1 >= lines.length || !lines[k + 1];
+      if (short && (HEAD.test(t) || prevShort || nextBlank)) { if (buf) { out.push(buf); buf = ''; } out.push(t); prevShort = true; }
+      else { buf = buf ? buf + ' ' + t : t; prevShort = false; }
+    }
+    if (buf) out.push(buf);
+    paras = out;
   }
   // كتب Project Gutenberg: النص الحقيقي محصور بين علامتي البداية والنهاية
   const s = paras.findIndex((t) => START.test(t));
