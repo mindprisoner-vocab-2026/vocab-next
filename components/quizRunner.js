@@ -26,7 +26,12 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
       if (answered || finished) return; answered = true; if (ok) correct++; else wrong.push(q.term);
       recordAnswer(q.term, ok);
       feedback.className = 'feedback ' + (ok ? 'ok' : 'bad');
-      clear(feedback); feedback.append(...(ok ? [icon('check'), tr('qr.2')] : [icon('x'), tr('qr.wrong_answer', { answer: iso(q.answerText) }) + (q.reveal ? ` (“${iso(q.reveal)}”)` : '')]));
+      clear(feedback);
+      // الجملة اللي فيها الإجابة بتتحط في سطر لوحدها باتجاه لاتيني: لو دخلت جوه الجملة العربي
+      // الأقواس والنقطة بتتنقل مكانها (bidi) والقوس بيلخبط سطر الإجابة نفسه.
+      if (ok) feedback.append(icon('check'), tr('qr.2'));
+      else { feedback.append(icon('x'), tr('qr.wrong_answer', { answer: iso(q.answerText) }));
+        if (q.reveal) feedback.append(h('div', { class: 'q-example', dir: 'ltr', lang: 'en' }, `“${q.reveal}”`)); }
       if (q.example) feedback.append(h('div', { class: 'q-example', dir: 'ltr', lang: 'en' }, q.example));
       next.append(h('button', { class: 'btn primary wide', id: 'next-btn', onclick: () => { idx++; idx >= questions.length ? finish(false) : show(); } }, idx + 1 >= questions.length ? tr('qr.4') : tr('qr.5')));
       if (!q.free) host.querySelector('#next-btn')?.focus();
