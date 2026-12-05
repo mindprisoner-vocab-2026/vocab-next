@@ -1231,6 +1231,8 @@ body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;p
 .doc-orig-bar strong{font-size:.95rem}
 .doc-orig-note{flex:1 1 170px;font-size:.78rem;line-height:1.45;opacity:.75}
 .doc-mode.doc-orig{padding:var(--doc-pad,0) !important;max-width:none;margin:14px auto;background:var(--surface,#fff);box-shadow:0 2px 14px rgba(0,0,0,.14);border-radius:6px;min-height:60vh}
+.view-docx.doc-orig h1.doc-block::after,.view-docx.doc-orig h2.doc-block::after,.view-docx.doc-orig h3.doc-block::after,.view-docx.doc-orig h4.doc-block::after{content:none}
+.view-docx.doc-orig h1.doc-block,.view-docx.doc-orig h2.doc-block,.view-docx.doc-orig h3.doc-block,.view-docx.doc-orig h4.doc-block{padding-inline-end:0;cursor:default}
 .doc-cap{margin:6px 0 0;font-size:.82rem;line-height:1.5;opacity:.72;text-align:center}
 .doc-page-sep{margin:18px 0 8px;font-size:.8rem;letter-spacing:.02em;color:var(--muted,#777);border-top:1px solid rgba(128,128,128,.25);padding-top:8px}
 
