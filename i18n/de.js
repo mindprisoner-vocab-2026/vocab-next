@@ -942,6 +942,7 @@ export default {
   'cm.otp_verify': "Anmelden",
   'cm.otp_sent': "Code gesendet. Prufe deine E-Mail und gib ihn hier ein.",
   'cm.google_soon': "Weiter mit Google — bald verfugbar",
+  "cm.google_signin": "Weiter mit Google",
   'cm.otp_title': "Anmelden per E-Mail-Link",
   'cm.otp_lead': "E-Mail eingeben, wir senden einen Link. Tippe den Link in der Nachricht an und du bist drin.",
   'cm.link_send': "Link zusenden",
