@@ -123,7 +123,11 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
       m.examples.length ? h('details', { class: 'examples fold' }, h('summary', {}, tr('wc.examples', { n: m.examples.length })), m.examples.map((ex) => h('div', { class: 'example' },
         h('button', { class: 'icon-btn', 'aria-label': tr('wc.listen_example'), onclick: () => speak(ex.en, accent, {}) }, icon('volume')),
         h('div', {}, h('div', { class: 'ex-en' }, ex.en), ex.ar ? h('div', { class: 'ex-ar' }, ar(ex.ar)) : null)))) : (ctxSent ? h('div', { class: 'example' }, h('div', { class: 'ex-en', dir: 'ltr', lang: 'en' }, ctxSent), h('p', { class: 'muted small' }, tr('wc.from_your_sentence'))) : h('p', { class: 'muted small' }, tr('wc.no_example'))),
-      (() => { const syn = (m.synonyms || []).filter((x) => !CRUDE.test(x)); return syn.length ? h('p', { class: 'muted small' }, tr('wc.synonyms', { list: syn.map((x) => iso(x)).join(tr('wc.list_sep')) })) : null; })());
+      (() => { const syn = (m.synonyms || []).filter((x) => !CRUDE.test(x)); if (!syn.length) return null;
+        // كل كلمة في عزل اتجاه لوحدها والفاصلة بره العزل، عشان الفاصلة ما تطلعش قبل الكلمة في سطر عربي.
+        const parts = [];
+        syn.forEach((x, i) => { if (i) parts.push(h('span', { dir: 'rtl' }, tr('wc.list_sep'))); parts.push(h('span', { dir: 'ltr', lang: 'en' }, x)); });
+        return h('p', { class: 'muted small' }, [tr('wc.synonyms', { list: '' }).replace('{list}', '').trim() + ' ', ...parts]); })());
   }
 
   let repaired = false;
