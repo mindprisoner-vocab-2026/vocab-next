@@ -118,6 +118,31 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
 
   let repaired = false;
   const pickHost = h('div', { class: 'pick-host' });
+  // بيكر المعنى: لحد ٣ بدائل، والجملة اللي الكلمة اتخدت منها فوقهم لما تكون متخزنة.
+  // اختياره بيتحفظ (arUser) ومفيش أي حاجة آلية بتكتب فوقه، لكن يقدر يغيّره بنفسه في أي وقت.
+  async function openPicker(m) {
+    clear(pickHost);
+    let cands = (m.arCands && m.arCands.length) ? m.arCands : [];
+    if (!cands.length) {
+      try { cands = await glossCandidates(entry.term, m, 'ar', 3); } catch { cands = []; }
+      if (cands.length) { m.arCands = cands; await saveEntry(entry).catch(() => {}); }
+    }
+    const ctx = await getContexts(entry.term).catch(() => []);
+    const card = h('div', { class: 'card pick-card' }, h('p', { class: 'muted small' }, tr('wc.pick_title')));
+    if (ctx.length && ctx[0] && ctx[0].s) card.append(h('p', { class: 'pick-sentence', dir: 'ltr', lang: 'en' }, ctx[0].s));
+    if (!cands.length) { card.append(h('p', { class: 'muted small' }, tr('wc.pick_none'))); pickHost.append(card); return; }
+    for (const c of cands) {
+      const sel = c.g === m.short_ar;
+      card.append(h('button', { type: 'button', class: 'btn pick-opt' + (sel ? ' primary' : ''), 'aria-pressed': sel ? 'true' : 'false', onclick: async () => {
+        m.short_ar = c.g; m.arSrc = 'user'; m.arUser = 1;
+        await saveEntry(entry).catch(() => {});
+        toast(tr('wc.pick_saved'));
+        draw();
+      } }, [h('span', { class: 'pick-g', dir: 'rtl', lang: 'ar' }, c.g), h('span', { class: 'pick-meta' }, posAr(m.pos) + ((c.rev && c.rev.length) ? ' · ' + c.rev.slice(0, 3).join(', ') : ''))]));
+    }
+    pickHost.append(card);
+    try { card.scrollIntoView({ block: 'nearest' }); } catch { /* ignore */ }
+  }
   function draw() {
     clear(root); clear(pickHost);
     const common = entry.meanings.filter((m) => m.common); const rest = entry.meanings.filter((m) => !m.common);
@@ -221,29 +246,4 @@ function openLightbox(src, title, credit) {
     btn, h('img', { src, alt: tr('wc.image_alt', { w: title }) }), h('div', { class: 'lb-cap' }, title + (credit ? ' \u00b7 ' + credit : '')));
   document.body.append(overlay); document.addEventListener('keydown', onKey); btn.focus();
 
-  // بيكر المعنى: لحد ٣ بدائل، والجملة اللي الكلمة اتخدت منها فوقهم لما تكون متخزنة.
-  // اختياره بيتحفظ (arUser) ومفيش أي حاجة آلية بتكتب فوقه، لكن يقدر يغيّره بنفسه في أي وقت.
-  async function openPicker(m) {
-    clear(pickHost);
-    let cands = (m.arCands && m.arCands.length) ? m.arCands : [];
-    if (!cands.length) {
-      try { cands = await glossCandidates(entry.term, m, 'ar', 3); } catch { cands = []; }
-      if (cands.length) { m.arCands = cands; await saveEntry(entry).catch(() => {}); }
-    }
-    const ctx = await getContexts(entry.term).catch(() => []);
-    const card = h('div', { class: 'card pick-card' }, h('p', { class: 'muted small' }, tr('wc.pick_title')));
-    if (ctx.length && ctx[0] && ctx[0].s) card.append(h('p', { class: 'pick-sentence', dir: 'ltr', lang: 'en' }, ctx[0].s));
-    if (!cands.length) { card.append(h('p', { class: 'muted small' }, tr('wc.pick_none'))); pickHost.append(card); return; }
-    for (const c of cands) {
-      const sel = c.g === m.short_ar;
-      card.append(h('button', { type: 'button', class: 'btn pick-opt' + (sel ? ' primary' : ''), 'aria-pressed': sel ? 'true' : 'false', onclick: async () => {
-        m.short_ar = c.g; m.arSrc = 'user'; m.arUser = 1;
-        await saveEntry(entry).catch(() => {});
-        toast(tr('wc.pick_saved'));
-        draw();
-      } }, [h('span', { class: 'pick-g', dir: 'rtl', lang: 'ar' }, c.g), h('span', { class: 'pick-meta' }, posAr(m.pos) + ((c.rev && c.rev.length) ? ' · ' + c.rev.slice(0, 3).join(', ') : ''))]));
-    }
-    pickHost.append(card);
-    try { card.scrollIntoView({ block: 'nearest' }); } catch { /* ignore */ }
-  }
 }
