@@ -42,7 +42,7 @@ export async function render(host, { params }) {
     h('p', { class: 'muted small', style: 'margin-top:.6rem' }, 'لما تدوس، المتصفح هيطلب إذن الميكروفون. لو رفضت، تقدر تدخل تسمع بس.'));
   root.append(
     h('div', { class: 'row between wrap' }, h('h1', {}, [icon('users'), ' غرفة صوت']),
-      h('a', { class: 'btn', href: '#/sessions' }, 'رجوع')),
+      h('a', { class: 'btn', href: '#/friends' }, 'رجوع')),
     gate,
   );
 
@@ -68,7 +68,7 @@ export async function render(host, { params }) {
     } }, 'اكتم الصوت');
     micBtn.dataset.muted = '0';
     const hang = () => { try { if (active) active.leave(); } catch { /* اتقفل */ } active = null; cleanUp(); };
-    const leaveBtn = h('button', { class: 'btn danger', onclick: () => { hang(); location.hash = '#/sessions'; } }, 'اخرج من الغرفة');
+    const leaveBtn = h('button', { class: 'btn danger', onclick: () => { hang(); location.hash = '#/friends'; } }, 'اخرج من الغرفة');
     const linkBtn = h('button', { class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(location.href); toast('لينك الغرفة اتنسخ.', 'success'); } catch { prompt('انسخ اللينك:', location.href); } } }, 'لينك الغرفة');
     const onGone = () => hang();
     window.addEventListener('pagehide', onGone);
