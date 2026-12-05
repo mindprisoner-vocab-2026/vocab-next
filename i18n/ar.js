@@ -572,6 +572,8 @@ export default {
   "wc.pick_title": "اختار المعنى اللي يناسب الجملة",
   "wc.pick_none": "مفيش بدائل محفوظة للكلمة دي",
   "wc.pick_saved": "اتحفظ اختيارك",
+  "wc.pick_yours": "اختيارك: {w}",
+  "wc.pick_more": "المزيد",
   "wc.unsure_gloss": "معنى غير مؤكد",
   "scan.open_full_card": "افتح كارت الكلمة كامل",
   "scan.word_not_found": "مقدرتش ألاقي الكلمة دي.",
