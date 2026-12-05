@@ -59,7 +59,9 @@ async function route() {
   document.querySelectorAll('nav.tabs a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href').slice(2).split('/')[0] === (name === 'list' ? 'lists' : name === 'word' ? '' : name === 'review' ? 'quiz' : name)));
   document.body.classList.remove('k-chat-open');
   clear(host); const loader = routes[name]; if (!loader) { host.append(notice(t('err.page_missing'), 'error'), h('a', { class: 'btn', href: '#/' }, t('nav.home'))); return; }
-  host.append(spinner(t('loading.page')));
+  // الصفحة بتتقفل وهي لسه بتفتح: هيكل بيملأ المكان بدل السبينر الفاضي، عشان ميبانش كأنه معلّق.
+  if (name === 'friends') { const sk = h('div', { class: 'sk-page', 'aria-busy': 'true', 'aria-label': t('loading.page') }); for (let i = 0; i < 4; i++) sk.append(h('div', { class: 'sk-row' })); host.append(sk); }
+  else host.append(spinner(t('loading.page')));
   try {
     if (!window.__listenActive && await staleBuild()) { location.reload(); return; }
     await syncDocTheme(name);
