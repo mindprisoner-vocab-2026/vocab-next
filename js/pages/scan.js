@@ -227,6 +227,28 @@ export async function render(host, ctx = {}) {
     clear(textHost); selected.clear(); update(); clear(status); closeSheet(); hidePop();
     let any = false;
     for (const b of blocks) {
+      // صورة من المستند: بتتعرض زي ما هي، مش مربع فاضي.
+      if (b.tag === 'img' && b.src) { textHost.append(h('img', { class: 'doc-img', src: b.src, alt: b.alt || '', loading: 'lazy' })); continue; }
+      // جدول: صفوف وخلايا حقيقية، والكلمات جواها لسه قابلة للضغط.
+      if (b.tag === 'table' && b.rows) {
+        const tbl = h('table', { class: 'doc-table' });
+        for (const row of b.rows) {
+          const trEl = h('tr', {});
+          for (const cell of row) {
+            const td = h('td', {});
+            for (const run of cell) {
+              const wrap = run.bold ? h('strong', {}) : run.italic ? h('em', {}) : td;
+              if (tokensInto(wrap, run.text)) any = true;
+              if (wrap !== td) td.append(wrap);
+            }
+            trEl.append(td);
+          }
+          tbl.append(trEl);
+        }
+        textHost.append(h('div', { class: 'doc-table-wrap' }, tbl));
+        continue;
+      }
+      if (b.tag === 'page') { textHost.append(h('div', { class: 'doc-page-sep' }, tr('scan.page_n', { n: arNum(b.n) }))); continue; }
       const tag = ['h1', 'h2', 'h3', 'h4', 'p', 'li'].includes(b.tag) ? b.tag : 'p';
       const el = h(tag, { class: 'doc-block doc-' + tag, dir: 'auto' });
       for (const run of b.runs) {
