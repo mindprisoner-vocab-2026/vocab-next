@@ -221,6 +221,8 @@ export async function glossPick(term, meanings, tl = 'ar') {
     } else {
       pick = scored.find((x) => x.m > 0 && !used.has(x.gloss)) || null;
     }
+    // الجلوس الكبير لازم ترجمته العكسية تظهر في نص التعريف؛ لو مش موجودة يبقى مش متأكدين منه، ونسيبه فاضي أهون من كلمة غلط.
+    if (pick && !(pick.m > 0)) return { gloss: '', src: 'dict' };
     if (!pick) return { gloss: '', src: 'dict' };
     used.add(pick.gloss);
     // مش متطابق مع التعريف = مش متأكدين من المعنى: بنعرضه بشارة «معنى غير مؤكد» بدل ما يبان مضبوط.
