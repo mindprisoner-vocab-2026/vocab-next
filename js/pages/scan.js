@@ -115,15 +115,19 @@ export async function render(host, ctx = {}) {
     const m0 = ms[0] || null;
     // السطر العربي الكبير = معنى القاموس دايمًا. المترجم الآلي (MyMemory) بيسد مكانه بس لو القاموس مالوش معنى،
     // عشان مايحطّش ترجمة سياقية غلط فوق معنى صح (fox كانت بتطلع «خدع, أربك» بدل «ثعلب»).
-    let ar = ms.find((m) => m.short_ar)?.short_ar || '';
-    if (!ar && isOnline()) { try { ar = await translateToArabic(e?.term || w); } catch { /* none */ } if (activeTok !== tok) return; }
-    if (ar && !/[\u0600-\u06FF]/.test(ar)) ar = ''; // مخرجات المترجم الآلي مش عربية = بنرفضها
+    let bigAr = ms.find((m) => m.short_ar && m.arSrc === 'dict')?.short_ar || ''; // السطر الكبير: قاموس بس
+    let mtAr = ms.find((m) => m.short_ar && m.arSrc !== 'dict')?.short_ar || '';   // الترجمة الآلية: تحت ومعلّمة
+    if (!bigAr && !mtAr && isOnline()) { try { const t = await translateToArabic(e?.term || w); if (t) mtAr = t; } catch { /* none */ } if (activeTok !== tok) return; }
+    if (bigAr && !/[\u0600-\u06FF]/.test(bigAr)) bigAr = '';
+    if (mtAr && !/[\u0600-\u06FF]/.test(mtAr)) mtAr = ''; // مخرجات المترجم الآلي مش عربية = بنرفضها
     const posTxt = m0?.pos ? posLabel(m0.pos) : '';
     const defTxt = (!arUI && m0?.def_en) ? shortDef(m0.def_en) : '';
-    const hasAr = !!ar; arEl.textContent = hasAr ? ar : '';
+    clear(arEl);
+    if (bigAr) arEl.textContent = bigAr;
+    else if (mtAr) arEl.append(document.createTextNode(mtAr), h('span', { class: 'wp-mt' }, tr('wc.mt_gloss')));
     enEl.textContent = [posTxt, defTxt].filter(Boolean).join(' · ') + (m0 && e?.term && e.term !== w && !arUI ? `  (${e.term})` : '');
-    // كلمة القاموس مالوش فيها معنى: بنعرض الملاحظة النحوية لوحدها، ولو مفيش حاجة خالص بنقولها ونعرض زر الإعادة.
-    if (!hasAr && !enEl.textContent) { enEl.textContent = tr('scan.no_translation'); pop.append(retryRow()); }
+    // مفيش معنى قاموس ومفيش ترجمة آلية: الملاحظة النحوية لوحدها، ولو مفيش حاجة خالص نقولها ونعرض زر الإعادة.
+    if (!bigAr && !mtAr && !enEl.textContent) { enEl.textContent = tr('scan.no_translation'); pop.append(retryRow()); }
     placePop(tok);
   }
   // Small action sheet for the last tapped word. It does not block more taps, so multi-select works as before.
