@@ -72,13 +72,18 @@ export async function probeRoute() {
 // تحميل مسبق: بيتنادى وقت عرض الكلمة عشان أول دوسة تبقى جاهزة.
 export async function prefetchRemote(lang, text) { if (!remoteReady()) return ''; return cachedSrc(lang, text) || download(lang, text); }
 
+// المقطع جاهز للتشغيل (من الكاش أو من الشبكة) — بيرجّع data URL أو '' لو مش متاح.
+export async function remoteSrc(lang, text) {
+  const l = remoteLang(lang); if (!l || !remoteReady()) return '';
+  return cachedSrc(l, text) || await download(l, text);
+}
+
 let playing = null;
 export const stopRemote = () => { try { playing?.pause(); } catch { /* ignore */ } playing = null; };
 
 // بيشغّل المقطع ويورجّع true لو الصوت بدأ فعلًا.
 export async function playRemote(text, lang) {
-  const l = remoteLang(lang); if (!l || !remoteReady()) return false;
-  const src = cachedSrc(l, text) || await download(l, text);
+  const src = await remoteSrc(lang, text);
   if (!src) return false;
   try {
     stopRemote();
