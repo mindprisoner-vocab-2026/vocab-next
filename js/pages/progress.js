@@ -4,6 +4,7 @@ import { getStats, getAllStates, termsOfLists, getLists, kvGet, kvSet } from '..
 import { fmtDuration, todayKey, arNum } from '../utils.js';
 import { barChart } from '../../components/charts.js';
 import { atomWorld } from '../../components/atomWorld.js';
+import { shareCardButton } from '../../components/shareCard.js';
 import { t as tr } from '../i18n.js';
 
 export async function render(host) {
@@ -19,6 +20,7 @@ export async function render(host) {
   const chartTitle = quizRows.length ? tr('pr.chart_quiz') : tr('pr.chart_review');
   const quizzes = st.results.slice(-12); const stat = (icon, n, l) => h('div', { class: 'card stat' }, h('div', { class: 'stat-icon', 'aria-hidden': 'true' }, icon), h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l));
   const weekAgo = Date.now() - 7 * 864e5; const states = await getAllStates(); const inLists = new Set(await termsOfLists(null));
+  const learnedCount = states.filter((x) => x.status === 'learned').length;
   const wk = st.results.filter((r) => r.ts >= weekAgo); const wkTot = wk.reduce((a, r) => a + (r.total || 0), 0), wkOk = wk.reduce((a, r) => a + (r.correct || 0), 0);
   const learnedWk = states.filter((x) => x.status === 'learned' && x.learnedAt >= weekAgo).length; const addedWk = states.filter((x) => inLists.has(x.term) && x.addedAt >= weekAgo).length;
   const daysActive = st.activity.filter((a) => a.events > 0 && new Date(a.day).getTime() >= weekAgo - 864e5).length;
@@ -55,5 +57,6 @@ export async function render(host) {
     h('section', { class: 'card' }, h('h2', {}, tr('pr.over_time')), barChart({ labels, values: cumulative, title: tr('pr.over_time'), line: true, color: '#22a06b' })),
     h('section', { class: 'card' }, h('h2', {}, chartTitle), quizRows.length ? null : h('p', { class: 'muted small' }, tr('pr.no_quiz_yet')), barChart({ labels: chartRows.map((_, i) => '#' + (i + 1)), values: chartRows.map((r) => (r.total ? Math.round((r.correct / r.total) * 100) : 0)), title: chartTitle, unit: '%', max: 100 })),
     h('section', { class: 'card' }, h('h2', {}, tr('pr.study_day')), barChart({ labels, values: study, title: tr('pr.study_minutes'), color: '#f59f00' })));
+  if (learnedCount >= 5) host.append(h('section', { class: 'card' }, h('h2', {}, tr('sh.title')), h('p', { class: 'muted small' }, tr('sh.page_lead')), shareCardButton({ learned: learnedCount, streak: st.streak })));
   setView(view);
 }
