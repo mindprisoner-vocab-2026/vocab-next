@@ -1,4 +1,12 @@
 export default {
+  "scan.open_doc": "افتح مستند",
+  "scan.doc_reading": "بقرا المستند…",
+  "scan.doc_ready": "اتفتح «{name}»",
+  "scan.doc_failed": "مش عارف أقرا الملف ده.",
+  "scan.doc_unsupported": "الصيغة دي مش مدعومة. لحد دلوقتي: TXT وMD وDOCX.",
+  "scan.doc_too_big": "الملف كبير أوي — الحد ٨ ميجا.",
+  "scan.doc_pdf_pending": "ملفات PDF لسه مش شغالة، هضيفها قريب. حاليًا TXT وMD وDOCX.",
+  "scan.doc_legacy": "ملفات .doc القديمة مش مدعومة — احفظها docx الأول.",
   "lists.tap_status_aria": "غيّر حالة «{w}» بين بتتعلم ومتعلمة",
   "lists.tap_status_title": "اضغط لتغيير الحالة",
   "qz.nodef": "الكلمات دي لسه من غير معنى حقيقي من القاموس، فمش هسألك عليها لحد ما نلاقيه. جرّب كلمة تانية، أو افتحها وانت متصل بالنت عشان نجيب معناها.",
