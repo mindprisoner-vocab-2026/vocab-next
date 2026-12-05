@@ -1554,4 +1554,9 @@ export default {
   "eye.size": "Taille du texte",
   "eye.reset": "Réinitialiser",
   "eye.note": "L'atténuation et la chaleur sont plafonnées pour que le texte reste lisible.",
+  "home.start_h": "Commencer par un texte",
+  "home.start_lead": "Colle un texte en anglais et choisis les mots à apprendre.",
+  "home.start_paste": "Colle ton texte",
+  "home.start_sample_lbl": "Ou essaie celui-ci",
+  "home.start_sample_btn": "Ouvrir ce texte et choisir des mots",
 };
