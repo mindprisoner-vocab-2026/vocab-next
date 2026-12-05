@@ -5,7 +5,7 @@ import { fetchJson } from './config.js';
 import { OfflineError, NotFoundError, isOnline } from './network.js';
 import { classifyTerm } from './phraseClassifier.js';
 import { fetchExamples } from './exampleService.js';
-import { translateToArabic, arabicForMeanings, arabicGlossPicks } from './translationService.js';
+import { translateToArabic, arabicForMeanings, arabicGlossPicks, glossCandidates } from './translationService.js';
 import { getWord, saveWord } from '../js/store.js';
 import { normalizeTerm, rankMeanings } from '../js/utils.js';
 
@@ -163,7 +163,9 @@ export async function fillArabic(entry, { onlyCommon = false } = {}) {
     let mtIdx = -1;
     if (multi && glosses[0] === '' && entry.meanings.length) { glosses[0] = await translateToArabic(entry.term); mtIdx = 0; } // phrases: one whole-phrase translation for the first meaning
     // arSrc = مصدر المعنى العربي: 'dict' قاموس (هو الوحيد اللي يحق له السطر الكبير)، 'mt' ترجمة آلية (تظهر تحت ومعلّمة).
-    if (glosses) { entry.meanings.forEach((m, i) => { if (picks && picks[i]) m.arMatch = picks[i].src; m.short_ar = glosses[i] || ''; m.arSrc = !m.short_ar ? '' : (multi ? (i === mtIdx ? 'mt' : '') : ((picks[i] && picks[i].src) === 'mt' ? 'mt' : 'dict')); }); entry.translation_ar = glosses.find(Boolean) || ''; entry.arV = 2; }
+    if (glosses) { entry.meanings.forEach((m, i) => { if (m.arUser) return; if (picks && picks[i]) m.arMatch = picks[i].src; m.short_ar = glosses[i] || ''; m.arSrc = !m.short_ar ? '' : (multi ? (i === mtIdx ? 'mt' : '') : ((picks[i] && picks[i].src) === 'mt' ? 'mt' : 'dict')); }); entry.translation_ar = glosses.find(Boolean) || ''; entry.arV = 2; }
+    // مرشحين البيكر (٣ بحد أقصى) بيتخزنوا مع المعنى، وبعدها المستخدم بيختار بنفسه.
+    if (!multi) { await Promise.all(entry.meanings.map(async (m) => { if (m.arUser || (m.arCands && m.arCands.length)) return; try { const c = await glossCandidates(entry.term, m, 'ar', 3); if (c.length) m.arCands = c; } catch { /* البيكر هيجيبهم وقت الحاجة */ } })); }
   }
   if (entry.exV !== 2) { entry.meanings.forEach((m) => { m.def_ar = ''; m.examples.forEach((ex) => { ex.ar = ''; }); }); entry.exV = 2; } // older sentence translations were not reliable: redo them once
   const targets = entry.meanings.filter((m) => (!onlyCommon || m.common));
