@@ -309,6 +309,8 @@ export default {
   "wc.pron_na": "Die Ausspracheprüfung ist gerade nicht verfügbar.",
   "wc.say": "Sag es",
   "wc.meaning_n": "Bedeutung {n}",
+  "wc.meaning": "Bedeutung",
+  "wc.from_your_sentence": "Aus deinem Satz",
   "wc.other_meaning": "Andere Bedeutung",
   "wc.no_ar_reliable": "Keine verlässliche arabische Übersetzung für diese Bedeutung.",
   "wc.no_ar_yet": "Die arabische Bedeutung ist noch nicht verfügbar.",
