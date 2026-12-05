@@ -20,7 +20,7 @@ import { buildScript, play as playPodcast, stop as stopPodcast, estimateMinutes 
 import { onTts, prefetchRemote } from '../../services/ttsAudio.js';
 import { pickWords, toTerms } from '../../services/wordPicker.js';
 import { generateQuestions, toRunner } from '../../services/quizGen.js';
-import { n as runQuiz } from '../../components/quizRunner.js';
+import { runSession as runQuiz } from '../../components/quizRunner.js';
 import { isBlocked, noteBlocked } from '../../services/dataSaver.js';
 import { startDocRead, pauseDocRead, resumeDocRead, stopDocRead, isDocReading, onDocPlayer } from '../../services/docPlayer.js';
 let docUnsub = null; // مشترك واحد بس لشريط القارئ مهما اتعاد رسم الصفحة
