@@ -1535,6 +1535,8 @@ export default {
   "eye.lead": "Saved on this device and applied across the whole app, including the word card and the coach.",
   "eye.dim": "Dimming",
   "eye.dim_d": "Lowers brightness inside the app.",
+  "eye.tx": "Text brightness",
+  "eye.tx_d": "Toward minus the letters soften (less harsh white on dark, less harsh black on light); toward plus they get stronger. Contrast always stays at 7:1 or more.",
   "eye.warm": "Warm light",
   "eye.warm_d": "Reduces blue light with an amber tint.",
   "eye.paper": "Paper mode",
