@@ -11,7 +11,7 @@ export const notifyChange = () => bus.dispatchEvent(new Event('change'));
 /* ---------- settings ---------- */
 export const DEFAULT_SETTINGS = {
   accent: 'us', palette: 'blue', learnThreshold: 3, theme: 'auto', font: 'system', fontAr: 'system', fs: 100, custom: null,
-  preset: '', fontSet: 'system', icons: 'line', bg: 'none', tx: 'smooth',
+  preset: '', fontSet: 'system', icons: 'line', bg: 'none', tx: 'smooth', myThemes: [], myId: '',
   radius: 'balanced', density: 'cozy', motion: 'on', knownWordsInText: false,
   reviewSchedules: [], notifications: false, wotd: { on: false, time: '09:00' }, dailyGoalWords: 5, dayOff: null,
   docTheme: 'default', eye: { dim: 0, warm: 0, paper: false, lh: 'normal', tx: 0 }, meaningLang: 'ui', // 'ui' = لغة المعاني تتبع لغة الواجهة، 'ar' = عربي دائمًا
