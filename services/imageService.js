@@ -11,6 +11,7 @@ export function placeholderImage() { // quiet neutral placeholder: no word, no p
 }
 const baseForms = (t) => { const w = String(t || '').toLowerCase().trim(); const o = [w]; if (/ies$/.test(w)) o.push(w.slice(0, -3) + 'y'); if (/(ses|xes|ches|shes)$/.test(w)) o.push(w.slice(0, -2)); if (/s$/.test(w)) o.push(w.slice(0, -1)); return o; };
 const BY_WORD = new Map(IMAGE_MANIFEST.map((e) => [e.word, e]));
+import { isBlocked, noteBlocked } from './dataSaver.js';
 const localUrl = (file) => new URL('../assets/words/' + file, import.meta.url).href;
 export function curatedPhoto(term) {
   if (isSensitiveTerm(term) || isBodyPartTerm(term)) return null;
@@ -18,8 +19,8 @@ export function curatedPhoto(term) {
   return null;
 }
 export const imageCredit = (term) => curatedPhoto(term)?.credit || '';
-export async function findMainImage(term) { await loadImagePrefs(); return curatedPhoto(term); }
-export async function getMainImageUrl(entry) { await loadImagePrefs(); return entry && entry.term ? (curatedPhoto(entry.term)?.url || null) : null; }
+export async function findMainImage(term) { if (isBlocked('images')) { noteBlocked('images'); return null; } await loadImagePrefs(); return curatedPhoto(term); }
+export async function getMainImageUrl(entry) { if (isBlocked('images')) { noteBlocked('images'); return null; } await loadImagePrefs(); return entry && entry.term ? (curatedPhoto(entry.term)?.url || null) : null; }
 
 // Picture-quiz distractors: random words from the local library (no network).
 export async function getDistractorImages(n, exclude = []) {
