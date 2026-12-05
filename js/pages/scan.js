@@ -12,7 +12,7 @@ import { isOnline } from '../../services/network.js';
 import { kUrl } from '../../services/proxy.js';
 import { signedIn, accessToken } from '../../services/community.js';
 import { normalizeTerm, arNum } from '../utils.js';
-import { translateToArabic } from '../../services/translationService.js';
+import { translateToArabic, translateToEnglish } from '../../services/translationService.js';
 import { articleText } from '../../services/articleText.js';
 import { lemmaCandidates } from '../../services/lemma.js';
 import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor, isArabicText, textLang, langForText } from '../../services/speechService.js';
@@ -111,6 +111,20 @@ export async function render(host, ctx = {}) {
   async function readWord(tok, opts = {}) {
     const w = tok.dataset.w; const sentence = sentenceFor(tok); let baseTerm = w; activeTok?.classList.remove('active'); activeTok = tok; tok.classList.add('active'); closeSheet();
     if (!opts.silent && !ra?.active) speakMaybe(w);
+    // كلمة عربي أو ألماني مش كلمة إنجليزي: مبنبعتهاش للقاموس الإنجليزي (كان بيرجّعها زي ما هي «ترجمة آلية»)
+    // ومبنعرضش نضيفها لقوايم إنجليزي.
+    const wLang = /[\u0600-\u06FF\u0750-\u077F]/.test(w) ? 'ar' : ((tok.getAttribute('lang') === 'de' || docHint() === 'de') ? 'de' : '');
+    if (wLang) {
+      const gl = h('div', { class: 'wp-en', dir: wLang === 'ar' ? 'ltr' : 'rtl', lang: wLang === 'ar' ? 'en' : 'ar' }, '…');
+      const say2 = () => { const ok = speak(w, accentNow, {}, wLang); if (!ok) toast(noVoiceMsg(w), 'info', 3400); };
+      clear(pop); pop.hidden = false;
+      pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word', dir: wLang === 'ar' ? 'rtl' : 'ltr', lang: wLang }, w), h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again_aria', { w }), onclick: say2 }, icon('volume'))), gl);
+      placePop(tok);
+      if (wLang === 'de') { gl.textContent = tr('scan.de_no_dict'); placePop(tok); return; }
+      if (!isOnline()) { gl.textContent = tr('scan.needs_net_tr'); placePop(tok); return; }
+      try { const r2 = await translateToEnglish(w); const ws = (r2 && r2.words) || []; if (activeTok !== tok) return; gl.textContent = ws.length ? ws.slice(0, 4).join(' · ') : tr('scan.no_translation'); } catch { if (activeTok !== tok) return; gl.textContent = tr('scan.no_translation'); }
+      placePop(tok); return;
+    }
     const arEl = h('span', { class: 'wp-ar ar', dir: 'rtl', lang: 'ar' }, '…'); const enEl = h('div', { class: 'wp-en' });
     const addBtnP = h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.add_word_aria', { w }), onclick: () => openAddToList([baseTerm], { onDone: async () => { if (sentence) { await addContext(baseTerm, sentence, w); toast(tr('scan.saved_with_sentence'), 'success'); } markKnown(); if (isOnline()) lookupWord(baseTerm).catch(() => {}); } }) }, icon('plus'));
     clear(pop); pop.hidden = false;
@@ -654,8 +668,9 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
       h('button', { class: 'btn small', type: 'button', 'aria-label': tr('src.prev'), onclick: () => applyPdfPage(pdfPage - 1) }, [icon('chevron'), tr('src.prev')]),
       pageLabel,
       h('button', { class: 'btn small', type: 'button', 'aria-label': tr('src.next'), onclick: () => applyPdfPage(pdfPage + 1) }, [tr('src.next'), icon('chevron')]),
-      h('button', { class: 'btn small', type: 'button', 'aria-label': tr('src.zoom_out'), onclick: () => applyZoom(docZoom - 0.15) }, '−'),
-      h('button', { class: 'btn small', type: 'button', 'aria-label': tr('src.zoom_in'), onclick: () => applyZoom(docZoom + 0.15) }, '+'));
+      h('span', { class: 'doc-zoom' },
+        h('button', { class: 'btn small', type: 'button', 'aria-label': tr('src.zoom_out'), onclick: () => applyZoom(docZoom - 0.15) }, '−'),
+        h('button', { class: 'btn small', type: 'button', 'aria-label': tr('src.zoom_in'), onclick: () => applyZoom(docZoom + 0.15) }, '+')));
     applyPdfPage(1);
   }
   let pinch0 = 0, pinchZoom0 = 1;
