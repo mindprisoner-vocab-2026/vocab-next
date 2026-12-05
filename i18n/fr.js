@@ -7,6 +7,7 @@ export default {
   "scan.doc_too_big": "Le fichier est trop gros — limite 8 Mo.",
   "scan.doc_pdf_pending": "Les PDF ne marchent pas encore, je les ajoute ensuite. Pour l’instant : TXT, MD et DOCX.",
   "scan.doc_legacy": "Les fichiers .doc ne sont pas pris en charge — enregistre-le en .docx d’abord.",
+  "scan.page_n": "Page {n}",
   "lists.tap_status_aria": "Changer le statut de {w} entre en cours et appris",
   "lists.tap_status_title": "Toucher pour changer le statut",
   "qz.nodef": "Ces mots n'ont pas encore de vraie définition dans le dictionnaire, donc je ne les poserai pas tant que je n'en ai pas une. Essaie un autre mot, ou ouvre-le en ligne pour que je récupère la définition.",
