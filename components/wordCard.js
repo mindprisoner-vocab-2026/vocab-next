@@ -85,7 +85,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     const isFirst = m === (entry.meanings.find((x) => x.common) || entry.meanings[0]); // its Arabic + English are already in the summary above
     return h('section', { class: 'meaning', 'aria-label': tr('wc.meaning_n', { n: i + 1 }) },
       h('div', { class: 'meaning-head' }, h('h3', {}, tr('wc.meaning_n', { n: i + 1 })), h('span', { class: 'badge' }, posAr(m.pos)), i > 0 ? h('span', { class: 'badge diff' }, tr('wc.other_meaning')) : null),
-      isFirst ? null : (m.short_ar ? h('div', { class: 'short-ar' }, ar(m.short_ar)) : h('div', { class: 'muted small' }, entry.arV === 2 ? tr('wc.no_ar_reliable') : tr('wc.no_ar_yet'))),
+      isFirst ? null : (m.short_ar ? h('div', { class: 'short-ar' }, ar(m.short_ar), m.arSrc && m.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : null) : h('div', { class: 'muted small' }, entry.arV === 2 ? tr('wc.no_ar_reliable') : tr('wc.no_ar_yet'))),
       (isFirst || !m.def_en) ? null : h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, tr('wc.en')), m.def_en),
       m.def_ar ? h('p', { class: 'ar-def' }, h('span', { class: 'lbl' }, tr('wc.ar')), ar(m.def_ar)) : null,
       m.examples.length ? h('details', { class: 'examples fold' }, h('summary', {}, tr('wc.examples', { n: m.examples.length })), m.examples.map((ex) => h('div', { class: 'example' },
@@ -111,7 +111,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       blockedImg ? h('p', { class: 'muted small no-img' }, tr('wc.no_image')) : imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: tr('wc.image_alt', { w: entry.term }), class: 'zoomable', title: tr('wc.zoom_hint'), onclick: () => openLightbox(imgUrl, entry.term, credit) }),
         h('figcaption', { class: 'muted small img-credit', title: credit }, tr('wc.image_credit', { c: credit }))) : null,
       first ? h('div', { class: 'summary' },
-        first.short_ar ? h('div', { class: 'short-ar big' }, ar(first.short_ar)) : null,
+        first.short_ar ? h('div', { class: 'short-ar big' }, ar(first.short_ar), first.arSrc && first.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : null) : null,
         first.def_en ? h('p', { class: 'en-def' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en) : null,
         null) : null,
       entry.arabicPending && isOnline() ? (arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => { translated = false; arFailed = false; arBusy = false; draw(); } }, tr('wc.retry'))) : h('p', { class: 'muted small' }, tr('wc.ar_loading'))) : null,
