@@ -6,6 +6,7 @@ import { lemmaCandidates } from '../services/lemma.js';
 import { isOnline } from '../services/network.js';
 import { arNum } from '../js/utils.js';
 import { kUrl } from '../services/proxy.js';
+import { t as tr } from '../js/i18n.js';
 
 const words = (s) => (String(s).toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g) || []);
 function usesTerm(sentence, term) {
@@ -16,7 +17,7 @@ function usesTerm(sentence, term) {
   return parts.every((p) => { const stem = p.length > 4 ? p.slice(0, -1) : p; return toks.some((t) => t === p || t.startsWith(stem)); });
 }
 // LanguageTool answers in English. Map the issue types people actually hit to one short Arabic line.
-const LT_KIND = { spelling: 'فيها غلطة إملائية', misspelling: 'فيها غلطة إملائية', grammar: 'فيها غلطة في القواعد', punctuation: 'فيها غلطة في الترقيم', typography: 'فيها علامة ترقيم غلط', style: 'الأسلوب ممكن يكون أوضح', duplication: 'فيها كلمة مكررة', typo: 'فيها غلطة كتابة', casing: 'حروف كبيرة/صغيرة مش مظبوطة', whitespace: 'فيها مسافة زيادة', redundancy: 'فيها كلمة زيادة', colloquialisms: 'الأسلوب عامي شوية' };
+const LT_KIND = { spelling: tr('pq.1'), misspelling: tr('pq.1'), grammar: tr('pq.2'), punctuation: tr('pq.3'), typography: tr('pq.4'), style: tr('pq.5'), duplication: tr('pq.6'), typo: tr('pq.7'), casing: tr('pq.8'), whitespace: tr('pq.9'), redundancy: tr('pq.10'), colloquialisms: tr('pq.11') };
 function ltArabic(g) {
   const kind = LT_KIND[String(g.kind || '').toLowerCase()];
   if (kind) return kind;
@@ -25,7 +26,7 @@ function ltArabic(g) {
   if (m.includes('punct') || m.includes('comma') || m.includes('period')) return LT_KIND.punctuation;
   if (m.includes('repeat') || m.includes('duplicate')) return LT_KIND.duplication;
   if (m.includes('capital')) return LT_KIND.casing;
-  return 'فيها حاجة محتاجة تصحيح';
+  return tr('pq.12');
 }
 async function languageTool(text) {
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 9000);
@@ -47,32 +48,32 @@ async function languageTool(text) {
 
 export function sentenceCheck(entry, accent = 'us') {
   const term = entry.term;
-  const ta = h('textarea', { class: 'input', rows: 2, placeholder: `اكتب جملة فيها «${term}»…`, 'aria-label': 'جملتك بـ' + term });
+  const ta = h('textarea', { class: 'input', rows: 2, placeholder: tr('pq.write_ph', { term }), 'aria-label': tr('pq.write_aria', { term }) });
   const out = h('div', { class: 'check-out', role: 'status', 'aria-live': 'polite' });
-  const btn = h('button', { class: 'btn primary', type: 'button' }, [icon('check'), 'صحّح جملتي']);
+  const btn = h('button', { class: 'btn primary', type: 'button' }, [icon('check'), tr('pq.14')]);
   btn.addEventListener('click', async () => {
     const text = ta.value.trim(); clear(out);
-    if (!text) { out.append(h('p', { class: 'notice error' }, 'اكتب جملة الأول.')); return; }
+    if (!text) { out.append(h('p', { class: 'notice error' }, tr('pq.15'))); return; }
     const issues = []; const good = [];
-    if (usesTerm(text, term)) good.push(`الجملة فيها «${term}».`); else issues.push(`الجملة مفيهاهاش «${term}» ولا شكل من أشكاله.`);
-    if (words(text).length < 4) issues.push('اكتب جملة أطول (٤ كلمات على الأقل).');
-    if (/^[a-z]/.test(text)) issues.push('ابدأ الجملة بحرف كبير.');
-    if (!/[.!?]["”']?$/.test(text)) issues.push('اقفل الجملة بنقطة أو علامة تعجب أو سؤال.');
+    if (usesTerm(text, term)) good.push(tr('pq.good_term', { term })); else issues.push(tr('pq.bad_term', { term }));
+    if (words(text).length < 4) issues.push(tr('pq.16'));
+    if (/^[a-z]/.test(text)) issues.push(tr('pq.17'));
+    if (!/[.!?]["”']?$/.test(text)) issues.push(tr('pq.end_period'));
     if (/\bi\b/.test(text)) issues.push('Write “I” with a capital letter.');
-    let online = null; btn.disabled = true; btn.textContent = 'بيدقق…';
+    let online = null; btn.disabled = true; btn.textContent = tr('pq.18');
     if (isOnline()) { try { online = await languageTool(text); } catch { online = null; } }
-    btn.disabled = false; clear(btn); btn.append(icon('check'), 'صحّح جملتي');
+    btn.disabled = false; clear(btn); btn.append(icon('check'), tr('pq.14'));
     const grammar = online || [];
     const ok = !issues.length && !grammar.length;
-    out.append(h('div', { class: 'notice ' + (ok ? 'success' : 'info') }, ok ? [icon('check'), online ? ' شكلها صح!' : ' شكلها مظبوطة. (تدقيق القواعد محتاج نت، فاتعملت الفحوصات الأساسية بس.)'] : ' قريبة. شوف الملاحظات تحت:'));
+    out.append(h('div', { class: 'notice ' + (ok ? 'success' : 'info') }, ok ? [icon('check'), online ? tr('pq.19') : tr('pq.20')] : tr('pq.21')));
     for (const g of good) out.append(h('p', { class: 'muted small' }, '✓ ' + g));
     for (const i of issues) out.append(h('p', {}, '• ' + i));
-    for (const g of grammar) out.append(h('p', {}, '• ' + ltArabic(g), g.fix.length && g.bad ? ` — تصحيح مقترح: «${g.fix[0]}» بدل «${g.bad}»` : ''));
-    if (online === null && isOnline()) out.append(h('p', { class: 'muted small' }, 'خدمة القواعد مردتش، فاتعملت الفحوصات الأساسية بس. جرب تاني بعد شوية.'));
+    for (const g of grammar) out.append(h('p', {}, '• ' + ltArabic(g), g.fix.length && g.bad ? tr('pq.suggest', { fix: g.fix[0], bad: g.bad }) : ''));
+    if (online === null && isOnline()) out.append(h('p', { class: 'muted small' }, tr('pq.22')));
     if (!isOnline()) out.append(h('p', { class: 'muted small' }, 'Offline: only the basic checks ran.'));
-    if (ok || (usesTerm(text, term) && !grammar.length)) out.append(h('button', { class: 'btn small', type: 'button', onclick: () => speak(text, accent, {}) }, [icon('volume'), 'اسمعها']));
+    if (ok || (usesTerm(text, term) && !grammar.length)) out.append(h('button', { class: 'btn small', type: 'button', onclick: () => speak(text, accent, {}) }, [icon('volume'), tr('pq.23')]));
   });
-  return h('div', { class: 'practice-box' }, h('div', { class: 'lbl' }, 'اكتب جملة'), ta, h('div', { class: 'row gap' }, btn), out);
+  return h('div', { class: 'practice-box' }, h('div', { class: 'lbl' }, tr('pq.24')), ta, h('div', { class: 'row gap' }, btn), out);
 }
 
 // Approximate pronunciation score from speech recognition: a rough guide, not a judgement.
@@ -89,10 +90,10 @@ export function pronunciationCompare(entry, accent = 'us') {
   const out = h('div', { class: 'check-out', role: 'status', 'aria-live': 'polite' });
   const canvas = h('canvas', { width: 300, height: 56, class: 'wave', 'aria-label': 'Waveform of your recording', hidden: true });
   let mine = null; let rec = null; let stream = null; let t0 = 0; let stopTimer; let sr = null; let heard = null; let srEnd = Promise.resolve();
-  const recBtn = h('button', { class: 'btn primary', type: 'button' }, [icon('mic'), 'سجّل صوتك']);
-  const dictBtn = h('button', { class: 'btn', type: 'button', onclick: () => speak(entry.term, accent, entry.audio || {}) }, [icon('volume'), 'القاموس']);
-  const myBtn = h('button', { class: 'btn', type: 'button', hidden: true }, [icon('volume'), 'صوتي']);
-  const bothBtn = h('button', { class: 'btn', type: 'button', hidden: true }, [icon('refresh'), 'قارن الاتنين']);
+  const recBtn = h('button', { class: 'btn primary', type: 'button' }, [icon('mic'), tr('pq.25')]);
+  const dictBtn = h('button', { class: 'btn', type: 'button', onclick: () => speak(entry.term, accent, entry.audio || {}) }, [icon('volume'), tr('pq.26')]);
+  const myBtn = h('button', { class: 'btn', type: 'button', hidden: true }, [icon('volume'), tr('pq.27')]);
+  const bothBtn = h('button', { class: 'btn', type: 'button', hidden: true }, [icon('refresh'), tr('pq.28')]);
   const label = (txt) => { clear(recBtn); recBtn.append(icon('mic'), txt); };
   function drawWave(buf) {
     const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height); const d = buf.getChannelData(0); const step = Math.floor(d.length / canvas.width) || 1;
@@ -127,24 +128,24 @@ export function pronunciationCompare(entry, accent = 'us') {
     };
     heard = null; sr = null; srEnd = Promise.resolve(); const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SRC) { try { sr = new SRC(); sr.lang = accent === 'uk' ? 'en-GB' : 'en-US'; sr.maxAlternatives = 5; sr.interimResults = false; srEnd = new Promise((res) => { sr.onresult = (e) => { heard = [...e.results[0]].map((x) => ({ t: x.transcript, c: x.confidence })); }; sr.onend = res; sr.onerror = res; }); sr.start(); } catch { sr = null; } }
-    t0 = Date.now(); rec.start(); recBtn.dataset.state = 'rec'; recBtn.classList.remove('primary'); label('وقف'); stopTimer = setTimeout(() => { try { rec.stop(); } catch { /* ignore */ } }, 6000);
+    t0 = Date.now(); rec.start(); recBtn.dataset.state = 'rec'; recBtn.classList.remove('primary'); label(tr('pq.29')); stopTimer = setTimeout(() => { try { rec.stop(); } catch { /* ignore */ } }, 6000);
   });
-  return h('div', { class: 'practice-box' }, h('div', { class: 'lbl' }, 'النطق'), h('p', { class: 'muted small' }, 'قول الكلمة، وبعدين قارنها بالقاموس. التسجيل بيفضل على تليفونك.'),
+  return h('div', { class: 'practice-box' }, h('div', { class: 'lbl' }, tr('pq.30')), h('p', { class: 'muted small' }, tr('pq.31')),
     h('div', { class: 'row gap wrap' }, dictBtn, recBtn, myBtn, bothBtn), canvas, out);
 }
 
 export function practiceBlock(entry, accent) {
-  return h('details', { class: 'card practice' }, h('summary', {}, [icon('edit'), 'اتدرّب على الكلمة دي']), sentenceCheck(entry, accent), pronunciationCompare(entry, accent));
+  return h('details', { class: 'card practice' }, h('summary', {}, [icon('edit'), tr('pq.32')]), sentenceCheck(entry, accent), pronunciationCompare(entry, accent));
 }
 
 // Listen mode: reads each word, then its Arabic meaning, then its short English meaning.
 export function listenMode(terms, getEntry, accent = 'us') {
   const lang = accent === 'uk' ? 'en-GB' : 'en-US';
   const box = h('section', { class: 'card listen-box' }); let run = 0; let paused = false; let idx = 0;
-  if (!('speechSynthesis' in window)) { box.append(h('p', { class: 'notice error' }, 'المتصفح ده مش بيقرا بصوت.')); return box; }
+  if (!('speechSynthesis' in window)) { box.append(h('p', { class: 'notice error' }, tr('pq.33'))); return box; }
   const title = h('div', { class: 'listen-word', lang: 'en', dir: 'ltr' }, ''); const sub = h('div', { class: 'muted' }, ''); const prog = h('div', { class: 'muted small' }, '');
-  const pauseBtn = h('button', { class: 'btn', type: 'button' }, 'وقّف مؤقتًا'); const stopBtn = h('button', { class: 'btn danger-outline', type: 'button' }, [icon('x'), 'اقفل']);
-  const prev = h('button', { class: 'btn', type: 'button', 'aria-label': 'الكلمة اللي قبل' }, '‹'); const next = h('button', { class: 'btn', type: 'button', 'aria-label': 'الكلمة اللي بعد' }, '›');
+  const pauseBtn = h('button', { class: 'btn', type: 'button' }, tr('pq.34')); const stopBtn = h('button', { class: 'btn danger-outline', type: 'button' }, [icon('x'), tr('pq.35')]);
+  const prev = h('button', { class: 'btn', type: 'button', 'aria-label': tr('pq.36') }, '‹'); const next = h('button', { class: 'btn', type: 'button', 'aria-label': tr('pq.37') }, '›');
   // The caller may hand us a plain lookup (words.get) instead of a promise: wrap it so .catch never blows up.
   const safeGet = (t) => Promise.resolve().then(() => getEntry(t)).catch(() => null);
   const say = (text, l) => sayTts(text, l, 0.9);
@@ -154,7 +155,7 @@ export function listenMode(terms, getEntry, accent = 'us') {
     while (idx < terms.length && me === run) {
       if (paused) { await new Promise((r) => setTimeout(r, 300)); continue; }
       const t = terms[idx]; const e = await safeGet(t); if (idx + 1 < terms.length) safeGet(terms[idx + 1]); const m = e?.meanings?.[0];
-      title.textContent = t; clear(sub); sub.append(h('span', { dir: 'rtl', lang: 'ar', class: 'ar' }, m?.short_ar || ''), m?.short_ar ? ' · ' : '', m?.def_en ? m.def_en.slice(0, 100) : 'المعنى لسه ما اتنزّلش');
+      title.textContent = t; clear(sub); sub.append(h('span', { dir: 'rtl', lang: 'ar', class: 'ar' }, m?.short_ar || ''), m?.short_ar ? ' · ' : '', m?.def_en ? m.def_en.slice(0, 100) : tr('pq.38'));
       prog.textContent = `${arNum(idx + 1)} / ${arNum(terms.length)}`; const at = idx;
       await say(t, lang); if (me !== run || paused) { if (paused && me === run) continue; return; }
       await new Promise((r) => setTimeout(r, 250));
@@ -162,13 +163,13 @@ export function listenMode(terms, getEntry, accent = 'us') {
       if (m?.def_en) { await say(m.def_en.slice(0, 120), lang); if (me !== run || paused) continue; }
       await new Promise((r) => setTimeout(r, 450)); if (me === run && !paused && idx === at) idx++;
     }
-    if (me === run && idx >= terms.length) { title.textContent = 'خلص'; clear(sub); prog.textContent = `${arNum(terms.length)} كلمة`; pauseBtn.disabled = true; }
+    if (me === run && idx >= terms.length) { title.textContent = tr('pq.39'); clear(sub); prog.textContent = tr('pr.count_n', { n: terms.length }); pauseBtn.disabled = true; }
   }
-  pauseBtn.addEventListener('click', () => { paused = !paused; pauseBtn.textContent = paused ? 'كمّل' : 'وقّف مؤقتًا'; if (paused) speechSynthesis.cancel(); });
-  const jump = (d) => { idx = Math.max(0, Math.min(terms.length - 1, idx + d)); paused = false; pauseBtn.textContent = 'وقّف مؤقتًا'; pauseBtn.disabled = false; play(); };
+  pauseBtn.addEventListener('click', () => { paused = !paused; pauseBtn.textContent = paused ? tr('pq.40') : tr('pq.34'); if (paused) speechSynthesis.cancel(); });
+  const jump = (d) => { idx = Math.max(0, Math.min(terms.length - 1, idx + d)); paused = false; pauseBtn.textContent = tr('pq.34'); pauseBtn.disabled = false; play(); };
   prev.addEventListener('click', () => jump(-1)); next.addEventListener('click', () => jump(1));
   stopBtn.addEventListener('click', () => { run++; speechSynthesis.cancel(); box.remove(); });
-  box.append(h('div', { class: 'lbl' }, [icon('volume'), 'وضع السماع']), title, sub, prog, h('div', { class: 'row gap wrap' }, prev, pauseBtn, next, stopBtn),
-    hasAr() ? null : h('p', { class: 'muted small' }, 'الموبايل ده مش فيه صوت عربي، فالمعاني بتظهر على الشاشة بس مش بتتقرا بصوت.'));
+  box.append(h('div', { class: 'lbl' }, [icon('volume'), tr('pq.41')]), title, sub, prog, h('div', { class: 'row gap wrap' }, prev, pauseBtn, next, stopBtn),
+    hasAr() ? null : h('p', { class: 'muted small' }, tr('pq.42')));
   play(); return box;
 }
