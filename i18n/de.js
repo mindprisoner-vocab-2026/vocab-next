@@ -1535,6 +1535,8 @@ export default {
   "eye.lead": "Wird auf diesem Gerät gespeichert und gilt in der ganzen App, auch für Wortkarte und Coach.",
   "eye.dim": "Abdunkeln",
   "eye.dim_d": "Verringert die Helligkeit in der App.",
+  "eye.tx": "Schrifthelligkeit",
+  "eye.tx_d": "Richtung Minus wird die Schrift weicher (weniger grelles Weiß auf Dunkel, weniger hartes Schwarz auf Hell), Richtung Plus kräftiger. Der Kontrast bleibt immer bei mindestens 7:1.",
   "eye.warm": "Warmlicht",
   "eye.warm_d": "Reduziert Blaulicht mit einem Bernsteinton.",
   "eye.paper": "Papiermodus",
