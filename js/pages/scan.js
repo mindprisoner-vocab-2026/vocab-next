@@ -15,7 +15,7 @@ import { normalizeTerm, arNum } from '../utils.js';
 import { translateToArabic } from '../../services/translationService.js';
 import { articleText } from '../../services/articleText.js';
 import { lemmaCandidates } from '../../services/lemma.js';
-import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor, isArabicText } from '../../services/speechService.js';
+import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor, isArabicText, textLang, langForText } from '../../services/speechService.js';
 import { buildScript, play as playPodcast, stop as stopPodcast, estimateMinutes } from '../../services/podcast.js';
 // Part-of-speech label for the word popup: a real translation when we have one, the raw tag otherwise.
 const posLabel = (p) => { const k = 'pos.' + String(p || '').toLowerCase().trim().replace(/\s+/g, '_'); if (k === 'pos.') return p || ''; const v = tr(k); return v === k ? (p || '') : v; };
@@ -36,8 +36,13 @@ export async function render(host, ctx = {}) {
   let accentNow = 'us'; getSettings().then((st) => { accentNow = st.accent || 'us'; });
   const hint = h('p', { class: 'muted small', hidden: true }, tr('scan.help_long'));
   const pickCount = h('strong', {}, '0');
-  // نطق مع رسالة واضحة: لو الجهاز مفيهوش صوت للغة النص، بنقولها بدل ما نقرأ عربي بصوت إنجليزي.
-  const speakMaybe = (text, audio) => { const ok = speak(text, accentNow, audio || {}); if (!ok) toast(isArabicText(text) ? tr('tts.no_ar_voice') : tr('scan.tts_unavailable'), 'info', 3000); return ok; };
+  // نطق مع رسالة واضحة: لو الجهاز مفيهوش صوت للغة النص، بنقولها بدل ما نقرأ عربي أو ألماني بصوت إنجليزي.
+  const docHint = () => textLang(String(lastText || '').slice(0, 4000));
+  const noVoiceMsg = (text) => { const l = textLang(text) || docHint(); return l === 'ar' ? tr('tts.no_ar_voice') : l === 'de' ? tr('tts.no_de_voice') : tr('scan.tts_unavailable'); };
+  const speakMaybe = (text, audio) => { const ok = speak(text, accentNow, audio || {}, docHint()); if (!ok) toast(noVoiceMsg(text), 'info', 3400); return ok; };
+  // ملاحظة ثابتة فوق المستند: لو المستند بلغة مفيهاش صوت على الجهاز، بنقولها قبل ما يدوس.
+  const voiceNote = h('div', { class: 'doc-note muted small', id: 'doc-no-voice', hidden: true });
+  const refreshVoiceNote = () => { const dl = docHint(); const need = dl === 'ar' || dl === 'de'; const ok = need && !!langForText('', dl); voiceNote.hidden = !need || ok; voiceNote.textContent = need && !ok ? tr(dl === 'ar' ? 'tts.no_ar_voice' : 'tts.no_de_voice') : ''; };
   const clearSel = () => { selected.clear(); textHost.querySelectorAll('.tok.sel').forEach((t) => { t.classList.remove('sel'); t.setAttribute('aria-pressed', 'false'); }); update(); };
   const POS_AR = { noun: tr('pos.noun'), verb: tr('pos.verb'), adjective: tr('pos.adjective'), adverb: tr('pos.adverb'), pronoun: tr('pos.pronoun'), preposition: tr('pos.preposition'), conjunction: tr('pos.conjunction'), interjection: tr('pos.interjection'), determiner: tr('pos.determiner'), numeral: tr('pos.numeral'), phrase: tr('pos.phrase'), idiom: tr('pos.idiom'), word: tr('scan.pos_word') };
   async function copyText(t) { try { await navigator.clipboard.writeText(t); } catch { const ta = h('textarea', { style: 'position:fixed;opacity:0' }); ta.value = t; document.body.append(ta); ta.select(); try { document.execCommand('copy'); } catch { /* ignore */ } ta.remove(); } toast(tr('scan.copied'), 'success', 1500); }
@@ -195,6 +200,8 @@ export async function render(host, ctx = {}) {
   const dirOf = (t) => { const m = String(t || '').match(/[\p{L}]/u); if (!m) return 'ltr'; return /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(m[0]) ? 'rtl' : 'ltr'; };
   function tokensInto(parent, text) {
     let any = false;
+    // لغة المستند بتحكم لغة كل كلمة (عربي / ألماني / إنجليزي) عشان قارئ الشاشة والنطق ياخدوا اللغة الصح.
+    const dh = docHint();
     for (const part of String(text).split(/(\s+)/)) {
       if (!part) continue;
       const clean = normalizeTerm(part.replace(/^[^\p{L}]+|[^\p{L}'-]+$/gu, ''));
@@ -202,7 +209,8 @@ export async function render(host, ctx = {}) {
       any = true;
       // اتجاه كل كلمة من حروفها هي: العربي rtl والإنجليزي ltr، فالسطر المخلوط ما يتكسرش.
       const isAr = /[\u0600-\u06FF\u0750-\u077F]/.test(part);
-      parent.append(h('span', { role: 'button', tabindex: '0', class: 'tok', lang: isAr ? 'ar' : 'en', dir: isAr ? 'rtl' : 'ltr', 'aria-pressed': 'false', 'data-w': clean, 'data-short': clean.length < 3 || STOP.has(clean) ? '1' : '' }, part));
+      const tl = isAr ? 'ar' : (dh === 'de' ? 'de' : 'en');
+      parent.append(h('span', { role: 'button', tabindex: '0', class: 'tok', lang: tl, dir: isAr ? 'rtl' : 'ltr', 'aria-pressed': 'false', 'data-w': clean, 'data-short': clean.length < 3 || STOP.has(clean) ? '1' : '' }, part));
     }
     return any;
   }
@@ -484,7 +492,7 @@ export async function render(host, ctx = {}) {
       h('button', { class: 'btn', onclick: () => translateSent() }, [icon('refresh'), tr('scan.translate')]),
       h('button', { class: 'btn', onclick: () => copyText([...sentSel].sort((a, b) => a - b).map((i) => sentences[i]).join(' ')) }, tr('scan.copy')),
       h('button', { class: 'btn primary', onclick: () => { const ts = [...sentSel].sort((a, b) => a - b).map((i) => sentences[i]); if (ts.length) openAddToList(ts); } }, [icon('plus'), tr('wc.add_to_list')])));
-  function load(text) { lastText = text; if (paste.value !== text) paste.value = text; kvSet('docDraft', { text, at: Date.now() }); addText(text).catch(() => {}); modeBar.hidden = false; if (view === 'sentences') showSentences(text); else showWords(text); }
+  function load(text) { lastText = text; if (paste.value !== text) paste.value = text; kvSet('docDraft', { text, at: Date.now() }); addText(text).catch(() => {}); modeBar.hidden = false; refreshVoiceNote(); if (view === 'sentences') showSentences(text); else showWords(text); }
   function setView(v) { view = v; stopPlayer(); if (ra) raStop(false); selected.clear(); sentSel.clear(); update(); drawSent(); modeBar.querySelector('#mode-words').setAttribute('aria-pressed', v === 'words'); modeBar.querySelector('#mode-sent').setAttribute('aria-pressed', v === 'sentences'); if (lastText) load(lastText); }
   function stopPlayer() { player?.stop(); player = null; }
   const splitSentences = (text) => { const out = []; for (const para of text.split(/\r?\n+/)) { const t = para.replace(/\s+/g, ' ').trim(); if (!t) continue; const m = t.match(/[^.!?؟…]+(?:[.!?؟…]+["'”’)\]]*|$)/g) || [t]; for (const x of m) { const y = x.trim(); if (/\p{L}/u.test(y)) out.push(y); } } return out; };
@@ -504,11 +512,11 @@ export async function render(host, ctx = {}) {
   async function readSentence(btn) {
     const i = +btn.dataset.i; const text = sentences[i]; activeSent = btn; activeTok?.classList.remove('active'); activeTok = null; stopPlayer(); setPlaying(false);
     textHost.querySelectorAll('.sent.speaking').forEach((x) => x.classList.remove('speaking'));
-    if (!ra?.active) { player = speakSequence([text], accentNow, (k) => textHost.querySelectorAll('.sent').forEach((x) => x.classList.toggle('speaking', k >= 0 && +x.dataset.i === i))); if (!player.supported) toast(tr('scan.tts_unavailable'), 'info'); }
+    if (!ra?.active) { player = speakSequence([text], accentNow, (k) => textHost.querySelectorAll('.sent').forEach((x) => x.classList.toggle('speaking', k >= 0 && +x.dataset.i === i)), docHint()); if (!player.supported) toast(tr('scan.tts_unavailable'), 'info'); else if (player.skipped) toast(noVoiceMsg(text), 'info', 3400); }
     const arEl = h('div', { class: 'wp-en ar', dir: 'rtl', lang: 'ar' }, '…');
     clear(pop); pop.hidden = false;
     pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word' }, tr('scan.sentence')), h('span', { style: 'flex:1' }),
-      h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again'), onclick: () => { stopPlayer(); player = speakSequence([text], accentNow, () => {}); } }, icon('volume')),
+      h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again'), onclick: () => { stopPlayer(); player = speakSequence([text], accentNow, () => {}, docHint()); } }, icon('volume')),
       h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.add_sentence'), onclick: () => openAddToList([text]) }, icon('plus'))), arEl);
     placePop(btn);
     if (!isOnline()) { arEl.textContent = tr('scan.needs_net_tr'); arEl.removeAttribute('dir'); placePop(btn); return; }
@@ -525,7 +533,7 @@ export async function render(host, ctx = {}) {
     const i = +b.dataset.i;
     readSentence(b); });
   const picked = () => [...sentSel].sort((a, b) => a - b);
-  function listenSent() { const idx = picked(); if (!idx.length) return; stopPlayer(); player = speakSequence(idx.map((i) => sentences[i]), accentNow, (k) => { setPlaying(k >= 0); textHost.querySelectorAll('.sent').forEach((b) => b.classList.toggle('speaking', k >= 0 && +b.dataset.i === idx[k])); }); setPlaying(true); if (!player.supported) toast(tr('scan.tts_unavailable'), 'info'); }
+  function listenSent() { const idx = picked(); if (!idx.length) return; stopPlayer(); player = speakSequence(idx.map((i) => sentences[i]), accentNow, (k) => { setPlaying(k >= 0); textHost.querySelectorAll('.sent').forEach((b) => b.classList.toggle('speaking', k >= 0 && +b.dataset.i === idx[k])); }, docHint()); setPlaying(true); if (!player.supported) toast(tr('scan.tts_unavailable'), 'info'); else if (player.skipped === idx.length) toast(noVoiceMsg(sentences[idx[0]]), 'info', 3400); }
   async function translateSent() {
     const idx = picked(); if (!idx.length) return; if (!isOnline()) { toast(tr('scan.needs_net_tr'), 'error'); return; }
     clear(sentOut); sentOut.append(spinner(tr('scan.translating'))); const rows = [];
@@ -619,7 +627,8 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     if (kind === 'link' && /^https?:/i.test(String(name || ''))) {
       acts.append(h('a', { class: 'btn small', href: String(name), target: '_blank', rel: 'noopener' }, tr('src.open')));
     }
-    sourceBar.append(row, acts, docActions);
+    sourceBar.append(row, voiceNote, acts, docActions);
+    refreshVoiceNote();
   }
 
   // ---- Document actions: explain, summarise, review questions, hard words. All from the document itself. ----
@@ -749,7 +758,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     const box = h('div', { class: 'doc-list' }); docPanel.append(box);
     for (const p of picked) box.append(h('div', { class: 'doc-sent', dir: 'ltr', lang: 'en' }, p.x));
     docPanel.append(h('div', { class: 'row gap wrap' },
-      h('button', { class: 'btn small', type: 'button', onclick: () => { try { speakSequence(picked.map((p) => p.x), accentNow, () => {}); } catch { toast(tr('scan.tts_unavailable'), 'info'); } } }, [icon('volume'), tr('doc.listen')]),
+      h('button', { class: 'btn small', type: 'button', onclick: () => { try { const pl = speakSequence(picked.map((p) => p.x), accentNow, () => {}, docHint()); if (pl.skipped === picked.length) toast(noVoiceMsg(picked[0].x), 'info', 3400); } catch { toast(tr('scan.tts_unavailable'), 'info'); } } }, [icon('volume'), tr('doc.listen')]),
       h('button', { class: 'btn small', type: 'button', onclick: () => { const ws = [...new Set(picked.flatMap((p) => (p.x.toLowerCase().match(/[a-zäöüß']{5,}/g) || [])))].slice(0, 12); if (ws.length) openAddToList(ws); } }, [icon('star'), tr('doc.add_words')])));
   }
 
