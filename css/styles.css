@@ -833,7 +833,9 @@ body.k-chat-open .k-chatpage{top:var(--topbar-h,56px)}
 [lang="en"]{direction:ltr;unicode-bidi:isolate}
 .tok,.sent,.wp-word,.listen-word,.word-title,.hw,.ocr-text,.k-msg,.input[type=url],input[type=email]{unicode-bidi:isolate}
 /* حاويات النص الإنجليزي كلها LTR، وإلا ترتيب الكلمات والجمل بيتقلب جوه صفحة عربية */
-.ocr-text,.ocr-line,.sent-list,.q-prompt,.q-sentence,.sent-row>div:not(.ar):not(.muted){direction:ltr;text-align:left}
+.ocr-text,.sent-list,.q-prompt,.q-sentence,.sent-row>div:not(.ar):not(.muted){direction:ltr;text-align:start}
+.ocr-line[dir=rtl],.doc-block[dir=rtl]{direction:rtl;text-align:right}
+.ocr-line[dir=ltr],.doc-block[dir=ltr]{direction:ltr;text-align:left}
 
 /* ديسكتوب: التَب بار شريط كامل العرض في آخر الشاشة، مش كبسولة عايمة المحتوى بيبان من حوالينها */
 @media(min-width:800px){
