@@ -5,6 +5,7 @@ import { fmtDuration, todayKey, arNum } from '../utils.js';
 import { barChart } from '../../components/charts.js';
 import { atomWorld } from '../../components/atomWorld.js';
 import { shareCardButton } from '../../components/shareCard.js';
+import { dailyGoalCard } from '../../components/dailyGoal.js';
 import { t as tr } from '../i18n.js';
 
 export async function render(host) {
@@ -50,7 +51,7 @@ export async function render(host) {
     if (v === 'atoms') { atomsHost.hidden = false; buildAtoms(); const c = atomsHost.querySelector('.atom-wrap'); if (c) c.dispatchEvent(new Event('atom:enter')); }
     else { const c = atomsHost.querySelector('.atom-wrap'); if (c && !atomsHost.hidden) { c.dispatchEvent(new Event('atom:exit')); setTimeout(() => { atomsHost.hidden = true; }, 430); } else atomsHost.hidden = true; }
   }
-  host.append(h('h1', {}, [icon('chart'), tr('pr.title')]), toggle, atomsHost, numsHost);
+  host.append(h('h1', {}, [icon('chart'), tr('pr.title')]), await dailyGoalCard({ learnedByDay: st.learnedByDay, learned: learnedCount }), toggle, atomsHost, numsHost);
   numsHost.append(weekCard,
     h('div', { class: 'stats-grid big' }, stat(dot('learned'), arNum(st.learned), tr('pr.learned')), stat(dot('learning'), arNum(st.learning), tr('pr.learning')), stat(icon('quiz'), arNum(st.quizzes), tr('pr.quizzes')), stat(icon('check'), arNum(st.accuracy) + '%', tr('pr.accuracy')),
       stat(icon('flame'), arNum(st.streak), tr('pr.streak')), stat(icon('refresh'), arNum(st.reviews), tr('pr.reviews')), stat(icon('clock'), fmtDuration(st.studySeconds), tr('pr.study_total'))),
