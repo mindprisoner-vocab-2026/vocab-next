@@ -1,5 +1,6 @@
 // Local study helper. Everything is built on the device from the user's own words, saved sentences and SRS history. No server, no AI service, free.
 import { h, clear } from '../dom.js';
+import { meaningTarget, meaningBundle } from '../../services/meaningLang.js';
 import { icon } from '../../components/icons.js';
 import { termsOfLists, getState, getWord, getContexts, recordAnswer, kvGet, kvSet, isDueState } from '../store.js';
 import { speak } from '../../services/speechService.js';
@@ -27,12 +28,24 @@ async function sentenceFor(term, entry) {
 const cutWords = (t, n) => { const s = String(t || ''); if (s.length <= n) return s; const cut = s.slice(0, n); const sp = cut.lastIndexOf(' '); return (sp > n * 0.6 ? cut.slice(0, sp) : cut) + '…'; };
 // اتجاه الخيار يتبع نصّه مش نوع السؤال: المعنى العربي RTL والشرح الإنجليزي LTR، وإلا التلات نقط تطلع في أول السطر.
 const isArabic = (t) => /[\u0600-\u06FF]/.test(String(t || ''));
-const meaningOf = (e) => e?.meanings?.[0]?.short_ar || cutWords(e?.meanings?.[0]?.def_en, 70) || '';
+// معنى الكلمة بلغة الواجهة (ألماني في واجهة ألمانية)، والعربي احتياطي لو الترجمة مش موجودة.
+// ده بيصلّح حاجة أهم: خيارات الغلط في الكويز كانت عربي تحت واجهة ألمانية.
+const meaningOf = async (e) => {
+  const list = e?.meanings || []; const first = list[0];
+  if (!first) return '';
+  const lang = await meaningTarget().catch(() => 'ar');
+  if (lang !== 'ar') {
+    const b = await meaningBundle(e?.term, list, lang).catch(() => null);
+    const g = (b && (b.s[0] || b.d[0])) || '';
+    if (g) return lang === 'en' ? cutWords(first.def_en, 70) || g : g;
+  }
+  return first.short_ar || cutWords(first.def_en, 70) || '';
+};
 export async function buildItems(terms, pool) {
   const items = [];
-  const metaPool = []; for (const t of pool) { const e = await getWord(t); const m = meaningOf(e); if (m) metaPool.push({ t, m }); }
+  const metaPool = []; for (const t of pool) { const e = await getWord(t); const m = await meaningOf(e); if (m) metaPool.push({ t, m }); }
   for (const t of terms) {
-    const entry = await getWord(t); const mean = meaningOf(entry); const sen = await sentenceFor(t, entry);
+    const entry = await getWord(t); const mean = await meaningOf(entry); const sen = await sentenceFor(t, entry);
     const others = shuffle(metaPool.filter((x) => x.t !== t));
     if (sen) { // fill the blank, options are the user's own other words
       const blank = sen.s.replace(new RegExp(esc(sen.w), 'i'), '_____'); const opts = shuffle([t, ...others.slice(0, 3).map((x) => x.t)]);
