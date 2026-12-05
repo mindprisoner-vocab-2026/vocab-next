@@ -36,8 +36,15 @@ const fmtParams = (s, p) => s.replace(/\{(\w+)\}/g, (m, k) => (p && p[k] !== und
 export function t(key, p) {
   let v = dict[key]; if (v === undefined) v = base[key];
   if (v === undefined) { if (typeof console !== 'undefined') console.warn('i18n missing', key); return key; }
-  if (v && typeof v === 'object') { const cat = p && p.n !== undefined ? plural.select(+p.n) : 'other'; v = v[cat] ?? v.other ?? ''; }
-  return fmtParams(v, p ? { ...p, ...(p.n !== undefined ? { n: num(p.n) } : {}) } : p);
+  // n: a real number gets formatted here; a string the caller already formatted (e.g. "٥") is used as is. Plural form comes from the numeric value of either.
+  let q = p;
+  if (p && p.n !== undefined) {
+    const raw = p.n; const isNum = typeof raw === 'number';
+    const latin = isNum ? raw : Number(String(raw).replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[,\u066c\s]/g, ''));
+    if (v && typeof v === 'object') { const cat = Number.isFinite(latin) ? plural.select(latin) : 'other'; v = v[cat] ?? v.other ?? ''; }
+    q = { ...p, n: isNum ? num(raw) : String(raw) };
+  } else if (v && typeof v === 'object') v = v.other ?? '';
+  return fmtParams(v, q);
 }
 const DIG = '٠١٢٣٤٥٦٧٨٩';
 export const num = (n) => { const s = new Intl.NumberFormat(info().locale === 'ar-EG' ? 'en-US' : info().locale).format(+n); return lang === 'ar' ? s.replace(/[0-9]/g, (d) => DIG[+d]).replace(/,/g, '٬') : s; };
