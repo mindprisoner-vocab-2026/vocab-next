@@ -1304,4 +1304,17 @@ export default {
   "wm.wpm": " mots/min",
   "wm.sentence_n": "Phrase {n} sur {total}",
 
+  "sh.title": "Carte à partager",
+  "sh.button": "Carte à partager",
+  "sh.brand_line": "J'apprends l'anglais chaque jour",
+  "sh.words_learned": "mots appris",
+  "sh.streak": {"one": "{n} jour d'affilée", "many": "{n} jours d'affilée", "other": "{n} jours d'affilée"},
+  "sh.card_footer": "Chaque mot te rapproche",
+  "sh.page_lead": "Une image avec ton nombre de mots — envoie-la à un ami ou mets-la en story. Elle est créée sur ton téléphone, l'app n'envoie rien.",
+  "sh.lead": "L'image est créée sur ton appareil. Télécharge-la ou partage-la — l'app n'envoie rien.",
+  "sh.download": "Télécharger l'image",
+  "sh.share": "Partager",
+  "sh.share_title": "Kalima — ma carte",
+  "sh.preview_alt": "Aperçu de la carte",
+
 };
