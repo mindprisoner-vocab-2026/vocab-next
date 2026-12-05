@@ -5,7 +5,7 @@ import { fetchJson } from './config.js';
 import { OfflineError, NotFoundError, isOnline } from './network.js';
 import { classifyTerm } from './phraseClassifier.js';
 import { fetchExamples } from './exampleService.js';
-import { translateToArabic, arabicForMeanings, arabicGlossPicks, glossCandidates } from './translationService.js';
+import { translateToArabic, arabicForMeanings, arabicGlossPicks, glossCandidates, translateBatch, serviceBusyMs } from './translationService.js';
 import { getWord, saveWord } from '../js/store.js';
 import { normalizeTerm, rankMeanings } from '../js/utils.js';
 import { isDatedSense } from '../js/quizSenses.js';
@@ -160,6 +160,9 @@ async function enrichEntry(entry, { light = false } = {}) {
 // Adds Arabic (short meaning + explanation + example translations). Cached; safe to call repeatedly.
 export async function fillArabic(entry, { onlyCommon = false, glossOnly = false } = {}) {
   if (!isOnline()) return entry;
+  // الخدمة مشغولة (429 من البروكسي): مفيش فايدة من أي نداء دلوقتي، فبنرجع فورًا والشاشة بتقول «الخدمة مشغولة».
+  if (serviceBusyMs()) { entry.arBusy = true; entry.arabicPending = true; return entry; }
+  entry.arBusy = false;
   if (entry.arV !== 2) { // new, sense-aware Arabic: replaces any older one-word-fits-all translation
     const multi = /\s/.test(entry.term.trim());
     const picks = multi ? entry.meanings.map((m, i) => ({ gloss: i === 0 ? m.short_ar : '', src: 'dict' })) : await arabicGlossPicks(entry.term, entry.meanings);
@@ -174,12 +177,17 @@ export async function fillArabic(entry, { onlyCommon = false, glossOnly = false 
   if (glossOnly) { entry.arabicPending = true; return entry; }
   if (entry.exV !== 2) { entry.meanings.forEach((m) => { m.def_ar = ''; m.examples.forEach((ex) => { ex.ar = ''; }); }); entry.exV = 2; } // older sentence translations were not reliable: redo them once
   const targets = entry.meanings.filter((m) => (!onlyCommon || m.common));
-  await Promise.all(targets.map(async (m) => {
-    const tasks = [];
-    if (!m.def_ar) tasks.push(translateToArabic(m.def_en).then((v) => (m.def_ar = v)));
-    for (const ex of m.examples) if (!ex.ar) tasks.push(translateToArabic(ex.en).then((v) => (ex.ar = v)));
-    await Promise.all(tasks);
-  }));
+  // كل التعريفات والأمثلة بتتبعت في نداء واحد بدل نداء لكل معنى ونداء لكل مثال.
+  const slots = []; const texts = [];
+  for (const m of targets) {
+    if (!m.def_ar && m.def_en) { slots.push({ m, kind: 'def' }); texts.push(m.def_en); }
+    for (const ex of m.examples) if (!ex.ar && ex.en) { slots.push({ m, kind: 'ex', ex }); texts.push(ex.en); }
+  }
+  if (texts.length) {
+    const ar = await translateBatch(texts, 'ar').catch(() => []);
+    ar.forEach((v, i) => { const s = slots[i]; if (!v || !s) return; if (s.kind === 'def') s.m.def_ar = v; else s.ex.ar = v; });
+  }
+  entry.arBusy = serviceBusyMs() > 0;
   entry.arabicPending = entry.arV !== 2 || entry.meanings.some((m) => m.common && !m.def_ar);
   return entry;
 }
