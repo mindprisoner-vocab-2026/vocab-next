@@ -601,8 +601,133 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     if (kind === 'link' && /^https?:/i.test(String(name || ''))) {
       acts.append(h('a', { class: 'btn small', href: String(name), target: '_blank', rel: 'noopener' }, tr('src.open')));
     }
-    sourceBar.append(row, acts);
+    sourceBar.append(row, acts, docActions);
   }
+
+  // ---- Document actions: explain, summarise, review questions, hard words. All from the document itself. ----
+  const docPanel = h('div', { class: 'doc-panel', hidden: true });
+  const esc = (w) => String(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // وحدات النص: سطر/فقرة/خلية جدول من المستند نفسه، مش نص ملزوق في بعضه.
+  const docUnits = () => {
+    if (lastBlocks && lastBlocks.length) {
+      const out = [];
+      for (const b of lastBlocks) {
+        if (b.tag === 'table' && b.rows) { for (const row of b.rows) for (const cell of row) { const t = cell.map((r) => r.text).join(' ').trim(); if (t) out.push(t); } continue; }
+        if (!b.runs) continue;
+        const t = b.runs.map((r) => r.text).join('').trim();
+        if (t) out.push(t);
+      }
+      return out;
+    }
+    return String(lastText || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+  };
+  const docSentences = () => {
+    const units = docUnits().flatMap((u) => String(u).split(/(?<=[.!?…؟])\s+/));
+    return units.map((x) => x.trim()).filter((x) => (x.match(/[\p{L}]+/gu) || []).length >= 4);
+  };
+  const docWords = () => (String(lastText || '').toLowerCase().match(/[a-zäöüß']{3,}/g) || []);
+  const sentenceOf = (w) => docSentences().find((x) => new RegExp('\\b' + esc(w) + '\\b', 'i').test(x)) || '';
+  function pickHardWords(n) {
+    const counts = new Map();
+    for (const w of docWords()) counts.set(w, (counts.get(w) || 0) + 1);
+    const scored = [...counts.entries()].filter(([w]) => w.length >= 5)
+      .map(([w, c]) => ({ w, s: w.length * 1.6 - c * 1.2 })).sort((a, b) => b.s - a.s);
+    return scored.slice(0, n).map((x) => x.w);
+  }
+  const closePanel = () => { clear(docPanel); docPanel.hidden = true; };
+  const panelHead = (title) => { clear(docPanel); docPanel.hidden = false; docPanel.append(h('div', { class: 'doc-panel-head' }, h('strong', {}, title), h('button', { class: 'btn small', type: 'button', onclick: closePanel }, tr('common.cancel')))); return docPanel; };
+
+  async function actExplain() {
+    const words = selected.size ? [...selected] : pickHardWords(6);
+    if (!words.length) { toast(tr('doc.no_words'), 'info'); return; }
+    panelHead(tr('doc.explain'));
+    const box = h('div', { class: 'doc-list' }); docPanel.append(box);
+    for (const w of words) {
+      const row = h('div', { class: 'doc-item' }, h('div', { class: 'doc-item-word', dir: 'ltr', lang: 'en' }, w));
+      box.append(row);
+      let gloss = '';
+      try { const r = await lookupWord(w); gloss = ((r?.entry?.meanings) || []).map((m) => m.short_ar).filter(Boolean)[0] || ''; } catch { /* offline */ }
+      if (gloss) row.append(h('div', { class: 'doc-gloss' }, h('span', { class: 'doc-tag' }, tr('doc.meaning')), gloss));
+      const sent = sentenceOf(w);
+      if (sent) {
+        row.append(h('div', { class: 'doc-sent', dir: 'ltr', lang: 'en' }, sent));
+        let ar = '';
+        try { ar = await translateToArabic(sent); } catch { /* offline */ }
+        if (ar) row.append(h('div', { class: 'doc-ar' }, h('span', { class: 'doc-tag' }, tr('doc.explained')), ar));
+      }
+      if (!gloss && !sent) row.append(h('div', { class: 'muted small' }, tr('doc.nothing')));
+    }
+  }
+
+  async function actSummary() {
+    const sents = docSentences();
+    if (sents.length < 3) { toast(tr('doc.too_short'), 'info'); return; }
+    const freq = new Map(); for (const w of docWords()) freq.set(w, (freq.get(w) || 0) + 1);
+    const score = (x) => { const ws = (x.toLowerCase().match(/[a-zäöüß']{3,}/g) || []); if (!ws.length) return 0; let t = 0; for (const w of ws) t += 1 / (freq.get(w) || 1); return t / Math.sqrt(ws.length); };
+    const keep = Math.min(5, Math.max(3, Math.round(sents.length * 0.25)));
+    const picked = sents.map((x, i) => ({ x, i, sc: score(x) })).sort((a, b) => b.sc - a.sc).slice(0, keep).sort((a, b) => a.i - b.i);
+    panelHead(tr('doc.summary_n', { n: arNum(picked.length) }));
+    const box = h('div', { class: 'doc-list' }); docPanel.append(box);
+    for (const p of picked) box.append(h('div', { class: 'doc-sent', dir: 'ltr', lang: 'en' }, p.x));
+    docPanel.append(h('div', { class: 'row gap wrap' },
+      h('button', { class: 'btn small', type: 'button', onclick: () => { try { speakSequence(picked.map((p) => p.x), accentNow, () => {}); } catch { toast(tr('scan.tts_unavailable'), 'info'); } } }, [icon('volume'), tr('doc.listen')]),
+      h('button', { class: 'btn small', type: 'button', onclick: () => { const ws = [...new Set(picked.flatMap((p) => (p.x.toLowerCase().match(/[a-zäöüß']{5,}/g) || [])))].slice(0, 12); if (ws.length) openAddToList(ws); } }, [icon('star'), tr('doc.add_words')])));
+  }
+
+  async function actQuestions() {
+    const cands = pickHardWords(14);
+    const qs = [];
+    for (const w of cands) {
+      if (qs.length >= 5) break;
+      const sent = sentenceOf(w); if (!sent) continue;
+      const re = new RegExp('\\b' + esc(w) + '\\b', 'i');
+      if (!re.test(sent)) continue;
+      qs.push({ w, sent, blank: sent.replace(re, '▁▁▁▁') });
+    }
+    if (!qs.length) { toast(tr('doc.no_words'), 'info'); return; }
+    const pool = [...new Set(docWords().filter((w) => w.length >= 4))];
+    panelHead(tr('doc.questions'));
+    const box = h('div', { class: 'doc-list' }); docPanel.append(box);
+    const wrong = new Set(); let done = 0, right = 0;
+    for (const [qi, q] of qs.entries()) {
+      const opts = [q.w, ...pool.filter((x) => x !== q.w && Math.abs(x.length - q.w.length) <= 3).slice(0, 3)];
+      if (opts.length < 2) continue;
+      const shuffled = opts.sort(() => Math.random() - 0.5);
+      const qEl = h('div', { class: 'doc-item' }, h('div', { class: 'doc-q', dir: 'ltr', lang: 'en' }, q.blank));
+      const row = h('div', { class: 'row gap wrap' });
+      for (const o of shuffled) {
+        const btn = h('button', { class: 'btn small', type: 'button', 'data-o': o }, o);
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          const ok = o === q.w;
+          btn.classList.add(ok ? 'ok' : 'bad');
+          [...row.children].forEach((c) => { c.disabled = true; if (c.dataset.o === q.w) c.classList.add('ok'); });
+          done += 1; if (ok) right += 1; else wrong.add(q.w);
+          if (done === qs.length) {
+            box.append(h('div', { class: 'doc-score' }, tr('doc.score', { r: arNum(right), n: arNum(done) })));
+            if (wrong.size) box.append(h('button', { class: 'btn primary small', type: 'button', onclick: () => openAddToList([...wrong]) }, [icon('star'), tr('doc.add_wrong', { n: arNum(wrong.size) })]));
+          }
+        });
+        row.append(btn);
+      }
+      qEl.append(row); box.append(qEl);
+    }
+  }
+
+  function actHardWords() {
+    const ws = pickHardWords(12);
+    if (!ws.length) { toast(tr('doc.no_words'), 'info'); return; }
+    clearSel();
+    for (const w of ws) { const t = textHost.querySelector('.tok[data-w="' + CSS.escape(w) + '"]'); if (t) toggle(t, true); }
+    if (selected.size) { closePanel(); toast(tr('doc.hard_ready', { n: arNum(selected.size) }), 'info', 2200); }
+    else toast(tr('doc.no_words'), 'info');
+  }
+
+  const docActions = h('div', { class: 'row gap wrap doc-actions' },
+    h('button', { class: 'btn small', type: 'button', onclick: () => actExplain().catch(() => {}) }, [icon('sparkles'), tr('doc.explain_btn')]),
+    h('button', { class: 'btn small', type: 'button', onclick: () => actSummary().catch(() => {}) }, [icon('doc'), tr('doc.summary_btn')]),
+    h('button', { class: 'btn small', type: 'button', onclick: () => actQuestions().catch(() => {}) }, [icon('quiz'), tr('doc.questions_btn')]),
+    h('button', { class: 'btn small', type: 'button', onclick: () => actHardWords() }, [icon('star'), tr('doc.hard_btn')]));
 
   const wc = (t) => (String(t).match(/\S+/g) || []).length;
   async function fetchArticle(url) {
@@ -673,7 +798,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   host.append(h('h1', {}, [icon('doc'), tr('nav.text')]), h('p', { class: 'muted' }, tr('scan.scan_lead')),
     h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), tr('scan.open_camera')]), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), tr('scan.choose_image')]), camera, gallery),
     pasteCard, linkCard, podCard,
-    !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, cutHost, sourceBar, textHost, pickBar, sentOut, sentBar, sheet);
+    !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, cutHost, sourceBar, docPanel, textHost, pickBar, sentOut, sentBar, sheet);
   const runPaste = () => { clear(cutHost); articleFull = ''; setSource('text', '', null); const t = (paste.value || '').trim() ? paste.value : (lastText || ''); if (!t.trim()) { clear(status); status.append(notice(tr('scan.paste_first'), 'warn')); paste.focus(); return; } load(t); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) load(paste.value); }, 50));
   let draftTimer; paste.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => kvSet('docDraft', { text: paste.value, at: Date.now() }), 500); });
