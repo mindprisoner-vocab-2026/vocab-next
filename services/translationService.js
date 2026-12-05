@@ -58,6 +58,16 @@ async function retryTransient(fn, delays = [1500, 3500]) {
     catch (e) { const st = e?.status; if (e?.busy || i >= delays.length || !(st === 502 || st === 503 || st === 504)) throw e; await new Promise((r) => setTimeout(r, delays[i])); }
   }
 }
+// جوجل محجوب (429 من شبكته، مش من عندنا): بنكمّل بنفس النصوص على ميمزوري، سطر سطر لأن ميمزوري مالوش دفعات.
+// بحد أقصى ١٢ سطر للكلمة عشان حصة اليوم المجانية ما تخلصش في كلمة واحدة.
+async function mmFill(idxs, list, out, tl) {
+  if (mmPaused()) return;
+  const pair = 'en|' + tl;
+  for (const i of idxs.slice(0, 12)) {
+    try { const v = await mmToArabic(list[i], pair); if (v) { out[i] = v; await kvSet('tr3:en|' + tl + ':' + list[i].toLowerCase(), v).catch(() => {}); } }
+    catch { return; }
+  }
+}
 async function googleToArabic(text, tl = 'ar') {
   const j = await retryTransient(() => gtxJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(text.slice(0, 500))));
   return (j?.[0] || []).map((x) => x?.[0] || '').join('').normalize('NFKC').trim();
@@ -97,7 +107,7 @@ export async function translateBatch(texts, tl = 'ar') {
       const c = await kvGet('tr3:en|' + tl + ':' + list[i].toLowerCase());
       if (c) out[i] = c; else need.push(i);
     }
-    if (!need.length || !isOnline() || serviceBusyMs()) return;
+    if (!need.length || !isOnline()) return;
     const chunks = []; let cur = []; let len = 0;
     for (const i of need) {
       const add = (cur.length ? 1 : 0) + list[i].length;
@@ -109,6 +119,9 @@ export async function translateBatch(texts, tl = 'ar') {
       try { await gtxChunk(ch, list, out, tl); } catch { break; }
       if (serviceBusyMs()) break;
     }
+    // اللي جوجل ما جابوش: بنجربه على ميمزوري قبل ما نعتبر الخدمة مشغولة.
+    const still = need.filter((i) => !out[i]);
+    if (still.length) await mmFill(still, list, out, tl);
   };
   const p = batchQueue.then(work, work);
   batchQueue = p.catch(() => {});
