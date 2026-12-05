@@ -87,14 +87,9 @@ const toks = (s) => String(s || '').toLowerCase().match(/[a-z]{3,}/g) || [];
 export async function glossesFor(term, meanings, tl = 'ar') {
   const sn = await senses(term, tl);
   // مفيش قوائم معاني (المزوّد رافض اللغة دي): بنترجم الكلمة نفسها ونحطها معنى أول، بدل ما الكارت يرجع عربي.
-  if (!sn) {
-    if (tl === 'ar') return null;
-    // MyMemory بيرجّع بدائل كتير مفصولة بـ«/» (récolte/récolter/cru/…) — بناخد أول بديل بس
-    const raw = await translateToLang(term, tl).catch(() => '');
-    const one = String(raw).split(/[,،\/;؛]+/)[0].trim();
-    return meanings.map((m, i) => (i === 0 ? (one.length > 48 ? one.slice(0, one.lastIndexOf(' ', 48) > 20 ? one.lastIndexOf(' ', 48) : 48).trim() : one) : ''));
-  }
-  const single = !/\s/.test(term.trim()); const used = new Set(); const seenPos = {};
+  // مفيش قوائم معاني (مزوّد اللغة دي مش متاح): بنرجع null، وmeaningBundle هيستخدم التعريف المترجم.
+  // ترجمة الكلمة لوحدها من ميمزوري بتختار معنى غلط (borrow ← kopieren، mind ← Verstand)، والمعنى الغلط أسوأ من معنى طويل صح.
+  if (!sn) return null;  const single = !/\s/.test(term.trim()); const used = new Set(); const seenPos = {};
   return meanings.map((m, idx) => {
     const p = POS_MAP[String(m.pos || '').toLowerCase()] || String(m.pos || '').toLowerCase();
     const k = seenPos[p] = (seenPos[p] ?? -1) + 1;
@@ -117,7 +112,11 @@ export async function translateToLang(text, tl = 'ar') {
   let out = '';
   try { out = await mmToArabic(text, 'en|' + tl); } catch { out = ''; }
   if (!out) { try { out = await googleToArabic(text, tl); } catch { out = ''; } }
-  if (out && out.toLowerCase() === text.toLowerCase()) out = '';
+  if (out) {
+    const norm = (x) => String(x).toLowerCase().replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+    const a = norm(out), b2 = norm(text);
+    if (!a.length || (b2.length && a.filter((w) => b2.includes(w)).length / b2.length > 0.8)) out = ''; // رجعت زي ما هي = مش ترجمة
+  }
   if (out) await kvSet(key, out);
   return out;
 }
