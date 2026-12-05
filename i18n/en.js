@@ -1,4 +1,5 @@
 export default {
+  "qz.nodef": "These words have no real dictionary meaning yet, so I won't ask you about them until we find one. Try another word, or open it while you are online so I can fetch the meaning.",
   "a11y.skip": "Skip to content",
   "a11y.home": "Kalima, home",
   "a11y.settings": "Settings and backup",
