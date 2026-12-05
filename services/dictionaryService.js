@@ -2,6 +2,7 @@
 // Rendering never waits for translation/examples: lookupWord returns the entry as soon as a provider answers and
 // finishes Arabic/examples in `enrich` (a promise) so slow secondary services can never freeze a search.
 import { fetchJson } from './config.js';
+import { wlabUrl } from './proxy.js';
 import { OfflineError, NotFoundError, isOnline } from './network.js';
 import { classifyTerm } from './phraseClassifier.js';
 import { fetchExamples } from './exampleService.js';
@@ -78,16 +79,55 @@ const FUNCTION_POS = { of: 'preposition', the: 'determiner', a: 'determiner', an
 const DATED_SENSE = /\b(phonograph|gramophone|obsolete|archaic|dated|now rare|historical)\b/i;
 // ترتيب المعاني واختيار «المعنى الأساسي» في الكويز بيستخدموا نفس الحكم ده، عشان الصفحة والفلاش كاردز والكويز يتفقوا.
 const isDated = (x) => (typeof x === 'string' ? isDatedSense({ def_en: x }) : isDatedSense(x));
+
+// علامات الويكشنري (obsolete/archaic/dated/historical...) مش بتيجي في REST خالص، فمعنى زي «من الشخص: ماكر»
+// كان بيطلع أول حاجة في quaint. الراوت wlab بيقرا صفحة الكلمة ويرجّع التعريفات المعلّمة بس.
+const LABEL_STOP = new Set(['of','a','the','to','in','or','and','be','that','for','with','as','is','it','this','which','an','on','by','from','at','not','used','esp']);
+const labelTokens = (s) => String(s || '').toLowerCase().replace(/\[[^\]]*\]/g, ' ').replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter((w) => w && !LABEL_STOP.has(w));
+async function wikitextLabels(term) {
+  if (term.includes(' ')) return [];
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const res = await fetch(wlabUrl(term), { signal: ctrl.signal });
+    if (!res.ok) return [];
+    const j = await res.json();
+    return Array.isArray(j && j.dated) ? j.dated.filter((x) => x && x.d && Array.isArray(x.l) && x.l.length) : [];
+  } catch { return []; } finally { clearTimeout(t); }
+}
+// نوصّل علامة التعريف المعلّم بالمعنى اللي في القاموس بتشابه الكلمات (الاثنين نفس مصدر ويكشنري، فالتشابه عالي).
+function attachLabels(meanings, dated) {
+  if (!Array.isArray(meanings) || !Array.isArray(dated) || !dated.length) return 0;
+  const sets = meanings.map((m) => new Set(labelTokens(m.def_en)));
+  let hit = 0;
+  for (const s of dated) {
+    const st = labelTokens(s.d); if (!st.length) continue;
+    let best = -1, bestScore = 0;
+    sets.forEach((set, i) => { const n = st.filter((w) => set.has(w)).length / st.length; if (n > bestScore) { bestScore = n; best = i; } });
+    if (best < 0 || bestScore < 0.6) continue;
+    const m = meanings[best];
+    m.labels = Array.from(new Set([...(m.labels || []), ...s.l.map((l) => String(l).toLowerCase())]));
+    hit++;
+  }
+  return hit;
+}
 function pushDatedLast(meanings) {
   if (!Array.isArray(meanings)) return meanings;
-  return meanings.map((m, i) => ({ m, i })).sort((a, b) => (isDated(a.m.def_en) ? 1 : 0) - (isDated(b.m.def_en) ? 1 : 0) || a.i - b.i).map((x) => x.m);
+  return meanings.map((m, i) => ({ m, i })).sort((a, b) => (isDated(a.m) ? 1 : 0) - (isDated(b.m) ? 1 : 0) || a.i - b.i).map((x) => x.m);
+}
+async function refreshLabels(entry) {
+  try {
+    const hits = attachLabels(entry.meanings, await wikitextLabels(entry.term));
+    entry.wlabAt = Date.now();
+    if (hits) { entry.meanings = pushDatedLast(entry.meanings); entry.meanings.forEach((m, i) => { m.common = i < 4; }); }
+    await saveWord(entry);
+  } catch { /* لو فشلت، الصفحة تفضل زي ما هي */ }
 }
 function buildEntry(term, raw, posOrder) {
   const seen = {}; const fp = FUNCTION_POS[String(term).toLowerCase()];
   const posRank = (pos) => { const p = String(pos).toLowerCase(); if (fp) return p === fp || (fp === 'determiner' && p === 'article') ? 0 : 5; const k = posOrder.indexOf(p); return k < 0 ? 5 : k; };
   const all = raw.meanings.map((m, i) => { seen[m.pos] = (seen[m.pos] || 0) + 1; return { m, i, n: seen[m.pos] }; });
-  const ranked = all.map(({ m, i, n }) => ({ m: { pos: m.pos, def_en: m.def_en, def_ar: '', short_ar: '', synonyms: m.synonyms || [], examples: (m.examples || []).map((e) => ({ en: e.en, ar: '' })) },
-    score: (n - 1) * 10 + posRank(m.pos) * 3 + i * 0.01 + (m.examples?.length ? 0 : 1) + (isDated(m.def_en) ? 40 : 0) })).sort((a, b) => a.score - b.score).map((x) => x.m);
+  const ranked = all.map(({ m, i, n }) => ({ m: { pos: m.pos, def_en: m.def_en, def_ar: '', short_ar: '', synonyms: m.synonyms || [], labels: m.labels || [], examples: (m.examples || []).map((e) => ({ en: e.en, ar: '' })) },
+    score: (n - 1) * 10 + posRank(m.pos) * 3 + i * 0.01 + (m.examples?.length ? 0 : 1) + (isDated(m) ? 40 : 0) })).sort((a, b) => a.score - b.score).map((x) => x.m);
   ranked.forEach((m, i) => { m.common = i < 4; });
   for (const m of ranked.slice(0, 4)) if (!m.examples.length) { const donor = ranked.slice(4).find((o) => o.pos === m.pos && o.examples.length); if (donor) m.examples.push({ ...donor.examples[0], donor: true }); }
   return { term, type: classifyTerm(term), phonetic: raw.phonetic || '', audio: raw.audio || { us: '', uk: '' }, meanings: ranked, source: raw.source, arabicPending: true };
@@ -106,7 +146,9 @@ export async function lookupWord(rawTerm, { force = false, light = false } = {})
   if (!term) throw new NotFoundError('Please type a word or phrase.');
   if (!force) { const cached = await getWord(term); if (cached) {
     // Older saved entries kept the dictionary's dated sense first: reorder it in place instead of re-downloading.
-    if (cached.meanings?.some((m) => isDated(m.def_en))) { cached.meanings = pushDatedLast(cached.meanings); cached.meanings.forEach((m, i) => { m.common = i < 4; }); await saveWord(cached); }
+    if (cached.meanings?.some((m) => isDated(m))) { cached.meanings = pushDatedLast(cached.meanings); cached.meanings.forEach((m, i) => { m.common = i < 4; }); await saveWord(cached); }
+    // مدخلات اتخزنت قبل ما الراوت ده يتعمل: بنجيب علاماتها مرة واحدة في الخلفية ونعيد ترتيبها.
+    if (!cached.wlabAt && (cached.meanings || []).length > 1 && isOnline()) refreshLabels(cached);
     // تنزيل دائم للمعاني القديمة اللي اتخزنت قبل قاعدة المصدر: أي معنى عربي مالوش مصدر معروف جاي من المترجم الآلي، فبيبقى 'mt' ويتحفظ كده.
     let demoted = false;
     for (const m of cached.meanings || []) { if (m.short_ar && !m.arSrc) { m.arSrc = 'mt'; demoted = true; } }
@@ -119,6 +161,7 @@ export async function lookupWord(rawTerm, { force = false, light = false } = {})
   if (local) { const e = { ...local, term, type: local.type || classifyTerm(term), cachedAt: Date.now() }; await saveWord(e); return { entry: e, fromCache: false, enrich: Promise.resolve(e) }; }
   if (!isOnline()) throw new OfflineError();
   const posP = partOfSpeechOrder(term);
+  const labelsP = wikitextLabels(term); // طلب واحد للكلمة (مش لكل معنى)، وبيروح الكاش 7 أيام
   let raw = null, failures = 0, tried = 0;
   for (const id of chain) {
     const p = providers.get(id); if (!p) continue; tried++;
@@ -129,7 +172,10 @@ export async function lookupWord(rawTerm, { force = false, light = false } = {})
     if (failures === tried) throw new Error('Could not reach the dictionary services. Check your connection and try again.');
     throw new NotFoundError('No results found.');
   }
+  const dated = await labelsP;
+  const hits = attachLabels(raw.meanings, dated);
   const entry = rankMeanings(buildEntry(term, raw, await posP));
+  entry.wlabAt = hits ? Date.now() : 0;
   entry.cachedAt = Date.now(); await saveWord(entry);
   return { entry, fromCache: false, enrich: enrichEntry(entry, { light }) };
 }
