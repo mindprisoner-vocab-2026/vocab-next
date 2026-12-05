@@ -321,6 +321,13 @@ export async function getCounts() {
   const end = endOfToday(); const due = [...inList].filter((t) => isDueState(byTerm.get(t), end)).length;
   return { learning, learned, perList, due };
 }
+// صندوق الأخطاء: الكلمات اللي بيغلط فيها أكتر من صح، بترجع تتذاكر قبل الكلمات الجديدة.
+export async function mistakeTerms() {
+  const [states, inLists] = await Promise.all([getAllStates(), termsOfLists(null)]);
+  const inSet = new Set(inLists);
+  return states.filter((s) => inSet.has(s.term) && (s.wrong || 0) > 0 && (s.wrong || 0) >= (s.right || 0))
+    .sort((a, b) => ((b.wrong - b.right) - (a.wrong - a.right)) || (b.lapses || 0) - (a.lapses || 0)).map((s) => s.term);
+}
 export async function getStats() {
   const [counts, results, activity, states] = await Promise.all([getCounts(), dbAll('results'), dbAll('activity'), getAllStates()]);
   const quizzes = results.filter((r) => r.kind === 'quiz'); const reviews = results.filter((r) => r.kind === 'review');
