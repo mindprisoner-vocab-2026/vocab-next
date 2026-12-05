@@ -46,8 +46,9 @@ const WEAK_SENSE = /eye dialect|archaic|obsolete|dialect|nonstandard|non-standar
 export function rankMeanings(entry) {
   if (!entry || !Array.isArray(entry.meanings) || entry.meanings.length < 2) return entry;
   // The no-example penalty applies only within the non-common senses; common senses keep buildEntry's POS-aware order.
-  const score = (m) => (m.common ? 0 : 2) + (WEAK_SENSE.test(m.def_en || '') ? 4 : 0) + (m.common || m.examples?.length ? 0 : 1);
-  entry.meanings.forEach((m) => { if (m.common && WEAK_SENSE.test(m.def_en || '')) m.common = false; });
+  const weak = (m) => WEAK_SENSE.test(m.def_en || '') || (Array.isArray(m.labels) && m.labels.some((l) => WEAK_SENSE.test(String(l))));
+  const score = (m) => (m.common ? 0 : 2) + (weak(m) ? 4 : 0) + (m.common || m.examples?.length ? 0 : 1);
+  entry.meanings.forEach((m) => { if (m.common && weak(m)) m.common = false; });
   entry.meanings = entry.meanings.map((m, i) => [m, i]).sort((a, b) => score(a[0]) - score(b[0]) || a[1] - b[1]).map((x) => x[0]);
   if (!entry.meanings.some((m) => m.common)) entry.meanings[0].common = true;
   return entry;
