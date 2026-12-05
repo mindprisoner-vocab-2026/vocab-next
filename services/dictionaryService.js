@@ -8,7 +8,7 @@ const wlabU = (t) => wlabUrl(t) + '&sv=4';
 import { OfflineError, NotFoundError, isOnline } from './network.js';
 import { classifyTerm } from './phraseClassifier.js';
 import { fetchExamples } from './exampleService.js';
-import { translateToArabic, arabicForMeanings, arabicGlossPicks, glossCandidates, translateBatch, serviceBusyMs, senses } from './translationService.js';
+import { translateToArabic, arabicForMeanings, arabicGlossPicks, glossCandidates, translateBatch, serviceBusyMs, senses, setForceTranslate } from './translationService.js';
 import { getWord, saveWord } from '../js/store.js';
 import { normalizeTerm, rankMeanings } from '../js/utils.js';
 import { isDatedSense } from '../js/quizSenses.js';
@@ -235,7 +235,7 @@ export async function entryFromTranslation(term, arabic) {
 async function enrichEntry(entry, { light = false } = {}) {
   try {
     // light = ضغطة كلمة في نص: المعنى القاموسي بس (بدون أمثلة ولا ترجمة تعريفات)، والباقي بيكمل لما تتفتح صفحة الكلمة.
-    if ((!entry.leadGloss && !entry.leadTried || (entry.leadV || 0) !== LEAD_V) && entry.meanings.length > 1) { try { await withTimeout(leadByGloss(entry), 8000); } catch { /* الترتيب يفضل زي ما هو */ } await saveWord(entry); }
+    if (!isBlocked('translate') && (!entry.leadGloss && !entry.leadTried || (entry.leadV || 0) !== LEAD_V) && entry.meanings.length > 1) { try { await withTimeout(leadByGloss(entry), 8000); } catch { /* الترتيب يفضل زي ما هو */ } await saveWord(entry); }
     if (light) { await withTimeout(fillArabic(entry, { onlyCommon: true, glossOnly: true }), 12000).catch(() => entry); await saveWord(entry); return entry; }
     const lacking = entry.meanings.filter((m) => m.common && !m.examples.length);
     const exP = lacking.length ? withTimeout(fetchExamples(entry.term), 5000).catch(() => []) : Promise.resolve([]);
@@ -326,8 +326,13 @@ async function wiktArabicGlosses(entry) {
   }
   return n;
 }
-export async function fillArabic(entry, { onlyCommon = false, glossOnly = false, force = false } = {}) {
-  if (!force && isBlocked('translate')) return entry;   // وضع التوفير: مفيش تعريب تلقائي — الزر اليدوي بيبعت force
+export async function fillArabic(entry, opts = {}) {
+  // وضع التوفير: مفيش تعريب تلقائي — الزر اليدوي بس هو اللي بيبعت force.
+  if (!opts.force && isBlocked('translate')) return entry;
+  if (opts.force) setForceTranslate(true);
+  try { return await fillArabicRun(entry, opts); } finally { if (opts.force) setForceTranslate(false); }
+}
+async function fillArabicRun(entry, { onlyCommon = false, glossOnly = false } = {}) {
   if (!isOnline()) return entry;
   // الخدمة مشغولة (429 من البروكسي): مفيش فايدة من أي نداء دلوقتي، فبنرجع فورًا والشاشة بتقول «الخدمة مشغولة».
   // جوجل محجوب؟ بنكمل بالمزوّد البديل بدل ما نقف مكانا؛ «مشغولة» تظهر بس لو مفيش عربي جاي خالص.
