@@ -207,7 +207,8 @@ async function enrichEntry(entry, { light = false } = {}) {
 export async function fillArabic(entry, { onlyCommon = false, glossOnly = false } = {}) {
   if (!isOnline()) return entry;
   // الخدمة مشغولة (429 من البروكسي): مفيش فايدة من أي نداء دلوقتي، فبنرجع فورًا والشاشة بتقول «الخدمة مشغولة».
-  if (serviceBusyMs()) { entry.arBusy = true; entry.arabicPending = true; return entry; }
+  // جوجل محجوب؟ بنكمل بالمزوّد البديل بدل ما نقف مكانا؛ «مشغولة» تظهر بس لو مفيش عربي جاي خالص.
+  const googleDown = serviceBusyMs() > 0;
   entry.arBusy = false;
   if (entry.arV !== 2) { // new, sense-aware Arabic: replaces any older one-word-fits-all translation
     const multi = /\s/.test(entry.term.trim());
@@ -233,7 +234,7 @@ export async function fillArabic(entry, { onlyCommon = false, glossOnly = false 
     const ar = await translateBatch(texts, 'ar').catch(() => []);
     ar.forEach((v, i) => { const s = slots[i]; if (!v || !s) return; if (s.kind === 'def') s.m.def_ar = v; else s.ex.ar = v; });
   }
-  entry.arBusy = serviceBusyMs() > 0;
+  entry.arBusy = googleDown && entry.meanings.some((m) => m.common && !m.def_ar);
   entry.arabicPending = entry.arV !== 2 || entry.meanings.some((m) => m.common && !m.def_ar);
   return entry;
 }
