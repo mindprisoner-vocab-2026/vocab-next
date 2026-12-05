@@ -91,7 +91,7 @@ export async function render(host, ctx = {}) {
     textHost.addEventListener('pointerup', () => { clearTimeout(lpTimer); lpTimer = null; });
     textHost.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { clearTimeout(lpTimer); lpTimer = null; } });
     
-    textHost.addEventListener('click', (e) => { const t = e.target.closest('.tok'); if (t && readMode && (Date.now() - lpAt < 700)) { lpFired = false; return; } if (t && readMode) { try { window.getSelection?.().removeAllRanges(); } catch { /* ignore */ } const on = !selected.has(t.dataset.w); toggle(t); try { navigator.vibrate?.(12); } catch { /* ignore */ } toast(on ? tr('scan.selected_toast') : tr('scan.unselected_toast'), 'info', 1400); return; } if (t && dragMode === null) { toggle(t); openSheet(t.dataset.w, toggle, t); } });
+    textHost.addEventListener('click', (e) => { const t = e.target.closest('.tok'); if (t && readMode && (Date.now() - lpAt < 700)) { lpFired = false; return; } if (t && readMode) { try { window.getSelection?.().removeAllRanges(); } catch { /* ignore */ } const on = !selected.has(t.dataset.w); toggle(t); try { navigator.vibrate?.(12); } catch { /* ignore */ } toast(on ? tr('scan.selected_toast') : tr('scan.unselected_toast'), 'info', 1400); if (/[\u0600-\u06FF\u0750-\u077F]/.test(t.dataset.w || '')) readWord(t, { silent: true }); return; } if (t && dragMode === null) { toggle(t); openSheet(t.dataset.w, toggle, t); } });
     textHost.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tok'); if (t && !readMode && e.pointerType === 'mouse') { dragMode = !selected.has(t.dataset.w); dragTok = t; dragMoved = false; toggle(t, dragMode); e.preventDefault(); } });
     textHost.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tok'); if (t && readMode) prewarm(t.dataset.w, accentNow, {}); }, { passive: true });
     textHost.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('tok')) { e.preventDefault(); e.target.click(); } });
@@ -154,7 +154,16 @@ export async function render(host, ctx = {}) {
       const gl = h('div', { class: 'wp-en', dir: wLang === 'ar' ? 'ltr' : 'rtl', lang: wLang === 'ar' ? 'en' : 'ar' }, '…');
       const say2 = () => { const ok = speak(w, accentNow, {}, wLang); if (!ok) toast(noVoiceMsg(w), 'info', 3400); };
       clear(pop); pop.hidden = false;
-      pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word', dir: wLang === 'ar' ? 'rtl' : 'ltr', lang: wLang }, w), h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again_aria', { w }), onclick: say2 }, icon('volume'))), gl);
+      if (wLang === 'ar') {
+        // كلمة عربي: نفس popover الإنجليزي — الكلمة + «ضيف لقايمة» + المعنى الإنجليزي،
+        // وسطر صغير جواه لو مفيش صوت عربي متثبت (مش banner برّه).
+        const hasArVoice = !!langForText('', 'ar');
+        const addAr = h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.add_word_aria', { w }), onclick: () => openAddToList([w], { onDone: async () => { if (sentence) { await addContext(w, sentence, w); toast(tr('scan.saved_with_sentence'), 'success'); } markKnown(); if (isOnline()) lookupWord(w).catch(() => {}); } }) }, icon('plus'));
+        pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word', dir: 'rtl', lang: 'ar' }, w), hasArVoice ? h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again_aria', { w }), onclick: say2 }, icon('volume')) : null, addAr), gl);
+        if (!hasArVoice) pop.append(h('div', { class: 'muted small', dir: 'rtl', style: 'margin-top:4px' }, tr('scan.no_ar_voice_note')));
+      } else {
+        pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word', dir: 'ltr', lang: 'de' }, w), h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again_aria', { w }), onclick: say2 }, icon('volume'))), gl);
+      }
       prefetchRemote(wLang, w); // نجهّز الصوت من دلوقتي عشان أول دوسة تبقى جاهزة
       placePop(tok);
       if (wLang === 'de') {
