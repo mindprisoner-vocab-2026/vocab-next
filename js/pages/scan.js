@@ -15,7 +15,7 @@ import { normalizeTerm, arNum } from '../utils.js';
 import { translateToArabic } from '../../services/translationService.js';
 import { articleText } from '../../services/articleText.js';
 import { lemmaCandidates } from '../../services/lemma.js';
-import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor } from '../../services/speechService.js';
+import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor, isArabicText } from '../../services/speechService.js';
 import { buildScript, play as playPodcast, stop as stopPodcast, estimateMinutes } from '../../services/podcast.js';
 // Part-of-speech label for the word popup: a real translation when we have one, the raw tag otherwise.
 const posLabel = (p) => { const k = 'pos.' + String(p || '').toLowerCase().trim().replace(/\s+/g, '_'); if (k === 'pos.') return p || ''; const v = tr(k); return v === k ? (p || '') : v; };
@@ -36,12 +36,14 @@ export async function render(host, ctx = {}) {
   let accentNow = 'us'; getSettings().then((st) => { accentNow = st.accent || 'us'; });
   const hint = h('p', { class: 'muted small', hidden: true }, tr('scan.help_long'));
   const pickCount = h('strong', {}, '0');
+  // نطق مع رسالة واضحة: لو الجهاز مفيهوش صوت للغة النص، بنقولها بدل ما نقرأ عربي بصوت إنجليزي.
+  const speakMaybe = (text, audio) => { const ok = speak(text, accentNow, audio || {}); if (!ok) toast(isArabicText(text) ? tr('tts.no_ar_voice') : tr('scan.tts_unavailable'), 'info', 3000); return ok; };
   const clearSel = () => { selected.clear(); textHost.querySelectorAll('.tok.sel').forEach((t) => { t.classList.remove('sel'); t.setAttribute('aria-pressed', 'false'); }); update(); };
   const POS_AR = { noun: tr('pos.noun'), verb: tr('pos.verb'), adjective: tr('pos.adjective'), adverb: tr('pos.adverb'), pronoun: tr('pos.pronoun'), preposition: tr('pos.preposition'), conjunction: tr('pos.conjunction'), interjection: tr('pos.interjection'), determiner: tr('pos.determiner'), numeral: tr('pos.numeral'), phrase: tr('pos.phrase'), idiom: tr('pos.idiom'), word: tr('scan.pos_word') };
   async function copyText(t) { try { await navigator.clipboard.writeText(t); } catch { const ta = h('textarea', { style: 'position:fixed;opacity:0' }); ta.value = t; document.body.append(ta); ta.select(); try { document.execCommand('copy'); } catch { /* ignore */ } ta.remove(); } toast(tr('scan.copied'), 'success', 1500); }
   const pickBar = h('div', { class: 'pick-bar', hidden: true, role: 'region', 'aria-label': tr('scan.sel_words_aria') },
     h('span', { class: 'pick-count' }, pickCount, ' ' + tr('scan.selected_suffix')),
-    h('button', { class: 'btn', type: 'button', onclick: async () => { for (const w of [...selected]) { if (!selected.size) break; speak(w, accentNow, {}); await new Promise((r) => setTimeout(r, 1800)); } } }, [icon('volume'), tr('wc.listen')]),
+    h('button', { class: 'btn', type: 'button', onclick: async () => { for (const w of [...selected]) { if (!selected.size) break; speakMaybe(w); await new Promise((r) => setTimeout(r, 1800)); } } }, [icon('volume'), tr('wc.listen')]),
     h('button', { class: 'btn primary', type: 'button', onclick: () => { const terms = [...selected]; if (!terms.length) return; openAddToList(terms, { onDone: () => { clearSel(); markKnown(); toast(tr('scan.prefetching')); terms.reduce((pr, t) => pr.then(() => lookupWord(t).catch((e) => { if (e && e.name === 'OfflineError') toast(tr('scan.offline_details'), 'info'); })), Promise.resolve()); } }); } }, [icon('star'), tr('wc.add_to_list')]),
     h('button', { class: 'btn', type: 'button', onclick: () => { textHost.querySelectorAll('.tok').forEach((tk) => { if (!selected.has(tk.dataset.w)) toggle(tk, true); }); } }, tr('scan.select_all')),
     h('button', { class: 'btn', type: 'button', onclick: () => copyText([...selected].join(', ')) }, tr('scan.copy')),
@@ -103,11 +105,11 @@ export async function render(host, ctx = {}) {
   const shortDef = (d) => { let t = String(d || '').trim(); const m = t.match(/^\([^)]*\)\s*(.+)$/); if (m && m[1].length > 8) t = m[1]; return t.length > 64 ? t.slice(0, 61).replace(/\s+\S*$/, '') + '…' : t; };
   async function readWord(tok, opts = {}) {
     const w = tok.dataset.w; const sentence = sentenceFor(tok); let baseTerm = w; activeTok?.classList.remove('active'); activeTok = tok; tok.classList.add('active'); closeSheet();
-    if (!opts.silent && !ra?.active && !speak(w, accentNow, {})) toast(tr('scan.tts_unavailable'), 'info');
+    if (!opts.silent && !ra?.active && !speakMaybe(w)) toast(tr('scan.tts_unavailable'), 'info');
     const arEl = h('span', { class: 'wp-ar ar', dir: 'rtl', lang: 'ar' }, '…'); const enEl = h('div', { class: 'wp-en' });
     const addBtnP = h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.add_word_aria', { w }), onclick: () => openAddToList([baseTerm], { onDone: async () => { if (sentence) { await addContext(baseTerm, sentence, w); toast(tr('scan.saved_with_sentence'), 'success'); } markKnown(); if (isOnline()) lookupWord(baseTerm).catch(() => {}); } }) }, icon('plus'));
     clear(pop); pop.hidden = false;
-    pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word' }, w), arEl, h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again_aria', { w }), onclick: () => speak(w, accentNow, {}) }, icon('volume')), addBtnP), enEl);
+    pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word' }, w), arEl, h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again_aria', { w }), onclick: () => speakMaybe(w) }, icon('volume')), addBtnP), enEl);
     if (tok.dataset.heard && (tok.classList.contains('ra-bad') || tok.classList.contains('ra-unsure'))) pop.append(h('div', { class: 'wp-heard', dir: 'rtl' }, tr('scan.heard_line', { w: tok.dataset.heard }), h('span', { class: 'muted small' }, tr('scan.heard_note'))));
     placePop(tok);
     // زر «جرّب تاني»: بيعيد السؤال من الأول (force) بدل ما يسيب مكان المعنى فاضي من غير تفسير.
@@ -532,7 +534,7 @@ export async function render(host, ctx = {}) {
     h('button', { class: 'btn', onclick: () => { selectAll(); update(); } }, tr('scan.select_all')),
     h('button', { class: 'btn', onclick: () => { selected.clear(); textHost.querySelectorAll('.tok').forEach((t) => { t.classList.remove('sel'); t.setAttribute('aria-pressed', 'false'); }); update(); } }, tr('scan.delete')),
     h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', onchange: (e) => { hideShort = e.target.checked; textHost.classList.toggle('hide-short', hideShort); } }), tr('scan.hide_short')),
-    h('span', { class: 'muted' }, tr('scan.selected_label'), counter), h('button', { class: 'btn', onclick: async () => { for (const w of [...selected]) { speak(w, accentNow, {}); await new Promise((r) => setTimeout(r, 1800)); } } }, [icon('volume'), tr('scan.listen_selected')]), addBtn);
+    h('span', { class: 'muted' }, tr('scan.selected_label'), counter), h('button', { class: 'btn', onclick: async () => { for (const w of [...selected]) { speakMaybe(w); await new Promise((r) => setTimeout(r, 1800)); } } }, [icon('volume'), tr('scan.listen_selected')]), addBtn);
 
   // البريفيو: بنصغّر الصورة على canvas وبعدها بنحوّلها data URL.
   // ليه؟ لأن الصور الكبيرة (٤٠٠٠×٣٠٠٠) كانت بتفشل في التحميل أحيانًا (naturalWidth = 0) وساعتها
