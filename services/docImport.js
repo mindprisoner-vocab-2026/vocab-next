@@ -49,8 +49,11 @@ function runsOf(p) {
     const rPr = r.getElementsByTagName('w:rPr')[0];
     const bEl = rPr?.getElementsByTagName('w:b')[0];
     const iEl = rPr?.getElementsByTagName('w:i')[0];
+    const uEl = rPr?.getElementsByTagName('w:u')[0];
+    const uVal = uEl ? (uEl.getAttribute('w:val') || 'single') : '';
     const bold = !!bEl && bEl.getAttribute('w:val') !== '0';
     const italic = !!iEl && iEl.getAttribute('w:val') !== '0';
+    const underline = !!uEl && uVal !== 'none' && uVal !== '0';
     let text = '';
     for (const node of r.childNodes) {
       const n = node.nodeName;
@@ -60,8 +63,8 @@ function runsOf(p) {
     }
     if (!text) continue;
     const last = runs[runs.length - 1];
-    if (last && last.bold === bold && last.italic === italic) last.text += text;
-    else runs.push({ text, bold, italic });
+    if (last && last.bold === bold && last.italic === italic && last.underline === underline) last.text += text;
+    else runs.push({ text, bold, italic, underline });
   }
   return runs;
 }
