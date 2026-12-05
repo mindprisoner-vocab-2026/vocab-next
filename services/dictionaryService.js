@@ -148,7 +148,13 @@ export async function lookupWord(rawTerm, { force = false, light = false } = {})
     // Older saved entries kept the dictionary's dated sense first: reorder it in place instead of re-downloading.
     if (cached.meanings?.some((m) => isDated(m))) { cached.meanings = pushDatedLast(cached.meanings); cached.meanings.forEach((m, i) => { m.common = i < 4; }); await saveWord(cached); }
     // لو الترتيب اتغيّر، المعاني اللي بقت في المقدمة ممكن تكون من غير معنى عربي كبير: نعيد التوزيع (من غير ما نلمس اختيار المستخدم).
-    if (isOnline() && (cached.meanings || []).some((m) => m.common && !m.short_ar) && !(cached.meanings || []).some((m) => m.arUser)) cached.arV = 0;
+    // إصلاح المتخزن على القراءة: جلوس ضاع (فاضي) والعربي موجود، أو معنى أساسي من غير جلوس → نعيد التوزيع.
+    {
+      const ms = cached.meanings || [];
+      const noGloss = !ms.some((m) => String(m.short_ar || '').trim());
+      const hasAr = ms.some((m) => String(m.def_ar || '').trim());
+      if (isOnline() && !ms.some((m) => m.arUser) && ((noGloss && hasAr) || ms.some((m) => m.common && !String(m.short_ar || '').trim()))) cached.arV = 0;
+    }
     // مدخلات اتخزنت قبل ما الراوت ده يتعمل: بنجيب علاماتها مرة واحدة في الخلفية ونعيد ترتيبها.
     if (!cached.wlabAt && (cached.meanings || []).length > 1 && isOnline()) refreshLabels(cached);
     // تنزيل دائم للمعاني القديمة اللي اتخزنت قبل قاعدة المصدر: أي معنى عربي مالوش مصدر معروف جاي من المترجم الآلي، فبيبقى 'mt' ويتحفظ كده.
@@ -157,7 +163,8 @@ export async function lookupWord(rawTerm, { force = false, light = false } = {})
     if (demoted) { cached.arMig = 2; await saveWord(cached); }
     const fp = FUNCTION_POS[term]; const firstPos = String(cached.meanings?.[0]?.pos || '').toLowerCase();
     if (fp && firstPos && firstPos !== fp && !(fp === 'determiner' && firstPos === 'article') && isOnline()) return lookupWord(term, { force: true }); // stale sense order from before the function-word fix
-    return { entry: cached, fromCache: true, enrich: (cached.arabicPending || cached.arV !== 2 || cached.exV !== 2) && isOnline() ? enrichEntry(cached, { light }) : Promise.resolve(cached) };
+    const needLead = !cached.leadGloss && !cached.leadTried && (cached.meanings || []).length > 1;
+    return { entry: cached, fromCache: true, enrich: (cached.arabicPending || cached.arV !== 2 || cached.exV !== 2 || needLead) && isOnline() ? enrichEntry(cached, { light }) : Promise.resolve(cached) };
   } }
   const local = await builtInEntry(term);
   if (local) { const e = { ...local, term, type: local.type || classifyTerm(term), cachedAt: Date.now() }; await saveWord(e); return { entry: e, fromCache: false, enrich: Promise.resolve(e) }; }
@@ -193,6 +200,7 @@ export async function entryFromTranslation(term, arabic) {
 async function enrichEntry(entry, { light = false } = {}) {
   try {
     // light = ضغطة كلمة في نص: المعنى القاموسي بس (بدون أمثلة ولا ترجمة تعريفات)، والباقي بيكمل لما تتفتح صفحة الكلمة.
+    if (!entry.leadGloss && !entry.leadTried && entry.meanings.length > 1) { try { await withTimeout(leadByGloss(entry), 8000); } catch { /* الترتيب يفضل زي ما هو */ } await saveWord(entry); }
     if (light) { await withTimeout(fillArabic(entry, { onlyCommon: true, glossOnly: true }), 12000).catch(() => entry); await saveWord(entry); return entry; }
     const lacking = entry.meanings.filter((m) => m.common && !m.examples.length);
     const exP = lacking.length ? withTimeout(fetchExamples(entry.term), 5000).catch(() => []) : Promise.resolve([]);
@@ -211,11 +219,12 @@ async function enrichEntry(entry, { light = false } = {}) {
 async function leadByGloss(entry) {
   if (!entry || !Array.isArray(entry.meanings) || entry.meanings.length < 2) return null;
   if (entry.leadGloss && entry.meanings[0] && entry.meanings[0].short_ar === entry.leadGloss) return entry.leadGloss;
+  if (entry.leadTried && !entry.leadGloss) return null; // جربنا قبل كده ومفيش ترتيب صالح: مش بنكرر النداء كل فتحة
   let sn = null; try { sn = await senses(entry.term, 'ar'); } catch { sn = null; }
   if (!sn || !sn.pos) return null;
   let top = null;
   for (const pos of Object.keys(sn.pos)) for (const g of sn.pos[pos] || []) if (g && g.gloss && (!top || (g.score || 0) > (top.score || 0))) top = g;
-  if (!top) return null;
+  if (!top) { entry.leadTried = 1; return null; }
   const words = (x) => String(x || '').toLowerCase().match(/[a-z]{3,}/g) || [];
   let best = -1, bestHits = 0;
   entry.meanings.forEach((m, i) => {
@@ -225,7 +234,7 @@ async function leadByGloss(entry) {
     const hits = (top.rev || []).filter((r) => r !== entry.term.toLowerCase() && def.has(r)).length;
     if (hits > bestHits) { bestHits = hits; best = i; }
   });
-  if (best < 0 || !bestHits) return null; // مفيش معنى بيخص الترجمة دي: نسيب الترتيب زي ما هو
+  if (best < 0 || !bestHits) { entry.leadTried = 1; return null; } // مفيش معنى بيخص الترجمة دي: نسيب الترتيب زي ما هو
   const m = entry.meanings.splice(best, 1)[0];
   m.short_ar = top.gloss; m.arSrc = 'dict'; entry.leadGloss = top.gloss;
   entry.meanings.unshift(m);
@@ -247,7 +256,22 @@ export async function fillArabic(entry, { onlyCommon = false, glossOnly = false 
     let mtIdx = -1;
     if (multi && glosses[0] === '' && entry.meanings.length) { glosses[0] = await translateToArabic(entry.term); mtIdx = 0; } // phrases: one whole-phrase translation for the first meaning
     // arSrc = مصدر المعنى العربي: 'dict' قاموس (هو الوحيد اللي يحق له السطر الكبير)، 'mt' ترجمة آلية (تظهر تحت ومعلّمة).
-    if (glosses) { entry.meanings.forEach((m, i) => { if (m.arUser) return; if (picks && picks[i]) m.arMatch = picks[i].src; m.short_ar = glosses[i] || ''; m.arSrc = !m.short_ar ? '' : (multi ? (i === mtIdx ? 'mt' : '') : ((picks[i] && picks[i].src) === 'mt' ? 'mt' : 'dict')); }); entry.translation_ar = glosses.find(Boolean) || ''; entry.arV = 2; }
+    if (glosses) {
+      // ممنوع نمسح جلوس متخزن بجلوس فاضي، وممنوع نعلّم المدخل إنه خلص وهو لسه من غير جلوس.
+      let got = 0;
+      entry.meanings.forEach((m, i) => {
+        if (m.arUser) return;
+        if (picks && picks[i]) m.arMatch = picks[i].src;
+        const g = String(glosses[i] || '').trim();
+        if (!g) return;
+        m.short_ar = g;
+        m.arSrc = multi ? (i === mtIdx ? 'mt' : '') : ((picks[i] && picks[i].src) === 'mt' ? 'mt' : 'dict');
+        got++;
+      });
+      const best = glosses.find(Boolean);
+      if (best) entry.translation_ar = best;
+      if (got) entry.arV = 2; // مفيش حاجة رجعت = يفضل مفتوح ويحاول تاني
+    }
     // مرشحين البيكر (٣ بحد أقصى) بيتخزنوا مع المعنى، وبعدها المستخدم بيختار بنفسه.
     if (!multi) { await Promise.all(entry.meanings.map(async (m) => { if (m.arUser || (m.arCands && m.arCands.length)) return; try { const c = await glossCandidates(entry.term, m, 'ar', 3); if (c.length) m.arCands = c; } catch { /* البيكر هيجيبهم وقت الحاجة */ } })); }
   }
