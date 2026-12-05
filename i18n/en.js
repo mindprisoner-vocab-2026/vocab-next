@@ -1,4 +1,11 @@
 export default {
+  "a11y.skip": "Skip to content",
+  "a11y.home": "Kalima, home",
+  "a11y.settings": "Settings and backup",
+  "a11y.counter": "Learning counter",
+  "a11y.nav": "Main navigation",
+  "app.boot": "One moment, getting Kalima ready…",
+  "net.offline_banner": "You are offline. Saved words, lists, practice and review still work. Search and images need a connection.",
   "app.name": "Kalima",
   "nav.home": "Home",
   "nav.text": "Text",
