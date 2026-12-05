@@ -1668,4 +1668,6 @@ export default {
   "ap.my_rename": "Rename",
   "ap.my_delete": "Delete theme",
   "ap.my_full": "Five themes saved — delete one first",
+  "tts.cooldown": "Audio is not available right now — the service is throttled. Try again in a moment.",
+  "tts.unavailable": "Could not fetch the audio just now. Try again.",
 };
