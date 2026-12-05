@@ -754,7 +754,9 @@ dialog .k-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-wid
 dialog p.muted.small{white-space:normal;overflow:visible;text-overflow:clip}
 
 /* appearance sheet: tabs and rows fit the screen instead of scrolling sideways */
-.ap-tabs{overflow:visible;flex-wrap:wrap;gap:6px}
+.ap-tabs{overflow:visible;flex-wrap:nowrap;gap:4px}
+.ap-tab{padding:6px 6px;font-size:.78rem;gap:4px}
+.ap-tab .ico{width:15px;height:15px}
 .ap-tabs .ap-tab, .ap-tabs button{flex:1 1 auto;min-width:0;white-space:nowrap;font-size:.85rem;padding:8px 6px}
 .ap-row{min-width:0}
 .ap-row .row, .ap-row .ap-seg{flex-wrap:wrap;min-width:0}
