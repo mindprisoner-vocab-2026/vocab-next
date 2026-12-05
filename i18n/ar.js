@@ -309,6 +309,8 @@ export default {
   "wc.pron_na": "فحص النطق مش متاح دلوقتي.",
   "wc.say": "قولها",
   "wc.meaning_n": "المعنى {n}",
+  "wc.meaning": "المعنى",
+  "wc.from_your_sentence": "من جملتك",
   "wc.other_meaning": "معنى مختلف",
   "wc.no_ar_reliable": "مفيش ترجمة عربية موثوقة للمعنى ده.",
   "wc.no_ar_yet": "المعنى العربي مش متاح لسه.",
