@@ -49,7 +49,7 @@ const timed = (pr, ms) => Promise.race([pr, new Promise((r) => setTimeout(() => 
 export async function buildItems(terms, pool) {
   const items = [];
   const metaPool = [];
-  for (const t of pool) { const e = await getWord(t); const g = await timed(meaningOf(e), 8000); if (g) metaPool.push({ t, s: g.s, l: g.l }); }
+  for (const t of pool) { const e = await getWord(t); const g = await timed(meaningOf(e), 8000); if (g) metaPool.push({ t, s: g.s, l: g.l, p: String(e?.meanings?.[0]?.pos || '').toLowerCase() }); }
   for (const t of terms) {
     const entry = await getWord(t); const g = await timed(meaningOf(entry), 8000);
     if (!g) continue; // ترجمة فشلت فعلاً — دي الوحيدة اللي بتخرج
@@ -61,7 +61,11 @@ export async function buildItems(terms, pool) {
       if (blank !== sen.s && opts.length >= 2) items.push({ term: t, mean, sentence: sen.s, own: sen.own, kind: 'blank', q: blank, options: opts, answer: t });
     }
     // البدائل بنفس شكل الإجابة: إجابة جملة ← بدائل جمل، إجابة كلمة ← بدائل كلمات
-    const dOpts = others.map((x) => (shape === 'sentence' ? (x.l || '') : (x.s || ''))).filter((x) => x && shapeOf(x) === shape);
+    const myPos = String(entry?.meanings?.[0]?.pos || '').toLowerCase();
+    const field = (x) => (shape === 'sentence' ? (x.l || '') : (x.s || ''));
+    const samePos = others.filter((x) => x.p === myPos).map(field).filter((x) => x && shapeOf(x) === shape);
+    const anyPos = others.map(field).filter((x) => x && shapeOf(x) === shape);
+    const dOpts = samePos.length >= 1 ? samePos : anyPos; // نوع الكلمة الأول، وبعده نفس الشكل بس
     if (dOpts.length >= 1) { const opts = shuffle([mean, ...dOpts.slice(0, 3)]); items.push({ term: t, mean, sentence: sen?.s, own: sen?.own, kind: 'meaning', q: t, options: opts, answer: mean }); }
     if (!items.find((i) => i.term === t)) items.push({ term: t, mean, sentence: sen?.s, own: sen?.own, kind: 'show', q: t });
   }
