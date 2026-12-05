@@ -1215,6 +1215,7 @@ body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;p
 
 /* شريط مصدر المستند: نوع واحد ظاهر فوق النص، وأدوات النوع نفسه */
 .doc-source{display:flex;flex-direction:column;gap:8px;margin:10px 0 6px}
+.doc-note{background:rgba(255,176,32,.14);border-radius:10px;padding:6px 10px;line-height:1.55}
 .doc-source .row{align-items:center}
 .doc-kind{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(90,120,255,.14);color:inherit}
 .doc-name{font-size:.78rem;opacity:.7;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
