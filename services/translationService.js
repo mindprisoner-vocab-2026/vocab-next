@@ -32,8 +32,15 @@ async function mmToArabic(text, pair = 'en|ar', pos = '') {
   const out = text.trim().split(/\s+/).length <= 4 ? pickAlt(out0, pos) : out0;
   return pair === 'en|ar' ? (/[\u0600-\u06FF]/.test(out) ? out : '') : out; // فحص الحروف العربي للعربي بس
 }
+// جوجل بيرد أحيانًا 429 أو 502 لدقائق قصيرة (نافذة حوالي ٢٠ ثانية). نعيد المحاولة مرتين بفاصل بدل ما نعتبرها فشل نهائي.
+async function retryTransient(fn, delays = [1500, 3500]) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) { const st = e?.status; if (i >= delays.length || !(st === 429 || st === 502 || st === 503 || st === 504)) throw e; await new Promise((r) => setTimeout(r, delays[i])); }
+  }
+}
 async function googleToArabic(text, tl = 'ar') {
-  const j = await fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(text.slice(0, 500)), { timeout: 9000 });
+  const j = await retryTransient(() => fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(text.slice(0, 500)), { timeout: 9000 }));
   return (j?.[0] || []).map((x) => x?.[0] || '').join('').normalize('NFKC').trim();
 }
 export async function translateToArabic(text) {
@@ -77,7 +84,7 @@ export async function senses(term, tl = 'ar') {
   const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return null;
   try {
-    const j = await fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + encodeURIComponent(tl) + '&dt=t&dt=bd&q=' + encodeURIComponent(term), { timeout: 9000 });
+    const j = await retryTransient(() => fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + encodeURIComponent(tl) + '&dt=t&dt=bd&q=' + encodeURIComponent(term), { timeout: 9000 }));
     const out = { whole: (j[0] || []).map((x) => x?.[0]).join('').trim(), pos: {} };
     for (const g of j[1] || []) { const pos = POS_MAP[g[0]] || g[0]; out.pos[pos] = (g[2] || []).map((x) => ({ gloss: x[0], rev: (x[1] || []).map((r) => String(r).toLowerCase()), score: x[3] || 0 })); }
     await kvSet(key, out); return out;
