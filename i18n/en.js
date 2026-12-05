@@ -328,7 +328,7 @@ export default {
   "wc.zoom_hint": "Tap to enlarge",
   "wc.image_credit": "Picture: {c}",
   "wc.def_en": "Explanation in English",
-  "wc.ar_loading": "The Arabic translation is loading or not available right now.",
+  "wc.ar_loading": "Getting the Arabic meaning…",
   "wc.show_less": "Hide the extra meanings",
   "wc.show_more": "Show every dictionary meaning ({n} more)",
   "wc.status_aria": "Change the status. Now {s}",
