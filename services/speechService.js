@@ -35,11 +35,30 @@ export function pickVoice(lang) {
 // ---- اتجاه/لغة النص: العربي يتقرأ بصوت عربي، والإنجليزي بصوت إنجليزي ----
 export const isArabicText = (t) => /[\u0600-\u06FF\u0750-\u077F]/.test(String(t || ''));
 export const hasVoiceFor = (lang) => !!pickVoice(lang);
-export function langForText(text) {
-  if (!isArabicText(text)) return accentLang();
-  if (pickVoice('ar-EG')) return 'ar-EG';
-  if (pickVoice('ar')) return 'ar';
-  return ''; // مفيش صوت عربي على الجهاز
+// ---- كشف لغة النص: عربي / ألماني / إنجليزي، كل سطر لوحده ----
+// الكلمات الشائعة اللي مش بتتشارك بين اللغتين هي الدليل، والحروف الألمانية (ä ö ü ß) بتقوّي الترجيح.
+const DE_STOP = new Set(('der die das den dem des ein eine einen einem einer eines und oder aber ist sind war waren wird werden wurde wurden nicht kein keine mit sich auf für von vom zum zur beim bei nach aus durch gegen ohne unter über zwischen wie wenn dass weil denn doch auch nur noch schon sehr mehr kann können muss müssen soll sollen hat haben hatte ich du er sie es wir ihr mich dich uns euch mein dein sein ihre dieser diese dieses hier dort jetzt heute immer alle alles etwas nichts viele').split(' '));
+const EN_STOP = new Set(('the and of to in is that with for it as was be this from at by or an are which you we they he she his her their its not have has had will would can could should there what when who how all but if then than them these those some more most other into about over such only own same too very just do does did been being my your our out up down no nor off on').split(' '));
+export function textLang(text) {
+  const s = String(text || '');
+  if (!s.trim()) return '';
+  if (/[\u0600-\u06FF\u0750-\u077F]/.test(s)) return 'ar';
+  const ws = s.toLowerCase().replace(/[^a-zäöüß'\s-]/g, ' ').split(/[\s-]+/).filter(Boolean);
+  if (!ws.length) return '';
+  let de = 0, en = 0;
+  for (const w of ws) { if (DE_STOP.has(w)) de++; if (EN_STOP.has(w)) en++; }
+  if (/[äöüß]/i.test(s)) de += 2;
+  if (de >= 2 && de > en) return 'de';
+  if (en >= 2 || (en >= 1 && de === 0)) return 'en';
+  return ''; // مش واضحة: بناخد لغة المستند، وإلا الإنجليزي
+}
+// بيرجّع لغة الصوت اللي هتتقرأ بيها فعلًا، أو '' لو الجهاز مفيهوش صوت للغة دي.
+// مفيش رجوع للإنجليزي لأي لغة تانية: عربي يتقرأ عربي، وألماني يتقرأ ألماني.
+export function langForText(text, hint = '') {
+  const l = textLang(text) || hint || 'en';
+  if (l === 'ar') { const v = pickVoice('ar-EG') || pickVoice('ar'); return v ? v.lang.replace('_', '-') : ''; }
+  if (l === 'de') { const v = pickVoice('de-DE') || pickVoice('de'); return v ? v.lang.replace('_', '-') : ''; }
+  return accentLang();
 }
 export const voiceReport = () => {
   if (!voices.length && speechSupported()) loadVoices();
@@ -98,11 +117,12 @@ const tts = ttsNow;
 export const speechStats = { started: 0 };
 export function say(text, lang = 'en-US', rate = 0.9) {
   if (lang.toLowerCase().startsWith('en')) lang = accentLang();
-  if (isArabicText(text)) { const al = langForText(text); if (!al) return Promise.resolve(); lang = al; }
+  const tl = textLang(text);
+  if (tl === 'ar' || tl === 'de') { const al = langForText(text); if (!al) return Promise.resolve(); lang = al; }
   return new Promise((res) => {
     if (!speechSupported()) return res();
     const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = rate;
-    const vs = speechSynthesis.getVoices(); const v = lang.startsWith('en') ? pickVoice(lang) : (vs.find((x) => x.lang.replace('_', '-').toLowerCase() === lang.toLowerCase()) || vs.find((x) => x.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()))); if (v) u.voice = v;
+    const vs = speechSynthesis.getVoices(); const v = pickVoice(lang) || vs.find((x) => x.lang.replace('_', '-').toLowerCase() === lang.toLowerCase()) || vs.find((x) => x.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase())); if (v) u.voice = v;
     const t = setTimeout(res, Math.min(9000, 1800 + text.length * 110)); const done = () => { clearTimeout(t); res(); }; u.onstart = () => { speechStats.started++; }; u.onend = done; u.onerror = done; try { speechSynthesis.resume(); } catch { /* ignore */ } speechSynthesis.speak(u);
   });
 }
@@ -116,14 +136,14 @@ function play(src, onFail) {
   try { a.currentTime = 0; } catch { /* not seekable yet */ }
   const pr = a.play(); if (pr?.catch) pr.catch(() => { clearTimeout(guard); fail(); }); return true;
 }
-export function speak(text, _accent, audio = {}) {
+export function speak(text, _accent, audio = {}, hint = '') {
   const accent = pref;
   const recKey = accent === 'us' ? 'us' : 'uk'; // recordings exist in US/UK only; AU/IN take the UK one
-  const lang = langForText(text);
+  const lang = langForText(text, hint);
   if (!lang) return false; // مفيش صوت للغة النص: المتصل هو اللي بيشرح للمستخدم
   const isWord = !/\s/.test(String(text).trim());
-  // العربي مالوش تسجيلات إنجليزي، فبيروح على صوت الجهاز العربي على طول.
-  if (isArabicText(text)) { token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
+  // العربي والألماني مالهمش تسجيلات إنجليزي، فبيروحوا على صوت الجهاز بتاع لغتهم على طول.
+  if (!lang.toLowerCase().startsWith('en')) { token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
   if (!isWord) { token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
   const w = String(text).trim().toLowerCase(); const known = audio?.[recKey] || audio?.us || audio?.uk || (() => { const a = audioCache.get(w) || stored(w); return a && (a[recKey] || a.any || a.us || a.uk); })();
   if (known && navigator.onLine !== false) { const wa = warmAudio(known); if (wa.readyState >= 3) return play(known, () => tts(text, lang)); /* not buffered yet: instant local voice now, recording ready next tap */ token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
@@ -133,14 +153,17 @@ export function speak(text, _accent, audio = {}) {
 }
 
 // Read several sentences one after another with the best local voice. Returns { stop }.
-export function speakSequence(texts, _accent, onStep) {
+export function speakSequence(texts, _accent, onStep, hint = '') {
   const accent = pref; let stopped = false;
-  if (!speechSupported()) return { stop() {}, supported: false };
+  if (!speechSupported()) return { stop() {}, supported: false, skipped: 0, langs: [] };
   speechSynthesis.cancel();
   const items = [...texts];
-  const skipped = items.filter((t) => !langForText(t)).length;
-  setTimeout(() => items.forEach((t, i) => { const lang = langForText(t); if (!lang) { onStep?.(i); return; } const u = new SpeechSynthesisUtterance(t); u.lang = lang; const v = pickVoice(lang); if (v) u.voice = v; u.rate = 0.92; u.onstart = () => { if (!stopped) onStep?.(i); }; u.onend = () => { if (i === items.length - 1) onStep?.(-1); }; if (!stopped) speechSynthesis.speak(u); }), 30);
-  return { stop() { stopped = true; speechSynthesis.cancel(); onStep?.(-1); }, supported: true, skipped };
+  // لغة المستند ككل بتحسم السطور القصيرة اللي مش باين منها اللغة.
+  const docHint = hint || textLang(items.join(' '));
+  const langs = items.map((t) => langForText(t, docHint));
+  const skipped = langs.filter((x) => !x).length;
+  setTimeout(() => items.forEach((t, i) => { const lang = langs[i]; if (!lang) { onStep?.(i); return; } const u = new SpeechSynthesisUtterance(t); u.lang = lang; const v = pickVoice(lang); if (v) u.voice = v; u.rate = 0.92; u.onstart = () => { if (!stopped) onStep?.(i); }; u.onend = () => { if (i === items.length - 1) onStep?.(-1); }; if (!stopped) speechSynthesis.speak(u); }), 30);
+  return { stop() { stopped = true; speechSynthesis.cancel(); onStep?.(-1); }, supported: true, skipped, langs };
 }
 
 // --- Pronunciation check: listen to the learner and score how close they were to the target word. ---
