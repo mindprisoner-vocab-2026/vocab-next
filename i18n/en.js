@@ -1559,4 +1559,5 @@ export default {
   "home.start_paste": "Paste your text",
   "home.start_sample_lbl": "Or try this one",
   "home.start_sample_btn": "Open this text and pick words",
+  "rm.s_denied": "The server refused the join. You need to be signed in.",
 };
