@@ -97,6 +97,10 @@ export async function lookupWord(rawTerm, { force = false } = {}) {
   if (!force) { const cached = await getWord(term); if (cached) {
     // Older saved entries kept the dictionary's dated sense first: reorder it in place instead of re-downloading.
     if (cached.meanings?.some((m) => isDated(m.def_en))) { cached.meanings = pushDatedLast(cached.meanings); cached.meanings.forEach((m, i) => { m.common = i < 4; }); await saveWord(cached); }
+    // تنزيل دائم للمعاني القديمة اللي اتخزنت قبل قاعدة المصدر: أي معنى عربي مالوش مصدر معروف جاي من المترجم الآلي، فبيبقى 'mt' ويتحفظ كده.
+    let demoted = false;
+    for (const m of cached.meanings || []) { if (m.short_ar && !m.arSrc) { m.arSrc = 'mt'; demoted = true; } }
+    if (demoted) { cached.arMig = 2; await saveWord(cached); }
     const fp = FUNCTION_POS[term]; const firstPos = String(cached.meanings?.[0]?.pos || '').toLowerCase();
     if (fp && firstPos && firstPos !== fp && !(fp === 'determiner' && firstPos === 'article') && isOnline()) return lookupWord(term, { force: true }); // stale sense order from before the function-word fix
     return { entry: cached, fromCache: true, enrich: (cached.arabicPending || cached.arV !== 2 || cached.exV !== 2) && isOnline() ? enrichEntry(cached) : Promise.resolve(cached) };
@@ -124,7 +128,7 @@ export async function lookupWord(rawTerm, { force = false } = {}) {
 export async function entryFromTranslation(term, arabic) {
   term = normalizeTerm(term); const cached = await getWord(term); if (cached) return { entry: cached, fromCache: true, enrich: Promise.resolve(cached) };
   const entry = { term, type: classifyTerm(term), phonetic: '', audio: { us: '', uk: '' }, source: 'translation', arV: 2, exV: 2, cachedAt: Date.now(),
-    meanings: [{ pos: term.includes(' ') ? 'phrase' : 'word', def_en: 'No dictionary entry was found. This is the translation.', short_ar: arabic, def_ar: '', examples: [], synonyms: [], common: true }] };
+    meanings: [{ pos: term.includes(' ') ? 'phrase' : 'word', def_en: 'No dictionary entry was found. This is the translation.', short_ar: arabic, arSrc: 'mt', def_ar: '', examples: [], synonyms: [], common: true }] };
   await saveWord(entry); return { entry, fromCache: false, enrich: Promise.resolve(entry) };
 }
 
@@ -147,8 +151,10 @@ export async function fillArabic(entry, { onlyCommon = false } = {}) {
   if (entry.arV !== 2) { // new, sense-aware Arabic: replaces any older one-word-fits-all translation
     const multi = /\s/.test(entry.term.trim());
     const glosses = multi ? entry.meanings.map((m, i) => (i === 0 ? m.short_ar : '')) : await arabicForMeanings(entry.term, entry.meanings);
-    if (multi && glosses[0] === '' && entry.meanings.length) glosses[0] = await translateToArabic(entry.term); // phrases: one whole-phrase translation for the first meaning
-    if (glosses) { entry.meanings.forEach((m, i) => { m.short_ar = glosses[i] || ''; }); entry.translation_ar = glosses.find(Boolean) || ''; entry.arV = 2; }
+    let mtIdx = -1;
+    if (multi && glosses[0] === '' && entry.meanings.length) { glosses[0] = await translateToArabic(entry.term); mtIdx = 0; } // phrases: one whole-phrase translation for the first meaning
+    // arSrc = مصدر المعنى العربي: 'dict' قاموس (هو الوحيد اللي يحق له السطر الكبير)، 'mt' ترجمة آلية (تظهر تحت ومعلّمة).
+    if (glosses) { entry.meanings.forEach((m, i) => { m.short_ar = glosses[i] || ''; m.arSrc = !m.short_ar ? '' : (multi ? (i === mtIdx ? 'mt' : '') : 'dict'); }); entry.translation_ar = glosses.find(Boolean) || ''; entry.arV = 2; }
   }
   if (entry.exV !== 2) { entry.meanings.forEach((m) => { m.def_ar = ''; m.examples.forEach((ex) => { ex.ar = ''; }); }); entry.exV = 2; } // older sentence translations were not reliable: redo them once
   const targets = entry.meanings.filter((m) => (!onlyCommon || m.common));
