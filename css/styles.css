@@ -1244,3 +1244,19 @@ body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;p
 /* ترجمة التعريف بتتبع سطر التعريف الإنجليزي، مش سطر تاني جنب المعنى */
 .def-pair{display:flex;flex-direction:column;gap:2px;margin:2px 0 6px}
 .def-pair .ar-def.def-tr{font-size:.92rem;opacity:.92;padding-inline-start:10px;border-inline-start:2px solid rgba(128,128,128,.25)}
+
+/* قارئ PDF: صفحة واحدة + شريط تنقّل وزوم */
+.doc-pager{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0;padding:8px;border-radius:12px;background:rgba(128,128,128,.10)}
+.doc-pager-label{font-size:.85rem;font-weight:700;padding:0 6px}
+.view-pdf .doc-page-sep{display:none}
+.view-pdf{padding-bottom:8px}
+/* وورد: عنوان قابل للطي */
+.view-docx h1.doc-block,.view-docx h2.doc-block,.view-docx h3.doc-block,.view-docx h4.doc-block{cursor:pointer;position:relative;padding-inline-end:18px}
+.view-docx h1.doc-block::after,.view-docx h2.doc-block::after,.view-docx h3.doc-block::after,.view-docx h4.doc-block::after{content:'▾';position:absolute;inset-inline-end:0;opacity:.45;font-size:.8em}
+.view-docx .folded::after{content:'▸'}
+/* عارض الصورة */
+.img-viewer{position:relative;margin:8px 0;border-radius:14px;overflow:hidden;background:rgba(0,0,0,.06)}
+.img-viewer-stage{display:flex;align-items:center;justify-content:center;height:52vh;touch-action:none;overflow:hidden}
+.img-viewer-stage img{max-width:100%;max-height:100%;transform-origin:center center;transition:transform .05s linear;user-select:none}
+/* لينك ونص: صفحة نضيفة */
+.view-plain .doc-block{max-width:70ch}
