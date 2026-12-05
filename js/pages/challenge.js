@@ -4,6 +4,7 @@ import { h, ar, clear, spinner } from '../dom.js';
 import { getWord, termsOfLists, getAllStates, recordAnswer, saveResult, kvGet, kvSet } from '../store.js';
 import { shuffle, sample, todayKey, arNum } from '../utils.js';
 import { toast } from '../../components/toast.js';
+import { t as tr, num } from '../i18n.js';
 
 const SECONDS = 60;
 const enc = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -18,31 +19,31 @@ async function pickSet() {
   const all = own.concat(extra); return { words: all.slice(0, 5), distract: all.slice(5, 8) };
 }
 export async function render(host, { params }) {
-  const area = h('div', {}); host.append(h('h1', {}, [icon('sparkles'), 'تحدي اليوم']), area);
+  const area = h('div', {}); host.append(h('h1', {}, [icon('sparkles'), tr('ch.today')]), area);
   const friend = params.p ? dec(params.p) : null; const log = (await kvGet('challengeLog')) || []; const today = todayKey();
   const doneToday = log.find((x) => x.day === today && !x.friend);
-  if (params.p && !friend) { area.append(h('p', { class: 'muted' }, 'لينك التحدي مش صالح.')); }
+  if (params.p && !friend) { area.append(h('p', { class: 'muted' }, tr('ch.bad_link'))); }
   let set;
   const intro = () => {
     clear(area);
     area.append(h('div', { class: 'card' },
-      friend ? h('div', {}, h('h2', {}, 'صاحبك تحدّاك'), h('p', {}, `Same 5 words. They scored ${Number(params.s) || 0}/5` + (Number(params.t) ? ` in ${Number(params.t)} seconds.` : '.') + ' Can you beat it?')) :
-        h('div', {}, h('h2', {}, '٥ كلمات في دقيقة'), h('p', { class: 'muted' }, 'بتشوف كلمة عربية. دوس على الكلمة الإنجليزية. بسرعة وبهدوء.'), doneToday ? h('p', {}, `النهاردة جبت ${arNum(doneToday.score)}/٥ في ${arNum(doneToday.sec)} ثانية. تقدر تلعب تاني للتسلية.`) : null),
-      h('button', { class: 'btn primary wide big', onclick: start }, [icon('play'), friend ? 'اقبل التحدي' : (doneToday ? 'العب تاني' : 'ابدأ')])));
+      friend ? h('div', {}, h('h2', {}, tr('ch.challenged_you')), h('p', {}, `Same 5 words. They scored ${Number(params.s) || 0}/5` + (Number(params.t) ? ` in ${Number(params.t)} seconds.` : '.') + ' Can you beat it?')) :
+        h('div', {}, h('h2', {}, tr('ch.five_in_min')), h('p', { class: 'muted' }, tr('ch.lead')), doneToday ? h('p', {}, tr('ch.today_result', { score: num(doneToday.score), sec: num(doneToday.sec) })) : null),
+      h('button', { class: 'btn primary wide big', onclick: start }, [icon('play'), friend ? tr('ch.accept') : (doneToday ? tr('ch.play_again') : tr('ch.start'))])));
   };
   async function start() {
-    clear(area); area.append(spinner('بجهز كلماتك…'));
+    clear(area); area.append(spinner(tr('ch.preparing')));
     if (friend) set = { words: friend.w.slice(0, 5).map((x) => ({ en: clean(x[0]), ar: clean(x[1]) })), distract: (friend.d || []).slice(0, 3).map((x) => ({ en: clean(x[0]), ar: clean(x[1]) })) };
     else set = await pickSet();
     if (!friend) { const mine = new Set(await termsOfLists(null)); set.words.forEach((x) => { x.mine = mine.has(x.en); }); }
-    if (set.words.length < 3) { clear(area); area.append(h('div', { class: 'card' }, h('p', {}, 'Save a few words with Arabic first, then come back. Or connect to the internet and try again.'), h('a', { class: 'btn', href: '#/' }, 'الرئيسية'))); return; }
+    if (set.words.length < 3) { clear(area); area.append(h('div', { class: 'card' }, h('p', {}, 'Save a few words with Arabic first, then come back. Or connect to the internet and try again.'), h('a', { class: 'btn', href: '#/' }, tr('ch.home')))); return; }
     run();
   }
   function run() {
     let i = 0, score = 0; const wrong = []; const t0 = Date.now(); let over = false; let timer;
     const pool = set.words.concat(set.distract); const order = shuffle(set.words);
     const timerEl = h('span', { class: 'timer', role: 'timer' });
-    const tick = () => { const left = Math.max(0, SECONDS - (Date.now() - t0) / 1000); clear(timerEl); timerEl.append(icon('clock'), ' ' + arNum(Math.ceil(left)) + 'ث'); if (left <= 0) finish(); };
+    const tick = () => { const left = Math.max(0, SECONDS - (Date.now() - t0) / 1000); clear(timerEl); timerEl.append(icon('clock'), ' ' + arNum(Math.ceil(left)) + tr('ch.sec')); if (left <= 0) finish(); };
     timer = setInterval(tick, 250); tick();
     function show() {
       if (over) return; clear(area); const q = order[i];
@@ -63,14 +64,14 @@ export async function render(host, { params }) {
       const l = ((await kvGet('challengeLog')) || []).slice(-60); l.push({ day: today, score, total, sec, friend: !!friend }); await kvSet('challengeLog', l);
       import('../../services/community.js').then((c) => c.signedIn() && !friend && c.postEvent('challenge', { score, total, sec })).catch(() => {});
       const link = location.origin + location.pathname + '#/challenge?p=' + enc({ w: set.words.map((x) => [x.en, x.ar]), d: set.distract.map((x) => [x.en, x.ar]) }) + '&s=' + score + '&t=' + sec;
-      let verdict = null; if (friend) { const fs = Number(params.s) || 0, ft = Number(params.t) || 0; verdict = score > fs || (score === fs && sec < ft) ? 'كسبت صاحبك!' : score === fs && sec === ft ? 'تعادل!' : 'صاحبك كسب الجولة دي.'; }
-      clear(area); area.append(h('div', { class: 'card results' }, h('h2', {}, verdict || (score >= 4 ? 'تحفة!' : 'تم')), h('div', { class: 'stats-grid' }, h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, `${arNum(score)}/${arNum(total)}`), h('div', { class: 'muted' }, 'النتيجة')), h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, arNum(sec) + 'ث'), h('div', { class: 'muted' }, 'الوقت'))),
-        wrong.length ? h('p', { class: 'muted' }, 'للمراجعة: ' + [...new Set(wrong)].join(', ')) : null,
+      let verdict = null; if (friend) { const fs = Number(params.s) || 0, ft = Number(params.t) || 0; verdict = score > fs || (score === fs && sec < ft) ? tr('ch.you_won') : score === fs && sec === ft ? tr('ch.draw') : tr('ch.you_lost'); }
+      clear(area); area.append(h('div', { class: 'card results' }, h('h2', {}, verdict || (score >= 4 ? tr('ch.great') : tr('ch.done'))), h('div', { class: 'stats-grid' }, h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, `${arNum(score)}/${arNum(total)}`), h('div', { class: 'muted' }, tr('ch.score'))), h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, arNum(sec) + tr('ch.sec')), h('div', { class: 'muted' }, tr('ch.time')))),
+        wrong.length ? h('p', { class: 'muted' }, tr('ch.to_review') + [...new Set(wrong)].join(', ')) : null,
         h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: async () => {
           const text = `I scored ${score}/5 in ${sec}s on today's word challenge. Can you beat me?`;
-          try { if (navigator.share) { await navigator.share({ title: 'تحدي كلمات', text, url: link }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-          try { await navigator.clipboard.writeText(text + ' ' + link); toast('اللينك اتنسخ. ابعته لصاحبك.', 'success'); } catch { prompt('انسخ اللينك ده', link); }
-        } }, 'اتحدى صاحبك'), h('a', { class: 'btn', href: '#/' }, 'الرئيسية'))));
+          try { if (navigator.share) { await navigator.share({ title: tr('ch.words_challenge'), text, url: link }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+          try { await navigator.clipboard.writeText(text + ' ' + link); toast(tr('ch.link_copied'), 'success'); } catch { prompt(tr('ch.copy_link'), link); }
+        } }, tr('ch.challenge_friend')), h('a', { class: 'btn', href: '#/' }, tr('ch.home')))));
     }
     show();
   }
