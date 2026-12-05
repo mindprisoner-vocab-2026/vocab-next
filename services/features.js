@@ -2,7 +2,7 @@
 import { getLists, getWord, getState, kvGet, kvSet, getSettings, termsOfLists } from '../js/store.js';
 import { todayKey } from '../js/utils.js';
 import { CHANGELOG } from '../data/changelog.js';
-import { getLang } from '../js/i18n.js';
+import { getLang, t as tr } from '../js/i18n.js';
 
 const clean = (s) => String(s || '').replace(/[\t\r\n]+/g, ' ').trim();
 const esc = (s) => clean(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -59,12 +59,12 @@ export const WHATS_NEW = CHANGELOG.flatMap((c) => ((c.items[getLang()] || c.item
 /* ---------- نصيحة واحدة في اليوم ---------- */
 // نصيحة واحدة بس في اليوم، وبتختفي لوحدها لبكرة. لو مش عايزها، زر الإيقاف بيطفيها للأبد.
 export const TIPS = [
-  { i: 'scan', text: 'عندك صورة أو مقال؟ افتح «نص»، صوّرها أو الزقها، ودوس على أي كلمة تشوف معناها وتحفظها.' },
-  { i: 'word', text: 'وانت بتقرا نص، اضغط مطول على الكلمة تسمعها وتشوف ترجمتها قبل ما تحفظها.' },
-  { i: 'lists', text: 'قسّم كلماتك على قوايم بالموضوع (شغل، سفر، أفلام) — المراجعة بتبقى أسهل لما الكلمات ليها سياق.' },
-  { i: 'review', text: 'المراجعة المتباعدة بتوريك الكلمة قبل ما تنساها بالظبط. ١٠ دقايق كل يوم أحسن من ساعتين كل أسبوع.' },
-  { i: 'progress', text: 'شوف صفحة «تقدّمي» كل أسبوع — الستريك بيحمس أكتر لما تشوفه.' },
-  { i: 'scan', text: 'الكلمات اللي عليها خط منقّط في النص هي كلماتك المحفوظة. دوس عليها تسمعها في الجملة.' },
+  { i: 'scan', text: tr('ft.1') },
+  { i: 'word', text: tr('ft.2') },
+  { i: 'lists', text: tr('ft.3') },
+  { i: 'review', text: tr('ft.4') },
+  { i: 'progress', text: tr('ft.5') },
+  { i: 'scan', text: tr('ft.6') },
 ];
 export async function dailyTip() {
   const s = await getSettings(); if (s.tips === false) return null;
