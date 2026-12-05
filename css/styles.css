@@ -1314,3 +1314,9 @@ body::before,body::after{content:'';position:fixed;inset:-12vmax;pointer-events:
 .preset-on .ico{width:14px;height:14px}
 .preset-live{font-size:.65rem;font-weight:700;padding:1px 6px;border-radius:99px;background:var(--primary-soft);color:var(--primary-text)}
 .preset-desc{font-size:.74rem;color:var(--muted);line-height:1.4}
+
+.preset-state{align-items:center;margin:2px 0 6px}
+.preset-dirty{font-size:.78rem;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--primary-soft);color:var(--primary-text)}
+.my-themes{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.my-card{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.my-name{flex:1;font-size:.85rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
