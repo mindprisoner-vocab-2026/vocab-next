@@ -1235,3 +1235,8 @@ body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;p
 .btn.small.ok{background:rgba(40,160,90,.22);border-color:rgba(40,160,90,.5)}
 .btn.small.bad{background:rgba(200,60,60,.18);border-color:rgba(200,60,60,.45)}
 .doc-score{font-weight:700;font-size:.95rem}
+
+/* هيكل تحميل بدل السبينر الفاضي */
+.sk-page{display:flex;flex-direction:column;gap:10px;padding:12px 0}
+.sk-row{height:58px;border-radius:12px;background:rgba(128,128,128,.13);animation:skpulse 1.4s ease-in-out infinite}
+@keyframes skpulse{0%,100%{opacity:.55}50%{opacity:1}}
