@@ -328,7 +328,7 @@ export default {
   "wc.zoom_hint": "Touche pour agrandir",
   "wc.image_credit": "Image : {c}",
   "wc.def_en": "Explication en anglais",
-  "wc.ar_loading": "La traduction arabe se charge ou n’est pas disponible pour le moment.",
+  "wc.ar_loading": "Chargement du sens arabe…",
   "wc.show_less": "Masquer les sens supplémentaires",
   "wc.show_more": "Afficher tous les sens du dictionnaire ({n} de plus)",
   "wc.status_aria": "Changer le statut. Actuellement {s}",
