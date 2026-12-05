@@ -33,12 +33,16 @@ function askModal(onSave) {
 }
 function askCard(a, me, host, params) {
   const answersBox = h('div', { class: 'col gap' });
-  const btn = h('button', { class: 'btn' }, tr('as.answers'));
+  // العدد على الزر: من غيره السؤال شكله زي ما هو قبل الرد وبعده، والسائل مش عارف إن حد رد.
+  let count = (a.answers && a.answers[0] && a.answers[0].count) || 0;
+  const btn = h('button', { class: 'btn' });
+  const paintBtn = () => { btn.textContent = count ? tr('as.answers_n', { n: count }) : tr('as.answers'); };
+  paintBtn();
   let loaded = false;
   btn.onclick = async () => {
     if (!loaded) {
       btn.disabled = true;
-      try { const list = await C.answerList(a.id); loaded = true; answersBox.replaceChildren(...(list.length ? list.map((x) => h('div', { class: 'evl' }, av(x.profile), attachWordTools(h('div', { class: 'grow small' }, h('strong', {}, nm(x.profile)), ' ', x.body)) || null)) : [h('p', { class: 'muted small' }, tr('as.no_answers'))])); }
+      try { const list = await C.answerList(a.id); count = list.length; paintBtn(); loaded = true; answersBox.replaceChildren(...(list.length ? list.map((x) => h('div', { class: 'evl' }, av(x.profile), attachWordTools(h('div', { class: 'grow small' }, h('strong', {}, nm(x.profile)), ' ', x.body)) || null)) : [h('p', { class: 'muted small' }, tr('as.no_answers'))])); }
       catch (e) { answersBox.replaceChildren(notice(msg(e), 'error')); }
       btn.disabled = false;
     }
@@ -49,7 +53,7 @@ function askCard(a, me, host, params) {
   send.onclick = async () => {
     if (!input.value.trim()) return;
     send.disabled = true;
-    try { await C.answerPost(a.id, input.value.trim()); input.value = ''; loaded = false; answersBox.hidden = true; await btn.onclick(); toast(tr('as.sent'), 'success'); }
+    try { await C.answerPost(a.id, input.value.trim()); input.value = ''; loaded = false; count += 1; paintBtn(); answersBox.hidden = true; await btn.onclick(); toast(tr('as.sent'), 'success'); }
     catch (e) { toast(msg(e), 'error'); send.disabled = false; }
   };
   return h('section', { class: 'card ask-card' },
@@ -64,7 +68,7 @@ export async function render(host, { params }) {
   if (!C.signedIn()) { root.append(h('h1', {}, tr('as.title')), h('p', { class: 'muted' }, tr('as.need_account')), h('a', { class: 'btn primary', href: '#/friends' }, tr('cm.open_account'))); return; }
   root.append(spinner(tr('cm.loading')));
   let me, list;
-  try { me = await C.myProfile(); list = await C.askList(); } catch (e) { clear(root); root.append(notice(msg(e), 'error')); return; }
+  try { me = await C.myProfile(); list = await C.askList(); C.markAsksSeen().catch(() => {}); } catch (e) { clear(root); root.append(notice(msg(e), 'error')); return; }
   clear(root);
   root.append(h('div', { class: 'row between' }, h('h1', {}, [icon('sparkles'), ' ' + tr('as.title')]),
     h('button', { class: 'btn primary', onclick: () => askModal(async (v) => { await C.askPost(v); toast(tr('as.posted'), 'success'); render(clear(host), { params }); }) }, tr('as.ask_plus'))),
