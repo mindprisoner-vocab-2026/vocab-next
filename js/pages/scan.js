@@ -86,12 +86,12 @@ export async function render(host, ctx = {}) {
     // Long press a word to start selecting; then a normal tap adds or removes other words.
     let lpTimer = null, lpFired = false, lpAt = 0, lpX = 0, lpY = 0;
     textHost.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tok'); if (!t || !readMode) return; lpFired = false; lpX = e.clientX; lpY = e.clientY; clearTimeout(lpTimer);
-      lpTimer = setTimeout(() => { lpFired = true; lpAt = Date.now(); hidePop(); closeSheet(); try { window.getSelection?.().removeAllRanges(); } catch { /* ignore */ } const on = !selected.has(t.dataset.w); toggle(t, on); try { navigator.vibrate?.(25); } catch { /* ignore */ } toast(on ? tr('scan.selected_toast') : tr('scan.unselected_toast'), 'info', 1800); }, 450); });
+      lpTimer = setTimeout(() => { lpFired = true; lpAt = Date.now(); hidePop(); closeSheet(); try { window.getSelection?.().removeAllRanges(); } catch { /* ignore */ } try { navigator.vibrate?.(25); } catch { /* ignore */ } readWord(t); }, 450); });
     textHost.addEventListener('pointermove', (e) => { if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 18) { clearTimeout(lpTimer); lpTimer = null; } });
     textHost.addEventListener('pointerup', () => { clearTimeout(lpTimer); lpTimer = null; });
     textHost.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { clearTimeout(lpTimer); lpTimer = null; } });
     
-    textHost.addEventListener('click', (e) => { const t = e.target.closest('.tok'); if (t && readMode && (Date.now() - lpAt < 700)) { lpFired = false; return; } if (t && readMode) { if (selected.size) { try { window.getSelection?.().removeAllRanges(); } catch { /* ignore */ } toggle(t); return; } const sel = window.getSelection && window.getSelection(); if (sel && !sel.isCollapsed && String(sel).trim()) return; readWord(t); return; } if (t && dragMode === null) { toggle(t); openSheet(t.dataset.w, toggle, t); } });
+    textHost.addEventListener('click', (e) => { const t = e.target.closest('.tok'); if (t && readMode && (Date.now() - lpAt < 700)) { lpFired = false; return; } if (t && readMode) { try { window.getSelection?.().removeAllRanges(); } catch { /* ignore */ } const on = !selected.has(t.dataset.w); toggle(t); try { navigator.vibrate?.(12); } catch { /* ignore */ } toast(on ? tr('scan.selected_toast') : tr('scan.unselected_toast'), 'info', 1400); return; } if (t && dragMode === null) { toggle(t); openSheet(t.dataset.w, toggle, t); } });
     textHost.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tok'); if (t && !readMode && e.pointerType === 'mouse') { dragMode = !selected.has(t.dataset.w); dragTok = t; dragMoved = false; toggle(t, dragMode); e.preventDefault(); } });
     textHost.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tok'); if (t && readMode) prewarm(t.dataset.w, accentNow, {}); }, { passive: true });
     textHost.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('tok')) { e.preventDefault(); e.target.click(); } });
@@ -257,7 +257,7 @@ export async function render(host, ctx = {}) {
             if (m?.short_ar) info.append(h('div', { class: 'short-ar', dir: 'rtl', lang: 'ar' }, m.short_ar));
             info.append(h('a', { href: '#/word/' + encodeURIComponent(w) }, tr('scan.open_full_card'))); } catch { info.textContent = tr('scan.word_not_found'); }
         } }, tr('scan.search_dict')),
-        h('button', { class: 'btn', onclick: () => { const ts = selected.size ? [...selected] : [w]; openAddToList(ts, { onDone: () => { if (isOnline()) ts.reduce((pr, t) => pr.then(() => lookupWord(t).catch(() => {})), Promise.resolve()); } }); } }, selected.size > 1 ? `Add ${selected.size} selected to list` : tr('wc.add_to_list')),
+        h('button', { class: 'btn', onclick: () => { const ts = selected.size ? [...selected] : [w]; openAddToList(ts, { onDone: () => { if (isOnline()) ts.reduce((pr, t) => pr.then(() => lookupWord(t).catch(() => {})), Promise.resolve()); } }); } }, selected.size > 1 ? tr('scan.add_n_selected', { n: arNum(selected.size) }) : tr('wc.add_to_list')),
         h('button', { class: 'btn' + (on ? ' primary' : ''), onclick: () => { toggle(tok); closeSheet(); } }, on ? tr('scan.clear_sel_aria') : tr('scan.choose'))), info);
   }
   // Words already in his lists are underlined (dotted = learning, solid green = learned).
