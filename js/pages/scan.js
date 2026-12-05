@@ -238,6 +238,7 @@ export async function render(host, ctx = {}) {
 
   // ---- Documents: a picked file is read into the same reader, with its own headings and paragraphs ----
   const docInput = h('input', { type: 'file', accept: DOC_ACCEPT, class: 'visually-hidden', id: 'doc-input' });
+  let lastPdfFile = null; // ملف الـPDF الأصلي، عشان «الأصل» يرسم صفحاته الحقيقية
   async function openDoc(file) {
     if (!file) return;
     clear(status);
@@ -246,6 +247,7 @@ export async function render(host, ctx = {}) {
       const { blocks, plain } = await parseDocument(file);
       clear(status);
       lastText = plain; addText(plain);
+      lastPdfFile = /\.pdf$/i.test(file.name) ? file : null;
       showDoc(blocks);
       setSource(/\.pdf$/i.test(file.name) ? 'pdf' : 'docx', file.name, blocks);
       toast(tr('scan.doc_ready', { name: file.name }), 'success', 2200);
@@ -665,6 +667,9 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     }
     if (kind === 'image') {
       acts.append(h('button', { class: 'btn small', type: 'button', onclick: () => { preview.hidden = !preview.hidden; } }, tr('src.original')));
+    }
+    if (kind === 'pdf') {
+      acts.append(h('button', { class: 'btn small', type: 'button', disabled: lastPdfFile ? null : 'disabled', title: lastPdfFile ? tr('orig.hint') : tr('orig.gone'), onclick: () => { if (!lastPdfFile) { toast(tr('orig.gone'), 'info', 2600); return; } import('../../components/pdfOriginal.js').then((m) => m.openPdfOriginal(lastPdfFile, { page: pdfPage })).catch(() => toast(tr('orig.failed'), 'error')); } }, [icon('doc'), tr('orig.title')]));
     }
     if (kind === 'text') {
       acts.append(h('button', { class: 'btn small', type: 'button', onclick: () => { paste.scrollIntoView({ behavior: 'smooth', block: 'center' }); paste.focus(); } }, tr('src.edit')));
