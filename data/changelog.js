@@ -6,10 +6,14 @@ export const CHANGELOG = [
     v: '2026.12.05',
     date: '2026-12-04',
     items: {
-      ar: ['كل الطلبات اللي برّه (القاموس والترجمة والتدقيق والمقالات) بقت تعدّي على سيرفرنا، فمفيش خدمة خارجية بتشوف عنوان الـIP بتاعك.'],
-      en: ['Every outside request (dictionary, translation, grammar check, articles) now goes through our own server, so no outside service sees your IP address.'],
-      de: ['Alle Anfragen nach außen (Wörterbuch, Übersetzung, Rechtschreibprüfung, Artikel) laufen jetzt über unseren Server. Kein fremder Dienst sieht deine IP-Adresse.'],
-      fr: ['Toutes les requêtes externes (dictionnaire, traduction, correction, articles) passent maintenant par notre serveur : aucun service extérieur ne voit ton adresse IP.'],
+      ar: ['كل الطلبات اللي برّه (القاموس والترجمة والتدقيق والمقالات) بقت تعدّي على سيرفرنا، فوانت بتتصفح أو بتدوّر على كلمة أو بتترجم، مفيش خدمة خارجية بتشوف عنوان الـIP بتاعك.',
+        'غرف صوتية: اتكلم مع صاحبك صوت من غير سيرفر في النص، والصوت جهاز لجهاز ومحدش بيسجّله. عشان نوصّل المكالمة بنسأل سيرفر عناوين من جوجل شكل جهازك من برّه؛ بيشوف العنوان العام بس، ومش شايل أي صوت.'],
+      en: ['Every outside request (dictionary, translation, grammar check, articles) now goes through our own server, so while you browse, look a word up or translate, no outside service sees your IP address.',
+        'Voice rooms: talk to your friend by voice with no server in the middle. The audio goes device to device and nobody records it. To set up the call we ask a Google address server what your device looks like from outside; it sees only the public address and carries no audio.'],
+      de: ['Alle Anfragen nach außen (Wörterbuch, Übersetzung, Rechtschreibprüfung, Artikel) laufen jetzt über unseren Server. Während du surfst, ein Wort nachschlägst oder übersetzt, sieht kein fremder Dienst deine IP-Adresse.',
+        'Sprachräume: Sprich mit deinem Freund per Stimme, ohne Server dazwischen. Der Ton geht von Gerät zu Gerät, niemand nimmt ihn auf. Für den Aufbau der Verbindung fragen wir einen Adressserver von Google, wie dein Gerät von außen aussieht; er sieht nur die öffentliche Adresse und überträgt keinen Ton.'],
+      fr: ['Toutes les requêtes externes (dictionnaire, traduction, correction, articles) passent maintenant par notre serveur : pendant que tu navigues, cherches un mot ou traduis, aucun service extérieur ne voit ton adresse IP.',
+        'Salons vocaux : parle avec ton ami en vocal sans serveur au milieu. Le son va d’appareil à appareil et personne ne l’enregistre. Pour établir l’appel, nous demandons à un serveur d’adresses de Google à quoi ressemble ton appareil de l’extérieur ; il ne voit que l’adresse publique et ne transporte aucun son.'],
     },
   },
   {
