@@ -4,6 +4,7 @@ import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
 import * as C from '../../services/community.js';
 import { joinVoiceRoom, checkRoom } from '../../services/rtc.js';
+import { openLobby, CAP as PUB_CAP } from '../../services/lobby.js';
 import { toast } from '../../components/toast.js';
 import { t, uiDir, uiLang } from '../i18n.js';
 import { attachWordTools } from '../../components/wordTap.js';
@@ -78,7 +79,8 @@ export async function render(host, { params }) {
       if (ctrl) ctrl.mute(!muted);
     } }, t('rm.mute'));
     micBtn.dataset.muted = '0';
-    const hang = () => { try { if (active) active.leave(); } catch { /* اتقفل */ } active = null; cleanUp(); };
+    let pubStop = null; // بتتظبط لما الغرفة تبقى عامة، عشان الإعلان يتشال مع الخروج
+    const hang = () => { try { if (pubStop) pubStop(); } catch { /* اتقفل */ } try { if (active) active.leave(); } catch { /* اتقفل */ } active = null; cleanUp(); };
     const leaveBtn = h('button', { class: 'btn danger', onclick: () => { hang(); location.hash = '#/friends'; } }, t('rm.leave'));
     const linkBtn = h('button', { class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(location.href); toast(t('rm.link_copied'), 'success'); } catch { prompt(t('rm.copy_prompt'), location.href); } } }, t('rm.link'));
     // ---- الشات: رسايل نصية ورسايل صوتية على نفس قناة الغرفة (مفيش سيرفر زيادة ومفيش تسجيل عند حد) ----
@@ -143,6 +145,36 @@ export async function render(host, { params }) {
       recTimer = setTimeout(() => { if (rec && rec.state === 'recording') rec.stop(); }, 60000);
     }
     vnBtn.addEventListener('click', toggleRec);
+    // ---- غرفة عامة: بتعلن نفسها في قناة lobby، وأي حد عنده حساب يقدر يسمع ----
+    let pub = null;
+    const pubWarn = h('div', { class: 'notice', hidden: true }, t('rm.pub_warn'));
+    const pubLine = h('p', { class: 'muted small', role: 'status' }, t('rm.pub_hint'));
+    const pubBtn = h('button', { class: 'btn', type: 'button' }, t('rm.pub_make'));
+    const stopPub = () => {
+      if (pub) { try { pub.stop(); } catch { /* اتقفل */ } pub = null; }
+      pubStop = null; pubWarn.hidden = true;
+      pubBtn.textContent = t('rm.pub_make'); pubBtn.classList.remove('danger');
+      pubLine.textContent = t('rm.pub_hint');
+    };
+    pubBtn.addEventListener('click', () => {
+      if (pub) { stopPub(); return; }
+      pub = openLobby({
+        token: access,
+        roomKey,
+        room: { slug: room, name: t('rm.pub_name', { n: myName || t('rm.friend') }), owner: myName || '', count: (ctrl ? ctrl.peers().length : 0) + 1 },
+        onStatus: (s) => { if (s === 'denied' || s === 'fail') { stopPub(); pubLine.textContent = t('rm.pub_fail'); } },
+      });
+      pubStop = stopPub;
+      pubWarn.hidden = false;
+      pubBtn.textContent = t('rm.pub_stop');
+      pubBtn.classList.add('danger');
+      pubLine.textContent = t('rm.pub_on');
+    });
+    const publicPanel = h('div', { class: 'card', style: 'margin-top:.8rem' },
+      h('strong', {}, t('rm.pub_title')), pubLine,
+      h('div', { class: 'row gap wrap', style: 'margin-top:.4rem' }, pubBtn, h('a', { class: 'btn', href: '#/rooms' }, t('rm.pub_browse'))),
+      pubWarn);
+
     const onGone = () => hang();
     window.addEventListener('pagehide', onGone);
     window.addEventListener('hashchange', onGone, { once: true });
@@ -152,6 +184,7 @@ export async function render(host, { params }) {
       notice(t('rm.warn_short'), 'warn'),
       statusLine,
       people,
+      publicPanel,
       docPanel,
       chatPanel,
     );
@@ -164,6 +197,13 @@ export async function render(host, { params }) {
         people.append(h('div', { class: 'card', style: 'padding:.5rem .7rem; min-width:7rem' },
           h('strong', {}, p.name || t('rm.friend')),
           h('div', { class: 'muted small' }, p.live ? t('rm.connected') : t('rm.connecting_peer'))));
+      }
+      // الغرفة العامة: العدد في القايمة بيتحدّث، والسقف ١٢ — لو زاد بنخرج بكلام واضح.
+      if (pub) { try { pub.update({ count: list.length + 1 }); } catch { /* عرض بس */ } }
+      if (list.length + 1 > PUB_CAP) {
+        toast(t('rm.pub_full_warn', { n: list.length + 1 }), 'error');
+        hang();
+        location.hash = '#/rooms';
       }
     };
 
