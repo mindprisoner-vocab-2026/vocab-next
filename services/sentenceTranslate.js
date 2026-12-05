@@ -1,6 +1,8 @@
 // Whole-phrase and whole-sentence translation (Arabic <-> English).
 // The dictionary lookup is word-level, so a phrase or a sentence needs its own path: one free keyless call, cached so it works offline afterwards.
 import { fetchJson } from './config.js';
+import { proxied } from './proxy.js';
+const viaProxy = (url) => { const u = proxied(url); if (!u) throw new Error('blocked host'); return u; };
 import { kvGet, kvSet } from '../js/store.js';
 import { isOnline } from './network.js';
 
@@ -8,7 +10,7 @@ const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 
 // 500 chars max: the proxy caps one call at 500.
 async function gtx(text, from, to) {
-  const j = await fetchJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + from + '&tl=' + to + '&dt=t&q=' + encodeURIComponent(text.slice(0, 500)), { timeout: 7000 });
+  const j = await fetchJson(viaProxy('https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + from + '&tl=' + to + '&dt=t&q=' + encodeURIComponent(text.slice(0, 500))), { timeout: 10000 });
   return clean((j?.[0] || []).map((x) => x?.[0] || '').join(''));
 }
 
