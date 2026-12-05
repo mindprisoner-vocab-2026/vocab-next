@@ -289,8 +289,42 @@ export const googleEmail = () => load()?.email || '';
 export async function emailOtpStart(email) {
   email = String(email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error('bad_email');
-  await raw('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } });
+  await raw('/auth/v1/otp', { method: 'POST', body: { email, create_user: true, redirect_to: appUrl() } });
   return email;
+}
+// بيرجع من لينك الإيميل: Supabase بيحوّل على التطبيق ومعاه التوكنات (أو code في وضع PKCE).
+// بنخزن الجلسة زي جوجل بالظبط، وبعدها بننضّف الـURL عشان التوكن ما يفضلش في العنوان.
+export async function emailLinkFinish() {
+  const hh = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const q = new URLSearchParams(location.search);
+  const clean = () => { try { history.replaceState(null, '', appUrl() + (location.hash.startsWith('#/') ? location.hash : '')); } catch { /* ignore */ } };
+  const at = hh.get('access_token'), rt = hh.get('refresh_token');
+  if (at && rt) {
+    save({ access_token: at, refresh_token: rt, expires_at: Date.now() + (Number(hh.get('expires_in')) || 3600) * 1000, user_id: '', username: '', provider: 'email', email: '' });
+    clean(); return 'ok';
+  }
+  const code = q.get('code');
+  if (code) {
+    const ver = localStorage.getItem(PKCE); localStorage.removeItem(PKCE);
+    if (ver) {
+      try {
+        const d = await raw('/auth/v1/token?grant_type=pkce', { method: 'POST', body: { auth_code: code, code_verifier: ver } });
+        save({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000, user_id: d.user.id, username: '', provider: 'email', email: d.user.email || '' });
+        clean(); return 'ok';
+      } catch { clean(); return 'error'; }
+    }
+  }
+  const th = q.get('token_hash') || q.get('token');
+  const ty = q.get('type');
+  if (th && ty) {
+    try {
+      const d = await raw('/auth/v1/verify', { method: 'POST', body: { type: ty, token_hash: th } });
+      save({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000, user_id: d.user?.id || '', username: '', provider: 'email', email: d.user?.email || '' });
+      clean(); return 'ok';
+    } catch { clean(); return 'error'; }
+  }
+  if (q.get('error_description') || q.get('error')) { clean(); return 'error'; }
+  return null;
 }
 export async function emailOtpVerify(email, token) {
   email = String(email || '').trim().toLowerCase();
