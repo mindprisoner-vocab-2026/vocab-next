@@ -1210,3 +1210,13 @@ body[data-doctheme=mint] .tok{background:rgba(31,122,90,.07);border-radius:6px;p
 .doc-table td{border:1px solid rgba(128,128,128,.35);padding:6px 8px;vertical-align:top}
 .doc-table tr:first-child td{background:rgba(128,128,128,.10);font-weight:700}
 .doc-page-sep{margin:18px 0 8px;font-size:.8rem;letter-spacing:.02em;color:var(--muted,#777);border-top:1px solid rgba(128,128,128,.25);padding-top:8px}
+
+/* شريط مصدر المستند: نوع واحد ظاهر فوق النص، وأدوات النوع نفسه */
+.doc-source{display:flex;flex-direction:column;gap:8px;margin:10px 0 6px}
+.doc-source .row{align-items:center}
+.doc-kind{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(90,120,255,.14);color:inherit}
+.doc-name{font-size:.78rem;opacity:.7;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn.small{padding:5px 10px;font-size:.78rem}
+.doc-jump{display:flex;flex-direction:column;gap:6px;background:rgba(128,128,128,.08);border-radius:12px;padding:10px}
+.doc-jump-item{text-align:start;background:none;border:0;border-radius:8px;padding:6px 8px;font:inherit;font-size:.86rem;color:inherit;cursor:pointer}
+.doc-jump-item:hover{background:rgba(128,128,128,.14)}
