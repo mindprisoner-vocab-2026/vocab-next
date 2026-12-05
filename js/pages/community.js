@@ -107,8 +107,9 @@ function authView(root) {
         await C.signIn(u.value, p.value); location.reload();
       } catch (x) { err.append(notice(x.message === 'الباسورد قصير' ? tr('cm.err_pw_short') : msg(x), 'error')); go.disabled = false; }
     } }, u, mode === 'up' ? d : null, p, go, err);
-    // جوجل ظاهر ومكتوب عليه إنه جاي، ومش بيعمل حاجة لما يتداس.
-    const gbtn = h('button', { class: 'btn wide big', type: 'button', disabled: 'disabled', 'aria-disabled': 'true', title: tr('cm.google_soon'), style: 'margin-top:8px' }, [h('span', { 'aria-hidden': 'true', style: 'font-weight:800;margin-inline-end:.5rem;color:#4285f4' }, 'G'), tr('cm.google_soon')]);
+    // جوجل: بيفتح صفحة جوجل الحقيقية عبر Supabase ويرجع على نفس الصفحة بجلسة.
+    const gbtn = h('button', { class: 'btn wide big', type: 'button', style: 'margin-top:8px' }, [h('span', { 'aria-hidden': 'true', style: 'font-weight:800;margin-inline-end:.5rem;color:#4285f4' }, 'G'), tr('cm.google_signin')]);
+    gbtn.onclick = async () => { gbtn.disabled = true; try { await C.googleStart(); } catch { gbtn.disabled = false; } };
     // دخول بلينك على الإيميل: إيميل -> لينك في الرسالة -> اللينك يرجّع للتطبيق بجلسة.
     const em = h('input', { class: 'input', type: 'email', placeholder: tr('cm.ph_email'), autocomplete: 'email', inputmode: 'email', autocapitalize: 'none', 'aria-label': tr('cm.ph_email'), dir: 'ltr' });
     const oerr = h('div', {});
