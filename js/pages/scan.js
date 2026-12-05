@@ -96,26 +96,29 @@ export async function render(host, ctx = {}) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hidePop(); });
   window.addEventListener('hashchange', () => { pop.remove(); if (ra) raStop(false); }, { once: true });
   const shortDef = (d) => { let t = String(d || '').trim(); const m = t.match(/^\([^)]*\)\s*(.+)$/); if (m && m[1].length > 8) t = m[1]; return t.length > 64 ? t.slice(0, 61).replace(/\s+\S*$/, '') + '…' : t; };
-  async function readWord(tok) {
+  async function readWord(tok, opts = {}) {
     const w = tok.dataset.w; const sentence = sentenceFor(tok); let baseTerm = w; activeTok?.classList.remove('active'); activeTok = tok; tok.classList.add('active'); closeSheet();
-    if (!ra?.active && !speak(w, accentNow, {})) toast(tr('scan.tts_unavailable'), 'info');
+    if (!opts.silent && !ra?.active && !speak(w, accentNow, {})) toast(tr('scan.tts_unavailable'), 'info');
     const arEl = h('span', { class: 'wp-ar ar', dir: 'rtl', lang: 'ar' }, '…'); const enEl = h('div', { class: 'wp-en' });
     const addBtnP = h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.add_word_aria', { w }), onclick: () => openAddToList([baseTerm], { onDone: async () => { if (sentence) { await addContext(baseTerm, sentence, w); toast(tr('scan.saved_with_sentence'), 'success'); } markKnown(); if (isOnline()) lookupWord(baseTerm).catch(() => {}); } }) }, icon('plus'));
     clear(pop); pop.hidden = false;
     pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word' }, w), arEl, h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again_aria', { w }), onclick: () => speak(w, accentNow, {}) }, icon('volume')), addBtnP), enEl);
     if (tok.dataset.heard && (tok.classList.contains('ra-bad') || tok.classList.contains('ra-unsure'))) pop.append(h('div', { class: 'wp-heard', dir: 'rtl' }, tr('scan.heard_line', { w: tok.dataset.heard }), h('span', { class: 'muted small' }, tr('scan.heard_note'))));
     placePop(tok);
+    // زر «جرّب تاني»: بيعيد السؤال من الأول (force) بدل ما يسيب مكان المعنى فاضي من غير تفسير.
+    const retryRow = () => h('button', { class: 'btn small wide', type: 'button', onclick: (ev) => { ev.stopPropagation(); readWord(tok, { force: true, silent: true }); } }, tr('scan.tr_retry'));
     if (!isOnline()) { arEl.textContent = ''; enEl.textContent = tr('scan.needs_net_tr'); placePop(tok); return; }
-    let r = null; for (const c of [w, ...lemmaCandidates(w)]) { try { r = await lookupWord(c); if (r) break; } catch { /* try next */ } }
+    let r = null; for (const c of [w, ...lemmaCandidates(w)]) { try { r = await lookupWord(c, { force: !!opts.force }); if (r) break; } catch { /* try next */ } }
     if (activeTok !== tok) return;
     const e = r && (r.entry || r); const ms = e?.meanings || []; if (e?.term) baseTerm = e.term;
-    if (!ms.length) { arEl.textContent = ''; enEl.textContent = tr('scan.no_translation'); placePop(tok); return; }
+    if (!ms.length) { arEl.textContent = ''; enEl.textContent = tr('scan.no_translation'); pop.append(retryRow()); placePop(tok); return; }
     let ar = ms.find((m) => m.short_ar)?.short_ar || ''; if (!ar) { try { ar = await translateToArabic(e.term || w); } catch { /* none */ } if (activeTok !== tok) return; }
-    arEl.textContent = /[\u0600-\u06FF]/.test(ar) ? ar : ''; const m0 = ms[0];
+    const hasAr = /[\u0600-\u06FF]/.test(ar); arEl.textContent = hasAr ? ar : ''; const m0 = ms[0];
     // The Arabic UI never shows an English definition: Arabic meaning or nothing.
     const arUI = getLang() === 'ar';
     const defTxt = m0.short_ar || m0.def_ar || (arUI ? '' : shortDef(m0.def_en));
     enEl.textContent = [m0.pos ? posLabel(m0.pos) : '', defTxt].filter(Boolean).join(' · ') + (e.term && e.term !== w && !arUI ? `  (${e.term})` : '');
+    if (!hasAr && !defTxt) pop.append(retryRow()); // مفيش معنى ولا تعريف: بنقولها صريح بدل الفراغ
     placePop(tok);
   }
   // Small action sheet for the last tapped word. It does not block more taps, so multi-select works as before.
