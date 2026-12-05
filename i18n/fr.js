@@ -1535,6 +1535,8 @@ export default {
   "eye.lead": "Enregistré sur cet appareil et appliqué dans toute l'appli, y compris la fiche du mot et le coach.",
   "eye.dim": "Atténuation",
   "eye.dim_d": "Réduit la luminosité dans l'appli.",
+  "eye.tx": "Luminosité du texte",
+  "eye.tx_d": "Vers le moins, le texte s'adoucit (moins de blanc cru sur fond sombre, moins de noir dur sur fond clair); vers le plus, il se renforce. Le contraste reste toujours d'au moins 7:1.",
   "eye.warm": "Lumière chaude",
   "eye.warm_d": "Réduit la lumière bleue avec une teinte ambrée.",
   "eye.paper": "Mode papier",
