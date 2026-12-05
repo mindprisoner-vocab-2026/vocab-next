@@ -3,7 +3,6 @@ import { isBlocked, noteBlocked } from './dataSaver.js';
 import { fetchJson, SERVICE_CONFIG } from './config.js';
 import { kvGet, kvSet } from '../js/store.js';
 import { isOnline } from './network.js';
-import { isBlocked } from './dataSaver.js';
 
 // وضع التوفير: مفيش أي نداء ترجمة تلقائي على مستوى الشبكة. البوابة دي بتتقفل بس لما المستخدم يدوس «ترجم» بنفسه.
 let trForce = 0;
