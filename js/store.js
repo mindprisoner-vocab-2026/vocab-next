@@ -84,6 +84,11 @@ export function cleanEntry(e) {
   }
   for (const m of e.meanings) if (Array.isArray(m.examples)) m.examples = m.examples.filter((x) => !hasSensitive((x && (x.en || x.ar)) || (typeof x === 'string' ? x : '')) && !hasSensitive(x && x.en) && !hasSensitive(x && x.ar));
   const bad = isSensitiveTerm(e.term);
+  // معنى نصه الإنجليزي كله اتشال بالفلتر (زي المعنى الجنسي لكلمة عادية) مش يفضل صف فاضي: بيتشال من القايمة واللي بعده بيترقّم.
+  if (!bad) {
+    const keep = e.meanings.filter((m) => !(hasSensitive(m.def_en) && !String(m.def_ar || m.short_ar || '').trim() && !(m.examples || []).length));
+    if (keep.length && keep.length !== e.meanings.length) { e.meanings = keep; e.meanings.forEach((m, i) => { m.common = i < 4; }); }
+  }
   for (const m of e.meanings) { if (bad || hasSensitive(m.def_en)) { m.def_en = ''; m.examples = []; m.synonyms = (m.synonyms || []).filter((x) => !hasSensitive(x)); } if (bad && m.def_ar) m.def_ar = ''; }
   if (bad) e.mainImage = null;
   return e;
