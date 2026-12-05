@@ -328,7 +328,7 @@ export default {
   "wc.zoom_hint": "دوس تكبّرها",
   "wc.image_credit": "صورة: {c}",
   "wc.def_en": "الشرح بالإنجليزي",
-  "wc.ar_loading": "الترجمة العربية بتتحمل أو مش متاحة دلوقتي.",
+  "wc.ar_loading": "بجيب المعنى العربي…",
   "wc.show_less": "اخفي المعاني الزيادة",
   "wc.show_more": "اعرض كل معاني القاموس ({n} كمان)",
   "wc.status_aria": "غيّر الحالة. دلوقتي {s}",
