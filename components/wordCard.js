@@ -187,7 +187,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
         h('figcaption', { class: 'muted small img-credit', title: credit }, tr('wc.image_credit', { c: credit }))) : null,
       first ? h('div', { class: 'summary' },
         // السطر الكبير قابل للضغط: بيفتح مرشحين المعنى، والمستخدم هو اللي بيحسم المعنى من جملته.
-        mShort(first) ? h('div', { class: 'short-ar big pickable', role: 'button', tabindex: '0', 'aria-label': tr('wc.pick_title'), dir: isArabicText(mShort(first)) ? 'rtl' : 'ltr', onclick: () => openPicker(first), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(first); } } }, arText(mShort(first)), (first.arCands && first.arCands.length <= 1 && first.arSrc !== 'dict') ? h('span', { class: 'badge dot', 'aria-hidden': 'true' }) : null) : null,
+        mShort(first) ? h('div', { class: 'short-ar big pickable', role: 'button', tabindex: '0', 'aria-label': tr('wc.pick_title'), dir: isArabicText(mShort(first)) ? 'rtl' : 'ltr', onclick: () => openPicker(first), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(first); } } }, arText(mShort(first)), first.arSrc === 'mt' ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : (first.arCands && first.arCands.length <= 1 && first.arSrc !== 'dict') ? h('span', { class: 'badge dot', 'aria-hidden': 'true' }) : null) : null,
         (first.arUser && first.short_ar) ? h('p', { class: 'pick-mine', dir: 'auto' }, tr('wc.pick_yours', { w: first.short_ar })) : null,
         first.def_en ? h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en) : null,
         null) : null, pickHost,
