@@ -1,7 +1,7 @@
 // js/pages/writing.js — صفحة «صحّح جملتك»: تصحيح محلي بموديل مفتوح، شرح بالمصري، ونطق.
 // بتستخدم: services/grammarCoach.js + workers/grammar.worker.js + data/ai-config.json + الموديل في /models.
 import { h, clear, notice } from '../dom.js';
-import { t as tr } from '../i18n.js';
+import { t as tr, num } from '../i18n.js';
 import { toast } from '../../components/toast.js';
 import { speak } from '../../services/speechService.js';
 import { createGrammarCoach, buildResult, pronHint } from '../../services/grammarCoach.js';
@@ -65,7 +65,8 @@ export function render(host, ctx) {
 
 function paint(out, original, res, config) {
   const r = buildResult(original, res.corrected, config);
-  const pr = pronHint(res.corrected, config);
+  const fixed = r.corrected || res.corrected; // النص بعد الحاجز، مش كلام الموديل الخام
+  const pr = pronHint(fixed, config);
   const origHtml = r.ops.map((o) => (o.op === 'keep' ? esc(o.a) : o.op === 'del' ? `<del>${esc(o.a)}</del>` : '')).join(' ').replace(/\s+/g, ' ');
   const fixHtml = r.ops.map((o) => (o.op === 'keep' ? esc(o.b || o.a) : o.op === 'ins' ? `<ins>${esc(o.b)}</ins>` : '')).join(' ').replace(/\s+/g, ' ');
 
@@ -100,7 +101,7 @@ function paint(out, original, res, config) {
         aiBox.textContent = T('wr.thinking', 'بيفكر…');
         btn.disabled = true;
         try {
-          await askExplain(original, res.corrected, r.mistakes, {
+          await askExplain(original, fixed, r.mistakes, {
             config,
             onToken: (_piece, full) => { aiBox.textContent = full; },
           });
@@ -109,9 +110,9 @@ function paint(out, original, res, config) {
         } finally { btn.disabled = false; }
       },
     }, T('wr.explain', 'اشرحلي الغلط')),
-    h('button', { class: 'btn small', onclick: () => speak(res.corrected) }, T('wr.play_sentence', 'اسمع الجملة')),
-    h('button', { class: 'btn small', onclick: () => navigator.clipboard?.writeText(res.corrected).then(() => toast(T('wr.copied', 'اتنسخت'))) }, T('wr.copy', 'انسخ')),
-    h('span', { class: 'muted' }, `${T('wr.time', 'الوقت')}: ${(res.wallMs / 1000).toFixed(2)}s`),
+    h('button', { class: 'btn small', onclick: () => speak(fixed) }, T('wr.play_sentence', 'اسمع الجملة')),
+    h('button', { class: 'btn small', onclick: () => navigator.clipboard?.writeText(fixed).then(() => toast(T('wr.copied', 'اتنسخت'))) }, T('wr.copy', 'انسخ')),
+    h('span', { class: 'muted' }, `${T('wr.time', 'الوقت')}: ${num((res.wallMs / 1000).toFixed(2)).replace('.', '٫')} ${T('wr.sec', 'ث')}`),
   ));
   box.append(aiBox);
   out.replaceChildren(box);
