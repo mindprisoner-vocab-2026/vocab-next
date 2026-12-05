@@ -309,6 +309,8 @@ export default {
   "wc.pron_na": "La vérification de la prononciation n’est pas disponible pour le moment.",
   "wc.say": "Dis-le",
   "wc.meaning_n": "Sens {n}",
+  "wc.meaning": "Sens",
+  "wc.from_your_sentence": "De ta phrase",
   "wc.other_meaning": "Autre sens",
   "wc.no_ar_reliable": "Pas de traduction arabe fiable pour ce sens.",
   "wc.no_ar_yet": "Le sens en arabe n’est pas encore disponible.",
