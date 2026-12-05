@@ -147,6 +147,20 @@ async function backfill() {
   for (const t of await termsOfLists(null)) { if (!isOnline()) return; if (!(await getWord(t))) { try { await lookupWord(t); } catch { /* try later */ } } }
 }
 // Daily review reminders (in-app banner; optional system notification).
+
+// شريط التنقل السفلي بيختفي وانت بتنزل في الصفحة ويرجع أول ما تطلع، عشان ما يقطعش زرار أو سطر وانت بتقرا.
+function initNavAutoHide() {
+  let lastY = window.scrollY || 0;
+  const nav = () => document.querySelector('nav.tabs, .tabs');
+  window.addEventListener('scroll', () => {
+    const n = nav(); if (!n) return;
+    const y = window.scrollY || 0; const down = y > lastY + 8; const up = y < lastY - 8;
+    if (down && y > 120) n.classList.add('nav-min');
+    else if (up || y <= 60) n.classList.remove('nav-min');
+    if (y + window.innerHeight >= document.body.scrollHeight - 6) n.classList.remove('nav-min');
+    lastY = y;
+  }, { passive: true });
+}
 function startScheduler() {
   const check = async () => {
     import('../services/features.js').then((f) => f.maybeFireWotd((wt, body) => { const host = document.getElementById('reminder'); clear(host); host.hidden = false; host.append(h('span', {}, t('wotd.label') + ': ' + wt + ' · ' + body), h('a', { class: 'btn primary small', href: '#/word/' + encodeURIComponent(wt), onclick: () => (host.hidden = true) }, t('common.open')), h('button', { class: 'icon-btn', 'aria-label': t('common.close'), onclick: () => (host.hidden = true) }, '×')); })).catch(() => {});
@@ -187,7 +201,7 @@ async function boot() {
   await initI18n(); document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll('[data-t-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.tAria)); });
   installErrorSurface();
-  await getSettings(); await applyTheme(); await refreshSaver().catch(() => {}); probeRoute().catch(() => {}); mountCounterBar(document.getElementById('counter')); mountNetworkIndicator(); startScheduler(); import('../components/themePicker.js').then((m) => { m.mountThemePicker(applyTheme); import('../components/eyeComfort.js').then((e) => e.mountEyeButton()).catch(() => {}); }).catch(() => {});
+  await getSettings(); await applyTheme(); await refreshSaver().catch(() => {}); probeRoute().catch(() => {}); mountCounterBar(document.getElementById('counter')); mountNetworkIndicator(); initNavAutoHide(); startScheduler(); import('../components/themePicker.js').then((m) => { m.mountThemePicker(applyTheme); import('../components/eyeComfort.js').then((e) => e.mountEyeButton()).catch(() => {}); }).catch(() => {});
   if (/[?&](code|error)=/.test(location.search)) { try { const C = await import('../services/community.js'); const r = await C.googleFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('err.google'), 'error'); } } catch { /* ignore */ } }
   window.addEventListener('hashchange', route); route(); setTimeout(() => import('../components/whatsNew.js').then((m) => m.maybeShowWhatsNew()).catch(() => {}), 1600); setTimeout(() => import('../services/cloudBackup.js').then((m) => m.autoBackupIfDue()).catch(() => {}), 8000);
   document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = document.getElementById('search-input'); if (i) { e.preventDefault(); i.focus(); } else location.hash = '#/'; } });
