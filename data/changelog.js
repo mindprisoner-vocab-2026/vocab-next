@@ -3,6 +3,40 @@
 // كل سطر: v = نفس VERSION في js/version.js، وitems بأربع لغات.
 export const CHANGELOG = [
   {
+    v: '2026.12.06',
+    date: '2026-12-06',
+    items: {
+      ar: [
+        'شارك ملف من أي مكان على تليفونك، أو افتح PDF ووورد ونص جوّه التطبيق على طول.',
+        'إعدادات صوت جديدة في صفحة الكلمة.',
+        'شارة نوع الملف بقت صح: ملف النص مكتوب جنبه «نص» مش «وورد».',
+        'رجّعنا جمل السياق اللي كانت بتتمسح من تحت الكلمة، والتنضيف بقى ما يمسحهاش تاني.',
+        'إشعارات عربية مظبوطة بدل الرموز المشفّرة.',
+      ],
+      en: [
+        'Share a file from anywhere on your phone, or open a PDF, Word file or text and it opens inside the app.',
+        'New voice settings on the word page.',
+        'The file-type badge is right now: a text file says "text", not "Word".',
+        'Context sentences under a word were being deleted; they are back, and cleaning no longer removes them.',
+        'Arabic notifications show proper Arabic instead of garbled symbols.',
+      ],
+      de: [
+        'Teile eine Datei von überall auf deinem Handy, oder öffne PDF, Word oder Text direkt in der App.',
+        'Neue Stimme-Einstellungen auf der Wortseite.',
+        'Die Dateityp-Markierung stimmt jetzt: Eine Textdatei zeigt „Text“, nicht „Word“.',
+        'Satzbeispiele unter einem Wort wurden gelöscht; sie sind zurück, und die Bereinigung löscht sie nicht mehr.',
+        'Arabische Benachrichtigungen zeigen echtes Arabisch statt Zeichensalat.',
+      ],
+      fr: [
+        'Partage un fichier depuis n’importe où sur ton téléphone, ou ouvre un PDF, un fichier Word ou un texte directement dans l’app.',
+        'Nouveaux réglages de voix sur la fiche du mot.',
+        'Le badge du type de fichier est juste : un fichier texte affiche « texte », pas « Word ».',
+        'Les phrases d’exemple sous un mot étaient supprimées ; elles sont revenues et le nettoyage ne les efface plus.',
+        'Les notifications arabes s’affichent en arabe correct au lieu de symboles illisibles.',
+      ],
+    },
+  },
+  {
     v: '2026.12.05',
     date: '2026-12-04',
     items: {
