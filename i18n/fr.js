@@ -106,6 +106,7 @@ export default {
   "err.generic": "Un problème est survenu. Réessaie dans un instant.",
   "net.slow": "La connexion est lente ou le serveur ne répond pas. Réessaie dans un instant.",
   "net.retry": "Réessayer",
+  "cm.pending_aria": "{n} demandes de suivi",
   "cm.enter_username": "Saisis d'abord un nom d'utilisateur.",
   "cm.searching": "Recherche…",
   "cm.invite_first_title": "Envoie le lien d'invitation à ton ami",
