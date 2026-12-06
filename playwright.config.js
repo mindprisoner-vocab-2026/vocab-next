@@ -14,5 +14,11 @@ module.exports = defineConfig({
     viewport: { width: 390, height: 844 },
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  // الثلاثة متصفحات: كروم (الأساسي)، فايرفوكس، وسفاري (WebKit). CI بيشغل كروم بس عشان السرعة،
+  // والاتنين التانيين بيتشغلوا محليًا بـnpx playwright test --project=firefox --project=webkit.
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium' } },
+    { name: 'firefox', use: { browserName: 'firefox' } },
+    { name: 'webkit', use: { browserName: 'webkit' } },
+  ],
 });
