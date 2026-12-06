@@ -1,4 +1,4 @@
-import { arNum, arDays, arWords } from '../utils.js';
+import { arNum, arDays, arWords, withTimeout, isTimeout } from '../utils.js';
 // Friends: accounts, follow, feed, shared lists, shared texts. Arabic-first. Optional: the rest of the app never needs it.
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
@@ -25,6 +25,11 @@ const msg = (e) => { const k = ERR[e.message]; if (!k && e?.status !== 429 && na
 // The raw text stays in the console for debugging; the screen is Arabic only.
 const rawLog = (e) => { try { if (e && e.message) console.warn('[community]', e.message); } catch { /* ignore */ } };
 const inviteLink = (u) => location.origin + location.pathname + '#/friends?add=' + u;
+// الشبكة علّقت: رسالة واضحة وزرار يعيد المحاولة، بدل صفحة فاضية أو «بحمّل…» للأبد.
+function slowNet(root, retry) {
+  root.append(notice(tr('net.slow'), 'error'), h('button', { class: 'btn primary', style: 'margin-top:.6rem', onclick: retry }, tr('net.retry')));
+}
+
 // ---------- الغرفة الصوتية: كود ثابت على الجهاز، ولينك جاهز يتبعت لصاحبك ----------
 const ROOM_KEY = 'kalima-room-code';
 const ROOM_ABC = 'abcdefghjkmnpqrstuvwxyz23456789'; // من غير حروف بتتلغبط (i/l/o/0/1)
@@ -86,9 +91,18 @@ export async function render(host, { params }) {
   const root = h('div', { class: 'community', dir: uiDir(), lang: uiLang() }); host.append(root);
   if (params.add) sessionStorage.setItem('kAdd', String(params.add).toLowerCase().slice(0, 20));
   if (!C.signedIn()) return authView(root);
-  await C.loadHiddenImages();
+  // السبينر قبل أي انتظار: لو الشبكة علّقت، المستخدم يشوف إن فيه حاجة بتحصل مش شاشة فاضية.
   root.append(spinner(tr('cm.loading')));
-  let me; try { me = await C.myProfile(); } catch (e) { clear(root); root.append(notice(msg(e), 'error'), h('button', { class: 'btn', onclick: () => { C.signOut(); render(clear(host), { params }); } }, tr('cm.signout'))); return; }
+  try { await withTimeout(C.loadHiddenImages(), 10000); }
+  catch (e) { if (isTimeout(e)) { clear(root); return slowNet(root, () => render(clear(host), { params })); } }
+  let me;
+  try { me = await withTimeout(C.myProfile(), 10000); }
+  catch (e) {
+    clear(root);
+    if (isTimeout(e)) return slowNet(root, () => render(clear(host), { params }));
+    root.append(notice(msg(e), 'error'), h('button', { class: 'btn', onclick: () => { C.signOut(); render(clear(host), { params }); } }, tr('cm.signout')));
+    return;
+  }
   if (!me && (C.isGoogleSession() || C.isEmailSession())) return googleUsernameView(clear(root));
   if (!me) { C.signOut(); return authView(clear(root)); }
   clear(root); mainView(root, me, host);
@@ -408,7 +422,10 @@ export async function renderAccount(host) {
   host.append(box);
   if (!C.signedIn()) { box.append(notice(tr('cm.need_account_first')), h('a', { class: 'btn primary', href: '#/friends' }, tr('cm.open_account'))); return; }
   let me = null;
-  try { me = await C.myProfile(); } catch (e) { box.append(notice(msg(e), 'error')); return; }
+  box.append(spinner(tr('cm.loading')));
+  try { me = await withTimeout(C.myProfile(), 10000); }
+  catch (e) { clear(box); if (isTimeout(e)) return slowNet(box, () => renderAccount(clear(host))); box.append(notice(msg(e), 'error')); return; }
+  clear(box);
   if (!me) { box.append(notice(tr('cm.no_account_data')), h('a', { class: 'btn primary', href: '#/friends' }, tr('cm.friends_page'))); return; }
   box.append(
     h('div', { class: 'card' },
