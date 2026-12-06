@@ -87,14 +87,47 @@ export async function render(host, ctx = {}) {
   const toggle = (tok, force) => { const w = tok.dataset.w; const on = force ?? !selected.has(w);
       textHost.querySelectorAll(`.tok[data-w="${CSS.escape(w)}"]`).forEach((t) => { t.classList.toggle('sel', on); t.setAttribute('aria-pressed', on); }); on ? selected.add(w) : selected.delete(w); update(); };
     // Long press a word to start selecting; then a normal tap adds or removes other words.
-    let lpTimer = null, lpFired = false, lpAt = 0, lpX = 0, lpY = 0;
-    textHost.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tok'); if (!t || !readMode) return; lpFired = false; lpX = e.clientX; lpY = e.clientY; clearTimeout(lpTimer);
-      lpTimer = setTimeout(() => { lpFired = true; lpAt = Date.now(); hidePop(); closeSheet(); try { window.getSelection?.().removeAllRanges(); } catch { /* ignore */ } try { navigator.vibrate?.(25); } catch { /* ignore */ } readWord(t); }, 450); });
-    textHost.addEventListener('pointermove', (e) => { if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 18) { clearTimeout(lpTimer); lpTimer = null; } });
-    textHost.addEventListener('pointerup', () => { clearTimeout(lpTimer); lpTimer = null; });
+    let lpTimer = null, lpFired = false, lpAt = 0, lpX = 0, lpY = 0, selDrag = null;
+    // في وضع القراءة: دوسة قصيرة = تنطق الكلمة (زي الأول)، وضغطة مطولة أو سحب = تحديد.
+    // أول ما يبقى فيه تحديد، الدوسات بعده بتزوّد أو تشيل من التحديد لحد ما يتمسح.
+    const tokAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('.tok') : null; };
+    const startSel = (t) => { toggle(t, true); try { navigator.vibrate?.(25); } catch { /* ignore */ } selDrag = { last: t }; textHost.classList.add('sel-drag'); };
+    textHost.addEventListener('pointerdown', (e) => {
+      const t = e.target.closest('.tok'); if (!t || !readMode) return;
+      lpFired = false; lpX = e.clientX; lpY = e.clientY; clearTimeout(lpTimer);
+      lpTimer = setTimeout(() => {
+        lpFired = true; lpAt = Date.now(); lpTimer = null;
+        hidePop(); closeSheet(); try { window.getSelection?.().removeAllRanges(); } catch { /* ignore */ }
+        startSel(t);
+      }, 450);
+    });
+    textHost.addEventListener('pointermove', (e) => {
+      if (selDrag) { // سحب بعد الضغطة المطولة: بحدد كل كلمة بيعدي عليها
+        const t = tokAt(e.clientX, e.clientY);
+        if (t && t !== selDrag.last) { selDrag.last = t; toggle(t, true); }
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+      if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 18) { clearTimeout(lpTimer); lpTimer = null; }
+    });
+    textHost.addEventListener('pointerup', () => { clearTimeout(lpTimer); lpTimer = null; selDrag = null; textHost.classList.remove('sel-drag'); });
+    textHost.addEventListener('pointercancel', () => { clearTimeout(lpTimer); lpTimer = null; selDrag = null; textHost.classList.remove('sel-drag'); });
+    textHost.addEventListener('touchmove', (e) => { if (selDrag && e.cancelable) e.preventDefault(); }, { passive: false });
     textHost.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { clearTimeout(lpTimer); lpTimer = null; } });
-    
-    textHost.addEventListener('click', (e) => { const t = e.target.closest('.tok'); if (t && readMode && (Date.now() - lpAt < 700)) { lpFired = false; return; } if (t && readMode) { try { window.getSelection?.().removeAllRanges(); } catch { /* ignore */ } const on = !selected.has(t.dataset.w); toggle(t); try { navigator.vibrate?.(12); } catch { /* ignore */ } toast(on ? tr('scan.selected_toast') : tr('scan.unselected_toast'), 'info', 1400); if (/[\u0600-\u06FF\u0750-\u077F]/.test(t.dataset.w || '')) readWord(t, { silent: true }); return; } if (t && dragMode === null) { toggle(t); openSheet(t.dataset.w, toggle, t); } });
+    textHost.addEventListener('contextmenu', (e) => { if (readMode && e.target.closest('.tok')) e.preventDefault(); });
+
+    textHost.addEventListener('click', (e) => {
+      const t = e.target.closest('.tok');
+      if (t && readMode && (Date.now() - lpAt < 700)) { lpFired = false; return; } // الضغطة المطولة اتكفلت بالكلمة
+      if (t && readMode && selected.size) { // التحديد شغال: الدوسة بتضيف أو تشيل
+        try { window.getSelection?.().removeAllRanges(); } catch { /* ignore */ }
+        const on = !selected.has(t.dataset.w); toggle(t); try { navigator.vibrate?.(12); } catch { /* ignore */ }
+        toast(on ? tr('scan.selected_toast') : tr('scan.unselected_toast'), 'info', 1400);
+        return;
+      }
+      if (t && readMode) { readWord(t); return; } // دوسة عادية: تنطق الكلمة وتفتح تفاصيلها
+      if (t && dragMode === null) { toggle(t); openSheet(t.dataset.w, toggle, t); }
+    });
     textHost.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tok'); if (t && !readMode && e.pointerType === 'mouse') { dragMode = !selected.has(t.dataset.w); dragTok = t; dragMoved = false; toggle(t, dragMode); e.preventDefault(); } });
     textHost.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tok'); if (t && readMode) prewarm(t.dataset.w, accentNow, {}); }, { passive: true });
     textHost.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('tok')) { e.preventDefault(); e.target.click(); } });
