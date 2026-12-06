@@ -74,16 +74,21 @@ function paint(out, original, res, config) {
   box.innerHTML = `
     <p class="muted small">${esc(T('wr.yours', 'جملتك'))}</p><div class="sentence" dir="ltr">${origHtml}</div>
     <p class="muted small">${esc(T('wr.fixed', 'الجملة الصح'))}</p><div class="sentence" dir="ltr">${fixHtml}</div>`;
+  const partial = (r.leftover || []).length > 0;
   if (r.mistakes.length) {
-    box.append(h('p', { class: 'muted small' }, `${T('wr.mistakes', 'الأخطاء')} (${r.mistakes.length})`));
+    const head = partial ? T('wr.fixed_so_far', 'الأخطاء اللي اتصلحت') : T('wr.mistakes', 'الأخطاء');
+    box.append(h('p', { class: 'muted small' }, `${head} (${r.mistakes.length})`));
     for (const m of r.mistakes) {
-      const before = m.before ? m.before + ' ' : '', after = m.after ? ' ' + m.after : '';
+      // الزوج لوحده: الكلمة الغلط والصح بس، من غير أي كلمة زيادة من الجملة.
       box.append(h('div', { class: 'card' },
-        h('div', { class: 'row gap small', dir: 'ltr' }, h('span', { class: 'muted' }, before + m.wrong + after), '→', h('strong', {}, before + m.right + after)),
+        h('div', { class: 'row gap small', dir: 'ltr' }, h('span', { class: 'muted' }, m.wrong), '→', h('strong', {}, m.right)),
         h('p', { class: 'small' }, m.say),
       ));
     }
   } else box.append(h('p', {}, T('wr.none', 'الجملة سليمة، مفيش أخطاء.')));
+  if (partial) {
+    box.append(notice(T('wr.partial', 'الموديل صحح جزء من الجملة بس. الكلمات دي لسه محتاجة تصحيح: ') + r.leftover.map((x) => x.word).join('، '), 'info'));
+  }
 
   if (pr) {
     box.append(h('p', { class: 'muted small' }, T('wr.pron', 'النطق')),
