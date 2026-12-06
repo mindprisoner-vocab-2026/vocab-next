@@ -49,7 +49,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
         const b = h('button', { class: 'option', 'aria-label': tr('qr.option_aria', { n: i + 1, text: o.text || tr('qr.10') }), onclick: () => {
           if (answered) return; host.querySelectorAll('.option').forEach((x, j) => { x.disabled = true; if (q.options[j].correct) x.classList.add('right'); });
           if (!o.correct) b.classList.add('wrongpick'); done(o.correct, o.text);
-        } }, h('span', { class: 'num' }, arNum(i + 1)), o.img ? h('img', { src: o.img, alt: tr('qr.img_alt', { n: i + 1 }) }) : (o.ar ? ar(o.text) : h('span', {}, o.text)));
+        } }, h('span', { class: 'num' }, arNum(i + 1)), o.img ? h('img', { src: o.img, alt: tr('qr.img_alt', { n: i + 1 }) }) : (o.ar ? ar(o.text) : h('span', { dir: 'ltr', lang: 'en', style: 'text-align:start' }, o.text)));
         return b;
       }));
     }
