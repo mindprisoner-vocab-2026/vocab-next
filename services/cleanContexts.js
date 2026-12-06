@@ -2,7 +2,8 @@
 // المشكلة اللي اتنضفت: جمل محفوظة فيها HTML entities زي &nbsp; و&amp; و&quot;،
 // وجمل فاضية أو مكررة. التنضيف بيحصل مرة واحدة على جهاز المستخدم،
 // وبنسيب نسخة من القيم القديمة في kv تحت ctxclean:backup قبل أي تغيير.
-import { dbAll, kvGet, kvSet } from '../js/store.js';
+import { dbAll } from '../js/db.js';
+import { kvGet, kvSet } from '../js/store.js';
 
 const FLAG = 'clean:ctx:1';
 const BACKUP = 'ctxclean:backup';
