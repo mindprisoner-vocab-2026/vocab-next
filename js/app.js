@@ -222,10 +222,13 @@ async function boot() {
   setTimeout(() => import('../services/notifyCenter.js').then((m) => m.syncPrefs()).catch(() => {}), 12000);
   document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = document.getElementById('search-input'); if (i) { e.preventDefault(); i.focus(); } else location.hash = '#/'; } });
   if ('serviceWorker' in navigator) {
-    // One-time cleanup: drop any worker registered for this app that is not the current script.
+    // One-time cleanup: بنفك تسجيل أي SW واخد نطاق التطبيق ده بالظبط ومش سكربت sw.js بتاعه.
+    // مش بنلمس SW بتاع بيلد تاني على نفس الدومين (زي /prev/): نطاقه مختلف، فبيتسيب.
+    const APP_SCOPE = new URL('./', location.href).href;
+    const APP_SW = new URL('./sw.js', location.href).href;
     navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => {
       const active = r.active || r.waiting || r.installing;
-      if (active && r.scope.includes('/vocab-next/') && !String(active.scriptURL).includes('/vocab-next/sw.js')) r.unregister().catch(() => {});
+      if (active && r.scope === APP_SCOPE && String(active.scriptURL) !== APP_SW) r.unregister().catch(() => {});
     })).catch(() => {});
     let reloaded = false; const hadController = !!navigator.serviceWorker.controller; // أول تثبيت: مفيش داعي نعيد تحميل الصفحة وهي شغالة
     navigator.serviceWorker.addEventListener('controllerchange', () => {
