@@ -1,0 +1,89 @@
+// شريط «فيه نسخة جديدة»: بنكتشف التحديث بنفسنا (كل دقيقة والتطبيق مفتوح)، والمستخدم بيدوس «تحديث»
+// بدل ما يمسح كاش أو يقفل ويفتح. مفيش reload لوحده أبدًا.
+import { h } from '../js/dom.js';
+import { t } from '../js/i18n.js';
+
+const DISMISS = 'kalima:upd-dismissed';
+const BUSY_ROUTES = ['quiz', 'practice', 'review', 'challenge', 'listen', 'room', 'coach'];
+const isPrev = () => /\/prev\//.test(location.pathname); // نسخة /prev/ مالهاش شريط تحديث
+const routeName = () => (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] || 'home');
+const busy = () => BUSY_ROUTES.includes(routeName()) || !!window.__listenActive
+  || !!(document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && String(document.activeElement.value || '').length > 1);
+
+let reg = null, bar = null, shownFor = '', applied = false, reloading = false, waitingApply = false, onHash = null;
+
+async function serverVersion() {
+  try { const r = await fetch('./sw.js', { cache: 'no-store' }); if (!r.ok) return ''; const m = /VERSION\s*=\s*'([^']+)'/.exec(await r.text()); return m ? m[1] : ''; } catch { return ''; }
+}
+async function pageVersion() {
+  try { const ks = await caches.keys(); return ks.filter((k) => k.startsWith('next-'))[0] || ''; } catch { return ''; }
+}
+const dismissed = (v) => { try { return localStorage.getItem(DISMISS) === v; } catch { return false; } };
+
+function build() {
+  if (bar) return bar;
+  bar = h('div', { class: 'upd-bar', role: 'status', 'aria-live': 'polite' },
+    h('span', { class: 'upd-txt' }, t('upd.new')),
+    h('button', { class: 'upd-go', type: 'button', onclick: () => apply() }, t('upd.btn')),
+    h('button', { class: 'upd-x', type: 'button', 'aria-label': t('upd.later'), onclick: () => hide() }, '×'));
+  return bar;
+}
+function showBar(v) {
+  if (!v || dismissed(v) || shownFor === v) return;
+  shownFor = v; build();
+  bar.querySelector('.upd-txt').textContent = t('upd.new');
+  bar.querySelector('.upd-go').disabled = false;
+  if (!bar.isConnected) document.body.prepend(bar);
+  document.body.classList.add('upd-on');
+  document.documentElement.style.setProperty('--upd-h', '40px');
+}
+function hide() {
+  if (bar && bar.isConnected) bar.remove();
+  document.body.classList.remove('upd-on');
+  document.documentElement.style.removeProperty('--upd-h');
+  if (shownFor) { try { localStorage.setItem(DISMISS, shownFor); } catch { /* ignore */ } } // قفله: مش بنرجعش نزن عليه
+}
+
+function queueUntilDone() {
+  waitingApply = true;
+  if (bar) { bar.querySelector('.upd-txt').textContent = t('upd.wait'); }
+  if (!onHash) { onHash = () => { if (waitingApply && !busy()) run(); }; window.addEventListener('hashchange', onHash); }
+}
+function apply() { if (applied) return; if (busy()) { queueUntilDone(); return; } run(); }
+
+function run() {
+  if (applied) return; applied = true; waitingApply = false;
+  try { if (onHash) { window.removeEventListener('hashchange', onHash); onHash = null; } } catch { /* ignore */ }
+  if (bar) bar.querySelector('.upd-go').disabled = true;
+  const go = () => { if (reloading) return; reloading = true; try { sessionStorage.setItem('kalima:upd-reloaded', '1'); } catch { /* ignore */ } location.reload(); };
+  try { navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(go, 150)); } catch { /* ignore */ }
+  const w = reg && reg.waiting;
+  if (w) w.postMessage({ type: 'SKIP_WAITING' });
+  else if (reg) reg.update().catch(() => {});
+  setTimeout(() => { const w2 = reg && reg.waiting; if (w2) { try { w2.postMessage({ type: 'SKIP_WAITING' }); } catch { /* ignore */ } } }, 900);
+  setTimeout(go, 4500); // شبكة بطيئة أو worker مش مستني: reload واحد على أي حال
+}
+
+export async function checkForUpdate() {
+  if (isPrev()) return;
+  const [sv, pv] = await Promise.all([serverVersion(), pageVersion()]);
+  if (sv && pv && sv !== pv) showBar(sv);
+  else if (reg && reg.waiting && navigator.serviceWorker.controller) showBar(sv || 'waiting');
+}
+
+export function initUpdater(registration) {
+  if (isPrev()) return;
+  reg = registration || null;
+  if (reg) {
+    if (reg.waiting && navigator.serviceWorker.controller) checkForUpdate();
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing; if (!w) return;
+      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) checkForUpdate(); });
+    });
+    setInterval(() => { if (!document.hidden) reg.update().catch(() => {}); }, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }
+  checkForUpdate();
+  setInterval(checkForUpdate, 60000);
+  setTimeout(() => { try { sessionStorage.removeItem('kalima:upd-reloaded'); } catch { /* ignore */ } }, 9000);
+}
