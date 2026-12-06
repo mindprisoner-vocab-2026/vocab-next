@@ -62,27 +62,23 @@ main{max-width:1000px;margin:0 auto;padding:12px 14px;outline:none}
 .landing h1{font-size:1.65rem;line-height:1.35;margin:.2rem 0 .6rem;font-weight:800}
 .landing h2{font-size:1.15rem;margin:1.6rem 0 .5rem;font-weight:800}
 .landing h3{font-size:1rem;margin:1rem 0 .3rem;font-weight:800}
-.landing p,.landing li{color:#2a3242}
-:root[data-theme=dark] .landing p,:root[data-theme=dark] .landing li{color:#c9d3e4}
-.landing .lead{font-size:1.02rem;color:#3b465c}
+.landing p,.landing li{color:var(--text)}
+.landing .lead{font-size:1.02rem;color:var(--muted)}
 .landing ul{padding-inline-start:1.1rem;margin:.4rem 0}
 .landing li{margin:.25rem 0}
-.landing .cta{display:inline-flex;align-items:center;gap:8px;background:#2f5bd8;color:#fff;text-decoration:none;font-weight:800;padding:14px 22px;border-radius:14px;margin:18px 0 6px;min-height:48px}
+.landing .cta{display:inline-flex;align-items:center;gap:8px;background:var(--primary);color:var(--on-primary,#fff);text-decoration:none;font-weight:800;padding:14px 22px;border-radius:14px;margin:18px 0 6px;min-height:48px}
 .landing .cta:hover{filter:brightness(1.06)}
-.landing .cta-note{font-size:.85rem;color:#5a6475;margin:0 0 8px}
-.landing .hero{background:linear-gradient(160deg,#eef2ff,#f7f9ff);border:1px solid #e1e4ea;border-radius:18px;padding:18px 16px;margin:6px 0 10px}
-:root[data-theme=dark] .landing .hero{background:linear-gradient(160deg,#141c2e,#101725);border-color:#2a3550}
+.landing .cta-note{font-size:.85rem;color:var(--muted);margin:0 0 8px}
+.landing .hero{background:linear-gradient(160deg,var(--surface),var(--bg));border:1px solid var(--border);border-radius:18px;padding:18px 16px;margin:6px 0 10px}
 .landing .grid{display:grid;gap:10px}
 @media(min-width:700px){.landing .grid.two{grid-template-columns:1fr 1fr}}
-.landing .card2{border:1px solid #e1e4ea;border-radius:14px;padding:12px 14px;background:#fff}
-:root[data-theme=dark] .landing .card2{background:#151d2c;border-color:#2a3550}
+.landing .card2{border:1px solid var(--border);border-radius:14px;padding:12px 14px;background:var(--surface)}
 .landing .card2 b{display:block;margin-bottom:2px}
-.landing details{border:1px solid #e1e4ea;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
-:root[data-theme=dark] .landing details{background:#151d2c;border-color:#2a3550}
+.landing details{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--surface)}
 .landing summary{font-weight:700;cursor:pointer}
-.landing summary::marker{color:#2f5bd8}
-.landing .foot{border-top:1px solid #e1e4ea;margin-top:26px;padding-top:12px;font-size:.86rem;color:#5a6475;display:flex;gap:14px;flex-wrap:wrap}
-.landing .foot a{color:#2f5bd8;text-decoration:none}
+.landing summary::marker{color:var(--primary)}
+.landing .foot{border-top:1px solid var(--border);margin-top:26px;padding-top:12px;font-size:.86rem;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}
+.landing .foot a{color:var(--primary-text,var(--primary));text-decoration:none}
 .landing-mode .topbar,.landing-mode .tabs,.landing-mode #app,.landing-mode #counter,.landing-mode .offline-banner,.landing-mode #reminder{display:none!important}
 .app-mode .landing{display:none!important}
 </style>
