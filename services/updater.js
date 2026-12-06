@@ -1,7 +1,8 @@
 // شريط «فيه نسخة جديدة»: بنكتشف التحديث بنفسنا (كل دقيقة والتطبيق مفتوح)، والمستخدم بيدوس «تحديث»
 // بدل ما يمسح كاش أو يقفل ويفتح. مفيش reload لوحده أبدًا.
 import { h } from '../js/dom.js';
-import { t } from '../js/i18n.js';
+import { t, getLang } from '../js/i18n.js';
+import { CHANGELOG } from '../data/changelog.js';
 
 const DISMISS = 'kalima:upd-dismissed';
 const BUSY_ROUTES = ['quiz', 'practice', 'review', 'challenge', 'listen', 'room', 'coach'];
@@ -10,7 +11,7 @@ const routeName = () => (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] || 
 const typing = () => Date.now() - lastTyping < 4000;
 const busy = () => BUSY_ROUTES.includes(routeName()) || !!window.__listenActive || typing();
 
-let reg = null, bar = null, shownFor = '', applied = false, reloading = false, waitingApply = false, onHash = null;
+let reg = null, bar = null, shownFor = '', applied = false, reloading = false, waitingApply = false, onHash = null, onResize = null;
 let lastTyping = 0; // آخر مرة المستخدم كتب في خانة: الدوسة على «تحديث» بتشيل الفوكس، فبنفتكر إنه كان بيكتب
 
 async function serverVersion() {
@@ -21,12 +22,37 @@ async function pageVersion() {
 }
 const dismissed = (v) => { try { return localStorage.getItem(DISMISS) === v; } catch { return false; } };
 
+// آخر التحديثات الحقيقية من data/changelog.js (نفس مصدر إعلان «اللي اتغير»)، مش نص مكتوب هنا.
+const MAX_ITEMS = 5, FOLD = 3;
+function latestItems() {
+  try {
+    const e = CHANGELOG[0];
+    const lang = getLang();
+    const it = (e && e.items && (e.items[lang] || e.items.ar)) || [];
+    return it.filter((x) => typeof x === 'string' && x.trim()).slice(0, MAX_ITEMS);
+  } catch { return []; }
+}
+function syncHeight() { try { document.documentElement.style.setProperty('--upd-h', Math.round(bar.getBoundingClientRect().height) + 'px'); } catch { /* ignore */ } }
+
 function build() {
   if (bar) return bar;
+  const items = latestItems();
+  const list = h('ul', { class: 'upd-list' }, items.slice(0, FOLD).map((x) => h('li', {}, x)));
+  const more = items.length > FOLD ? h('button', {
+    class: 'upd-more', type: 'button',
+    onclick: () => {
+      const open = bar.classList.toggle('upd-open');
+      list.replaceChildren(...items.slice(0, open ? MAX_ITEMS : FOLD).map((x) => h('li', {}, x)));
+      more.textContent = open ? t('upd.less') : t('upd.more', { n: items.length - FOLD });
+      syncHeight();
+    },
+  }, t('upd.more', { n: items.length - FOLD })) : null;
   bar = h('div', { class: 'upd-bar', role: 'status', 'aria-live': 'polite' },
-    h('span', { class: 'upd-txt' }, t('upd.new')),
-    h('button', { class: 'upd-go', type: 'button', onclick: () => apply() }, t('upd.btn')),
-    h('button', { class: 'upd-x', type: 'button', 'aria-label': t('upd.later'), onclick: () => hide() }, '×'));
+    h('div', { class: 'upd-head' },
+      h('span', { class: 'upd-txt' }, t('upd.new')),
+      h('button', { class: 'upd-go', type: 'button', onclick: () => apply() }, t('upd.btn')),
+      h('button', { class: 'upd-x', type: 'button', 'aria-label': t('upd.later'), onclick: () => hide() }, '×')),
+    items.length ? h('div', { class: 'upd-body' }, list, more) : null);
   return bar;
 }
 function showBar(v) {
@@ -36,7 +62,8 @@ function showBar(v) {
   bar.querySelector('.upd-go').disabled = false;
   if (!bar.isConnected) document.body.prepend(bar);
   document.body.classList.add('upd-on');
-  document.documentElement.style.setProperty('--upd-h', '40px');
+  syncHeight();
+  if (!onResize) { onResize = () => syncHeight(); window.addEventListener('resize', onResize); }
 }
 function hide() {
   if (bar && bar.isConnected) bar.remove();
