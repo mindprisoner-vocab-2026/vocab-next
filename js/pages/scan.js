@@ -10,6 +10,7 @@ import { openAddToList } from '../../components/addToList.js';
 import { toast } from '../../components/toast.js';
 import { isOnline } from '../../services/network.js';
 import { kUrl } from '../../services/proxy.js';
+import { loadFreq, rankOf, STOP as WP_STOP } from '../../services/wordPicker.js';
 import { signedIn, accessToken } from '../../services/community.js';
 import { normalizeTerm, arNum } from '../utils.js';
 import { translateToArabic, translateToEnglish } from '../../services/translationService.js';
@@ -975,18 +976,42 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   };
   const docWords = () => (String(lastText || '').toLowerCase().match(/[a-zäöüß']{3,}/g) || []);
   const sentenceOf = (w) => docSentences().find((x) => new RegExp('\\b' + esc(w) + '\\b', 'i').test(x)) || '';
-  function pickHardWords(n) {
+  // الصعوبة من قوائم التكرار (FrequencyWords): الكلمة النادرة = صعبة، والمشتركة تتشال خالص.
+  // لو القائمة مش متاحة (أول مرة أوفلاين) بنرجع للطريقة القديمة (طول + تكرار).
+  async function pickHardWords(n) {
     const counts = new Map();
     for (const w of docWords()) counts.set(w, (counts.get(w) || 0) + 1);
-    const scored = [...counts.entries()].filter(([w]) => w.length >= 5)
-      .map(([w, c]) => ({ w, s: w.length * 1.6 - c * 1.2 })).sort((a, b) => b.s - a.s);
-    return scored.slice(0, n).map((x) => x.w);
+    let freq = null; try { freq = await loadFreq(); } catch { freq = null; }
+    if (!freq || !freq.size) {
+      const scored = [...counts.entries()].filter(([w]) => w.length >= 5)
+        .map(([w, c]) => ({ w, s: w.length * 1.6 - c * 1.2 })).sort((a, b) => b.s - a.s);
+      return scored.slice(0, n).map((x) => x.w);
+    }
+    const out = [];
+    for (const [w, c] of counts) {
+      if (w.length < 5 || STOP.has(w) || WP_STOP.has(w)) continue; // حد أدنى للطول + كلمات وظيفية/شائعة
+      if (c < 1) continue;
+      const r = rankOf(freq, w);
+      if (r && r <= 2000) continue;                        // من أشيع 2000 كلمة: مش صعبة، تتشال
+      if (!r && w.length < 6) continue;                    // مش في القائمة وقصيرة: غالبًا تصريف عادي
+      const rarity = r ? Math.log10(r) - 3 : 1.4;          // 2001 → 0.3 … 20000 → 1.3، ومش موجودة → 1.4
+      out.push({ w, s: rarity * 10 + Math.min(5, w.length - 5) * 0.4 + Math.min(4, c - 1) * 0.15 });
+    }
+    out.sort((a, b) => b.s - a.s);
+    const picked = []; const stems = new Set();
+    for (const x of out) {
+      const st = x.w.replace(/(ies|es|s|ed|ing|d)$/, '');
+      if (stems.has(st)) continue;
+      stems.add(st); picked.push(x.w);
+      if (picked.length >= n) break;
+    }
+    return picked;
   }
   const closePanel = () => { clear(docPanel); docPanel.hidden = true; };
   const panelHead = (title) => { clear(docPanel); docPanel.hidden = false; docPanel.append(h('div', { class: 'doc-panel-head' }, h('strong', {}, title), h('button', { class: 'btn small', type: 'button', onclick: closePanel }, tr('common.cancel')))); return docPanel; };
 
   async function actExplain() {
-    const words = selected.size ? [...selected] : pickHardWords(6);
+    const words = selected.size ? [...selected] : await pickHardWords(6);
     if (!words.length) { toast(tr('doc.no_words'), 'info'); return; }
     panelHead(tr('doc.explain'));
     const box = h('div', { class: 'doc-list' }); docPanel.append(box);
@@ -1023,7 +1048,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   }
 
   async function actQuestions() {
-    const cands = pickHardWords(14);
+    const cands = await pickHardWords(14);
     const qs = [];
     for (const w of cands) {
       if (qs.length >= 5) break;
@@ -1062,8 +1087,8 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     }
   }
 
-  function actHardWords() {
-    const ws = pickHardWords(12);
+  async function actHardWords() {
+    const ws = await pickHardWords(12);
     if (!ws.length) { toast(tr('doc.no_words'), 'info'); return; }
     clearSel();
     for (const w of ws) { const t = textHost.querySelector('.tok[data-w="' + CSS.escape(w) + '"]'); if (t) toggle(t, true); }
