@@ -7,6 +7,7 @@ const L = (ar, en) => (uiLang() === 'ar' ? ar : en);
 let sheet = null, simStop = null, onEsc = null;
 
 const close = () => {
+  stopPreviews();
   if (simStop) { try { simStop(); } catch { /* ignore */ } simStop = null; }
   if (sheet) { sheet.remove(); sheet = null; }
   if (onEsc) { document.removeEventListener('keydown', onEsc); onEsc = null; }
@@ -20,15 +21,35 @@ async function setDefault(shapeId, id) {
   try { const m = await import('../js/store.js'); const v = (await m.kvGet('atomDepict')) || {}; v[shapeId] = id; await m.kvSet('atomDepict', v); } catch { /* ignore */ }
 }
 
+let previews = [];
+function stopPreviews() { for (const s of previews) { try { s.stop(); } catch { /* ignore */ } } previews = []; }
+
+// معاينة حقيقية: بنشغّل المحاكاة نفسها في كانفس صغير ثانية واحدة وبنوقفها على أول لقطة
+async function runPreviews(shapeId, canvases) {
+  stopPreviews();
+  const mod = await DEPICTIONS[shapeId].sim();
+  for (let i = 0; i < canvases.length; i++) {
+    if (!canvases[i].isConnected) return;
+    try { previews.push(mod.mount(canvases[i], DEPICTIONS[shapeId].items[i].id, { mini: true })); } catch { /* ignore */ }
+    await new Promise((r) => setTimeout(r, 260));
+  }
+  setTimeout(() => { stopPreviews(); }, 900);
+}
+
 function listView(body, shapeId, def) {
   const d = DEPICTIONS[shapeId]; if (!d) return;
+  stopPreviews();
+  const canvases = [];
   body.replaceChildren(...d.items.map((it) => {
     const isDef = def === it.id;
+    const cv = h('canvas', { class: 'dep-tile-cv', width: '92', height: '92', 'aria-hidden': 'true' });
+    canvases.push(cv);
     return h('button', { class: 'dep-card' + (isDef ? ' is-default' : ''), type: 'button', onclick: () => openSim(shapeId, it) },
-      h('span', { class: 'dep-tile', style: `--c:${it.color}` }, h('span', { class: 'dep-tile-dot' })),
+      h('span', { class: 'dep-tile', style: `--c:${it.color}` }, cv),
       h('span', { class: 'dep-txt' }, h('span', { class: 'dep-name' }, depName(it)), h('span', { class: 'dep-desc' }, depDesc(it))),
       isDef ? h('span', { class: 'dep-badge' }, L('الافتراضي', 'Default')) : h('span', { class: 'dep-go', 'aria-hidden': 'true' }, '‹'));
   }));
+  runPreviews(shapeId, canvases).catch(() => {});
 }
 
 async function openSim(shapeId, it) {
