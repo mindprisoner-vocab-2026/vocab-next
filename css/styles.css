@@ -1493,3 +1493,5 @@ body.dep-open{overflow:hidden}
 body.atom-lock .topbar { display: none; }
 body.atom-lock .tabs { display: none; }
 .atom-wrap.immersive { z-index: 200; }
+/* في الكارت (مش وضع الغمر) الزرار بيقع جنب «ادخل العالم» فبنطلعه فوقه */
+.atom-wrap:not(.immersive) .atom-depbtn { inset-block-end: calc(max(.7rem, env(safe-area-inset-bottom)) + 5.6rem); }
