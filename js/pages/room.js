@@ -1,5 +1,7 @@
 // غرفة صوت: المكالمة بين الأجهزة مباشرة (WebRTC) + مستند مشترك يفتحه الكل في نفس الوقت.
-// التحذيرات الأربعة بتظهر قبل الدخول، بكلام واضح مش هامش صغير.
+// التحذيرات بتظهر قبل الدخول، بكلام واضح مش هامش صغير.
+// الشكل: شريط علوي (اسم الغرفة/العدد/الأدمن/نوعها) + شبكة مشاركين بدواير بتتحرك مع الكلام
+// + تابين (شات / اللي جوه) + شريط تحكم ثابت تحت.
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
 import * as C from '../../services/community.js';
@@ -12,6 +14,7 @@ import { attachWordTools } from '../../components/wordTap.js';
 const AUDIO = new Map(); // userId -> audio element
 
 const WARNINGS = () => ['rm.w1', 'rm.w2', 'rm.w3', 'rm.w4', 'rm.w5'].map((k) => t(k));
+const first = (name) => { const s = String(name || '').trim(); return s ? s[0] : '؟'; };
 
 const cleanUp = () => { for (const a of AUDIO.values()) a.remove(); AUDIO.clear(); };
 let active = null; // الغرفة المفتوحة، عشان نقفلها لو المستخدم خرج من الشاشة
@@ -59,40 +62,108 @@ export async function render(host, { params }) {
   );
 
   let ctrl = null;
-  let live = null;
-  let noMic = false; // لو الميكروفون اتقفل، الرسالة تفضل تقول كده حتى بعد ما الغرفة تتوصل
+  let noMic = false;
 
   function enter() {
     clear(root);
-    const people = h('div', { class: 'row gap wrap' }, h('span', { class: 'badge' }, t('rm.only_you')));
-    const docTitle = h('div', { class: 'muted small' }, t('rm.shared_doc'));
-    const docBody = h('div', { style: 'white-space:pre-wrap; max-height:40vh; overflow:auto; margin-top:.5rem' }, h('span', { class: 'muted small' }, t('rm.pick_or_wait')));
-    attachWordTools(docBody); // اضغط مطوّل على أي كلمة في المستند تطلع معناها
-    let applyingRemote = false;
-    let lastSent = 0;
-    const docPanel = h('div', { class: 'card', style: 'margin-top:.8rem' }, docTitle);
-    const statusLine = h('p', { class: 'muted small' }, t('rm.prep_mic'));
-    const micBtn = h('button', { class: 'btn', onclick: () => {
-      const muted = micBtn.dataset.muted === '1';
-      micBtn.dataset.muted = muted ? '0' : '1';
-      micBtn.textContent = muted ? t('rm.mute') : t('rm.unmute');
-      if (ctrl) ctrl.mute(!muted);
-    } }, t('rm.mute'));
-    micBtn.dataset.muted = '0';
-    let pubStop = null; // بتتظبط لما الغرفة تبقى عامة، عشان الإعلان يتشال مع الخروج
-    const hang = () => { try { if (pubStop) pubStop(); } catch { /* اتقفل */ } try { if (active) active.leave(); } catch { /* اتقفل */ } active = null; cleanUp(); };
-    const leaveBtn = h('button', { class: 'btn danger', onclick: () => { hang(); location.hash = '#/friends'; } }, t('rm.leave'));
-    const linkBtn = h('button', { class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(location.href); toast(t('rm.link_copied'), 'success'); } catch { prompt(t('rm.copy_prompt'), location.href); } } }, t('rm.link'));
-    // ---- الشات: رسايل نصية ورسايل صوتية على نفس قناة الغرفة (مفيش سيرفر زيادة ومفيش تسجيل عند حد) ----
     const myName = me.display_name || me.username || '';
+    const myAt = Date.now(); // أول واحد في الغرفة هو الأدمن، وبعده اللي بعده
+
+    // ---------- حالة المشاركين ----------
+    let lastPeers = [];
+    const speaking = new Map(); // id -> bool
+    const mutedMap = new Map(); // id -> bool
+    const hands = new Map(); // id -> bool
+    let myMuted = false;
+    let myHand = false;
+
+    // ---------- تحليل الصوت: الإطار بيتحرك مع الكلام ----------
+    let AC = null;
+    const an = new Map(); // id -> { node, data }
+    const attach = (id, stream) => {
+      try {
+        if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+        if (AC.state === 'suspended') AC.resume().catch(() => {});
+        const src = AC.createMediaStreamSource(stream);
+        const node = AC.createAnalyser();
+        node.fftSize = 512;
+        src.connect(node);
+        an.set(id, { node, data: new Uint8Array(node.frequencyBinCount) });
+      } catch { /* المتصفح مش مساعد */ }
+    };
+    const levelOf = (id) => {
+      const rec = an.get(id);
+      if (!rec) return 0;
+      try { rec.node.getByteFrequencyData(rec.data); } catch { return 0; }
+      let s = 0;
+      for (let i = 0; i < rec.data.length; i++) s += rec.data[i];
+      return s / rec.data.length / 255;
+    };
+
+    // ---------- شريط علوي ----------
+    const topCount = h('span', { class: 'badge' }, t('rm.only_you'));
+    const topAdmin = h('span', { class: 'badge' }, t('rm.admin') + ': —');
+    const topType = h('span', { class: 'badge' }, t('rm.private'));
+    const linkBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(location.href); toast(t('rm.link_copied'), 'success'); } catch { prompt(t('rm.copy_prompt'), location.href); } } }, [icon('share'), ' ' + t('rm.link')]);
+    const leaveBtnTop = h('button', { class: 'btn danger', type: 'button', onclick: () => leaveNow() }, t('rm.leave'));
+
+    // ---------- شبكة المشاركين ----------
+    const stage = h('div', { class: 'room-stage' });
+    const statusLine = h('p', { class: 'room-status', role: 'status' }, t('rm.s_connecting'));
+
+    const tile = (p) => {
+      const isMe = p.id === me.id;
+      const sp = !!speaking.get(p.id);
+      const mu = !!mutedMap.get(p.id);
+      const hd = !!hands.get(p.id);
+      const avatar = h('div', { class: 'room-avatar' + (sp ? ' speaking' : '') }, first(p.name));
+      if (mu) avatar.append(h('span', { class: 'room-badge-mic', title: t('rm.muted_badge') }, icon('mic-off')));
+      if (hd) avatar.append(h('span', { class: 'room-badge-hand', title: t('rm.hand') }, '✋'));
+      return h('div', { class: 'room-person' + (isMe ? ' me' : '') },
+        avatar,
+        h('div', { class: 'room-pname' }, (p.name || t('rm.friend')) + (isMe ? ' · ' + t('rm.you') : '')),
+        h('div', { class: 'room-pstate muted small' }, sp ? t('rm.speaking') : (mu ? t('rm.muted_badge') : (p.live ? t('rm.connected') : t('rm.connecting_peer')))));
+    };
+
+    const drawStage = () => {
+      clear(stage);
+      const list = [{ id: me.id, name: myName, live: true, state: 'connected' }, ...lastPeers];
+      for (const p of list) stage.append(tile(p));
+      topCount.textContent = list.length > 1 ? t('rm.in_room', { n: list.length }) : t('rm.only_you');
+      // الأدمن = أقدم واحد في الغرفة
+      const times = [{ id: me.id, name: myName, at: myAt }, ...lastPeers.map((p) => ({ id: p.id, name: p.name, at: p.at || 0 }))];
+      const admin = times.filter((x) => x.at).sort((a, b) => a.at - b.at)[0];
+      topAdmin.textContent = t('rm.admin') + ': ' + ((admin && admin.name) || '—');
+      // الحالة: مفيش حد / الاتصال ضعيف / الصوت واصل
+      const weak = lastPeers.some((p) => p.state === 'disconnected' || p.state === 'failed');
+      statusLine.textContent = noMic ? t('rm.s_nomic')
+        : weak ? t('rm.sound_weak')
+        : lastPeers.length ? t('rm.s_online')
+        : t('rm.alone');
+      drawPeople();
+    };
+
+    // ---------- التابات: شات / اللي جوه ----------
+    const tabChat = h('button', { class: 'room-tab active', type: 'button', role: 'tab', 'aria-selected': 'true' }, t('rm.chat'));
+    const tabPeople = h('button', { class: 'room-tab', type: 'button', role: 'tab', 'aria-selected': 'false' }, t('rm.people'));
+    const chatPanel = h('div', { class: 'card room-panel' });
+    const peoplePanel = h('div', { class: 'card room-panel', hidden: true });
+    const showTab = (which) => {
+      const isChat = which === 'chat';
+      tabChat.classList.toggle('active', isChat); tabPeople.classList.toggle('active', !isChat);
+      tabChat.setAttribute('aria-selected', String(isChat)); tabPeople.setAttribute('aria-selected', String(!isChat));
+      chatPanel.hidden = !isChat; peoplePanel.hidden = isChat;
+      if (!isChat) drawPeople();
+    };
+    tabChat.addEventListener('click', () => showTab('chat'));
+    tabPeople.addEventListener('click', () => showTab('people'));
+
+    // ---------- الشات ----------
     const chatList = h('div', { class: 'room-chat', role: 'log', 'aria-live': 'polite' });
     const chatIn = h('textarea', { class: 'input', rows: '1', placeholder: t('rm.chat_ph'), 'aria-label': t('rm.chat_ph'), style: 'min-height:42px;resize:vertical' });
     const vnBtn = h('button', { class: 'btn', type: 'button' }, t('rm.vn_record'));
     const sendBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => sendChat() }, t('rm.send'));
-    const chatPanel = h('div', { class: 'card', style: 'margin-top:.8rem' },
-      h('strong', {}, t('rm.chat')),
-      chatList,
-      h('div', { class: 'row gap', style: 'margin-top:.5rem;align-items:flex-start' }, chatIn, vnBtn, sendBtn));
+    chatPanel.append(chatList, h('div', { class: 'row gap', style: 'margin-top:.5rem;align-items:flex-start' }, chatIn, vnBtn, sendBtn));
     const atBottom = () => { try { chatList.scrollTop = chatList.scrollHeight; } catch { /* مش مشكلة */ } };
     const bubble = (who, mine) => h('div', { class: 'room-msg' + (mine ? ' mine' : '') }, h('span', { class: 'room-who' }, who || t('rm.friend')));
     function sendChat() {
@@ -116,6 +187,7 @@ export async function render(host, { params }) {
       chatList.append(b); atBottom();
     }
     chatIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
+
     // رسالة صوتية: من 1 لـ60 ثانية، بتتبعت على نفس القناة، ومفيش أي تسجيل بيتخزن عند حد.
     let rec = null; let chunks = []; let recAt = 0; let recTimer = 0;
     const toB64 = (blob) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result || '').split(',')[1] || ''); fr.readAsDataURL(blob); });
@@ -145,7 +217,71 @@ export async function render(host, { params }) {
       recTimer = setTimeout(() => { if (rec && rec.state === 'recording') rec.stop(); }, 60000);
     }
     vnBtn.addEventListener('click', toggleRec);
-    // ---- غرفة عامة: بتعلن نفسها في قناة lobby، وأي حد عنده حساب يقدر يسمع ----
+
+    // ---------- تاب «اللي جوه» ----------
+    const drawPeople = () => {
+      clear(peoplePanel);
+      const list = [{ id: me.id, name: myName, live: true }, ...lastPeers];
+      const times = [{ id: me.id, name: myName, at: myAt }, ...lastPeers.map((p) => ({ id: p.id, name: p.name, at: p.at || 0 }))];
+      const admin = times.filter((x) => x.at).sort((a, b) => a.at - b.at)[0];
+      for (const p of list) {
+        const isAdmin = admin && admin.id === p.id;
+        const mu = p.id === me.id ? myMuted : !!mutedMap.get(p.id);
+        peoplePanel.append(h('div', { class: 'room-pline' },
+          h('span', { class: 'room-pname' }, (p.name || t('rm.friend')) + (p.id === me.id ? ' · ' + t('rm.you') : '')),
+          isAdmin ? h('span', { class: 'badge' }, t('rm.admin')) : null,
+          h('span', { class: 'badge' }, mu ? t('rm.muted_badge') : t('rm.listening')),
+          hands.get(p.id) ? h('span', { class: 'badge' }, '✋') : null));
+      }
+    };
+
+    // ---------- الشريط السفلي ----------
+    const micBtn = h('button', { class: 'room-act', type: 'button', 'aria-pressed': 'false' }, [icon('mic'), h('span', {}, t('rm.mute'))]);
+    const setMicUi = () => {
+      micBtn.classList.toggle('off', myMuted);
+      micBtn.setAttribute('aria-pressed', String(myMuted));
+      micBtn.replaceChildren(icon(myMuted ? 'mic-off' : 'mic'), h('span', {}, myMuted ? t('rm.unmute') : t('rm.mute')));
+    };
+    micBtn.addEventListener('click', () => {
+      myMuted = !myMuted;
+      mutedMap.set(me.id, myMuted);
+      if (ctrl) ctrl.mute(myMuted);
+      ctrl && ctrl.send({ t: 'mute', on: myMuted });
+      setMicUi(); drawStage();
+    });
+    const handBtn = h('button', { class: 'room-act', type: 'button', 'aria-pressed': 'false' }, ['✋', h('span', {}, t('rm.hand'))]);
+    handBtn.addEventListener('click', () => {
+      myHand = !myHand;
+      hands.set(me.id, myHand);
+      handBtn.classList.toggle('on', myHand);
+      handBtn.setAttribute('aria-pressed', String(myHand));
+      handBtn.replaceChildren('✋', h('span', {}, myHand ? t('rm.hand_down') : t('rm.hand')));
+      ctrl && ctrl.send({ t: 'hand', up: myHand });
+      drawStage();
+    });
+    const REACTS = ['👏', '❤️', '😄', '👍'];
+    const reactRow = h('div', { class: 'room-reacts', hidden: true }, ...REACTS.map((e) => h('button', { class: 'btn', type: 'button', onclick: () => { reactRow.hidden = true; ctrl && ctrl.send({ t: 'react', e }); showReact(me.id, e); } }, e)));
+    const reactBtn = h('button', { class: 'room-act', type: 'button', 'aria-expanded': 'false' }, ['✨', h('span', {}, t('rm.react'))]);
+    reactBtn.addEventListener('click', () => { reactRow.hidden = !reactRow.hidden; reactBtn.setAttribute('aria-expanded', String(!reactRow.hidden)); });
+    const leaveBtn = h('button', { class: 'room-act danger', type: 'button', onclick: () => leaveNow() }, [icon('x'), h('span', {}, t('rm.leave'))]);
+
+    const showReact = (id, e) => {
+      const el = [...stage.querySelectorAll('.room-person')][[me.id, ...lastPeers.map((p) => p.id)].indexOf(id)];
+      if (!el) return;
+      const b = h('div', { class: 'room-react-pop' }, e);
+      el.append(b);
+      setTimeout(() => { try { b.remove(); } catch { /* راح */ } }, 1600);
+    };
+
+    // ---------- المستند المشترك ----------
+    const docTitle = h('div', { class: 'muted small' }, t('rm.shared_doc'));
+    const docBody = h('div', { style: 'white-space:pre-wrap; max-height:32vh; overflow:auto; margin-top:.5rem' }, h('span', { class: 'muted small' }, t('rm.pick_or_wait')));
+    attachWordTools(docBody);
+    const docPanel = h('details', { class: 'card', style: 'margin-top:.8rem' }, h('summary', {}, t('rm.shared_doc')), docTitle);
+    let applyingRemote = false;
+    let lastSent = 0;
+
+    // ---------- كارت الغرفة العامة ----------
     let pub = null;
     const pubWarn = h('div', { class: 'notice', hidden: true }, t('rm.pub_warn'));
     const pubLine = h('p', { class: 'muted small', role: 'status' }, t('rm.pub_hint'));
@@ -155,6 +291,7 @@ export async function render(host, { params }) {
       pubStop = null; pubWarn.hidden = true;
       pubBtn.textContent = t('rm.pub_make'); pubBtn.classList.remove('danger');
       pubLine.textContent = t('rm.pub_hint');
+      topType.textContent = t('rm.private');
     };
     pubBtn.addEventListener('click', async () => {
       if (pub) { stopPub(); return; }
@@ -164,7 +301,7 @@ export async function render(host, { params }) {
       pub = openLobby({
         token: access,
         roomKey: lk,
-        room: { slug: room, name: t('rm.pub_name', { n: myName || t('rm.friend') }), owner: myName || '', count: (ctrl ? ctrl.peers().length : 0) + 1 },
+        room: { slug: room, name: t('rm.pub_name', { n: myName || t('rm.friend') }), owner: myName || '', count: lastPeers.length + 1 },
         onStatus: (s) => { if (s === 'denied' || s === 'fail') { stopPub(); pubLine.textContent = t('rm.pub_fail'); } },
       });
       pubStop = stopPub;
@@ -172,54 +309,55 @@ export async function render(host, { params }) {
       pubBtn.textContent = t('rm.pub_stop');
       pubBtn.classList.add('danger');
       pubLine.textContent = t('rm.pub_on');
+      topType.textContent = t('rm.public');
     });
     const publicPanel = h('div', { class: 'card', style: 'margin-top:.8rem' },
       h('strong', {}, t('rm.pub_title')), pubLine,
       h('div', { class: 'row gap wrap', style: 'margin-top:.4rem' }, pubBtn, h('a', { class: 'btn', href: '#/rooms' }, t('rm.pub_browse'))),
       pubWarn);
 
+    let pubStop = null; // بتتظبط لما الغرفة تبقى عامة، عشان الإعلان يتشال مع الخروج
+    const hang = () => {
+      try { if (pubStop) pubStop(); } catch { /* اتقفل */ }
+      try { if (active) active.leave(); } catch { /* اتقفل */ }
+      try { if (AC && AC.state !== 'closed') AC.close(); } catch { /* اتقفل */ }
+      active = null; cleanUp();
+    };
+    const leaveNow = () => { hang(); location.hash = '#/friends'; };
+
+    const live = h('section', { class: 'room-live' },
+      h('header', { class: 'room-top' },
+        h('div', { class: 'room-top-main' },
+          h('h1', { class: 'room-name' }, [icon('users'), ' ' + t('rm.title').trim()]),
+          h('div', { class: 'room-meta' }, topCount, topType, topAdmin)),
+        h('div', { class: 'row gap wrap' }, linkBtn, leaveBtnTop)),
+      stage,
+      statusLine,
+      h('div', { class: 'room-tabs', role: 'tablist' }, tabChat, tabPeople),
+      chatPanel,
+      peoplePanel,
+      docPanel,
+      publicPanel,
+      reactRow,
+      h('div', { class: 'room-bar' }, micBtn, handBtn, reactBtn, leaveBtn),
+    );
+    root.append(live);
+    drawStage();
+
     const onGone = () => hang();
     window.addEventListener('pagehide', onGone);
     window.addEventListener('hashchange', onGone, { once: true });
-
-    live = h('section', {},
-      h('div', { class: 'row between wrap' }, h('h1', {}, [icon('users'), ' ' + t('rm.title').trim()]), h('div', { class: 'row gap' }, linkBtn, micBtn, leaveBtn)),
-      notice(t('rm.warn_short'), 'warn'),
-      statusLine,
-      people,
-      publicPanel,
-      docPanel,
-      chatPanel,
-    );
-    root.append(live);
-
-    const drawPeers = (list) => {
-      clear(people);
-      people.append(h('span', { class: 'badge' }, list.length ? t('rm.in_room', { n: list.length + 1 }) : t('rm.only_you')));
-      for (const p of list) {
-        people.append(h('div', { class: 'card', style: 'padding:.5rem .7rem; min-width:7rem' },
-          h('strong', {}, p.name || t('rm.friend')),
-          h('div', { class: 'muted small' }, p.live ? t('rm.connected') : t('rm.connecting_peer'))));
-      }
-      // الغرفة العامة: العدد في القايمة بيتحدّث، والسقف ١٢ — لو زاد بنخرج بكلام واضح.
-      if (pub) { try { pub.update({ count: list.length + 1 }); } catch { /* عرض بس */ } }
-      if (list.length + 1 > PUB_CAP) {
-        toast(t('rm.pub_full_warn', { n: list.length + 1 }), 'error');
-        hang();
-        location.hash = '#/rooms';
-      }
-    };
 
     try {
       ctrl = joinVoiceRoom({
         room,
         me: me.id,
-        name: me.display_name || me.username || '',
+        name: myName,
         token: access,
         roomKey,
-        onPeers: drawPeers,
+        onPeers: (list) => { lastPeers = list; drawStage(); },
         onStatus: (s) => {
-          if (s === 'no-mic') { noMic = true; micBtn.disabled = true; micBtn.textContent = t('rm.listen_only'); micBtn.dataset.muted = '1'; }
+          if (s === 'no-mic') { noMic = true; myMuted = true; mutedMap.set(me.id, true); setMicUi(); }
           statusLine.textContent = s === 'denied' ? t('rm.s_denied')
             : s === 'no-mic' ? t('rm.s_nomic')
             : s === 'online' ? (noMic ? t('rm.s_online_nomic') : t('rm.s_online'))
@@ -228,11 +366,14 @@ export async function render(host, { params }) {
         onData: (d) => {
           if (d.t === 'doc' && d.id) {
             docTitle.textContent = t('rm.shared_doc_t', { t: d.title || '' });
-            showDoc(d.id); // الأول المستند نفسه، وبعدين التنبيه: لو التنبيه فشل المستند يفتح برضه
+            showDoc(d.id);
             try { toast(t('rm.shared_toast', { who: d.name || t('rm.someone') }), 'info'); } catch { /* التنبيه مش أساسي */ }
           }
           if (d.t === 'chat' && typeof d.text === 'string') addText(d);
           if (d.t === 'vn' && typeof d.data === 'string') addVoice(d);
+          if (d.t === 'mute' && d.from) { mutedMap.set(d.from, !!d.on); drawStage(); }
+          if (d.t === 'hand' && d.from) { hands.set(d.from, !!d.up); drawStage(); }
+          if (d.t === 'react' && d.e) showReact(d.from, d.e);
           if (d.t === 'pos' && typeof d.r === 'number') {
             const max = docBody.scrollHeight - docBody.clientHeight;
             if (max > 0) { applyingRemote = true; docBody.scrollTop = Math.max(0, Math.min(1, d.r)) * max; setTimeout(() => { applyingRemote = false; }, 150); }
@@ -243,10 +384,22 @@ export async function render(host, { params }) {
           if (!a) { a = h('audio', { autoplay: true, playsinline: true }); a.style.display = 'none'; document.body.append(a); AUDIO.set(id, a); }
           a.srcObject = stream;
           a.play().catch(() => toast(t('rm.tap_audio'), 'info'));
+          attach(id, stream);
         },
       });
       active = ctrl;
     } catch (e) { statusLine.textContent = t('rm.open_fail', { m: ((e && e.message) || '').slice(0, 60) }); return; }
+
+    // الصوت بتاعي كمان بيتحلّل، عشان دايرتي تتحرك لما أتكلم.
+    try { const ls = ctrl.localStream && ctrl.localStream(); if (ls) attach(me.id, ls); } catch { /* مفيش مايك */ }
+    setInterval(() => {
+      let changed = false;
+      for (const id of an.keys()) {
+        const v = levelOf(id) > 0.055;
+        if (!!speaking.get(id) !== v) { speaking.set(id, v); changed = true; }
+      }
+      if (changed) drawStage();
+    }, 220);
 
     // المستند المشترك: أي حد يعرض مستند، الكل يشوفه، والسكرول بيمشي مع اللي بيحركه.
     async function showDoc(id) {
