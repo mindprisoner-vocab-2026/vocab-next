@@ -50,6 +50,8 @@ export async function openPdfOriginal(file, opts = {}) {
       const page = await doc.getPage(i);
       const width = Math.max(240, Math.min(stage.clientWidth - 20 || 360, 1200));
       const vp1 = page.getViewport({ scale: 1 });
+      // الصندوق بياخد نسبة الصفحة بالظبط، فمفيش صفحة بتطلع فوق اللي بعدها ولا صورة داخلة في نص تاني.
+      box.style.aspectRatio = vp1.width + ' / ' + vp1.height;
       const vp = page.getViewport({ scale: width / vp1.width });
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const c = h('canvas', { class: 'po-canvas' });
@@ -71,7 +73,14 @@ export async function openPdfOriginal(file, opts = {}) {
     const data = new Uint8Array(await file.arrayBuffer());
     doc = await m.getDocument({ data, isEvalSupported: false, useSystemFonts: true }).promise;
     if (closed) return null;
-    for (let i = 1; i <= doc.numPages; i++) canvases.push(h('div', { class: 'po-page', 'data-n': String(i) }, h('div', { class: 'po-skel' }, tr('orig.loading'))));
+    const p1 = await doc.getPage(1).catch(() => null);
+    const v1 = p1 ? p1.getViewport({ scale: 1 }) : null;
+    const ar = v1 ? v1.width + ' / ' + v1.height : '';
+    for (let i = 1; i <= doc.numPages; i++) {
+      const box = h('div', { class: 'po-page', 'data-n': String(i) }, h('div', { class: 'po-skel' }, tr('orig.loading')));
+      if (ar) box.style.aspectRatio = ar; // ارتفاع الصفحة من أول لحظة، فالصفحات مابتنطش ولا تتراكب
+      canvases.push(box);
+    }
     stage.append(...canvases);
     label();
     io = new IntersectionObserver((entries) => { for (const e of entries) if (e.isIntersecting) render(Number(e.target.dataset.n)); }, { root: stage, rootMargin: '600px 0px' });
