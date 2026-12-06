@@ -7,7 +7,13 @@ const PREFIX = 'tts3:';
 const CAP = 120; // أقصى عدد مقاطع محفوظة على الجهاز (المقطع ≈ ١٥ كيلوبايت)
 const MEM = new Map();
 const OK = { ar: 'ar', de: 'de', en: 'en' };
-export const remoteLang = (lang) => OK[String(lang || '').split('-')[0].toLowerCase()] || '';
+// كود اللغة لوحده (en) أو مع لهجة (en-GB): دي أصوات جوجل المتاحة. أي حاجة تانية بترجع ''.
+export const remoteLang = (lang) => {
+  const m = /^([a-z]{2})(?:-([a-z]{2}))?$/i.exec(String(lang || '').trim());
+  if (!m) return '';
+  const b = m[1].toLowerCase(); if (!OK[b]) return '';
+  return m[2] ? b + '-' + m[2].toUpperCase() : b;
+};
 const norm = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 200);
 const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + '-' + s.length.toString(36); };
 const keyOf = (l, t) => PREFIX + l + ':' + hash(t);
