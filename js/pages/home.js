@@ -148,7 +148,7 @@ export async function render(host) {
     const C = await import('../../services/community.js');
     const av = (p) => h('span', { class: 'k-av' }, p?.avatar_img ? h('img', { src: p.avatar_img, alt: '', style: 'width:100%;height:100%;border-radius:50%;object-fit:cover' }) : (p?.avatar || '🙂'));
     if (!C.signedIn()) { socialHost.append(h('strong', {}, tr('home.60')), h('p', { class: 'muted small' }, tr('home.61')), h('a', { class: 'btn primary', href: '#/friends' }, tr('home.62'))); return; }
-    (async () => { try { const P = await import('../../services/push.js'); const { getAllStates, isDueState } = await import('../store.js'); const st = await getAllStates(); await P.syncReviewMeta(st.filter((x) => isDueState(x)).length); } catch { /* optional */ } })();
+    (async () => { try { const P = await import('../../services/push.js'); await P.syncReviewMeta(); } catch { /* optional */ } })();
     const [fo, ev] = await Promise.all([C.following(), C.feed()]);
     const strip = h('div', { class: 'social-strip' }, h('a', { class: 'add', href: '#/friends' }, h('span', { class: 'k-av' }, '+'), tr('home.63')));
     for (const x of fo.slice(0, 12)) strip.append(h('a', { href: '#/friends' }, av(x.profile), (x.profile.display_name || x.profile.username).slice(0, 10)));
