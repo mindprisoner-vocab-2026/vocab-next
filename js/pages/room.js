@@ -374,6 +374,7 @@ export async function render(host, { params }) {
           if (d.t === 'vn' && typeof d.data === 'string') addVoice(d);
           if (d.t === 'mute' && d.from) { mutedMap.set(d.from, !!d.on); drawStage(); }
           if (d.t === 'hand' && d.from) { hands.set(d.from, !!d.up); drawStage(); }
+          if (d.t === 'speak' && d.from) { speaking.set(d.from, !!d.on); drawStage(); }
           if (d.t === 'react' && d.e) showReact(d.from, d.e);
           if (d.t === 'pos' && typeof d.r === 'number') {
             const max = docBody.scrollHeight - docBody.clientHeight;
@@ -393,16 +394,24 @@ export async function render(host, { params }) {
 
     // الصوت بتاعي كمان بيتحلّل، عشان دايرتي تتحرك لما أتكلم.
     try { const ls = ctrl.localStream && ctrl.localStream(); if (ls) attach(me.id, ls); } catch { /* مفيش مايك */ }
+    let lastSpeakSent = null, lastSpeakAt = 0;
     setInterval(() => {
       // المايك بيتفتح بعد ما القناة تتوصل، فبنحاول نربط تحليل الصوت كل شوية لحد ما يبقى موجود.
       try { if (!an.has(me.id) && ctrl && ctrl.localStream) { const ls = ctrl.localStream(); if (ls) attach(me.id, ls); } } catch { /* مفيش مايك */ }
       try { if (AC && AC.state === 'suspended') AC.resume(); } catch { /* مش مسموح */ }
       let changed = false;
       for (const id of an.keys()) {
-        const v = levelOf(id) > 0.055;
+        if (id !== me.id) continue;   // كل جهاز بيحلل صوته هو ويبعت حالته
+        const v = !myMuted && levelOf(id) > 0.055;
         if (!!speaking.get(id) !== v) { speaking.set(id, v); changed = true; }
       }
       if (changed) drawStage();
+      // بنبعت حالتي (قيمة واحدة بس، من غير أي صوت) كل ما تتغير، بحد أقصى كل نص ثانية تقريبًا
+      const mySpeak = !!speaking.get(me.id);
+      if (mySpeak !== lastSpeakSent && Date.now() - lastSpeakAt > 450) {
+        lastSpeakSent = mySpeak; lastSpeakAt = Date.now();
+        try { active && active.send({ t: 'speak', on: mySpeak }); } catch { /* القناة قافلة */ }
+      }
     }, 220);
 
     // المستند المشترك: أي حد يعرض مستند، الكل يشوفه، والسكرول بيمشي مع اللي بيحركه.
