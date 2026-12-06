@@ -423,6 +423,9 @@ export async function render(host, ctx = {}) {
     } finally { try { docInput.value = ''; } catch { /* ignore */ } }
   }
   docInput.addEventListener('change', () => openDoc(docInput.files && docInput.files[0]));
+  // فتح مستند جاي من برّه التطبيق: «شارك إلى كلمة» أو «افتح بـ». بيتنادى من app.js بعد ما الصفحة تجهز.
+  window.__kalimaOpenFile = (file) => { try { if (file) openDoc(file); } catch { /* ignore */ } };
+  window.__kalimaFillText = (text) => { try { paste.value = String(text || ''); runPaste(); } catch { /* ignore */ } };
   function showDoc(blocks) {
     sentMode = false; readMode = true; activeTok = null;
     textHost.classList.add('read-mode', 'doc-mode'); textHost.setAttribute('aria-label', tr('scan.text_hint'));
