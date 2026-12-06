@@ -17,7 +17,13 @@ const bad = (c: number, m: string, h: HeadersInit) => new Response(JSON.stringif
 const hits = new Map<string, { t: number; n: number }>();
 // كاش ترجمة جوجل جوه الـworker: 7 أيام، الناجح بس، وبيموت مع الـisolate (مش مشترك بين كل النسخ).
 const gtCache = new Map<string, { exp: number; body: string }>();
-function limited(ip: string, bucket: string, max: number) {
+async function limited(ip: string, bucket: string, max: number) {
+  // العدّاد المشترك في الداتابيز (rate_limits) بيصمد لو الـisolate اتصفّر؛ ولو فشل نرجع للذاكرة.
+  try {
+    const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+    const r = await fetch(SB_URL + '/rest/v1/rpc/rate_hit', { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ p_key: bucket + ':' + ip, p_window: 60, p_limit: max }) });
+    if (r.ok) return (await r.json()) === true;
+  } catch { /* fall back to memory */ }
   const now = Date.now(); const k = bucket + ':' + ip; const h = hits.get(k);
   if (hits.size > 5000) for (const [kk, v] of hits) if (now - v.t > 60000) hits.delete(kk);
   if (!h || now - h.t > 60000) { hits.set(k, { t: now, n: 1 }); return false; }
@@ -144,7 +150,7 @@ Deno.serve(async (req) => {
   const ip = req.headers.get('cf-connecting-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'x';
   const u = new URL(req.url).searchParams; const kind = u.get('k') || '';
   try {
-    if (limited(ip, 'all', 90)) return bad(429, 'slow down', H);
+    if (await limited(ip, 'all', 90)) return bad(429, 'slow down', H);
     let out: { r: Response; buf: Uint8Array }; let ct = 'application/json'; let cache = 'public, max-age=3600';
     switch (kind) {
       case 'dict': { const w = q(u, 'q', 60); if (!WORD.test(w)) throw new Error('bad q'); out = await up('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(w)); break; }
@@ -180,12 +186,12 @@ Deno.serve(async (req) => {
       }
       case 'lt': {
         if (req.method !== 'POST') throw new Error('post');
-        if (limited(ip, 'lt', 20)) return bad(429, 'slow down', H);
+        if (await limited(ip, 'lt', 20)) return bad(429, 'slow down', H);
         const body = new URLSearchParams(await req.text()); const text = (body.get('text') || '').slice(0, 3000); if (!text) throw new Error('bad text');
         out = await up('https://api.languagetool.org/v2/check', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ language: 'en-US', text }).toString() }); cache = 'no-store'; break;
       }
       case 'page': {
-        if (limited(ip, 'page', 10)) return bad(429, 'slow down', H);
+        if (await limited(ip, 'page', 10)) return bad(429, 'slow down', H);
         if (!(await authed(req))) return bad(401, 'sign in', H);
         let cur = await safeUrl(q(u, 'url', 2000)); let res: { r: Response; buf: Uint8Array } | null = null;
         for (let i = 0; i < 4; i++) {
