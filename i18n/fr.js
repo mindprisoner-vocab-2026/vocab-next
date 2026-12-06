@@ -1813,4 +1813,10 @@ export default {
   "rm.read_stop": "Arrêter la lecture",
   "rm.read_unsupported": "Ton navigateur ne prend pas en charge la lecture à voix haute",
   "rm.read_empty": "Ouvre d’abord un document",
+
+  "st.ds_switches_hint": "Coche un élément pour l’arrêter — ✔ veut dire « arrêté », pas « activé ».",
+
+  "st.ds_state_off": "🚫 {k} : désactivé",
+
+  "st.ds_state_on": "✓ {k} : activé",
 };
