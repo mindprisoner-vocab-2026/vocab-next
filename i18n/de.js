@@ -104,6 +104,8 @@ export default {
   "common.open": "Öffnen",
   "common.close": "Schließen",
   "err.generic": "Etwas ist schiefgelaufen. Bitte versuche es gleich noch einmal.",
+  "net.slow": "Die Verbindung ist langsam oder der Server antwortet nicht. Versuch es gleich noch einmal.",
+  "net.retry": "Nochmal versuchen",
   "err.google": "Anmeldung mit Google fehlgeschlagen. Bitte versuche es erneut.",
   "home.1": "Sag ein Wort",
   "home.2": "Spracheingabe: Englisch. Tippen für Arabisch",
