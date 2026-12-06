@@ -1,5 +1,5 @@
 // محاكاة الذرة: نماذج دالتون/طومسون/رذرفورد/بور/السحابة الكمية. Canvas 2D خفيف.
-export function mount(canvas, kind = 'dalton') {
+export function mount(canvas, kind = 'dalton', opts = {}) {
   const ctx = canvas.getContext('2d');
   let raf = 0, W = 0, H = 0, dpr = 1, t0 = performance.now(), stop = false;
   let elec = [], alpha = [], cloud = [], orbits = [];
