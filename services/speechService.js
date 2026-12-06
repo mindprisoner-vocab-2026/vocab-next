@@ -1,5 +1,5 @@
 import { kUrl, audioUrl } from './proxy.js';
-import { remoteLang, playRemote, stopRemote } from './ttsAudio.js';
+import { remoteLang, playRemote, stopRemote, remoteSrc, remoteReady, prefetchRemote } from './ttsAudio.js';
 import { isBlocked, noteBlocked } from './dataSaver.js';
 // Pronunciation. Order: (1) real recorded audio (from the saved word, else fetched from dictionaryapi.dev, US/UK where available),
 // played through a normal audio element; (2) only if no recording exists, the best available local browser voice.
@@ -33,6 +33,26 @@ export function pickVoice(lang) {
   const score = (v) => (GOOD.test(v.name) ? 4 : 0) + (v.lang.replace('_', '-').toLowerCase() === l ? 2 : 0) + (/online|neural|natural/i.test(v.name) ? 2 : 0) + (v.localService ? 3 : 0);
   return pool.sort((a, b) => score(b) - score(a))[0];
 }
+
+// ---- مصدر الصوت والصوت المختار (بيتحفظ في المتصفح، فبيفضل بعد الريفريش وبعد التثبيت) ----
+const VKEY = 'kalima:voice1';
+export const GOOGLE_VOICES = { en: ['en-US', 'en-GB', 'en-AU', 'en-IN'], ar: ['ar'], de: ['de'] };
+const baseLang = (l) => String(l || '').split('-')[0].toLowerCase();
+let vpref = { src: 'google', voice: '' };
+try { const o = JSON.parse(localStorage.getItem(VKEY) || 'null'); if (o && (o.src === 'device' || o.src === 'google')) vpref = { src: o.src, voice: String(o.voice || '') }; } catch { /* ignore */ }
+export const getVoicePref = () => ({ ...vpref });
+export function setVoicePref(p = {}) {
+  vpref = { src: p.src === 'device' ? 'device' : 'google', voice: String(p.voice || '') };
+  try { localStorage.setItem(VKEY, JSON.stringify(vpref)); } catch { /* ignore */ }
+}
+export const googleVoices = (lang) => GOOGLE_VOICES[baseLang(lang)] || [];
+// أصوات الجهاز المتاحة للغة (أو كلها لو مفيش لغة).
+export function deviceVoices(lang = '') {
+  if (!voices.length && speechSupported()) loadVoices();
+  const b = baseLang(lang);
+  return voices.filter((v) => !BAD.test(v.name) && (!b || baseLang(v.lang) === b));
+}
+const findDeviceVoice = (id) => { if (!id) return null; if (!voices.length && speechSupported()) loadVoices(); return voices.find((v) => v.voiceURI === id || v.name === id) || null; };
 
 // ---- اتجاه/لغة النص: العربي يتقرأ بصوت عربي، والإنجليزي بصوت إنجليزي ----
 export const isArabicText = (t) => /[\u0600-\u06FF\u0750-\u077F]/.test(String(t || ''));
@@ -98,39 +118,76 @@ export function prewarm(word, _accent, audio = {}) {
   // وضع توفير البيانات: مفيش تحميل صوت ولا تجهيز مسبق. الصوت بيشتغل بس لما المستخدم يدوس «اسمع».
   if (isBlocked('audio')) { noteBlocked('audio'); return; }
   const accent = pref; const recKey = accent === 'us' ? 'us' : 'uk';
-  const src = audio?.[recKey] || audio?.us || audio?.uk; if (src) { warmAudio(src); return; }
-  recordedAudio(word).then((a) => { const s = a && (a[recKey] || a.any || a.us || a.uk); if (s) warmAudio(s); }).catch(() => {});
+  const src = audio?.[recKey] || audio?.us || audio?.uk;
+  // لما يبقى المصدر جوجل ومفيش صوت متختار، التسجيل البشري هو اللي هيشتغل.
+  if (src && vpref.src === 'google' && !vpref.voice) { warmAudio(src); return; }
+  // غير كده بنجهّز مقطع جوجل بالصوت المختار.
+  if (remoteReady()) prefetchRemote(googleCodeFor('en'), word).catch(() => {});
 }
+
 // Unlock speech on the first touch (phones block audio until a tap happened).
 let unlocked = false;
 function unlock() { if (unlocked || !speechSupported()) return; unlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch { /* ignore */ } }
 if (typeof document !== 'undefined') { document.addEventListener('pointerdown', unlock, { once: true, passive: true }); document.addEventListener('keydown', unlock, { once: true }); }
 
-export function stopSpeaking() { token++; try { current?.pause(); } catch { /* ignore */ } if (speechSupported()) speechSynthesis.cancel(); }
-function ttsNow(text, lang, rate = 0.92) {
-  if (!speechSupported()) return false;
-  try { speechSynthesis.cancel(); if (speechSynthesis.paused) speechSynthesis.resume(); } catch { /* ignore */ }
-  const u = new SpeechSynthesisUtterance(text); u.lang = lang; const v = pickVoice(lang); if (v) u.voice = v; u.rate = rate;
-  // Chrome drops an utterance queued in the same tick as cancel(): wait one beat.
-  const busy = speechSynthesis.speaking || speechSynthesis.pending;
-  if (!busy) { try { speechSynthesis.speak(u); } catch { /* ignore */ } return true; }
-  setTimeout(() => { try { speechSynthesis.speak(u); } catch { /* ignore */ } }, 30); return true;
+export function stopSpeaking() { token++; try { current?.pause(); } catch { /* ignore */ } stopRemote(); if (speechSupported()) { try { speechSynthesis.cancel(); } catch { /* ignore */ } } }
+
+// صوت الجهاز اللي هيتكلم: المختار لو موجود، وإلا الأفضل للغة. null = مفيش صوت مناسب (وقتها بنروح لجوجل).
+function deviceVoiceFor(lang) {
+  const b = baseLang(lang);
+  if (vpref.src === 'device' && vpref.voice) { const v = findDeviceVoice(vpref.voice); return v && baseLang(v.lang) === b ? v : null; }
+  return pickVoice(lang) || pickVoice(b) || null;
 }
-const tts = ttsNow;
-// Speak one utterance and resolve when it ends (or after a safe timeout). Used by listen mode.
-export const speechStats = { started: 0 };
-export function say(text, lang = 'en-US', rate = 0.9) {
-  if (lang.toLowerCase().startsWith('en')) lang = accentLang();
-  const tl = textLang(text);
-  if (tl === 'ar' || tl === 'de') { const al = langForText(text); if (!al) return Promise.resolve(); lang = al; }
+// كود جوجل: الاختيار لو من نفس لغة النص، وإلا الافتراضي للغة (اللهجة بتحكم الإنجليزي).
+function googleCodeFor(lang) {
+  const b = baseLang(lang);
+  if (vpref.src === 'google' && vpref.voice && baseLang(vpref.voice) === b && (GOOGLE_VOICES[b] || []).includes(vpref.voice)) return vpref.voice;
+  if (b === 'en') return accentLang();
+  return b;
+}
+// تشغيل مقطع MP3 وانتظار نهايته. بيرجّع false لو ما اشتغلش.
+function playEl(src, rate = 0.92) {
   return new Promise((res) => {
-    if (!speechSupported()) return res();
-    const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = rate;
-    const vs = speechSynthesis.getVoices(); const v = pickVoice(lang) || vs.find((x) => x.lang.replace('_', '-').toLowerCase() === lang.toLowerCase()) || vs.find((x) => x.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase())); if (v) u.voice = v;
-    const t = setTimeout(res, Math.min(9000, 1800 + text.length * 110)); const done = () => { clearTimeout(t); res(); }; u.onstart = () => { speechStats.started++; }; u.onend = done; u.onerror = done; try { speechSynthesis.resume(); } catch { /* ignore */ } speechSynthesis.speak(u);
+    let a; try { a = new Audio(src); } catch { return res(false); }
+    current = a; let done = false;
+    const fin = (ok) => { if (done) return; done = true; try { a.onended = null; a.onerror = null; } catch { /* ignore */ } res(ok); };
+    a.onended = () => fin(true); a.onerror = () => fin(false);
+    try { a.playbackRate = Math.max(0.7, Math.min(1.1, rate / 0.92)); } catch { /* ignore */ }
+    const pr = a.play(); if (pr?.catch) pr.catch(() => fin(false));
+    setTimeout(() => fin(true), 25000);
   });
 }
-// Play a recording. If it has not started within ~0.8 s, switch to the local voice so the tap never feels dead.
+// صوت الجهاز وانتظار نهايته.
+function utter(text, lang, rate, v) {
+  return new Promise((res) => {
+    if (!speechSupported()) return res(false);
+    const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = rate; if (v) u.voice = v;
+    let done = false; const fin = () => { if (done) return; done = true; res(true); };
+    u.onend = fin; u.onerror = fin;
+    try { speechSynthesis.resume(); } catch { /* ignore */ }
+    try { speechSynthesis.speak(u); } catch { return res(false); }
+    setTimeout(fin, Math.min(20000, 2500 + text.length * 130));
+  });
+}
+// نطق واحد حسب الإعدادات: جوجل (المقطع بتاعنا) أو صوت الجهاز. بيرجّع Promise بيتحل لما الصوت يخلص.
+async function sayOnce(text, lang, rate = 0.92) {
+  const tl = textLang(text); if (tl === 'ar' || tl === 'de') lang = tl;
+  const l = lang || 'en';
+  const dev = deviceVoiceFor(l);
+  // جوجل، أو مفيش صوت جهاز مناسب (زي ما المستخدم اختار صوت مش متسطّب): بنروح لجوجل من غير أي رسالة خطأ.
+  if (vpref.src === 'google' || !dev) {
+    try { const src = await remoteSrc(googleCodeFor(l), text); if (src && await playEl(src, rate)) return true; } catch { /* ignore */ }
+    if (dev) return utter(text, dev.lang.replace('_', '-'), rate, dev);
+    return false;
+  }
+  return utter(text, dev.lang.replace('_', '-'), rate, dev);
+}
+export const speechStats = { started: 0 };
+export function say(text, lang = 'en-US', rate = 0.9) {
+  if (baseLang(lang) === 'en') lang = accentLang();
+  return sayOnce(text, lang, rate).catch(() => false);
+}
+// Play a recording. If it has not started within ~0.8 s, switch to the app voice so the tap never feels dead.
 function play(src, onFail) {
   try { current?.pause(); } catch { /* ignore */ } const my = ++token;
   const a = warmAudio(src); current = a; let started = false;
@@ -143,45 +200,37 @@ function play(src, onFail) {
 export function speak(text, _accent, audio = {}, hint = '') {
   const accent = pref;
   const recKey = accent === 'us' ? 'us' : 'uk'; // recordings exist in US/UK only; AU/IN take the UK one
-  const lang = langForText(text, hint);
-  // العربي والألماني: الصوت بييجي من مسارنا (بروكسي kproxy + المقطع محفوظ على الجهاز)، وصوت الجهاز احتياطي بس.
-  const rl = remoteLang(lang || textLang(text) || hint);
-  if (rl && !(lang && lang.toLowerCase().startsWith('en'))) {
-    token++; try { current?.pause(); } catch { /* ignore */ } stopRemote();
-    playRemote(text, rl).then((ok) => { if (!ok && lang) tts(text, lang); });
-    return true;
-  }
-  if (!lang) return false; // مفيش صوت للغة النص: المتصل هو اللي بيشرح للمستخدم
+  const base = textLang(text) || hint || 'en';
   const isWord = !/\s/.test(String(text).trim());
-  // العربي والألماني مالهمش تسجيلات إنجليزي، فبيروحوا على صوت الجهاز بتاع لغتهم على طول.
-  if (!lang.toLowerCase().startsWith('en')) { token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
-  // صوتنا بيشتغل على أي جهاز (مش محتاج صوت إنجليزي متسطّب على الموبايل)، وصوت الجهاز آخر حل.
-  const ourVoice = (txt) => { if (!remoteLang(lang)) return false; playRemote(txt, lang).then((ok) => { if (!ok) tts(txt, lang); }); return true; };
-  if (!isWord) { token++; try { current?.pause(); } catch { /* ignore */ } return ourVoice(text) || tts(text, lang); }
-  const w = String(text).trim().toLowerCase(); const known = audio?.[recKey] || audio?.us || audio?.uk || (() => { const a = audioCache.get(w) || stored(w); return a && (a[recKey] || a.any || a.us || a.uk); })();
-  // التسجيل بيتشغّل فورًا جوه نفس الدوسة حتى لو لسه بيتحمّل: الشرط القديم (readyState>=3) كان
-  // بيرجّع لصوت الجهاز، وعلى موبايل من غير صوت إنجليزي ده معناه سكوت تام. الـplay() بيتنادى
-  // جوّه الهاندلر عشان سياسة التشغيل التلقائي تبقى راضية، والـguard بيرجع لصوت الجهاز لو مابدأش.
-  if (known && navigator.onLine !== false) return play(known, () => tts(text, lang));
-  // مفيش تسجيل بشري للكلمة دي: بنقراها بصوتنا من البروكسي، وبنفضل ندوّر على تسجيل بشري للمرة الجاية.
-  token++; try { current?.pause(); } catch { /* ignore */ }
-  prewarm(w, accent, audio);
-  if (ourVoice(text)) return true;
-  return tts(text, lang);
+  token++;
+  try { current?.pause(); } catch { /* ignore */ }
+  stopRemote();
+  if (speechSupported()) { try { speechSynthesis.cancel(); } catch { /* ignore */ } }
+  // التسجيل البشري أعلى جودة، فبيفضل الأول طالما المصدر جوجل ومفيش صوت جوجل متختار بالإيد.
+  if (base === 'en' && isWord && vpref.src === 'google' && !vpref.voice) {
+    const w = String(text).trim().toLowerCase();
+    const known = audio?.[recKey] || audio?.us || audio?.uk || (() => { const a = audioCache.get(w) || stored(w); return a && (a[recKey] || a.any || a.us || a.uk); })();
+    if (known && navigator.onLine !== false) return play(known, () => { sayOnce(text, accentLang(), 0.92).catch(() => {}); });
+  }
+  sayOnce(text, base === 'en' ? accentLang() : base, 0.92).catch(() => {});
+  return true;
 }
-
-// Read several sentences one after another with the best local voice. Returns { stop }.
+// Read several sentences one after another with the chosen voice. Returns { stop }.
 export function speakSequence(texts, _accent, onStep, hint = '') {
-  const accent = pref; let stopped = false;
-  if (!speechSupported()) return { stop() {}, supported: false, skipped: 0, langs: [] };
-  speechSynthesis.cancel();
+  const my = ++token;
   const items = [...texts];
-  // لغة المستند ككل بتحسم السطور القصيرة اللي مش باين منها اللغة.
   const docHint = hint || textLang(items.join(' '));
-  const langs = items.map((t) => langForText(t, docHint));
-  const skipped = langs.filter((x) => !x).length;
-  setTimeout(() => items.forEach((t, i) => { const lang = langs[i]; if (!lang) { onStep?.(i); return; } const u = new SpeechSynthesisUtterance(t); u.lang = lang; const v = pickVoice(lang); if (v) u.voice = v; u.rate = 0.92; u.onstart = () => { if (!stopped) onStep?.(i); }; u.onend = () => { if (i === items.length - 1) onStep?.(-1); }; if (!stopped) speechSynthesis.speak(u); }), 30);
-  return { stop() { stopped = true; speechSynthesis.cancel(); onStep?.(-1); }, supported: true, skipped, langs };
+  const langs = items.map((t) => textLang(t) || docHint || 'en');
+  let stopped = false;
+  (async () => {
+    for (let i = 0; i < items.length; i++) {
+      if (stopped || my !== token) return;
+      onStep?.(i);
+      await sayOnce(items[i], langs[i], 0.92).catch(() => false);
+    }
+    if (!stopped && my === token) onStep?.(-1);
+  })();
+  return { stop() { stopped = true; onStep?.(-1); }, supported: speechSupported() || !!remoteLang('en'), skipped: langs.filter((x) => !x).length, langs };
 }
 
 // --- Pronunciation check: listen to the learner and score how close they were to the target word. ---
