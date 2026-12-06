@@ -79,6 +79,13 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
       h('p', { class: 'muted' }, tr('qr.study_time', { time: fmtDuration(durationSec) })),
       need.length ? h('div', {}, h('h3', {}, tr('qr.24')), h('div', { class: 'row gap wrap' }, need.map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t)))) : h('p', {}, total ? tr('qr.25') : tr('qr.26')),
       h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: () => onExit?.() }, tr('qr.27')))));
+    // مسار المراجعة: بعد ما تخلص، الأدوات الذكية على طول جنب النتيجة.
+    host.append(h('section', { class: 'card ai-card' },
+      h('h3', {}, [icon('sparkles'), tr('ai.tools_h')]),
+      h('p', { class: 'muted small' }, tr('ai.after_lead')),
+      h('div', { class: 'row gap wrap' },
+        h('a', { class: 'btn', href: '#/writing' }, [icon('doc'), tr('ai.correct')]),
+        h('a', { class: 'btn', href: '#/coach' }, [icon('sparkles'), tr('ai.coach')]))));
   }
   show();
   return { stop: () => { finished = true; cleanup(); } };
