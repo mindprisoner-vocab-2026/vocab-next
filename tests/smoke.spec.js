@@ -2,8 +2,9 @@ const { test, expect } = require('@playwright/test');
 
 // الزائر الجديد بيشوف صفحة تعريفية الأول، والتطبيق بيركب بعد «افتح التطبيق».
 // CI بيشتغل ببروفايل نضيف، فبنعدّي الصفحة دي في كل اختبار.
+// الروابط نسبية (./) عشان تتحل على baseURL بتاع المشروع (/vocab-next/) مش على جذر الدومين.
 async function openApp(page, hash = '') {
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
   const cta = page.getByRole('link', { name: /افتح التطبيق/ });
   if (await cta.count()) { await cta.first().click(); await page.waitForTimeout(1200); }
   if (hash) { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForTimeout(2500); }
@@ -17,7 +18,7 @@ function watchErrors(page) {
 }
 
 test('الزائر الجديد: صفحة تعريفية عربية وبعدها التطبيق', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('link', { name: /افتح التطبيق/ })).toBeVisible({ timeout: 20000 });
   await page.getByRole('link', { name: /افتح التطبيق/ }).click();
   await expect(page.getByRole('button', { name: /ابحث/ }).first()).toBeVisible({ timeout: 20000 });
