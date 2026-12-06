@@ -49,8 +49,11 @@ function runsOf(p) {
     const rPr = r.getElementsByTagName('w:rPr')[0];
     const bEl = rPr?.getElementsByTagName('w:b')[0];
     const iEl = rPr?.getElementsByTagName('w:i')[0];
+    const uEl = rPr?.getElementsByTagName('w:u')[0];
+    const uVal = uEl ? (uEl.getAttribute('w:val') || 'single') : '';
     const bold = !!bEl && bEl.getAttribute('w:val') !== '0';
     const italic = !!iEl && iEl.getAttribute('w:val') !== '0';
+    const underline = !!uEl && uVal !== 'none' && uVal !== '0';
     let text = '';
     for (const node of r.childNodes) {
       const n = node.nodeName;
@@ -60,46 +63,93 @@ function runsOf(p) {
     }
     if (!text) continue;
     const last = runs[runs.length - 1];
-    if (last && last.bold === bold && last.italic === italic) last.text += text;
-    else runs.push({ text, bold, italic });
+    if (last && last.bold === bold && last.italic === italic && last.underline === underline) last.text += text;
+    else runs.push({ text, bold, italic, underline });
   }
   return runs;
 }
 
 // صورة داخل فقرة: w:drawing//a:blip/@r:embed -> rId، والـ rId بيتحوّل لملف في word/media.
-function imageIdsOf(p) {
-  const ids = [];
-  for (const blip of p.getElementsByTagName('a:blip')) {
-    const id = blip.getAttribute('r:embed') || blip.getAttribute('r:link');
-    if (id && !ids.includes(id)) ids.push(id);
+// وبناخد معاها مقاسها الحقيقي (wp:extent بوحدات EMU) ونصها البديل/التعليق (wp:docPr@descr).
+function imagesOf(p) {
+  const out = [];
+  for (const d of p.getElementsByTagName('w:drawing')) {
+    const blip = d.getElementsByTagName('a:blip')[0];
+    const id = blip && (blip.getAttribute('r:embed') || blip.getAttribute('r:link'));
+    if (!id) continue;
+    if (out.some((x) => x.id === id)) continue;
+    const ext = d.getElementsByTagName('wp:extent')[0];
+    const cx = Number(ext && ext.getAttribute('cx')) || 0;
+    const cy = Number(ext && ext.getAttribute('cy')) || 0;
+    const pr = d.getElementsByTagName('wp:docPr')[0];
+    const alt = String((pr && (pr.getAttribute('descr') || pr.getAttribute('title'))) || '').trim();
+    out.push({ id, cx, cy, alt });
   }
-  return ids;
+  return out;
 }
 
-function blocksFromDocxXml(xml, media = {}) {
+// جدول وورد: عروض الأعمدة الحقيقية (w:gridCol)، الحدود (w:tblBorders)، والخلايا المدموجة
+// (w:gridSpan أفقي، w:vMerge رأسي)، وتظليل الخلية (w:shd).
+function tableOf(node) {
+  const grid = [];
+  for (const gc of node.getElementsByTagName('w:gridCol')) {
+    const w = Number(gc.getAttribute('w:w'));
+    if (w > 0) grid.push(w);
+  }
+  let plain = false;
+  const tblPr = node.getElementsByTagName('w:tblPr')[0];
+  const tb = tblPr && tblPr.getElementsByTagName('w:tblBorders')[0];
+  if (tb) {
+    let anyOn = false;
+    for (const s of ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']) {
+      const el = tb.getElementsByTagName('w:' + s)[0];
+      const val = el ? (el.getAttribute('w:val') || 'single') : 'none';
+      if (val !== 'none' && val !== 'nil') anyOn = true;
+    }
+    plain = !anyOn;
+  }
+  const rows = [];
+  for (const tr of node.children) {
+    if (tr.nodeName !== 'w:tr') continue;
+    const cells = [];
+    for (const tc of tr.children) {
+      if (tc.nodeName !== 'w:tc') continue;
+      const tcPr = tc.getElementsByTagName('w:tcPr')[0];
+      const gs = tcPr && tcPr.getElementsByTagName('w:gridSpan')[0];
+      const span = Math.max(1, Number(gs && gs.getAttribute('w:val')) || 1);
+      const vmEl = tcPr && tcPr.getElementsByTagName('w:vMerge')[0];
+      const vmerge = vmEl ? (vmEl.getAttribute('w:val') || 'continue') : '';
+      const shd = tcPr && tcPr.getElementsByTagName('w:shd')[0];
+      const fill = String((shd && shd.getAttribute('w:fill')) || '').replace(/[^0-9a-f]/gi, '');
+      const runs = [];
+      for (const p of tc.getElementsByTagName('w:p')) for (const r of runsOf(p)) runs.push(r);
+      cells.push({ runs, span, vmerge, fill: fill.length === 6 && fill.toLowerCase() !== 'ffffff' ? fill : '' });
+    }
+    if (cells.length) rows.push(cells);
+  }
+  if (!rows.length) return null;
+  return { tag: 'table', grid, plain, rows };
+}
+
+function blocksFromDocxXml(xml, media = {}, contentPx = 624) {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   const out = [];
   const body = doc.getElementsByTagName('w:body')[0] || doc.documentElement;
   const pushImages = (p) => {
-    for (const id of imageIdsOf(p)) {
-      const src = media[id];
-      if (src) out.push({ tag: 'img', src, alt: '' });
+    for (const im of imagesOf(p)) {
+      const src = media[im.id];
+      if (!src) continue;
+      // عرض الصورة نسبة لعرض نص الصفحة في الملف (مش 100% ومش أيقونة).
+      const wPx = im.cx > 0 ? Math.round((im.cx / 914400) * 96) : 0;
+      const pct = wPx > 0 ? Math.max(8, Math.min(100, Math.round((wPx / contentPx) * 100))) : 0;
+      out.push({ tag: 'img', src, alt: im.alt, pct });
     }
   };
   for (const node of body.children || []) {
     const name = node.nodeName;
     if (name === 'w:tbl') {
-      const rows = [];
-      for (const tr of node.getElementsByTagName('w:tr')) {
-        const cells = [];
-        for (const tc of tr.getElementsByTagName('w:tc')) {
-          const runs = [];
-          for (const p of tc.getElementsByTagName('w:p')) for (const r of runsOf(p)) runs.push(r);
-          cells.push(runs);
-        }
-        if (cells.length) rows.push(cells);
-      }
-      if (rows.length) out.push({ tag: 'table', rows });
+      const t = tableOf(node);
+      if (t) out.push(t);
       continue;
     }
     if (name !== 'w:p') continue;
@@ -110,7 +160,9 @@ function blocksFromDocxXml(xml, media = {}) {
     const runs = runsOf(node);
     const plain = runs.map((r) => r.text).join('').trim();
     if (!plain) continue;
-    out.push({ tag: HEADING_TAGS[style] || (isList ? 'li' : 'p'), runs });
+    // تعليق الصورة في وورد بييجي فقرة بنمط Caption: بيتعرض تحت الصورة بخط صغير.
+    const tag = HEADING_TAGS[style] || (style === 'caption' || style === 'captiontext' ? 'caption' : (isList ? 'li' : 'p'));
+    out.push({ tag, runs });
   }
   return out;
 }
@@ -272,7 +324,7 @@ async function docxMedia(buffer) {
 function plainOf(blocks) {
   const line = (b) => {
     if (b.runs) return b.runs.map((r) => r.text).join('');
-    if (b.rows) return b.rows.map((row) => row.map((cell) => cell.map((r) => r.text).join(' ')).join(' | ')).join('\n');
+    if (b.rows) return b.rows.map((row) => row.map((cell) => (cell.runs || cell).map((r) => r.text).join(' ')).join(' | ')).join('\n');
     return '';
   };
   return blocks.map(line).filter(Boolean).join('\n');
@@ -291,6 +343,50 @@ export function docKind(file) {
   return '';
 }
 
+
+// مقاسات المستند الأصلي (تقريبية): هوامش الصفحة، الخط الأساسي، وأحجام العناوين من styles.xml وtheme.
+async function docMeta(buffer, documentXml) {
+  const out = {};
+  try {
+    const styles = await unzipText(buffer, 'word/styles.xml');
+    const sdoc = new DOMParser().parseFromString(styles, 'application/xml');
+    const dd = sdoc.getElementsByTagName('w:docDefaults')[0];
+    const sz = dd?.getElementsByTagName('w:sz')[0];
+    if (sz) { const hp = Number(sz.getAttribute('w:val')); if (hp > 0) out.fsPt = hp / 2; }
+    const rf = dd?.getElementsByTagName('w:rFonts')[0];
+    const fam = rf && (rf.getAttribute('w:cs') || rf.getAttribute('w:ascii'));
+    if (fam) out.font = fam;
+    const heads = {};
+    for (const st of sdoc.getElementsByTagName('w:style')) {
+      const id = (st.getAttribute('w:styleId') || '').toLowerCase();
+      const m = id.match(/^heading([1-3])$/);
+      if (!m) continue;
+      const hsz = st.getElementsByTagName('w:sz')[0];
+      if (hsz) { const hp = Number(hsz.getAttribute('w:val')); if (hp > 0) heads['h' + m[1]] = hp / 2; }
+    }
+    if (Object.keys(heads).length) out.heads = heads;
+  } catch { /* مفيش ستايلات: القيم الافتراضية */ }
+  try {
+    const ddoc = new DOMParser().parseFromString(documentXml, 'application/xml');
+    const mar = ddoc.getElementsByTagName('w:pgMar')[0];
+    if (mar) {
+      const tw = (v) => { const n = Number(mar.getAttribute(v)); return n > 0 ? n : 0; };
+      const px = (n) => Math.round((n / 1440) * 96);
+      const top = px(tw('w:top')), bottom = px(tw('w:bottom')), left = px(tw('w:left')), right = px(tw('w:right'));
+      const clamp = (n) => Math.max(0, Math.min(48, n));
+      out.pad = { top: clamp(top), bottom: clamp(bottom), left: clamp(left), right: clamp(right) };
+      // عرض نص الصفحة: عرض الورقة ناقص الهوامش. عليه بتتحسب نسبة عرض الصور.
+      const sz = ddoc.getElementsByTagName('w:pgSz')[0];
+      const pw = Number(sz && sz.getAttribute('w:w')) || 0;
+      if (pw > 0) {
+        const usable = pw - tw('w:left') - tw('w:right');
+        if (usable > 0) out.contentPx = Math.round((usable / 1440) * 96);
+      }
+    }
+  } catch { /* ignore */ }
+  return out;
+}
+
 // Returns { blocks, plain } or throws an Error with a machine-readable .code.
 export async function parseDocument(file) {
   const kind = docKind(file);
@@ -305,9 +401,11 @@ export async function parseDocument(file) {
     const buffer = await file.arrayBuffer();
     const xml = await unzipText(buffer, 'word/document.xml');
     const media = await docxMedia(buffer);
-    const blocks = blocksFromDocxXml(xml, media);
+    // المقاسات الأول (هوامش/خط/عرض الصفحة) عشان الصور تتحسب نسبتها من عرض نص الصفحة الصح.
+    const meta = await docMeta(buffer, xml);
+    const blocks = blocksFromDocxXml(xml, media, meta.contentPx || 624);
     if (!blocks.length) throw Object.assign(new Error('empty'), { code: 'empty' });
-    return { blocks, plain: plainOf(blocks) };
+    return { blocks, plain: plainOf(blocks), meta };
   }
   const text = await file.text();
   const blocks = kind === 'md' ? blocksFromMarkdown(text) : blocksFromPlain(text);

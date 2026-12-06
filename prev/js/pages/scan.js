@@ -281,6 +281,9 @@ export async function render(host, ctx = {}) {
     const dh = textLang(line) || docHint();
     for (const part of line.split(/(\s+)/)) {
       if (!part) continue;
+      // اللينكات بتفضل لينكات: بتتفتح في تاب جديد بدل ما تتحوّل كلمة عادية.
+      const urlRaw = part.replace(/^[\s(\[<]+|[\s.,;:)\]>]+$/g, '');
+      if (/^(https?:\/\/|www\.)/i.test(urlRaw)) { const href = /^www\./i.test(urlRaw) ? 'https://' + urlRaw : urlRaw; parent.append(h('a', { class: 'doc-link', href, target: '_blank', rel: 'noopener noreferrer', dir: 'ltr', lang: 'en' }, urlRaw)); continue; }
       const clean = normalizeTerm(part.replace(/^[^\p{L}]+|[^\p{L}'-]+$/gu, ''));
       if (/^\s+$/.test(part) || !clean || !/\p{L}/u.test(clean)) { parent.append(part); continue; }
       any = true;
@@ -296,12 +299,67 @@ export async function render(host, ctx = {}) {
   // ---- Documents: a picked file is read into the same reader, with its own headings and paragraphs ----
   const docInput = h('input', { type: 'file', accept: DOC_ACCEPT, class: 'visually-hidden', id: 'doc-input' });
   let lastPdfFile = null; // ملف الـPDF الأصلي، عشان «الأصل» يرسم صفحاته الحقيقية
+  // «الأصل» للوورد: نفس البلوكات المرسومة، بس على ورقة بعرضها الأصلي وهوامشها وخطها — تقريب مش نسخة حرفية.
+  let lastDocMeta = null, origStage = null, origParent = null, origNext = null;
+  // مقاسات المستند الأصلي على القارئ: هوامش، خط، وأحجام عناوين (تقريبية، مش نسخة حرفية).
+  function applyDocMeta(meta) {
+    lastDocMeta = meta || null;
+    if (origStage) exitOriginal();
+    const st = textHost.style;
+    st.removeProperty('--doc-pad'); st.removeProperty('--doc-pad-m'); st.removeProperty('--doc-font'); st.removeProperty('--doc-fs');
+    st.removeProperty('--doc-h1'); st.removeProperty('--doc-h2'); st.removeProperty('--doc-h3');
+    if (!meta) return;
+    if (meta.pad) {
+      const cap = (n) => Math.min(16, Math.max(0, n)) + 'px';
+      st.setProperty('--doc-pad', `${meta.pad.top}px ${Math.max(meta.pad.right, 12)}px ${meta.pad.bottom}px ${Math.max(meta.pad.left, 12)}px`);
+      // على الموبايل الهوامش الأصلية بتاكل الشاشة (390px − 96 = 260 للقراية)، فبنحط سقف 16px من كل ناحية.
+      st.setProperty('--doc-pad-m', `${cap(meta.pad.top)} ${cap(meta.pad.right)} ${cap(meta.pad.bottom)} ${cap(meta.pad.left)}`);
+    }
+    if (meta.font) st.setProperty('--doc-font', `"${String(meta.font).replace(/"/g, '')}", var(--app-font, inherit)`);
+    if (meta.fsPt) st.setProperty('--doc-fs', (meta.fsPt / 12).toFixed(2) + 'rem');
+    const h = meta.heads || {};
+    if (h.h1) st.setProperty('--doc-h1', (h.h1 / 12).toFixed(2) + 'rem');
+    if (h.h2) st.setProperty('--doc-h2', (h.h2 / 12).toFixed(2) + 'rem');
+    if (h.h3) st.setProperty('--doc-h3', (h.h3 / 12).toFixed(2) + 'rem');
+  }
+  function origKey(e) { if (e.key === 'Escape') exitOriginal(); }
+  function exitOriginal() {
+    if (!origStage) return;
+    textHost.classList.remove('doc-orig');
+    textHost.style.removeProperty('width');
+    try { if (origParent) origParent.insertBefore(textHost, origNext || null); } catch { /* ignore */ }
+    try { origStage.remove(); } catch { /* ignore */ }
+    origStage = null; origParent = null; origNext = null;
+    document.removeEventListener('keydown', origKey);
+    window.removeEventListener('hashchange', exitOriginal);
+  }
+  function enterOriginal() {
+    if (origStage) return;
+    if (!lastDocMeta) { toast(tr('orig.gone'), 'info', 2400); return; }
+    const pad = lastDocMeta.pad || {};
+    const contentPx = Math.max(240, Math.round(lastDocMeta.contentPx || 640));
+    const pageW = contentPx + Math.max(0, pad.left || 0) + Math.max(0, pad.right || 0);
+    origParent = textHost.parentNode; origNext = textHost.nextSibling;
+    const bar = h('div', { class: 'doc-orig-bar' },
+      h('strong', {}, tr('orig.title')),
+      h('span', { class: 'doc-orig-note' }, tr('orig.approx_note')),
+      h('button', { class: 'btn small', type: 'button', onclick: () => exitOriginal() }, tr('orig.back')));
+    origStage = h('div', { class: 'doc-orig-stage', dir: 'rtl', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('orig.title') }, bar);
+    textHost.style.setProperty('width', pageW + 'px');
+    textHost.classList.add('doc-orig');
+    origStage.append(textHost);
+    document.body.append(origStage);
+    origStage.scrollTop = 0; origStage.scrollLeft = 0;
+    document.addEventListener('keydown', origKey);
+    window.addEventListener('hashchange', exitOriginal);
+  }
   async function openDoc(file) {
     if (!file) return;
     clear(status);
     status.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), tr('scan.doc_reading')));
     try {
-      const { blocks, plain } = await parseDocument(file);
+      const { blocks, plain, meta } = await parseDocument(file);
+      applyDocMeta(meta);
       clear(status);
       lastText = plain; addText(plain);
       lastPdfFile = /\.pdf$/i.test(file.name) ? file : null;
@@ -325,21 +383,64 @@ export async function render(host, ctx = {}) {
     for (let bi = 0; bi < blocks.length; bi++) {
       const b = blocks[bi];
       // صورة من المستند: بتتعرض زي ما هي، مش مربع فاضي.
-      if (b.tag === 'img' && b.src) { textHost.append(h('img', { class: 'doc-img', src: b.src, alt: b.alt || '', loading: 'lazy' })); continue; }
+      if (b.tag === 'img' && b.src) {
+        const img = h('img', { class: 'doc-img', src: b.src, alt: b.alt || '', loading: 'lazy' });
+        // عرض الصورة زي ما هو في الملف (نسبة من عرض نص الصفحة)، مش 100% ومش أيقونة.
+        if (b.pct) img.style.width = b.pct + '%';
+        if (b.alt) textHost.append(h('figure', { class: 'doc-fig' }, img, h('figcaption', { class: 'doc-cap' }, b.alt)));
+        else textHost.append(img);
+        continue;
+      }
       // جدول: صفوف وخلايا حقيقية، والكلمات جواها لسه قابلة للضغط.
       if (b.tag === 'table' && b.rows) {
-        const tbl = h('table', { class: 'doc-table' });
+        const cellRuns = (c) => (c && c.runs) || (Array.isArray(c) ? c : []);
+        const firstRow = (b.rows[0] || []).map((c) => cellRuns(c).map((r) => r.text).join(' ')).join(' ');
+        const arTable = /[\u0600-\u06FF]/.test(firstRow);
+        const tbl = h('table', { class: 'doc-table' + (b.plain ? ' doc-table-plain' : ''), dir: arTable ? 'rtl' : 'ltr' });
+        // عروض الأعمدة الحقيقية من w:gridCol، بالسنتيمتر الحقيقي (twips → px) مش نسبة،
+        // فالجدول الواسع بيتسحب أفقيًا جوه إطاره بدل ما النص يتقص أو الخط يصغر.
+        const grid = Array.isArray(b.grid) ? b.grid : [];
+        const px = grid.map((w) => Math.round((w / 1440) * 96));
+        const totalPx = px.reduce((a, n) => a + n, 0);
+        if (totalPx > 0) {
+          tbl.style.tableLayout = 'fixed';
+          tbl.style.width = Math.max(totalPx, 260) + 'px';
+          tbl.append(h('colgroup', {}, ...px.map((w) => h('col', { style: `width:${w}px` }))));
+        }
+        // الدمج الرأسي (vMerge): الصفوف اللي بعدها بتزود rowSpan للخلية اللي فوق بدل ما تعمل خلية جديدة.
+        let anchors = new Map();
         for (const row of b.rows) {
           const trEl = h('tr', {});
+          const fresh = new Map();
+          const carried = new Set();
+          let col = 0;
           for (const cell of row) {
+            const runs = cellRuns(cell);
+            const span = Math.max(1, (cell && cell.span) || 1);
+            if (cell && cell.vmerge === 'continue' && anchors.has(col)) {
+              const a = anchors.get(col);
+              a.rowSpan = (Number(a.rowSpan) || 1) + 1;
+              carried.add(col);
+              col += span;
+              continue;
+            }
             const td = h('td', {});
-            for (const run of cell) {
-              const wrap = run.bold ? h('strong', {}) : run.italic ? h('em', {}) : td;
+            if (span > 1) td.colSpan = span;
+            if (cell && cell.fill) td.style.background = '#' + cell.fill;
+            for (const run of runs) {
+              const tagN = run.bold ? 'strong' : run.italic ? 'em' : (run.underline ? 'span' : '');
+              const wrap = tagN ? h(tagN, run.underline ? { style: 'text-decoration:underline' } : {}) : td;
               if (tokensInto(wrap, run.text)) any = true;
               if (wrap !== td) td.append(wrap);
             }
             trEl.append(td);
+            fresh.set(col, td);
+            col += span;
           }
+          const next = new Map();
+          for (const [k, v] of anchors) if (carried.has(k)) next.set(k, v);
+          for (const [k, v] of fresh) next.set(k, v);
+          anchors = next;
           tbl.append(trEl);
         }
         textHost.append(h('div', { class: 'doc-table-wrap' }, tbl));
@@ -347,9 +448,10 @@ export async function render(host, ctx = {}) {
       }
       if (b.tag === 'page') { const sep = h('div', { class: 'doc-page-sep' }, tr('scan.page_n', { n: arNum(b.n) })); sep.dataset.bi = bi; sep.dataset.pn = String(b.n); textHost.append(sep); continue; }
       const tag = ['h1', 'h2', 'h3', 'h4', 'p', 'li'].includes(b.tag) ? b.tag : 'p';
-      const el = h(tag, { class: 'doc-block doc-' + tag, dir: dirOf(b.runs.map((r) => r.text).join('')), 'data-bi': bi });
+      const el = h(tag, { class: 'doc-block doc-' + (b.tag === 'caption' ? 'caption' : tag), dir: dirOf(b.runs.map((r) => r.text).join('')), 'data-bi': bi });
       for (const run of b.runs) {
-        const wrap = run.bold ? h('strong', {}) : run.italic ? h('em', {}) : el;
+        const tagN2 = run.bold ? 'strong' : run.italic ? 'em' : (run.underline ? 'span' : '');
+        const wrap = tagN2 ? h(tagN2, run.underline ? { style: 'text-decoration:underline' } : {}) : el;
         if (tokensInto(wrap, run.text)) any = true;
         if (wrap !== el) el.append(wrap);
       }
@@ -729,6 +831,9 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     if (kind === 'pdf') {
       acts.append(h('button', { class: 'btn small', type: 'button', disabled: lastPdfFile ? null : 'disabled', title: lastPdfFile ? tr('orig.hint') : tr('orig.gone'), onclick: () => { if (!lastPdfFile) { toast(tr('orig.gone'), 'info', 2600); return; } import('../../components/pdfOriginal.js').then((m) => m.openPdfOriginal(lastPdfFile, { page: pdfPage })).catch(() => toast(tr('orig.failed'), 'error')); } }, [icon('doc'), tr('orig.title')]));
     }
+    if (kind === 'docx' && lastDocMeta) {
+      acts.append(h('button', { class: 'btn small', type: 'button', title: tr('orig.hint_doc'), onclick: () => enterOriginal() }, [icon('doc'), tr('orig.title')]));
+    }
     if (kind === 'text') {
       acts.append(h('button', { class: 'btn small', type: 'button', onclick: () => { paste.scrollIntoView({ behavior: 'smooth', block: 'center' }); paste.focus(); } }, tr('src.edit')));
     }
@@ -773,6 +878,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   textHost.addEventListener('touchend', () => { pinch0 = 0; }, { passive: true });
   textHost.addEventListener('click', (e) => {
     if (sourceKind !== 'docx') return;
+    if (origStage) return;
     const hd = e.target.closest('h1.doc-block, h2.doc-block, h3.doc-block, h4.doc-block'); if (!hd) return;
     const lvl = Number(hd.tagName[1]); const sibs = [...textHost.children]; const at = sibs.indexOf(hd.parentElement && hd.parentElement.tagName === 'UL' ? hd.parentElement : hd);
     if (at < 0) return;

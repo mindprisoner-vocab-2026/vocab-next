@@ -116,7 +116,7 @@ export async function renderDetail(host, { arg }) {
   let selecting = false; const sel = new Set(); let filter = '';
   filterInput.addEventListener('input', () => { filter = filterInput.value.trim().toLowerCase(); paintRows(); });
 
-  async function draw() {
+  async function draw({ headOnly = false } = {}) {
     const cur = await getList(arg);
     if (!cur) { location.hash = '#/lists'; return; }
     const words = new Map((await getAllWords()).map((w) => [w.term, w]));
@@ -166,6 +166,7 @@ export async function renderDetail(host, { arg }) {
     clear(toolbar);
     if (cur.terms.length > 6) toolbar.append(filterInput);
 
+    if (headOnly) { updateBulk(); return; }
     paintRows(data);
     updateBulk();
 
@@ -205,7 +206,7 @@ export async function renderDetail(host, { arg }) {
           h('div', { class: 'wed-title' },
             h('a', { class: 'word-link', href: '#/word/' + encodeURIComponent(t) }, t),
             w?.meanings?.[0]?.short_ar ? h('span', { class: 'wed-ar' }, ar(w.meanings[0].short_ar)) : null,
-            h('button', { type: 'button', class: 'pill pill-btn ' + (isLearned ? 'learned' : 'learning'), 'aria-pressed': String(isLearned), 'aria-label': tr('lists.tap_status_aria', { w: t }), title: tr('lists.tap_status_title'), onclick: async (e) => { e.preventDefault(); e.stopPropagation(); await setStatus(t, isLearned ? 'learning' : 'learned'); await draw(); } }, isLearned ? tr('counter.learned') : tr('counter.learning'))),
+            h('button', { type: 'button', class: 'pill pill-btn ' + (isLearned ? 'learned' : 'learning'), 'aria-pressed': String(isLearned), 'aria-label': tr('lists.tap_status_aria', { w: t }), title: tr('lists.tap_status_title'), onclick: async (e) => { e.preventDefault(); e.stopPropagation(); const b = e.currentTarget; const next = isLearned ? 'learning' : 'learned'; b.disabled = true; try { await setStatus(t, next); } catch { b.disabled = false; return; } const now = next === 'learned'; b.className = 'pill pill-btn ' + (now ? 'learned' : 'learning'); b.setAttribute('aria-pressed', String(now)); b.textContent = now ? tr('counter.learned') : tr('counter.learning'); b.disabled = false; await draw({ headOnly: true }); } }, isLearned ? tr('counter.learned') : tr('counter.learning'))),
           !w ? h('p', { class: 'muted small' }, tr('lists.not_loaded')) : h('p', { class: 'muted small wed-def' }, clip(w.meanings[0]?.def_en, 90)),
           h('p', { class: 'muted small due-txt' }, fmtDue(st)),
           exLine ? h('p', { class: 'ex-line', dir: 'ltr', lang: 'en' }, exLine) : null,

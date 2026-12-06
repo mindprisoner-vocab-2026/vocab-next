@@ -1,13 +1,16 @@
 // English -> Arabic translation. Provider is swappable; results are cached in IndexedDB so they work offline afterwards.
-import { isBlocked, noteBlocked } from './dataSaver.js';
-import { fetchJson, SERVICE_CONFIG } from './config.js';
+import { isBlocked, noteBlocked, ensureSaver } from './dataSaver.js';
+import { fetchJson, SERVICE_CONFIG, setNetForce } from './config.js';
 import { kvGet, kvSet } from '../js/store.js';
 import { isOnline } from './network.js';
 
 // وضع التوفير: مفيش أي نداء ترجمة تلقائي على مستوى الشبكة. البوابة دي بتتقفل بس لما المستخدم يدوس «ترجم» بنفسه.
 let trForce = 0;
-export function setForceTranslate(on) { trForce = on ? trForce + 1 : Math.max(0, trForce - 1); }
+export function setForceTranslate(on) { trForce = on ? trForce + 1 : Math.max(0, trForce - 1); setNetForce(on); }
 const trBlocked = (force) => !force && trForce === 0 && isBlocked('translate');
+// نفس البوابة بس بتتأكد إن حالة وضع التوفير متحمّلة قبل ما تقرر: قبل كده كانت أول لحظة في الصفحة
+// (الإعدادات لسه ما وصلتش) بتعدّي كأن وضع التوفير مقفول، فالترجمة بتتصرف من غير طلب.
+const blockedNow = async (force) => { if (force || trForce > 0) return false; await ensureSaver(); return isBlocked('translate'); };
 
 const providers = {
   // Free, no key, rate limited (~5000 chars/day anonymous). Replace via your proxy for production volume.
@@ -68,8 +71,11 @@ async function retryTransient(fn, delays = [1500, 3500]) {
 // بحد أقصى ١٢ سطر للكلمة عشان حصة اليوم المجانية ما تخلصش في كلمة واحدة.
 async function mmFill(idxs, list, out, tl) {
   if (mmPaused()) return;
+  // البوابة هنا كمان: أي نداء ميمزوري بيتأكد إن الترجمة مسموحة دلوقتي، مش وقت ما الدفعة بدأت.
+  if (await blockedNow()) return;
   const pair = 'en|' + tl;
   for (const i of idxs.slice(0, 12)) {
+    if (await blockedNow()) return;
     try { const v = await mmToArabic(list[i], pair); if (v) { out[i] = v; await kvSet('tr3:en|' + tl + ':' + list[i].toLowerCase(), v).catch(() => {}); } }
     catch { return; }
   }
@@ -111,7 +117,7 @@ async function gtxChunk(idxs, list, out, tl) {
 // النداءات بتتمشي واحدة ورا التانية: لو الكلمة بتتحمّل من مكانين في نفس اللحظة، التاني بيلاقي الترجمة في الكاش مش يبعتها تاني.
 let batchQueue = Promise.resolve();
 export async function translateBatch(texts, tl = 'ar') {
-  if (trBlocked()) return [];
+  if (await blockedNow()) { noteBlocked('translate'); return []; }
   const list = (texts || []).map((t) => String(t || '').trim());
   const out = new Array(list.length).fill('');
   const work = async () => {
@@ -130,12 +136,13 @@ export async function translateBatch(texts, tl = 'ar') {
     }
     if (cur.length) chunks.push(cur);
     for (const ch of chunks.slice(0, 2)) {
+      if (await blockedNow()) return;
       try { await gtxChunk(ch, list, out, tl); } catch { break; }
       if (serviceBusyMs()) break;
     }
     // اللي جوجل ما جابوش: بنجربه على ميمزوري قبل ما نعتبر الخدمة مشغولة.
     const still = need.filter((i) => !out[i]);
-    if (still.length) await mmFill(still, list, out, tl);
+    if (still.length && !(await blockedNow())) await mmFill(still, list, out, tl);
   };
   const p = batchQueue.then(work, work);
   batchQueue = p.catch(() => {});
@@ -143,10 +150,9 @@ export async function translateBatch(texts, tl = 'ar') {
   return out;
 }
 export async function translateToArabic(text, opts = {}) {
-  if (trBlocked(opts.force)) return '';
   text = String(text || '').trim(); if (!text) return '';
   // وضع توفير البيانات: مفيش ترجمة تلقائية أول ما الكلمة تتفتح. اللي بيتنادى من زر «ترجم» بيعدّي بـ force.
-  if (!opts.force && isBlocked('translate')) { noteBlocked('translate'); return ''; }
+  if (await blockedNow(opts.force)) { noteBlocked('translate'); return ''; }
   const key = 'tr3:en|ar:' + text.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return '';
   // كلمة واحدة: جوجل الأول لأنه بيرجّع ترجمة واحدة ونوعها أدق، وميمزوري احتياطي.
@@ -184,6 +190,8 @@ export function pickAlt(list, pos = '') {
 // نفس النداء بس لأي لغة هدف (de, fr, ar). مفتاح الكاش بيشيل اللغة، فكل لغة بتتحفظ لوحدها.
 const sensesInflight = new Map();
 export async function senses(term, tl = 'ar') {
+  // وضع التوفير: مفيش أي نداء ترجمة — ولا من الكاش — عشان الصفحة تحترم السويتش وتوري «ترجم».
+  if (await blockedNow()) { noteBlocked('translate'); return null; }
   const key = (tl === 'ar' ? 'gtx2:' : 'gtx2:' + tl + ':') + term.toLowerCase();
   const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return null;
@@ -246,7 +254,7 @@ export async function glossPick(term, meanings, tl = 'ar') {
 // مرشحين المعنى للبيكر: نفس ترتيب glossPick، بس بنرجّع لحد ٣ بدائل مع ترجمتهم العكسية الإنجليزية
 // (مفيش مثال إنجليزي لكل معنى في البيانات، فالمترجم العكسي هو اللي بيفرّق بينهم).
 export async function glossCandidates(term, meaning, tl = 'ar', n = 3) {
-  if (trBlocked()) return [];
+  if (await blockedNow()) return [];
   const sn = await senses(term, tl).catch(() => null);
   if (!sn) return [];
   const p = POS_MAP[String(meaning?.pos || '').toLowerCase()] || String(meaning?.pos || '').toLowerCase();
@@ -267,7 +275,7 @@ export const arabicGlossPicks = (term, meanings) => glossPick(term, meanings, 'a
 /* ---- German word -> Arabic, for words outside the offline pack. User-tapped only (force), cached, never silent. ---- */
 export async function deWordToArabic(term, opts = {}) {
   term = String(term || '').trim(); if (!term) return '';
-  if (trBlocked(opts.force)) return '';
+  if (await blockedNow(opts.force)) return '';
   const key = 'de3:' + term.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return '';
   let out = ''; try { out = await mmToArabic(term, 'de|ar'); } catch { out = ''; }
@@ -276,6 +284,7 @@ export async function deWordToArabic(term, opts = {}) {
 }
 /* ---- English -> any target language, sentence level (used for definitions in a German/French UI). ---- */
 export async function translateToLang(text, tl = 'ar') {
+  if (await blockedNow()) { noteBlocked('translate'); return ''; }
   text = String(text || '').trim(); if (!text || !tl || tl === 'ar') return translateToArabic(text);
   const key = 'tr3:en|' + tl + ':' + text.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return '';
@@ -340,7 +349,7 @@ async function isRealWord(w) { if (w.includes(' ')) return true; try { const j =
 
 // -> { arabic, words: [english candidates, best first] }. Throws OfflineError / NotFoundError with a clear message.
 export async function translateToEnglish(arabicText, opts = {}) {
-  if (trBlocked(opts.force)) return { arabic: String(arabicText || ''), words: [] };
+  if (await blockedNow(opts.force)) return { arabic: String(arabicText || ''), words: [] };
   const text = String(arabicText || '').replace(/\s+/g, ' ').trim(); const key = 'ar2en:' + text;
   const cached = await kvGet(key); if (cached?.length) return { arabic: text, words: cached };
   if (!isOnline()) throw new OfflineError('Arabic search needs an internet connection to find the English word. Type the English word, or open a word you saved earlier.');

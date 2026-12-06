@@ -8,7 +8,7 @@ import { getMainImageUrl, imageCredit } from '../services/imageService.js';
 import { isOnline } from '../services/network.js';
 import { meaningTarget, meaningBundle, glossAt, defAt, isArabicText, langName } from '../services/meaningLang.js';
 import { glossCandidates, mmPaused, serviceBusyMs } from '../services/translationService.js';
-import { isBlocked } from '../services/dataSaver.js';
+import { isBlocked, ensureSaver } from '../services/dataSaver.js';
 import { getSettings, saveSettings, getNote, saveNote, getContexts, removeContext, sentencesWith, listsContaining, getState, setStatus, bus, fmtDue, kvGet, kvSet } from '../js/store.js';
 import { dbAll } from '../js/db.js';
 import { openAddToList } from './addToList.js';
@@ -272,7 +272,15 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
     if (arFailed && wait && !autoRetried && root.isConnected && isOnline() && !isBlocked('translate')) { autoRetried = true; setTimeout(() => { if (root.isConnected && isOnline() && !isBlocked('translate')) startFill(); }, wait); } };
   function startFill() { arFailed = false; arBusy = true; translated = true; if (root.isConnected) draw(); Promise.race([fillArabic(entry, { force: true }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 20000))]).then(settle).catch(() => { entry.arabicPending = true; settle(); }); }
   if (enrich) enrich.then(settle).catch(settle);
-  else if ((entry.arabicPending || entry.arV !== 2) && isOnline() && !translated && !isBlocked('translate')) startFill();
+  else if ((entry.arabicPending || entry.arV !== 2) && isOnline() && !translated) {
+    // أول لحظة في الصفحة الإعدادات ممكن تكون لسه ما وصلتش: بنقرر بعد ما توصل، وبعدها بنعيد الرسم
+    // عشان زرار «ترجم» يظهر في نفس اللحظة اللي الترجمة فيها محجوبة، ومفيش ترجمة تلقائية من غير إذن.
+    ensureSaver().then(() => {
+      if (!root.isConnected) return;
+      if (isBlocked('translate')) { draw(); return; }
+      startFill();
+    }).catch(() => {});
+  }
   return root;
 }
 
