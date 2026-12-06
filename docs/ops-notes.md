@@ -97,3 +97,9 @@ Word gloss order: gt (Google via Cloudflare worker) then MyMemory. MyMemory can 
 ## 2026-12-06 (تكملة) — عالم الذرات المرحلة التانية
 - `components/sims/cluster.js` (عناقيد/حلقة/شبكة) و`components/sims/ocean.js` (أمواج/تيار/مد وجزر)، مسجلين في `components/depictions.js` ومضافين لقايمة precache في `sw.js`.
 - نفس عقد المرحلة الأولى: `mount(canvas, itemId, {mini})` وبيرجع `{stop}`.
+
+## 2026-12-06 (تكملة) — الغرف الصوتية ما كانتش بتتوصل خالص
+- `services/rtc.js` كان بيستنى رد السيرفر على `phx_join` برقم الطلب `'1'` بالحرف. التطبيق بيبعت رسالة `speak` قبل ما السوكت يفتح، والرسالة دي بتاخد رقم 1، فالدخول بيطلع برقم 2 → الرد بيوصل ويتجاهله الكود → مفيش presence ولا offer ومفيش اتصال.
+- الإصلاح: رقم طلب الدخول بيتحفظ في `joinRef` والرد بيتطابق معاه، و`send()` بقت متبعتش على سوكت لسه مقفول (كان بياخد رقم وياخد استثناء).
+- إثبات قبل الإصلاح (لوج سوكت حقيقي من متصفح QA): `OUT speak (ref 1) → open → OUT phx_join (ref 2) → IN phx_reply ref=2 status=ok` والكود بيقارن بـ `'1'`.
+- لسه محتاج إثبات `inbound-rtp` على الطرفين بعد ما الكاش يتحدّث. النسخة next-22142222.
