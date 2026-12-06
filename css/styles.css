@@ -953,24 +953,22 @@ body.atom-lock { overflow: hidden; }
 .atom-themebtn { position: absolute; z-index: 6; display: none; inset-block-end: max(.7rem, env(safe-area-inset-bottom)); inset-inline-end: .7rem; font: inherit; font-size: .78rem; font-weight: 600;
   padding: .45rem .8rem; border-radius: 999px; color: #eaf1fb; cursor: pointer; background: rgba(9,15,26,.6); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(10px); }
 .atom-wrap .atom-themebtn { display: block; } /* ثيمات العالم متاحة من الكارت نفسه، مش جوه العالم بس */
-.atom-depbtn { position: absolute; z-index: 6; inset-block-end: calc(max(.7rem, env(safe-area-inset-bottom)) + 2.7rem); inset-inline-start: .7rem; font: inherit; font-size: .78rem; font-weight: 600;
-  padding: .45rem .8rem; border-radius: 999px; color: #eaf1fb; cursor: pointer; background: rgba(9,15,26,.6); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(10px); }
-.atom-depbtn:active { transform: scale(.96); }
-.atom-themes { position: absolute; z-index: 8; inset-inline: .7rem; inset-block-end: calc(max(.7rem, env(safe-area-inset-bottom)) + 2.9rem); max-width: 460px; margin-inline: auto; padding: .5rem 1rem 1rem;
+.atom-themes { position: absolute; z-index: 8; inset-inline: .7rem; inset-block-end: calc(max(.7rem, env(safe-area-inset-bottom)) + 2.9rem); max-width: 460px; max-height: calc(100% - 5.4rem); overflow-y: auto; overscroll-behavior: contain; margin-inline: auto; padding: .4rem .8rem .7rem;
   border-radius: 22px; color: #eaf1fb; background: rgba(9,15,26,.82); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(18px); box-shadow: 0 20px 60px -20px #000;
   transform: translateY(120%); opacity: 0; pointer-events: none; transition: transform .4s cubic-bezier(.2,.9,.2,1), opacity .25s ease; }
 .atom-themes.on { transform: none; opacity: 1; pointer-events: auto; }
-.atom-theme-t { margin: .5rem 0 .35rem; font-size: .74rem; opacity: .7; }
-.atom-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
-.atom-chip { font: inherit; font-size: .8rem; padding: .42rem .75rem; border-radius: 999px; color: #eaf1fb; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem;
+.atom-theme-t { margin: .26rem 0 .18rem; font-size: .72rem; opacity: .7; }
+.atom-chips { display: flex; flex-wrap: wrap; gap: .32rem; }
+.atom-chip { font: inherit; font-size: .78rem; padding: .34rem .62rem; border-radius: 999px; color: #eaf1fb; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem;
   background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); transition: background .2s, border-color .2s, transform .15s; }
 .atom-chip:active { transform: scale(.95); }
 .atom-chip.on { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.6); }
 .atom-chip .sw { width: .9rem; height: .9rem; border-radius: 50%; display: inline-block; }
-.atom-hue-l { display: flex; flex-direction: column; gap: .35rem; margin-top: .7rem; font-size: .74rem; opacity: .85; }
+.atom-hue-l { display: flex; flex-direction: column; gap: .26rem; margin-top: .34rem; font-size: .74rem; opacity: .85; }
 .atom-hue { width: 100%; accent-color: #fff; height: 1.6rem; background: linear-gradient(90deg,#f55,#fa5,#ee5,#5e5,#5ee,#55f,#e5e,#f55); border-radius: 999px; -webkit-appearance: none; appearance: none; }
 .atom-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; border: 2px solid rgba(0,0,0,.4); }
 .atom-hue::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; border: 2px solid rgba(0,0,0,.4); }
+.atom-depsec { margin-top: .1rem; } /* التصور جوه نفس لوحة الثيمات، وقايمته بتتبدل مع الشكل */
 
 /* خلفيات العوالم: طبقة لكل ثيم بتتبدل بنعومة */
 .atom-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; transition: filter .6s ease; }
@@ -1431,34 +1429,6 @@ body.upd-on .topbar{top:var(--upd-h,40px)}
 body.upd-on .counter{top:calc(var(--topbar-h,56px) + var(--upd-h,40px))!important}
 body.upd-on .k-tabs{top:calc(var(--hdr-h,96px) + var(--upd-h,40px) + 4px)}
 
-/* شيت تصورات عناصر عالم الذرات */
-.dep-sheet{position:fixed;left:0;right:0;bottom:0;z-index:120;background:linear-gradient(180deg,#161d31,#0c1020);color:#eef2f8;border-radius:22px 22px 0 0;box-shadow:0 -18px 50px -18px rgba(0,0,0,.75);padding:8px 14px calc(16px + env(safe-area-inset-bottom));max-height:84vh;overflow:auto;border:1px solid rgba(255,255,255,.08);animation:depUp .24s ease}
-@keyframes depUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.dep-sheet{animation:none}}
-body.dep-open{overflow:hidden}
-.dep-grip{width:44px;height:4px;border-radius:99px;background:rgba(255,255,255,.2);margin:4px auto 10px}
-.dep-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
-.dep-head h3{margin:0;font-size:1.02rem;font-weight:800;flex:1}
-.dep-x{border:0;background:rgba(255,255,255,.08);color:#eef2f8;width:30px;height:30px;border-radius:50%;font-size:1.1rem;line-height:1;cursor:pointer;flex:none}
-.dep-body{display:grid;gap:8px}
-.dep-card{display:flex;align-items:center;gap:10px;text-align:start;width:100%;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.045);border-radius:16px;padding:10px;cursor:pointer;color:inherit;font:inherit}
-.dep-card.is-default{border-color:rgba(140,233,154,.55);background:rgba(140,233,154,.1)}
-.dep-tile{width:46px;height:46px;border-radius:13px;flex:none;background:radial-gradient(circle at 32% 30%,var(--c),#0b0f1c 78%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);position:relative;overflow:hidden}
-.dep-tile-cv{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:13px}
-.dep-txt{display:grid;gap:2px;min-width:0;flex:1}
-.dep-name{font-weight:800;font-size:.95rem}
-.dep-desc{font-size:.78rem;color:rgba(226,232,240,.72);line-height:1.45}
-.dep-badge{flex:none;font-size:.68rem;font-weight:800;color:#0b2415;background:#8ce99a;border-radius:99px;padding:3px 8px}
-.dep-go{flex:none;color:rgba(255,255,255,.45);font-size:1.3rem;line-height:1}
-.dep-canvas{display:block;width:100%;height:190px;border-radius:14px;background:#0b0f1c}
-.dep-sim-info{display:grid;gap:3px;margin-top:2px}
-.dep-sim-info b{font-size:.98rem}
-.dep-sim-info p{margin:0;font-size:.8rem;color:rgba(226,232,240,.72);line-height:1.5}
-.dep-acts{display:flex;gap:8px;margin-top:4px}
-.dep-btn{flex:1;border:0;border-radius:12px;padding:10px 12px;font:inherit;font-weight:800;font-size:.86rem;cursor:pointer;background:#5b7cff;color:#fff;min-height:42px}
-.dep-btn.ghost{background:rgba(255,255,255,.1);color:#eef2f8}
-.dep-btn.ghost.on{background:rgba(140,233,154,.18);color:#b8ffc9}
-
 /* أدوات الذكاء الاصطناعي */
 .ai-card h2,.ai-card h3{margin:0 0 .3rem;display:flex;align-items:center;gap:.4rem}
 .ai-tiles{display:grid;gap:8px;margin-top:.6rem}
@@ -1492,7 +1462,6 @@ body.atom-lock .topbar { display: none; }
 body.atom-lock .tabs { display: none; }
 .atom-wrap.immersive { z-index: 200; }
 /* في الكارت (مش وضع الغمر) الزرار بيقع جنب «ادخل العالم» فبنطلعه فوقه */
-.atom-wrap:not(.immersive) .atom-depbtn { inset-block-end: calc(max(.7rem, env(safe-area-inset-bottom)) + 5.6rem); }
 /* ملاحظات البيلد تحت سطر الشريط: مختصرة، ٣ سطور كتير */
 .upd-bar .upd-head{flex:1 1 100%;display:flex;align-items:center;gap:8px;min-width:0}
 .upd-bar .upd-list{flex:1 1 100%;margin:3px 0 0;padding:0 16px 0 0;list-style:disc;font-size:.76rem;font-weight:600;line-height:1.4;opacity:.9}
