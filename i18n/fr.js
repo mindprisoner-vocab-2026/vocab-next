@@ -1840,7 +1840,7 @@ export default {
   "ai.correct": "Corrige ta phrase",
   "ai.correct_d": "Écris une phrase en anglais, on corrige et on explique.",
   "ai.explain": "Explique-moi",
-  "ai.explain_d": "Écris une phrase ou une question, j’explique.",
+  "ai.explain_d": "Écris ta phrase, on corrige puis on explique l’erreur.",
   "ai.coach": "Coach",
   "ai.coach_d": "Te guide sur les mots que tu as enregistrés.",
   "ai.explain_ph": "Écris une phrase ou une question…",
