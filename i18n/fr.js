@@ -592,6 +592,7 @@ export default {
   "st.gallery_lead": "Parcours toutes les images et signale celles qui ne vont pas pour les retirer de l’app.",
   "st.open_gallery": "Ouvrir la galerie",
   "st.legal": "Mentions légales",
+  "st.build": "Version:",
   "st.privacy": "Confidentialité",
   "st.terms": "Conditions d’utilisation",
   "st.danger": "Zone sensible",
