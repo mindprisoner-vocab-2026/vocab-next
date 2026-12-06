@@ -1828,6 +1828,7 @@ export default {
   "wr.thinking": "Thinking…",
   "wr.explain": "Explain the mistake",
   "wr.ask_fail": "Questions are unavailable right now: ",
+  "wr.mic": "Speak",
   "wr.no_mic": "Recording is not supported in this browser",
   "scan.near": "close to “{w}”",
   "scan.hard_picked": "Picked {n} hard words — remove the ones you know, then tap Add to list.",
