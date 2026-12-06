@@ -1871,6 +1871,8 @@ export default {
   "upd.btn": "Aktualisieren",
   "upd.wait": "Wird nach dem Beenden aktualisiert",
   "upd.later": "Später",
+  "upd.more": "+{n} mehr",
+  "upd.less": "Weniger",
 
   "ai.tools_h": "KI-Werkzeuge",
   "ai.lead": "Satz korrigieren, alles fragen, oder den Coach wählen lassen.",
