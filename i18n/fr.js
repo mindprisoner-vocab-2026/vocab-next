@@ -1871,6 +1871,8 @@ export default {
   "upd.btn": "Mettre à jour",
   "upd.wait": "Mise à jour à la fin",
   "upd.later": "Plus tard",
+  "upd.more": "+{n} de plus",
+  "upd.less": "Moins",
 
   "ai.tools_h": "Outils IA",
   "ai.lead": "Corrige une phrase, pose une question, ou laisse le coach choisir.",
