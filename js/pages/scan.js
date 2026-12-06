@@ -30,7 +30,7 @@ let docUnsub = null; // مشترك واحد بس لشريط القارئ مهم�
 const posLabel = (p) => { const k = 'pos.' + String(p || '').toLowerCase().trim().replace(/\s+/g, '_'); if (k === 'pos.') return p || ''; const v = tr(k); return v === k ? (p || '') : v; };
 
 import { getSettings, saveSettings, addContext, addText, kvGet, kvSet, getAllStates, termsOfLists, isDueState } from '../store.js';
-import { parseDocument, DOC_ACCEPT } from '../../services/docImport.js';
+import { parseDocument, DOC_ACCEPT, docKind } from '../../services/docImport.js';
 
 const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'is', 'it', 'on', 'at', 'for', 'be', 'as', 'by']);
 export async function render(host, ctx = {}) {
@@ -412,7 +412,9 @@ export async function render(host, ctx = {}) {
       lastText = plain; addText(plain);
       lastPdfFile = /\.pdf$/i.test(file.name) ? file : null;
       showDoc(blocks);
-      setSource(/\.pdf$/i.test(file.name) ? 'pdf' : 'docx', file.name, blocks);
+      const fk = docKind(file);
+      setSource(fk === 'pdf' ? 'pdf' : 'docx', file.name, blocks,
+        fk === 'pdf' ? 'src.kind_pdf' : fk === 'docx' ? 'src.kind_docx' : 'src.kind_text');
       toast(tr('scan.doc_ready', { name: file.name }), 'success', 2200);
       textHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
@@ -853,7 +855,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   let lastBlocks = null, sourceKind = '';
   const KIND_LABEL = { docx: 'src.kind_docx', pdf: 'src.kind_pdf', image: 'src.kind_image', text: 'src.kind_text', link: 'src.kind_link' };
   const jumpTo = (bi) => { const el = textHost.querySelector('[data-bi="' + bi + '"]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  function setSource(kind, name, blocks) {
+  function setSource(kind, name, blocks, labelKey) {
     sourceKind = kind; lastBlocks = blocks || null;
     // كل نوع بياخد عرضه: PDF صفحة بصفحة، وورد بأقسام قابلة للطي، صورة بعارض، لينك/نص كصفحة نضيفة.
     textHost.classList.toggle('view-pdf', kind === 'pdf');
@@ -864,7 +866,8 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     if (kind === 'pdf') buildPager(); else { for (const el of textHost.children) el.hidden = false; }
     if (kind === 'image' && preview.getAttribute('src')) openViewer(preview.getAttribute('src'));
     clear(sourceBar); sourceBar.hidden = false;
-    const chip = h('span', { class: 'doc-kind' }, tr(KIND_LABEL[kind] || 'src.kind_text'));
+    // الشارة بتقول نوع الملف الحقيقي: ملف txt أو md مش «وورد» حتى لو بنعرضه بنفس شكل المستند.
+    const chip = h('span', { class: 'doc-kind' }, tr(labelKey || KIND_LABEL[kind] || 'src.kind_text'));
     const row = h('div', { class: 'row gap wrap' }, chip);
     if (name) row.append(h('span', { class: 'doc-name', dir: 'auto' }, String(name).slice(0, 42)));
     const acts = h('div', { class: 'row gap wrap' });
