@@ -1,6 +1,6 @@
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
-import { getLists, termsOfLists, getAllStates, getSettings, saveSettings, dueQueue, dueCounts } from '../store.js';
+import { getLists, termsOfLists, getAllStates, getSettings, saveSettings, dueQueue, dueCounts, dueSnapshot } from '../store.js';
 import { buildQuestions, pickReviewTerms, REVIEW_KINDS } from '../quizEngine.js';
 import { runSession } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
@@ -40,6 +40,11 @@ export async function render(host, { params }) {
     const sc = settings.reviewSchedules.find((s) => s.id === params.auto);
     if (sc) return startReview(area, { count: sc.count, minutes: sc.minutes, source: 'due', listIds: sc.listIds.length ? sc.listIds : null });
   }
+  // من الإشعار: «عندك N كلمة مستحقة» بيفتح مراجعة المستحق على طول، من غير أي دوس تاني.
+  if (params.due) {
+    const snap = await dueSnapshot().catch(() => null);
+    if (snap && snap.n) return startReview(area, { count: Math.min(snap.n, 100), minutes: 0, source: 'due', listIds: null });
+  }
   const countSel = h('select', { class: 'input', 'aria-label': tr('rv.8') }, [10, 15, 20, 25, 30, 35].map((n) => h('option', { value: n }, tr('rv.count_opt', { n }))), h('option', { value: 'custom' }, tr('rv.10')));
   const countCustom = h('input', { class: 'input', type: 'number', min: 1, max: 500, value: 40, hidden: true, 'aria-label': tr('rv.11') });
   countSel.addEventListener('change', () => (countCustom.hidden = countSel.value !== 'custom'));
@@ -60,6 +65,7 @@ export async function render(host, { params }) {
       clear(err); if (sourceSel.value === 'lists' && !chosen().length) { err.append(notice(tr('rv.22'), 'warn')); return; }
       startReview(area, { count: getCount(), minutes: Math.max(1, +minutes.value || 10), source: sourceSel.value, listIds: ['lists', 'due'].includes(sourceSel.value) && chosen().length ? chosen() : null });
     } }, tr('rv.23')), err, h('p', { class: 'muted small' }, tr('rv.24')));
+  if (params.due) area.append(notice(tr('rv.rem_none'), 'info'));
   area.append(setup, await scheduleCard(lists, settings));
   if (params.list) { /* preselected list: user taps Start */ }
 }
