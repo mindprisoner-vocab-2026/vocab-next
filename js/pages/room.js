@@ -393,6 +393,8 @@ export async function render(host, { params }) {
     // الصوت بتاعي كمان بيتحلّل، عشان دايرتي تتحرك لما أتكلم.
     try { const ls = ctrl.localStream && ctrl.localStream(); if (ls) attach(me.id, ls); } catch { /* مفيش مايك */ }
     setInterval(() => {
+      // المايك بيتفتح بعد ما القناة تتوصل، فبنحاول نربط تحليل الصوت كل شوية لحد ما يبقى موجود.
+      try { if (!an.has(me.id) && ctrl && ctrl.localStream) { const ls = ctrl.localStream(); if (ls) attach(me.id, ls); } } catch { /* مفيش مايك */ }
       let changed = false;
       for (const id of an.keys()) {
         const v = levelOf(id) > 0.055;
