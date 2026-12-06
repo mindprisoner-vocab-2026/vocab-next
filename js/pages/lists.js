@@ -141,7 +141,7 @@ export async function renderDetail(host, { arg }) {
       h('div', { class: 'progress-bar' }, h('div', { style: `width:${pct}%` })),
       h('div', { class: 'row gap wrap head-actions' },
         h('a', { class: 'btn primary', href: '#/quiz?list=' + cur.id }, [icon('play'), tr('nav.practice')]),
-        h('button', { class: 'btn', onclick: () => { if (!cur.terms.length) return toast(tr('lists.list_empty'), 'error'); listenHost.replaceChildren(listenMode(cur.terms, (t) => words.get(t), 'us')); } }, [icon('volume'), tr('lists.listen_mode')]),
+        h('button', { class: 'btn', onclick: () => { if (!cur.terms.length) return toast(tr('lists.list_empty'), 'error'); const box = listenMode(cur.terms, (t) => words.get(t), 'us'); box.classList.add('docked'); listenHost.replaceChildren(box); } }, [icon('volume'), tr('lists.listen_mode')]),
         moreMenu([
           [tr('lists.share_link'), 'share', () => shareListLink(cur.id)],
           [tr('lists.publish'), 'users', () => publishListById(cur.id)],
