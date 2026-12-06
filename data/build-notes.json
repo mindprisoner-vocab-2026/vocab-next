@@ -1,7 +1,11 @@
 {
- "v": "next-22142240",
+ "v": "next-22142241",
  "items": {
-  "ar": [],
-  "en": []
+  "ar": [
+   "سطر «النسخة» في آخر الإعدادات، عشان تعرف فورًا إذا كان التطبيق على بيلد قديم."
+  ],
+  "en": [
+   "A «Version» line at the end of Settings so you can tell right away if the app is on an old build."
+  ]
  }
 }
