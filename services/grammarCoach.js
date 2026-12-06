@@ -91,6 +91,25 @@ export function classify(block) {
   return 'word';
 }
 
+
+const VOWEL_START = /^[aeiou]/i;
+// تعويض $1..$9 في قاعدة، وتحويل {a} لـ a/an حسب الكلمة اللي بعدها.
+function fillFix(fix, m) {
+  let out = String(fix).replace(/\$(\d)/g, (_, d) => (m[+d] || ''));
+  out = out.replace(/\{a\}\s+(\S+)/g, (_, w) => (VOWEL_START.test(w) ? 'an ' : 'a ') + w);
+  return out.replace(/\s+/g, ' ').trim();
+}
+// نفس الإصلاح لكن على النص كله: بيتستخدم لما الموديل مبيغيّرش حاجة.
+export function applyRuleFixes(text, config) {
+  let out = String(text || '');
+  for (const rule of (config && config.rules) || []) {
+    if (!rule.fix) continue;
+    let re; try { re = new RegExp(rule.find, 'gi'); } catch { continue; }
+    out = out.replace(re, (...args) => fillFix(rule.fix, args.slice(0, -2)));
+  }
+  return out;
+}
+
 export function applyRules(blocks, originalText, config) {
   const out = blocks.map((b) => ({ ...b }));
   for (const rule of (config && config.rules) || []) {
@@ -109,6 +128,19 @@ export function applyRules(blocks, originalText, config) {
       if (score > bestScore) { bestScore = score; best = b; }
     }
     if (best && bestScore > 0 && !best.ruleId) { best.ruleId = rule.id; best.say = rule.say; }
+  }
+  // قواعد حتمية (اللي فيها fix): لو الموديل عدّا الغلطة، القاعدة نفسها بتضيفها.
+  for (const rule of (config && config.rules) || []) {
+    if (!rule.fix) continue;
+    let re; try { re = new RegExp(rule.find, 'gi'); } catch { continue; }
+    let m;
+    while ((m = re.exec(originalText))) {
+      const hitText = m[0] || '';
+      if (!hitText) { re.lastIndex++; continue; }
+      const low = hitText.toLowerCase();
+      const covered = out.some((b) => { const w = b.wrong.join(' ').toLowerCase(); return w && (low.includes(w) || w.includes(low)); });
+      if (!covered) out.push({ wrong: words(hitText), right: words(fillFix(rule.fix, m)), ruleId: rule.id, say: rule.say, kind: 'article', before: '', after: '' });
+    }
   }
   return out;
 }
@@ -247,8 +279,12 @@ export function buildResult(originalText, correctedText, config) {
   const g = guardCorrection(originalText, correctedText);
   const ops = g.ops;
   const blocks = applyRules(editBlocks(ops), originalText, config);
+  // الموديل مبيغيّرش حاجة؟ يبقى النص الصح هو اللي القواعد الحتمية صلّحته.
+  const modelChanged = String(correctedText || '').trim() !== String(originalText || '').trim();
+  // قواعد الأدوات حتمية وبتتطبق مرة واحدة بس (بعد التصحيح مش بتلاقي حاجة تصلّحها)
+  const corrected = applyRuleFixes(modelChanged ? g.corrected : originalText, config);
   const mistakes = blocks.map((b) => {
-    const kind = changeKind(b, originalText);
+    const kind = b.kind || changeKind(b, originalText);
     const type = classify(b);
     const wrong = b.wrong.join(' ') || '(ناقص)';
     const right = b.right.join(' ') || '(زيادة)';
@@ -260,7 +296,7 @@ export function buildResult(originalText, correctedText, config) {
     if (!say) say = (EXPLAIN[kind] || EXPLAIN.word)(wrong, right); // غير كده: تسمية قاعدة عامة صح
     return { kind, type, wrong, right, say, ruleId: b.ruleId || null, before: b.before || '', after: b.after || '' };
   });
-  return { corrected: g.corrected, ops, mistakes, leftover: findLeftovers(g.corrected) };
+  return { corrected, ops, mistakes, leftover: findLeftovers(corrected) };
 }
 
 /* ------------------------------- pronunciation ------------------------------- */
@@ -362,8 +398,8 @@ export function createGrammarCoach(opts = {}) {
       const t = setTimeout(() => reject(new Error('model load timeout')), 180000);
       const onMsg = (e) => {
         const d = e.data || {};
-        if (d.type === 'progress') onProgress(d.pct || 0, d.file);
-        else if (d.type === 'ready') { clearTimeout(t); worker.removeEventListener('message', onMsg); resolve({ loadMs: d.loadMs }); }
+        if (d.type === 'progress') onProgress(Math.min(96, d.pct || 0), d.file);
+        else if (d.type === 'ready') { clearTimeout(t); worker.removeEventListener('message', onMsg); onProgress(100); resolve({ loadMs: d.loadMs }); }
         else if (d.type === 'error') { clearTimeout(t); worker.removeEventListener('message', onMsg); reject(new Error(d.error)); }
       };
       worker.addEventListener('message', onMsg);
