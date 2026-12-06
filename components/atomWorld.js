@@ -202,6 +202,9 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   const sClose = h('button', { class: 'atom-sheet-x', type: 'button', 'aria-label': tr('aw.25') }, '×');
   const sheet = h('div', { class: 'atom-sheet', role: 'dialog', 'aria-label': tr('aw.26') }, h('div', { class: 'atom-sheet-grip' }), h('div', { class: 'atom-sheet-head' }, sWord, sClose), sPos, sAr, sDef, h('div', { class: 'atom-sheet-acts' }, sRead, sOpen));
   const themeBtn = h('button', { class: 'atom-themebtn', type: 'button', 'aria-label': tr('aw.27') }, tr('aw.28'));
+  // مدخل ظاهر للتصورات: من غير دوسة تانية على مساحة فاضية
+  const depBtn = h('button', { class: 'atom-depbtn', type: 'button', 'aria-label': tr('aw.dep_aria') }, tr('aw.dep'));
+  depBtn.addEventListener('click', (e) => { e.stopPropagation(); import('./depictionSheet.js').then((m) => m.openDepictions(shapeId)).catch(() => { /* مش مشكلة */ }); });
   const shapeRow = h('div', { class: 'atom-chips', role: 'radiogroup', 'aria-label': tr('aw.29') });
   const palRow = h('div', { class: 'atom-chips', role: 'radiogroup', 'aria-label': tr('aw.30') });
   const hueIn = h('input', { class: 'atom-hue', type: 'range', min: '0', max: '359', value: '0', 'aria-label': tr('aw.31') });
@@ -210,7 +213,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     h('label', { class: 'atom-hue-l' }, h('span', {}, tr('aw.33')), hueIn));
   const armChips = groups.map((g, gi) => { if (!g.terms.length) return null; const nm = String(g.name || '').trim() || tr('aw.34'); const c = h('button', { class: 'arm-chip', type: 'button', 'aria-label': tr('aw.arm_aria', { name: nm }), title: nm }, h('i', { class: 'arm-dot' }), h('span', {}, nm.length > 14 ? nm.slice(0, 13) + '…' : nm)); c.addEventListener('click', (e) => { e.stopPropagation(); focusArm(gi); }); return c; });
   const armBox = h('div', { class: 'arm-chips', 'aria-hidden': 'false' }, armChips.filter(Boolean)); armBox.hidden = true;
-  wrap.append(...(emptyBox ? [emptyBox] : []), armBox, label, reset, hint, enterBtn, exitBtn, themeBtn, themes, sheet);
+  wrap.append(...(emptyBox ? [emptyBox] : []), armBox, label, reset, hint, enterBtn, exitBtn, depBtn, themeBtn, themes, sheet);
   wrap.append(h('div', { class: 'atom-legend' },
     h('span', {}, h('i', { class: 'dot learned' }), tr('aw.learned_n', { n: groups.reduce((a, g) => a + g.terms.filter((t) => t.learned).length, 0) })),
     h('span', {}, h('i', { class: 'dot learning' }), tr('aw.learning_n', { n: groups.reduce((a, g) => a + g.terms.filter((t) => !t.learned).length, 0) })),
