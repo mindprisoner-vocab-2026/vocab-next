@@ -1551,6 +1551,7 @@ export default {
   "aw.28": "✦ Themes",
   "aw.dep": "▤ Darstellungen",
   "aw.dep_aria": "Darstellungen dieser Form",
+  "aw.dep_t": "Darstellung",
   "aw.29": "Aussehen der Welt",
   "aw.30": "Farben",
   "aw.31": "Farbton",
