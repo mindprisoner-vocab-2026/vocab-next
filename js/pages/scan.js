@@ -841,7 +841,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
       acts.append(h('button', { class: 'btn small', type: 'button', onclick: () => { preview.hidden = !preview.hidden; } }, tr('src.original')));
     }
     if (kind === 'pdf') {
-      acts.append(h('button', { class: 'btn small', type: 'button', disabled: lastPdfFile ? null : 'disabled', title: lastPdfFile ? tr('orig.hint') : tr('orig.gone'), onclick: () => { if (!lastPdfFile) { toast(tr('orig.gone'), 'info', 2600); return; } import('../../components/pdfOriginal.js').then((m) => m.openPdfOriginal(lastPdfFile, { page: pdfPage })).catch(() => toast(tr('orig.failed'), 'error')); } }, [icon('doc'), tr('orig.title')]));
+      acts.append(h('button', { class: 'btn small', type: 'button', title: tr('orig.hint'), onclick: () => { const f = lastPdfFile; if (!f) { toast(tr('orig.gone'), 'info', 2600); return; } import('../../components/pdfOriginal.js').then((m) => m.openPdfOriginal(f, { page: pdfPage })).catch(() => toast(tr('orig.failed'), 'error')); } }, [icon('doc'), tr('orig.title')]));
     }
     if (kind === 'docx' && lastDocMeta) {
       acts.append(h('button', { class: 'btn small', type: 'button', title: tr('orig.hint_doc'), onclick: () => enterOriginal() }, [icon('doc'), tr('orig.title')]));
