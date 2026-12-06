@@ -14,11 +14,13 @@ jobs:
           node-version: 20
       - name: install deps
         run: npm ci --no-audit --no-fund
+      # webkit مستبعد: رَنَّر جيت هاب بقى ubuntu 26.04 ومفيهوش libicu74 ولا libvpx9
+      # ولا libx264-164 ولا libxml2، فـ--with-deps بيفشل. كروم وفايرفوكس شغالين.
       - name: install browsers
-        run: npx playwright install --with-deps chromium firefox webkit
+        run: npx playwright install --with-deps chromium firefox
       - name: wait for pages to publish
         run: sleep 90
       - name: smoke against the live site
-        run: npx playwright test --project=chromium --project=firefox --project=webkit --reporter=line
+        run: npx playwright test --project=chromium --project=firefox --reporter=line
         env:
           CI: true
