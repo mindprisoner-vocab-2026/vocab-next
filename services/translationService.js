@@ -56,7 +56,15 @@ async function mmToArabic(text, pair = 'en|ar', pos = '') {
   if (!t || json.responseStatus !== 200 || /MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE/i.test(t)) throw new Error('mm unavailable');
   // ميمزوري بيرجّع بدائل ورا بعض («ثمرة الجهد, حصاد, غلة, محصول…»). للمدخل القصير (كلمة أو جملة قصيرة)
   // بناخد أول بديل بس، عشان السطر الكبير ما يبقاش لستة معاني مفصولة بفواصل.
-  const out0 = t.normalize('NFKC').trim();
+  // ميمزوري بيرجّع مرشحين كتير وأول واحد مش دايمًا الصح («collaboration» رجّع «والأفكار» والتاني «تعاون»).
+  // بنفضّل أول مرشح مش بادئ بـ«و» (قصاصة جملة غالبًا)، ولو كلهم كده نرجع للأول زي ما كان.
+  const cands = (Array.isArray(json?.matches) ? json.matches : [])
+    .map((m) => String(m?.translation || '').normalize('NFKC').trim())
+    .filter((x) => x && x.length <= 60 && /[\u0600-\u06FF]/.test(x));
+  const base0 = t.normalize('NFKC').trim();
+  if (cands.length && !cands.includes(base0)) cands.unshift(base0);
+  const t2 = cands.length ? (cands.find((x) => !/^و/.test(x)) || base0) : base0;
+  const out0 = t2;
   const out = text.trim().split(/\s+/).length <= 4 ? pickAlt(out0, pos) : out0;
   return pair === 'en|ar' ? (/[\u0600-\u06FF]/.test(out) ? out : '') : out; // فحص الحروف العربي للعربي بس
 }
