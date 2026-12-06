@@ -1548,6 +1548,8 @@ export default {
   "aw.26": "Explication du mot",
   "aw.27": "Thèmes du monde",
   "aw.28": "✦ Thèmes",
+  "aw.dep": "▤ Représentations",
+  "aw.dep_aria": "Représentations de cette forme",
   "aw.29": "Apparence du monde",
   "aw.30": "Couleurs",
   "aw.31": "Nuance",
