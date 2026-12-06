@@ -1,6 +1,7 @@
 import { icon } from './icons.js';
 import { h, ar, clear } from '../js/dom.js';
 import { speak, speechSupported } from '../services/speechService.js';
+import { remoteLang } from '../services/ttsAudio.js';
 import { recordAnswer, saveResult } from '../js/store.js';
 import { fmtDuration, arNum, iso } from '../js/utils.js';
 import { t as tr, num } from '../js/i18n.js';
@@ -58,7 +59,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
       h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': questions.length, 'aria-valuenow': idx }, h('div', { style: `width:${(idx / questions.length) * 100}%` })),
       h('div', { class: 'card q-card' }, h('span', { class: 'badge' }, q.label), h('h2', { class: 'q-prompt' }, q.prompt),
         q.arabic ? h('div', { class: 'short-ar big' }, ar(q.arabic)) : null, q.sentence ? h('p', { class: 'q-sentence' }, q.sentence) : null,
-        q.audio || q.speak ? h('button', { class: 'btn', 'aria-label': tr('qr.12'), onclick: () => speak(q.audio || q.speak, 'us', {}) }, [icon('volume'), ' ' + (speechSupported() ? tr('qr.13') : tr('qr.14'))]) : null,
+        q.audio || q.speak ? h('button', { class: 'btn', 'aria-label': tr('qr.12'), onclick: () => speak(q.audio || q.speak, 'us', {}) }, [icon('volume'), ' ' + (speechSupported() || !!remoteLang('en') ? tr('qr.13') : tr('qr.14'))]) : null,
         body, feedback, next));
     if (q.audio) setTimeout(() => speak(q.audio, 'us', {}), 250);
     // أول رسم: آخر اختيار يتظبط في الشاشة فوق شريط التابات، عشان ما يتخبطش وهو مش شايفه
