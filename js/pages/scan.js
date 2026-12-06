@@ -33,6 +33,7 @@ import { getSettings, saveSettings, addContext, addText, kvGet, kvSet, getAllSta
 import { RA_CONTR, RA_NUM, raNorm, raNumVal, raLev, raWordEq, raEntryEq, raHeardStream, raSlots, raFeed, raScore } from './scan/readAloudMatch.js';
 import { shortDef, deDict, deLemma, sentenceFor } from './scan/wordInfo.js';
 import { createWordPopover } from './scan/wordPopover.js';
+import { createWordSheet } from './scan/wordSheet.js';
 import { parseDocument, DOC_ACCEPT, docKind } from '../../services/docImport.js';
 
 const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'is', 'it', 'on', 'at', 'for', 'be', 'as', 'by']);
@@ -142,32 +143,15 @@ export async function render(host, ctx = {}) {
   // Read mode (pasted text): tapping a word only pronounces it and shows its translation. Nothing is selected.
   // A small popover right above the tapped word: Arabic, one short English meaning, listen and add.
   // Small action sheet for the last tapped word. It does not block more taps, so multi-select works as before.
-  const sheet = h('div', { class: 'tok-sheet', hidden: true, role: 'region', 'aria-label': tr('scan.word_steps') });
-  function closeSheet() { sheet.hidden = true; clear(sheet); }
-  async function openSheet(w, toggle, tok) {
-    clear(sheet); sheet.hidden = false; const on = selected.has(w); const info = h('div', { class: 'sheet-info muted small' });
-    const accent = (await getSettings()).accent;
-    sheet.append(h('div', { class: 'row between' }, h('strong', { class: 'sheet-word' }, w), h('button', { class: 'icon-btn', 'aria-label': tr('scan.close_steps_aria'), onclick: closeSheet }, tr('common.close'))),
-      h('div', { class: 'row gap wrap' },
-        h('button', { class: 'btn', onclick: () => speakMaybe(w) }, tr('wc.listen')),
-        h('button', { class: 'btn', onclick: async () => {
-          if (!isOnline()) { info.textContent = tr('scan.dict_needs_net'); return; }
-          info.textContent = tr('scan.searching_dict');
-          try { const r = await lookupWord(w); const e = r.entry || r; const m = e.meanings?.[0]; info.textContent = ''; info.append(h('div', {}, (m?.pos ? posLabel(m.pos) + ': ' : '') + (m?.short_ar || m?.def_ar || (getLang() === 'ar' ? '' : m?.def_en) || tr('scan.no_def'))));
-            if (m?.short_ar) info.append(h('div', { class: 'short-ar', dir: 'rtl', lang: 'ar' }, m.short_ar));
-            info.append(h('a', { href: '#/word/' + encodeURIComponent(w) }, tr('scan.open_full_card'))); } catch { info.textContent = tr('scan.word_not_found'); }
-        } }, tr('scan.search_dict')),
-        h('button', { class: 'btn', onclick: () => { const ts = selected.size ? [...selected] : [w]; openAddToList(ts, { onDone: () => { if (isOnline()) ts.reduce((pr, t) => pr.then(() => lookupWord(t).catch(() => {})), Promise.resolve()); } }); } }, selected.size > 1 ? tr('scan.add_n_selected', { n: arNum(selected.size) }) : tr('wc.add_to_list')),
-        h('button', { class: 'btn' + (on ? ' primary' : ''), onclick: () => { toggle(tok); closeSheet(); } }, on ? tr('scan.clear_sel_aria') : tr('scan.choose'))), info);
-  }
-  // Words already in his lists are underlined (dotted = learning, solid green = learned).
-  async function markKnown() {
-    try {
-      const terms = new Set(await termsOfLists(null)); if (!terms.size) return; const st = new Map((await getAllStates()).map((s) => [s.term, s]));
-      // المستحق النهاردة بيبان بخط منقّط كهرماني، عشان تعرف من النص نفسه إيه اللي مستني مراجعة.
-      textHost.querySelectorAll('.tok').forEach((t) => { const w = t.dataset.w; const hit = [w, ...lemmaCandidates(w)].find((c) => terms.has(c)); const s2 = hit ? st.get(hit) : null; t.classList.toggle('known', !!hit); t.classList.toggle('known-learned', !!hit && s2?.status === 'learned'); t.classList.toggle('due-tok', !!hit && isDueState(s2)); });
-    } catch { /* marking is optional */ }
-  }
+  // شيت الخطوات كمان بقى موديول لوحده (js/pages/scan/wordSheet.js)
+  const wordSheet = createWordSheet({
+    h, clear, tr, getLang, isOnline, speakMaybe, lookupWord, posLabel, arNum, openAddToList, getSettings,
+    selected, textHost, termsOfLists, getAllStates, isDueState, lemmaCandidates,
+  });
+  const openSheet = (w, toggle, tok) => wordSheet.openSheet(w, toggle, tok);
+  const closeSheet = () => wordSheet.closeSheet();
+  const markKnown = () => wordSheet.markKnown();
+
   // البوب-أب اتنقل لموديول لوحده: نفس السلوك بالحرف، بس الحالة بقت واضحة (deps صريحة).
   popover = createWordPopover({
     h, clear, icon, tr, toast, getLang, isOnline, isBlocked, speak,
@@ -978,7 +962,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   host.append(h('h1', {}, [icon('doc'), tr('nav.text')]), h('p', { class: 'muted' }, tr('scan.scan_lead')),
     h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), tr('scan.open_camera')]), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), tr('scan.choose_image')]), camera, gallery),
     pasteCard, linkCard, podCard,
-    !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, cutHost, sourceBar, docPanel, pager, viewer, docBar, textHost, pickBar, sentOut, sentBar, sheet);
+    !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, cutHost, sourceBar, docPanel, pager, viewer, docBar, textHost, pickBar, sentOut, sentBar, wordSheet.el);
   const runPaste = () => { clear(cutHost); articleFull = ''; setSource('text', '', null); const t = (paste.value || '').trim() ? paste.value : (lastText || ''); if (!t.trim()) { clear(status); status.append(notice(tr('scan.paste_first'), 'warn')); paste.focus(); return; } load(t); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) load(paste.value); }, 50));
   let draftTimer; paste.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => kvSet('docDraft', { text: paste.value, at: Date.now() }), 500); });
