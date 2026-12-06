@@ -1,7 +1,7 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-22141960';
+const VERSION = 'next-22142210';
 const SHELL = ['./', './index.html', './js/i18n.js', './i18n/ar.js', './i18n/en.js', './i18n/de.js', './i18n/fr.js', './manifest.webmanifest', './css/styles.css', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
-  './js/app.js', './js/navBadge.js', './js/boot-mode.js', './js/lang-scroll.js', './js/dom.js', './js/utils.js', './js/db.js', './js/store.js', './js/quizEngine.js',
+  './js/app.js', './js/navBadge.js', './js/boot-mode.js', './js/hard-refresh.js', './js/lang-scroll.js', './js/dom.js', './js/utils.js', './js/db.js', './js/store.js', './js/quizEngine.js',
   './js/pages/home.js', './js/pages/search.js', './js/pages/lists.js', './js/pages/scan.js', './js/pages/quiz.js', './js/pages/review.js', './js/pages/room.js', './js/docThemes.js', './components/docThemePicker.js', './components/eyeComfort.js', './js/pages/listen.js', './js/pages/progress.js', './js/pages/settings.js',
   './services/config.js', './services/proxy.js', './services/network.js', './services/phraseClassifier.js', './services/translationService.js', './services/sentenceTranslate.js', './services/dictionaryService.js', './services/speechService.js', './services/imageService.js', './services/aiImageService.js', './services/ocrService.js', './services/docImport.js', './vendor/pdf/pdf.min.mjs', './services/exampleService.js',
   './components/toast.js', './components/modal.js', './components/counterBar.js', './components/addToList.js', './components/wordCard.js', './components/quizRunner.js', './components/charts.js', './components/atomWorld.js', './components/depictions.js', './components/depictionSheet.js', './components/sims/galaxy.js', './components/sims/atom.js', './components/sims/neuron.js', './components/longPress.js', './data/sensitive.js',
