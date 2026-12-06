@@ -1813,4 +1813,10 @@ export default {
   "rm.read_stop": "Vorlesen stoppen",
   "rm.read_unsupported": "Dein Browser unterstützt Vorlesen nicht",
   "rm.read_empty": "Öffne zuerst ein Dokument",
+
+  "st.ds_switches_hint": "Ankreuzen heißt „gestoppt“ — ✔ bedeutet aus, nicht an.",
+
+  "st.ds_state_off": "🚫 {k}: aus",
+
+  "st.ds_state_on": "✓ {k}: an",
 };
