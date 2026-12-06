@@ -1859,4 +1859,9 @@ export default {
   "rm.read_empty": "Open a document first",
 
   "st.ds_switches_hint": "Tick an item to stop it — ✔ means “stopped”, not “on”.",
+
+  "upd.new": "A new version is ready",
+  "upd.btn": "Update",
+  "upd.wait": "Will update when you finish",
+  "upd.later": "Later",
 };
