@@ -9,6 +9,7 @@ import { toast } from '../../components/toast.js';
 import { promptDialog, confirmDialog, choiceDialog } from '../../components/modal.js';
 import { attachWordTools } from '../../components/wordTap.js';
 import { t as tr, num, uiDir, uiLang } from '../i18n.js';
+import { pendingCount, refreshPending } from '../navBadge.js';
 
 const ERR = { bad_username: 'cm.err_username', 'User already registered': 'cm.err_taken', 'Invalid login credentials': 'cm.err_login', 'too many lookups': 'cm.err_lookups', 'Password should be at least 8 characters.': 'cm.err_pw_short',
   'New password should be different from the old password.': 'cm.err_pw_same',
@@ -178,11 +179,13 @@ function mainView(root, me, host) {
   let body = h('div', {}); let tab = 'feed';
   const tabs = h('div', { class: 'k-tabs', role: 'tablist' }); const names = { feed: tr('home.64'), people: tr('cm.tab_people'), lists: tr('cm.tab_lists'), docs: tr('cm.tab_docs'), chat: tr('cm.tab_chat') };
   const draw = () => {
-    clear(tabs); for (const k of Object.keys(names)) tabs.append(h('button', { class: 'k-tab', role: 'tab', 'aria-selected': k === tab, onclick: () => { tab = k; draw(); } }, names[k]));
+    clear(tabs); for (const k of Object.keys(names)) tabs.append(h('button', { class: 'k-tab', role: 'tab', 'aria-selected': k === tab, onclick: () => { tab = k; draw(); } }, names[k], (k === 'people' && pendingCount() > 0) ? h('span', { class: 'k-count', 'aria-label': tr('cm.pending_aria', { n: pendingCount() }) }, arNum(pendingCount())) : null));
     // A fresh body each draw: a slower tab that finishes late writes into a detached node instead of on top of the new one.
     const fresh = h('div', {}); body.replaceWith(fresh); body = fresh;
     ({ feed: feedTab, people: peopleTab, lists: listsTab, docs: docsTab, chat: chatTab })[tab](body, me, draw);
   };
+  window.addEventListener('kalima-pending', () => { if (!tabs.isConnected) return; const t0 = tabs.querySelectorAll('.k-tab')[1]; if (!t0) return; const old0 = t0.querySelector('.k-count'); if (old0) old0.remove(); if (pendingCount() > 0) t0.append(h('span', { class: 'k-count' }, arNum(pendingCount()))); });
+  refreshPending();
   const cnt = h('div', { class: 'muted small' }); meCountsEl = cnt; meId = me.id; meUsername = me.username || ''; followersN = null; refreshMeCounts();
   // The action buttons live in their own row: five icons next to the name squeezed the name and the
   // follower counts into a column a few characters wide on a phone.
@@ -308,7 +311,7 @@ async function peopleTab(box, me, redraw) {
   try {
     const [fo, fl, pin, pout] = await Promise.all([C.following(), C.followers(), C.pendingIn(), C.pendingOut()]); clear(list); const mineIds = new Set(fo.map((x) => x.followee)); const poutIds = new Set(pout.map((x) => x.followee)); const cm = await C.followCounts([...new Set([...fo.map((x) => x.followee), ...fl.map((x) => x.follower)])]).catch(() => ({}));
     if (pin.length) list.append(h('h3', {}, tr('cm.sec_requests', { n: pin.length })), pin.map((x) => h('div', { class: 'card k-row' }, av(x.profile), h('div', { class: 'grow', style: 'cursor:pointer', onclick: () => showProfile(x.profile, redraw) }, h('div', { class: 'person-name' }, nm(x.profile)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + x.profile.username)),
-      h('button', { class: 'btn primary', onclick: async () => { try { await C.respondFollow(x.follower, true); await refreshMeCounts(); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, tr('cm.accept')), h('button', { class: 'btn', onclick: async () => { try { await C.respondFollow(x.follower, false); await refreshMeCounts(); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, tr('cm.decline')))));
+      h('button', { class: 'btn primary', onclick: async () => { try { await C.respondFollow(x.follower, true); await refreshMeCounts(); refreshPending(); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, tr('cm.accept')), h('button', { class: 'btn', onclick: async () => { try { await C.respondFollow(x.follower, false); await refreshMeCounts(); refreshPending(); redraw(); } catch (e) { toast(msg(e), 'error'); } } }, tr('cm.decline')))));
     if (pout.length) list.append(h('h3', {}, tr('cm.sec_pending_out', { n: pout.length })), pout.map((x) => h('div', { class: 'card k-row' }, av(x.profile), h('div', { class: 'grow' }, h('div', {}, nm(x.profile)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + x.profile.username)), h('button', { class: 'btn', onclick: async () => { await C.unfollow(x.followee); redraw(); } }, tr('cm.cancel_request')))));
     const bl = await C.blockedList().catch(() => []);
     if (bl.length) {
