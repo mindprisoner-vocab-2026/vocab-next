@@ -893,6 +893,9 @@ export default {
   "lists.down": "Descendre",
   "lists.share_link": "Lien de partage",
   "lists.publish": "Partager avec des amis",
+  "lists.nursing_tag": "Soins",
+  "lists.nursing_on": "Marquer comme matériel infirmier",
+  "lists.nursing_off": "Retirer la marque infirmier",
   "lists.copy_list": "Copier la liste",
   "lists.copied": "Liste copiée.",
   "lists.delete_list": "Supprimer la liste",
@@ -1476,6 +1479,8 @@ export default {
   "rv.rem_line": "Tu as {w} {l}",
   "rv.rem_start": "Commencer la révision",
   "rv.rem_none": "Rien à réviser pour l’instant. Apprends de nouveaux mots ou choisis une autre source.",
+  "rv.smart_order": "Ordre intelligent",
+  "rv.smart_order_hint": "Les dates de révision ne changent pas. Seul l’ordre fait remonter les mots que tu as plus souvent ratés, les plus en retard et ceux du matériel infirmier. Si le modèle n’est pas disponible, l’ordre revient aux dates seules.",
   "rv.sched_line": {"one": "{n} mot · {m} min · {lists}", "many": "{n} mots · {m} min · {lists}", "other": "{n} mots · {m} min · {lists}"},
 
   "aw.1": "Classique",
