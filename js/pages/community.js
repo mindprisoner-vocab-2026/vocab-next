@@ -42,10 +42,22 @@ export function makeRoomCode() {
   return code;
 }
 export const roomLink = (code) => location.origin + location.pathname + '#/room?r=' + code;
+let roomRedraw = null, followersN = null; // followersN: null = not known yet
 function roomCard() {
   const box = h('div', { class: 'card k-room' });
   const draw = () => {
     const c = myRoomCode(); clear(box);
+    // حساب جديد من غير متابعين: الغرفة مالهاش لازمة لسه، فالزرار الأساسي هو لينك الدعوة.
+    if (followersN === 0 && meUsername) {
+      box.append(
+        h('h2', { style: 'margin:0 0 .4rem' }, [icon('users'), ' ' + tr('cm.invite_first_title')]),
+        h('p', { class: 'muted small', style: 'margin:0 0 .6rem' }, tr('cm.invite_first_lead')),
+        h('div', { class: 'row gap wrap k-room-actions' },
+          h('button', { class: 'btn primary', style: 'flex:1 1 0;min-width:0', onclick: () => copy(inviteLink(meUsername), tr('cm.invite_copied')) }, [icon('share'), ' ' + tr('cm.copy_invite2')]),
+          h('a', { class: 'btn', style: 'flex:1 1 0;min-width:0;text-align:center', href: '#/ask' }, [icon('chat'), ' ' + tr('as.title')])),
+        h('p', { class: 'muted small', style: 'margin:.6rem 0 0' }, tr('cm.invite_first_room')));
+      return;
+    }
     const enter = () => { location.hash = '#/room?r=' + (c || makeRoomCode()); };
     box.append(
       h('h2', { style: 'margin:0 0 .4rem' }, [icon('users'), ' ' + tr('cm.room_title')]),
@@ -58,7 +70,7 @@ function roomCard() {
       h('div', { class: 'row gap wrap', style: 'margin:.5rem 0 0' }, h('a', { class: 'btn', href: '#/rooms' }, [icon('users'), ' ' + tr('rm.pub_browse')])),
       h('p', { class: 'muted small', style: 'margin:.5rem 0 0' }, tr('cm.room_note')));
   };
-  draw();
+  draw(); roomRedraw = draw;
   return box;
 }
 async function copy(t, ok = tr('scan.copied')) { try { await navigator.clipboard.writeText(t); toast(ok, 'success'); } catch { prompt(tr('cm.copy_prompt'), t); } }
@@ -72,11 +84,11 @@ const nm = (p) => p?.display_name || p?.username || tr('cm.unknown_name');
 const cnt = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const followTxt = (fl, fo) => tr('cm.followers_n', { n: cnt(fl) }) + ' · ' + tr('cm.following_n', { n: cnt(fo) });
 // My own follower/following numbers in the card at the top: they used to stay stale until a reload.
-let meCountsEl = null, meId = null;
+let meCountsEl = null, meId = null, meUsername = '';
 // The numbers come from the same queries that feed the two lists, so the card and the lists agree.
 async function refreshMeCounts() {
   if (!meCountsEl) return;
-  try { const [fo, fl] = await Promise.all([C.following(), C.followers()]); meCountsEl.textContent = followTxt(fl.length, fo.length); } catch { /* offline */ }
+  try { const [fo, fl] = await Promise.all([C.following(), C.followers()]); meCountsEl.textContent = followTxt(fl.length, fo.length); const was = followersN; followersN = fl.length; if (was !== followersN && roomRedraw) roomRedraw(); } catch { /* offline */ }
 }
 // A blocked profile is not readable for everyone (the profile policy only shows people you follow),
 // so keep the name and avatar we already had at the moment of blocking.
@@ -171,7 +183,7 @@ function mainView(root, me, host) {
     const fresh = h('div', {}); body.replaceWith(fresh); body = fresh;
     ({ feed: feedTab, people: peopleTab, lists: listsTab, docs: docsTab, chat: chatTab })[tab](body, me, draw);
   };
-  const cnt = h('div', { class: 'muted small' }); meCountsEl = cnt; meId = me.id; refreshMeCounts();
+  const cnt = h('div', { class: 'muted small' }); meCountsEl = cnt; meId = me.id; meUsername = me.username || ''; followersN = null; refreshMeCounts();
   // The action buttons live in their own row: five icons next to the name squeezed the name and the
   // follower counts into a column a few characters wide on a phone.
   const head = h('div', { class: 'card k-me' }, av(me, true), h('div', { class: 'grow k-me-info' }, h('div', { class: 'k-name' }, nm(me)), h('div', { class: 'muted small k-me-user', dir: 'ltr' }, '@' + me.username), cnt),
@@ -242,9 +254,10 @@ async function reportImageFlow(kind, uid, mid, after) {
   if (!r) return;
   try { await C.reportImage(kind, uid, mid, r); toast(tr('cm.report_photo_done'), 'success'); after?.(); } catch (e) { toast(msg(e), 'error'); }
 }
-async function addByName(u, done) {
+async function addByName(u, done, say) {
   let p = null;
-  try { p = await C.findUser(u); if (!p) { toast(tr('cm.no_such_user'), 'error'); return; }
+  try { p = await C.findUser(u); if (!p) { if (say) say(tr('cm.no_such_user')); toast(tr('cm.no_such_user'), 'error'); return; }
+    if (say) say('');
     if (!(await confirmDialog(tr('cm.follow_title'), tr('cm.follow_q', { name: p.display_name || p.username, u: p.username }), tr('cm.follow_btn'), false))) return;
     const st = await C.follow(p.id); toast(st === 'pending' ? tr('cm.follow_pending') : tr('cm.now_following'), 'success'); done?.(); } catch (e) { const bl = await C.blockedIds().catch(() => []); if (bl.includes(p.id)) toast(tr('cm.blocked_cant_follow'), 'error'); else toast(e.status === 409 ? tr('cm.already_following') : msg(e), 'error'); }
 }
@@ -279,7 +292,17 @@ async function postWeekly(me) {
 }
 async function peopleTab(box, me, redraw) {
   const input = h('input', { class: 'input', placeholder: tr('cm.ph_friend'), dir: 'ltr', autocapitalize: 'none', 'aria-label': tr('cm.friend_username') });
-  box.append(h('form', { class: 'row gap bar', onsubmit: (e) => { e.preventDefault(); const u = input.value.trim().toLowerCase().replace(/^@/, ''); if (u) addByName(u, redraw); } }, input, h('button', { class: 'btn primary', type: 'submit' }, tr('cm.follow_btn'))),
+  const msgEl = h('p', { class: 'small', role: 'alert', style: 'color:var(--danger,#c0392b);margin:.3rem 0', hidden: true });
+  const say = (m) => { msgEl.textContent = m || ''; msgEl.hidden = !m; };
+  const goBtn = h('button', { class: 'btn primary', type: 'submit' }, tr('cm.follow_btn'));
+  input.addEventListener('input', () => say(''));
+  box.append(h('form', { class: 'row gap bar', onsubmit: async (e) => {
+    e.preventDefault(); const u = input.value.trim().toLowerCase().replace(/^@/, '');
+    if (!u) { say(tr('cm.enter_username')); return; }
+    if (goBtn.disabled) return;
+    goBtn.disabled = true; goBtn.textContent = tr('cm.searching');
+    try { await addByName(u, redraw, say); } finally { goBtn.disabled = false; goBtn.textContent = tr('cm.follow_btn'); }
+  } }, input, goBtn), msgEl,
     h('p', { class: 'muted small' }, tr('cm.no_stranger_search')));
   const list = h('div', {}, spinner(tr('cm.loading'))); box.append(list);
   try {
