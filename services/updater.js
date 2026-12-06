@@ -23,19 +23,37 @@ const dismissed = (v) => { try { return localStorage.getItem(DISMISS) === v; } c
 
 function syncHeight() { try { document.documentElement.style.setProperty('--upd-h', Math.round(bar.getBoundingClientRect().height) + 'px'); } catch { /* ignore */ } }
 
-// الشريط سطر واحد بس: «فيه نسخة جديدة» + تحديث + لاحقًا.
-// ليستة اللي اتغير مكانها المودال بتاع «اللي اتغير في كلمة» لوحده — مفيش تكرار.
-function build() {
+// ملاحظات البيلد: بتتولّد وقت النشر في data/build-notes.json وبتوصف نفس النسخة اللي بتتعرض.
+// لو مفيش ملاحظات للنسخة دي، الشريط بيفضل سطر واحد ومبيعرضش أي كلام قديم.
+async function buildNotes(v) {
+  try {
+    const r = await fetch('./data/build-notes.json', { cache: 'no-store' });
+    if (!r.ok) return [];
+    const j = await r.json();
+    if (!j || String(j.v) !== String(v)) return [];
+    const lang = getLang();
+    const it = (j.items && (j.items[lang] || j.items.ar)) || [];
+    return it.filter((x) => typeof x === 'string' && x.trim()).slice(0, 3);
+  } catch { return []; }
+}
+
+// الشريط: سطر واحد دايمًا (فيه نسخة جديدة · تحديث · لاحقًا)، وتحته ملاحظات البيلد لو موجودة.
+function build(notes) {
   if (bar) return bar;
+  const list = (notes && notes.length) ? h('ul', { class: 'upd-list' }, notes.map((x) => h('li', {}, x))) : null;
   bar = h('div', { class: 'upd-bar', role: 'status', 'aria-live': 'polite' },
-    h('span', { class: 'upd-txt' }, t('upd.new')),
-    h('button', { class: 'upd-go', type: 'button', onclick: () => apply() }, t('upd.btn')),
-    h('button', { class: 'upd-later', type: 'button', onclick: () => hide() }, t('upd.later')));
+    h('div', { class: 'upd-head' },
+      h('span', { class: 'upd-txt' }, t('upd.new')),
+      h('button', { class: 'upd-go', type: 'button', onclick: () => apply() }, t('upd.btn')),
+      h('button', { class: 'upd-later', type: 'button', onclick: () => hide() }, t('upd.later'))),
+    list);
   return bar;
 }
-function showBar(v) {
+async function showBar(v) {
   if (!v || dismissed(v) || shownFor === v) return;
-  shownFor = v; build();
+  shownFor = v;
+  const notes = await buildNotes(v);
+  build(notes);
   bar.querySelector('.upd-txt').textContent = t('upd.new');
   bar.querySelector('.upd-go').disabled = false;
   if (!bar.isConnected) document.body.prepend(bar);
