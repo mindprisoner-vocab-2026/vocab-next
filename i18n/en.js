@@ -104,6 +104,8 @@ export default {
   "common.open": "Open",
   "common.close": "Close",
   "err.generic": "Something went wrong. Please try again in a moment.",
+  "net.slow": "The connection is slow or the server isn't responding. Try again in a moment.",
+  "net.retry": "Try again",
   "err.google": "Could not sign you in with Google. Please try again.",
   "home.1": "Say a word",
   "home.2": "Voice language: English. Tap to switch to Arabic",
