@@ -47,7 +47,17 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   // لغة المعاني: 'ar' = العربي زي ما هو. غير كده بنجيب ترجمة الكلمة للغة دي مرة واحدة ونحفظها.
   let ml = 'ar'; let gb = null;
   const mIdx = (m) => entry.meanings.indexOf(m);
-  const mShort = (m) => glossAt(gb, m, mIdx(m));
+  // حماية: ترجمة الكلمة لو طلعت قصاصة جملة (بادئة بـ«و» أو فيها مسافة) لازم تشترك في جذر مع ترجمة التعريف،
+  // وإلا منعرضهاش — معنى غلط أسوأ من مفيش معنى. الكلمة المفردة بتعدي زي ما هي.
+  const arStems = (v) => String(v || '').replace(/[\u064B-\u0652\u0640]/g, '').split(/[^\u0621-\u064A]+/).map((w) => w.replace(/^(و|ال|بال|لل)/, '')).filter((w) => w.length >= 3);
+  const glossTrusted = (gloss, def) => {
+    const g = String(gloss || '').trim(); if (!g) return false;
+    const d = String(def || '').trim(); if (!d) return true;
+    if (!/^و/.test(g) && !/\s/.test(g)) return true;
+    const ds = arStems(d);
+    return arStems(g).some((x) => ds.some((y) => x.includes(y) || y.includes(x)));
+  };
+  const mShort = (m) => { const g0 = glossAt(gb, m, mIdx(m)); return glossTrusted(g0, defAt(gb, m, mIdx(m))) ? g0 : ''; };
   const mDef = (m) => defAt(gb, m, mIdx(m));
   // سطر فشل العربي بيظهر بس لو مفيش أي معنى عربي في الكارت كله
   const anyAr = () => (entry.meanings || []).some((x) => x && x.short_ar);
