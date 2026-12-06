@@ -1,0 +1,17 @@
+{
+ "v": "next-22142229",
+ "items": {
+  "ar": [
+   "شريط «فيه نسخة جديدة» بقى سطر واحد: تحديث أو لاحقًا، من غير ما ياخد نص الشاشة.",
+   "الشريط بقى يعرض اللي اتغير في البيلد اللي جاي فعلًا، مش نص قديم.",
+   "عالم الذرات بقى يرسم جوه وضع الغمر (كان بيطلع فاضي).",
+   "زرار «التصورات» ظاهر جوه العالم، بدل ما تكون مستخبية ورا دوسة على مساحة فاضية."
+  ],
+  "en": [
+   "The update bar is one line now: Update or Later, without eating the screen.",
+   "The bar shows what actually changed in the upcoming build, not old text.",
+   "The atom world now draws in immersive mode (it used to be blank).",
+   "A visible «Depictions» button inside the world instead of a hidden second tap."
+  ]
+ }
+}
