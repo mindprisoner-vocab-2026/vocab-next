@@ -1,5 +1,5 @@
 // محاكاة المجرة: حلزونية / بيضاوية / غير منتظمة. Canvas 2D خفيف، بيقف لما الشيت يتقفل.
-export function mount(canvas, kind = 'spiral') {
+export function mount(canvas, kind = 'spiral', opts = {}) {
   const ctx = canvas.getContext('2d');
   let raf = 0, W = 0, H = 0, dpr = 1, stars = [], t0 = performance.now(), stop = false;
   const fit = () => {
