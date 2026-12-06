@@ -212,6 +212,7 @@ main{max-width:1000px;margin:0 auto;padding:12px 14px;outline:none}
     if (!app) { try { for (var i = 0; i < localStorage.length; i++) { if (String(localStorage.key(i)).indexOf('kalima') === 0) { app = true; break; } } } catch (e) { /* ignore */ } }
     root.className = app ? 'app-mode' : 'landing-mode';
     if (!app) return;
+    try { localStorage.setItem('kalima-app', '1'); } catch (e) { /* ignore */ }
     var sc = document.createElement('script'); sc.type = 'module'; sc.src = './js/app.js';
     document.body.appendChild(sc);
   })();
