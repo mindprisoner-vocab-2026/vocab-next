@@ -21,7 +21,13 @@ const providers = {
       const json = await fetchJson(url, { timeout: 5000 });
       const out = json?.responseData?.translatedText;
       if (!out || json.responseStatus !== 200 || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(out)) throw new Error('translation unavailable');
-      return out.normalize('NFKC').trim();
+      // نفس قاعدة mmToArabic: أول مرشح مش بادئ بـ«و» (قصاصة جملة)، وإلا الأول زي ما هو.
+      const cands = (Array.isArray(json?.matches) ? json.matches : [])
+        .map((m) => String(m?.translation || '').normalize('NFKC').trim())
+        .filter((x) => x && x.length <= 60 && /[\u0600-\u06FF]/.test(x));
+      const base = out.normalize('NFKC').trim();
+      if (cands.length && !cands.includes(base)) cands.unshift(base);
+      return cands.length ? (cands.find((x) => !/^و/.test(x)) || base) : base;
     },
   },
 };
