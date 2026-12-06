@@ -87,6 +87,20 @@ function dataSavingCard() {
     h('p', { class: 'muted small' }, t('st.attr')));
 }
 
+
+// سطر النسخة: بيقرا نفس مصدر نسخة الصفحة اللي checkForUpdate بيستخدمه (اسم كاش next-*)،
+// ولو مفيش كاش بيرجع لـ sw.js. لو الاتنين مش متاحين السطر بيتشال.
+function buildLine() {
+  const el = h('p', { class: 'muted small', id: 'build-ver' }, t('st.build') + ' …');
+  (async () => {
+    let v = '';
+    try { const ks = await caches.keys(); v = ks.find((k) => k.startsWith('next-')) || ''; } catch { /* ignore */ }
+    if (!v) { try { const r = await fetch('./sw.js', { cache: 'no-store' }); const m = /VERSION\s*=\s*'([^']+)'/.exec(await r.text()); v = m ? m[1] : ''; } catch { /* ignore */ } }
+    if (v) el.textContent = t('st.build') + ' ' + v; else el.remove();
+  })();
+  return el;
+}
+
 export async function render(host) {
   try { lastAt = (await kvGet('lastBackup')) || null; } catch { lastAt = null; }
   const s = await getSettings(); const msg = h('div', {});
@@ -244,6 +258,7 @@ export async function render(host) {
     imageSources(),
     h('section', { class: 'card' }, h('h2', {}, t('settings.language')), h('div', { class: 'row gap wrap', role: 'radiogroup', 'aria-label': t('settings.language') }, LANGS.map((l) => h('button', { class: 'btn' + (l.id === getLang() ? ' primary' : ''), type: 'button', role: 'radio', 'aria-checked': String(l.id === getLang()), lang: l.id, dir: l.dir, onclick: () => setLang(l.id) }, l.name))), h('p', { class: 'muted small' }, t('settings.language.note'))),
     meaningLangCard(s),
+    buildLine(),
     h('section', { class: 'card' }, h('h2', {}, t('st.legal')), h('p', { class: 'small' }, h('a', { href: './privacy.html', target: '_blank', rel: 'noopener' }, t('st.privacy')), ' · ', h('a', { href: './terms.html', target: '_blank', rel: 'noopener' }, t('st.terms')), h('span', { class: 'muted' }, ' (عربي · English · Deutsch · Français)'))),
     h('section', { class: 'card' }, h('h2', {}, t('st.danger')), h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog(t('st.wipe_title'), t('st.wipe_body'), t('st.wipe_btn'), true)) { await resetAll(); toast(t('st.wiped')); } } }, [icon('trash'), t('st.wipe_all_btn')])));
 }
