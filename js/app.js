@@ -249,3 +249,5 @@ boot();
 window.__purge = () => import('./store.js').then((s) => s.purgeSensitive());
 window.__purge().catch(() => {});
 import('./store.js').then((s) => s.purgeExternalImages()).catch(() => {});
+// تنضيف جمل السياق المحفوظة مرة واحدة (فك HTML entities + شيل الفاضي والمكرر)
+import('./services/cleanContexts.js').then((m) => m.cleanContextsOnce()).catch(() => {});
