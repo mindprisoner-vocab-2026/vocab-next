@@ -84,6 +84,7 @@ export async function render(host, { params }) {
       try {
         if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
         if (AC.state === 'suspended') AC.resume().catch(() => {});
+        if (AC.state === 'suspended') AC.resume().catch(() => {});
         const src = AC.createMediaStreamSource(stream);
         const node = AC.createAnalyser();
         node.fftSize = 512;
@@ -395,6 +396,7 @@ export async function render(host, { params }) {
     setInterval(() => {
       // المايك بيتفتح بعد ما القناة تتوصل، فبنحاول نربط تحليل الصوت كل شوية لحد ما يبقى موجود.
       try { if (!an.has(me.id) && ctrl && ctrl.localStream) { const ls = ctrl.localStream(); if (ls) attach(me.id, ls); } } catch { /* مفيش مايك */ }
+      try { if (AC && AC.state === 'suspended') AC.resume(); } catch { /* مش مسموح */ }
       let changed = false;
       for (const id of an.keys()) {
         const v = levelOf(id) > 0.055;
