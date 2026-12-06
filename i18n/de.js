@@ -58,6 +58,7 @@ export default {
   "a11y.skip": "Zum Inhalt springen",
   "a11y.home": "Kalima, Startseite",
   "a11y.settings": "Einstellungen und Sicherung",
+  "a11y.refresh": "Vollständig neu laden",
   "a11y.counter": "Lernzähler",
   "a11y.nav": "Hauptnavigation",
   "app.boot": "Einen Moment, Kalima wird vorbereitet…",
