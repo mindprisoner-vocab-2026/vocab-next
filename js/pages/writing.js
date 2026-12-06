@@ -42,22 +42,21 @@ export function render(host, ctx) {
   ));
 
   // المصحّح بيتحمّل في الخلفية أول ما الصفحة تفتح
-  let dlStart = 0, lastPct = 0;
-  const fmtLeft = (pct) => {
+  const dlStart = Date.now();
+  let maxPct = 0;
+  // تقدير الوقت من أعلى نسبة وصلناها (مش نسبة الملف الحالي)، عشان الرقم ماينطش مع كل ملف جديد.
+  const fmtLeft = () => {
     const elapsed = Date.now() - dlStart;
-    if (!pct || elapsed < 4000) return '';
-    const remMs = (elapsed / pct) * (100 - pct);
+    if (maxPct < 4 || elapsed < 12000) return T('wr.dl_typical', 'عادة بياخد من دقيقتين لخمسة على النت العادي');
+    const remMs = (elapsed / maxPct) * (100 - maxPct);
     const mins = Math.round(remMs / 60000);
     return mins >= 1 ? T('wr.dl_left', 'فاضل حوالي {m} دقيقة').replace('{m}', num(mins)) : T('wr.dl_soon', 'فاضل أقل من دقيقة');
   };
   if (!coach) coach = createGrammarCoach({
     onProgress: (pct) => {
       const p = Math.max(0, Math.min(100, Math.round(pct || 0)));
-      if (p < lastPct) dlStart = Date.now(); // ملف جديد بيبدأ من الصفر
-      if (!dlStart) dlStart = Date.now();
-      lastPct = p;
-      const left = fmtLeft(p);
-      status.textContent = T('wr.loading_pct', 'بنحمّل المصحّح ({pct}%)').replace('{pct}', num(p)) + (left ? ' · ' + left : '');
+      maxPct = Math.max(maxPct, p);
+      status.textContent = T('wr.loading_pct', 'بنحمّل المصحّح ({pct}%)').replace('{pct}', num(p)) + ' · ' + fmtLeft();
     },
   });
   coach.ready.then(() => {
