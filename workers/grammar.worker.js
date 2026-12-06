@@ -32,11 +32,12 @@ async function load(config) {
   postMessage({ type: 'ready', loadMs: Math.round(performance.now() - t0) });
 }
 
-async function correct(id, text) {
+async function correct(id, text, maxNewIn) {
   if (!gen) return postMessage({ type: 'error', id, error: 'model not loaded' });
   const passes = Math.max(1, (cfg.prompt && cfg.prompt.passes) || 1);
   const prefix = (cfg.prompt && cfg.prompt.prefix) || '';
-  const maxNew = (cfg.prompt && cfg.prompt.max_new_tokens) || 48;
+  const cap = (cfg.prompt && cfg.prompt.max_new_tokens) || 48;
+  const maxNew = Math.min(cap, Number(maxNewIn) || cap); // جملة واحدة = توليد أقصر
   let cur = String(text || '').trim();
   let ttft = null;
   const t0 = performance.now();
@@ -58,7 +59,7 @@ self.onmessage = async (e) => {
   const d = e.data || {};
   try {
     if (d.type === 'load') await load(d.config);
-    else if (d.type === 'correct') await correct(d.id, d.text);
+    else if (d.type === 'correct') await correct(d.id, d.text, d.maxNew);
   } catch (err) {
     postMessage({ type: 'error', id: d.id, error: String((err && err.message) || err) });
   }
