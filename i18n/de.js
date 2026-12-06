@@ -1548,6 +1548,8 @@ export default {
   "aw.26": "Worterklärung",
   "aw.27": "Welt-Themes",
   "aw.28": "✦ Themes",
+  "aw.dep": "▤ Darstellungen",
+  "aw.dep_aria": "Darstellungen dieser Form",
   "aw.29": "Aussehen der Welt",
   "aw.30": "Farben",
   "aw.31": "Farbton",
