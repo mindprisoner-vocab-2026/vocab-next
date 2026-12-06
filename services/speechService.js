@@ -157,10 +157,22 @@ export function speak(text, _accent, audio = {}, hint = '') {
   if (!lang.toLowerCase().startsWith('en')) { token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
   if (!isWord) { token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
   const w = String(text).trim().toLowerCase(); const known = audio?.[recKey] || audio?.us || audio?.uk || (() => { const a = audioCache.get(w) || stored(w); return a && (a[recKey] || a.any || a.us || a.uk); })();
-  if (known && navigator.onLine !== false) { const wa = warmAudio(known); if (wa.readyState >= 3) return play(known, () => tts(text, lang)); /* not buffered yet: instant local voice now, recording ready next tap */ token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
-  // Nothing ready yet: answer instantly with the local voice, and fetch the real recording for next time.
+  // التسجيل بيتشغّل فورًا جوه نفس الدوسة حتى لو لسه بيتحمّل: الشرط القديم (readyState>=3) كان
+  // بيرجّع لصوت الجهاز، وعلى موبايل من غير صوت إنجليزي ده معناه سكوت تام. الـplay() بيتنادى
+  // جوّه الهاندلر عشان سياسة التشغيل التلقائي تبقى راضية، والـguard بيرجع لصوت الجهاز لو مابدأش.
+  if (known && navigator.onLine !== false) return play(known, () => tts(text, lang));
+  // لسه مفيش لينك تسجيل: بنجيبه وبنشغّله، وصوت الجهاز بديل بس لو اتأخر أكتر من ٧٠٠ مللي أو فشل.
   token++; try { current?.pause(); } catch { /* ignore */ }
-  prewarm(w, accent, audio); return tts(text, lang);
+  prewarm(w, accent, audio);
+  let answered = false; let tmr = 0;
+  const answer = (fn) => { if (answered) return; answered = true; clearTimeout(tmr); fn(); };
+  tmr = setTimeout(() => answer(() => tts(text, lang)), 700);
+  recordedAudio(w).then((a) => {
+    const s = a && (a[recKey] || a.any || a.us || a.uk);
+    if (!s) return answer(() => tts(text, lang));
+    answer(() => play(s, () => tts(text, lang)));
+  }).catch(() => answer(() => tts(text, lang)));
+  return true;
 }
 
 // Read several sentences one after another with the best local voice. Returns { stop }.
