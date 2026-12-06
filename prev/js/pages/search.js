@@ -1,0 +1,157 @@
+import { icon } from '../../components/icons.js';
+import { h, spinner, notice, clear } from '../dom.js';
+import { lookupWord, entryFromTranslation } from '../../services/dictionaryService.js';
+import { OfflineError, NotFoundError } from '../../services/network.js';
+import { renderWordCard } from '../../components/wordCard.js';
+import { searchForm } from './home.js';
+import { parseTerms } from '../utils.js';
+import { kvGet, kvSet } from '../store.js';
+import { openAddToList } from '../../components/addToList.js';
+import { lemmaCandidates } from '../../services/lemma.js';
+import { isArabic, translateToEnglish } from '../../services/translationService.js';
+import { translateSentence, translateLong, wasBusy } from '../../services/sentenceTranslate.js';
+import { countBusy } from '../../services/busyCount.js';
+import { isOnline } from '../../services/network.js';
+import { toast } from '../../components/toast.js';
+import { speak } from '../../services/speechService.js';
+import { t as tr, num } from '../i18n.js';
+
+const MODE_KEY = 'kalima-search-mode';
+
+// The long mode: paste a paragraph or a whole article and translate it all at once.
+function longBox(initial, autoRun) {
+  const wrap = h('div', { class: 'card' });
+  const ta = h('textarea', { class: 'input', rows: 8, dir: 'auto', placeholder: tr('search.long_ph'), 'aria-label': tr('search.long_ph') });
+  ta.value = initial || '';
+  const out = h('div', {});
+  const status = h('p', { class: 'muted small', hidden: true, role: 'status', 'aria-live': 'polite' });
+  const btn = h('button', { class: 'btn primary big', type: 'button', onclick: () => run() }, [icon('search'), tr('search.long_btn')]);
+  async function run() {
+    const text = ta.value.trim(); clear(out);
+    if (!text) { status.hidden = true; out.append(notice(tr('search.long_empty'), 'info')); return; }
+    if (!isOnline()) { status.hidden = true; out.append(notice(tr('search.long_offline'), 'warn')); return; }
+    const to = isArabic(text) ? 'en' : 'ar';
+    status.hidden = false; status.textContent = tr('search.long_translating'); btn.disabled = true;
+    try {
+      const r = await translateLong(text, to, (done, total) => { status.textContent = tr('search.long_progress', { done: num(done), total: num(total) }); });
+      status.hidden = true;
+      const res = r.text || '';
+      if (!res) {
+        // Say plainly whether the translator was busy (and count it) or the text just failed.
+        const busy = wasBusy();
+        if (busy) countBusy();
+        out.append(notice(tr(busy ? 'search.long_fail' : 'search.long_fail_other'), 'warn'));
+        out.append(h('button', { class: 'btn primary', type: 'button', onclick: () => run() }, [icon('retry'), tr('search.long_retry')]));
+        return;
+      }
+      if (r.done < r.total) out.append(notice(tr('search.long_partial', { done: num(r.done), total: num(r.total) }), 'warn'));
+      const srcDir = to === 'en' ? 'rtl' : 'ltr';
+      out.append(h('div', { class: 'ar-banner' },
+        h('div', { class: 'muted small' }, tr('search.long_orig')),
+        h('div', { dir: srcDir, lang: to === 'en' ? 'ar' : 'en', style: 'white-space:pre-wrap' }, text),
+        h('div', { class: 'muted small', style: 'margin-top:12px' }, tr('search.long_result')),
+        h('div', { class: 'big', dir: to === 'en' ? 'ltr' : 'rtl', lang: to, style: 'white-space:pre-wrap;margin-top:4px' }, res),
+        h('div', { class: 'row gap wrap', style: 'margin-top:12px' },
+          h('button', { class: 'btn', type: 'button', onclick: () => { try { navigator.clipboard.writeText(res).then(() => toast(tr('search.long_copied'), 'success', 1500), () => {}); } catch { /* ignore */ } } }, [icon('copy'), tr('search.long_copy')]),
+          h('button', { class: 'btn', type: 'button', onclick: () => speak(res, 'us', {}) }, [icon('volume'), tr('search.long_listen')]),
+          h('a', { class: 'btn', href: '#/scan' }, [icon('type'), tr('search.long_pick')]))));
+    } finally { btn.disabled = false; }
+  }
+  wrap.append(h('h3', {}, tr('search.long_title')), h('p', { class: 'muted small' }, tr('search.long_lead')), ta, h('div', { class: 'row gap wrap', style: 'margin-top:10px' }, btn), status, out);
+  if (autoRun && initial) setTimeout(() => run(), 400);
+  return wrap;
+}
+
+export async function render(host, { arg }) {
+  const raw = decodeURIComponent(arg || '').trim();
+  const terms = parseTerms(raw);
+  let stored = null; try { stored = localStorage.getItem(MODE_KEY); } catch { /* ignore */ }
+  // A long paste goes straight to the long mode the first time; after that the chosen mode sticks.
+  const autoLong = !stored && (terms.length > 4 || raw.length > 80);
+  // A word or phrase search always opens in word mode; the long mode is for pasted text or an empty box.
+  const mode = autoLong ? 'long' : (stored === 'long' && !raw ? 'long' : 'words');
+  const setMode = (m) => { try { localStorage.setItem(MODE_KEY, m); } catch { /* ignore */ } clear(host); render(host, { arg: raw }); };
+  host.append(h('div', { class: 'tb mode-toggle', role: 'toolbar', 'aria-label': tr('search.mode_aria') },
+    h('div', { class: 'tb-seg', role: 'group' },
+      h('button', { type: 'button', 'aria-pressed': String(mode === 'words'), onclick: () => setMode('words') }, tr('search.mode_words')),
+      h('button', { type: 'button', 'aria-pressed': String(mode === 'long'), onclick: () => setMode('long') }, tr('search.mode_long')))));
+  if (mode === 'long') { host.append(longBox(raw, autoLong)); return; }
+  host.append(searchForm(terms.join(', ')));
+  if (!terms.length) { host.append(notice(tr('search.empty'))); return; }
+  const grid = h('div', { class: 'cards-grid' + (terms.length === 1 ? ' single' : '') });
+  const found = [];
+  host.append(terms.length > 1 ? h('div', { class: 'row gap wrap bar' }, h('span', { class: 'muted' }, tr('counter.words', { n: terms.length })), h('button', { class: 'btn', onclick: () => found.length && openAddToList(found) }, [icon('star'), tr('search.add_all')])) : null, grid);
+  const slots = terms.map(() => { const s = h('div', { class: 'card' }); grid.append(s); return s; });
+
+  async function searchOne(t, i, pick = null) {
+    const slot = slots[i]; clear(slot);
+    const label = h('span', {}, terms.length > 1 ? tr('search.looking', { w: t }) : tr('search.looking_generic'));
+    slot.append(h('div', { class: 'loading', role: 'status', 'aria-live': 'polite' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), label));
+    const t1 = setTimeout(() => (label.textContent = tr('search.fetching')), 1500);
+    const t2 = setTimeout(() => (label.textContent = tr('search.slow')), 6000);
+    try {
+      let word = t, banner = null;
+      // An Arabic phrase or sentence: translate it whole first, the word-level lookup is for single words.
+      if (isArabic(t) && /\s/.test(t.trim())) {
+        const whole = await translateSentence(t, 'en').catch(() => '');
+        if (whole) {
+          const card = h('div', { class: 'card' },
+            h('div', { class: 'ar-banner', role: 'status' },
+              h('div', { class: 'big', dir: 'rtl', lang: 'ar' }, t),
+              h('div', { class: 'ar', dir: 'ltr', lang: 'en', style: 'margin-top:6px' }, whole)));
+          slot.replaceWith(card); slots[i] = card; clearTimeout(t1); clearTimeout(t2); return;
+        }
+      }
+      if (isArabic(t)) {
+        label.textContent = tr('search.looking_en');
+        const en = await translateToEnglish(t, { force: true }); word = pick || en.words[0];
+        banner = h('div', { class: 'ar-banner', role: 'status' }, h('div', {}, h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t), ' \u2192 ', h('strong', {}, word)),
+          en.words.length > 1 ? h('div', { class: 'row gap wrap' }, h('span', { class: 'muted small' }, tr('search.did_you_mean')), en.words.filter((w) => w !== word).slice(0, 4).map((w) => h('button', { class: 'badge link', type: 'button', onclick: () => searchOne(t, i, w) }, w))) : null);
+      }
+      let normalised = null; let looked = null;
+      if (!isArabic(t) && !pick && !/\s/.test(word)) { // inflected form: show the base word (searches -> search), with a way back
+        for (const c of lemmaCandidates(word)) { try { looked = await lookupWord(c); normalised = word; word = c; break; } catch { /* not a word: try the next candidate */ } }
+      }
+      if (normalised) banner = h('div', { class: 'ar-banner', role: 'status' }, h('div', {}, tr('search.results_for') + ' ', h('strong', {}, word)), h('div', { class: 'row gap wrap' }, h('span', { class: 'muted small' }, tr('search.try') + ' '), h('button', { class: 'badge link', type: 'button', onclick: () => searchOne(normalised, i, normalised) }, normalised)));
+      let res = looked; let arabicSrc = null;
+      if (!res) {
+        try { res = await lookupWord(word); }
+        catch (err) {
+          if (!(err instanceof NotFoundError) || !isArabic(t)) throw err;
+          const alts = (banner && !pick) ? (await translateToEnglish(t, { force: true })).words.filter((w) => w !== word).slice(0, 3) : [];
+          for (const w of alts) { try { res = await lookupWord(w); word = w; break; } catch { /* next */ } }
+          if (!res) { res = await entryFromTranslation(word, t); arabicSrc = true; }
+        }
+      }
+      const { entry, enrich } = res;
+      clearTimeout(t1); clearTimeout(t2);
+      if (!found.includes(entry.term)) found.push(entry.term);
+      const card = renderWordCard(entry, { enrich });
+      if (banner) { const wrap = h('div', { class: 'ar-wrap' }, banner, card); slot.replaceWith(wrap); slots[i] = wrap; } else { slot.replaceWith(card); slots[i] = grid.children[i]; }
+    } catch (e) {
+      clearTimeout(t1); clearTimeout(t2); console.error('[search]', t, e); clear(slot);
+      // A phrase or a whole sentence has no dictionary entry: translate it whole instead of failing.
+      if (/\s/.test(t.trim())) {
+        const whole = await translateSentence(t, isArabic(t) ? 'en' : 'ar').catch(() => '');
+        if (whole) {
+          const srcDir = isArabic(t) ? 'rtl' : 'ltr', dstDir = isArabic(t) ? 'ltr' : 'rtl';
+          const card = h('div', { class: 'card' },
+            h('div', { class: 'ar-banner', role: 'status' },
+              h('div', { class: 'big', dir: srcDir, lang: isArabic(t) ? 'ar' : 'en' }, t),
+              h('div', { class: 'ar', dir: dstDir, lang: isArabic(t) ? 'en' : 'ar', style: 'margin-top:6px' }, whole)));
+          slot.replaceWith(card); slots[i] = card; return;
+        }
+      }
+      const busy = wasBusy();
+      if (busy) countBusy();
+      const kind = busy ? 'warn' : (e instanceof OfflineError ? 'warn' : (e instanceof NotFoundError ? 'info' : 'error'));
+      slot.append(h('h3', {}, isArabic(t) ? h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t) : t), notice(busy ? tr('search.long_fail') : (e instanceof NotFoundError ? tr('search.not_found') : (e.message || tr('search.error'))), kind));
+      if (e instanceof NotFoundError) slot.append(h('p', { class: 'muted small' }, tr('search.spelling')));
+      else slot.append(h('button', { class: 'btn primary', onclick: () => searchOne(t, i) }, [icon('retry'), tr('search.retry')]));
+      if (isArabic(t)) { const en = h('input', { class: 'input', type: 'text', placeholder: tr('search.type_en'), 'aria-label': tr('search.en_word'), lang: 'en', dir: 'ltr', onkeydown: (ev) => { if (ev.key === 'Enter') go(); } }); const go = () => { const v = en.value.trim(); if (v) searchOne(v, i); };
+        slot.append(h('div', { class: 'row gap', style: 'margin-top:.6rem' }, en, h('button', { class: 'btn', type: 'button', onclick: go }, [icon('search'), tr('search.go')]))); }
+    }
+  }
+  await Promise.all(terms.map((t, i) => searchOne(t, i)));
+  if (found.length) { const recent = ((await kvGet('recent')) || []).filter((r) => !found.includes(r)); await kvSet('recent', [...found, ...recent].slice(0, 20)); }
+}

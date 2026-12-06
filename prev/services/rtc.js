@@ -1,0 +1,184 @@
+// مكالمة صوتية بين الأجهزة مباشرة (WebRTC mesh) من غير أي سيرفر صوت في النص.
+// التنسيق (الإشارات: عرض/رد/عناوين الاتصال) بيمشي على قناة Supabase Realtime بتاعتنا،
+// ومحدش بيسمع الصوت غير الأجهزة اللي في الغرفة. مفيش تسجيل ومفيش سيرفر بيرحّل الصوت.
+// STUN بس (للعثور على العنوان العام) ومالوش أي علاقة بالصوت: هو بيقول للجهاز عنوانه من بره.
+// من غير TURN، فبعض الشبكات (شغل/بيانات موبايل متقفلة) المكالمة مش هتوصل فيها.
+// العنوان والمفتاح المنشور مكررين هنا من community.js عن قصد ومؤقتًا، عشان الموديول يفضل مستقل
+// وما احتاجش ألمس community.js في ديبلوي واجهة الويب. **لازم يتوحدوا مع communityConfig()
+// في أول ديبلوي كامل بعد ما الـ vault يرجع** — مينفعش يفضلوا مصدرين للحقيقة.
+const SB_URL = 'https://ihuspujnudlrtiafxbyd.supabase.co';
+const SB_KEY = 'sb_publishable_mwgesyWBawvxouUwUVCOqw_ksCQ4iHT';
+
+const STUN = [{ urls: 'stun:stun.l.google.com:19302' }];
+const ICE_WAIT = 8000;
+
+const send = (ws, topic, event, payload, ref) => ws.send(JSON.stringify({ topic, event, payload, ref: String(ref) }));
+
+// قناة الغرفة: نفس كود الغرفة اللي الأصحاب معاهم، عشان محدش يلاقيها بالصدفة.
+// اسم القناة بقى فيه مفتاح مشتق من السيرفر (roomKey): السيرفر بيديه للحساب المسجل بس،
+// فحتى لو حد عرف كود الروم، مش هيعرف القناة اللي الكلام بيمشي عليها من غير حساب.
+const channelOf = (room, key) => 'realtime:kalima-room-' + String(room).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40) + (key ? '-' + String(key).replace(/[^a-z0-9]/gi, '').slice(0, 24) : '');
+
+// فحص اتصال سريع قبل الدخول: بيفتح القناة، بيستنى رد السيرفر، ويقفل.
+// بيرجع 'ok' أو 'fail' — مفيش ميكروفون ولا صوت في الخطوة دي.
+export function checkRoom({ room, me, token, roomKey }) {
+  return new Promise((resolve) => {
+    const topic = channelOf(room, roomKey);
+    let done = false; let ref = 0; let ws = null;
+    const finish = (r) => { if (done) return; done = true; clearTimeout(timer); try { ws && ws.close(); } catch { /* اتقفل */ } resolve(r); };
+    const timer = setTimeout(() => finish('fail'), 9000);
+    try { ws = new WebSocket(SB_URL.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + SB_KEY + '&vsn=1.0.0'); } catch { finish('fail'); return; }
+    ws.onopen = () => { try { send(ws, topic, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: me }, private: true }, access_token: token || '' }, ++ref); } catch { finish('fail'); } };
+    ws.onmessage = (ev) => {
+      let m = null; try { m = JSON.parse(ev.data); } catch { return; }
+      if (m.event === 'phx_reply' && m.ref === '1') finish(m.payload && m.payload.status === 'ok' ? 'ok' : 'fail');
+    };
+    ws.onerror = () => finish('fail');
+    ws.onclose = () => finish('fail');
+  });
+}
+
+export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatus, onRemoteStream, onData }) {
+  const url = SB_URL; const key = SB_KEY;
+  const topic = channelOf(room, roomKey);
+  const ws = new WebSocket(url.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + key + '&vsn=1.0.0');
+  const peers = new Map(); // userId -> { pc, stream, audio, ready }
+  const remote = new Map(); // userId -> { name }
+  let ref = 0;
+  let hb = null;
+  let closed = false;
+  let local = null;
+
+  const status = (s, detail) => { try { onStatus && onStatus(s, detail); } catch { /* عرض بس */ } };
+  const peersOut = () => { try { onPeers && onPeers([...remote.entries()].map(([id, v]) => ({ id, name: v.name, live: peers.has(id) }))); } catch { /* عرض بس */ } };
+
+  async function mic() {
+    local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+    return local;
+  }
+
+  function makePeer(id) {
+    const pc = new RTCPeerConnection({ iceServers: STUN });
+    const rec = { pc, stream: null, audio: null };
+    peers.set(id, rec);
+    if (local) local.getTracks().forEach((t) => pc.addTrack(t, local));
+    pc.onicecandidate = (e) => { if (e.candidate) signal(id, { t: 'ice', cand: e.candidate.toJSON() }); };
+    pc.ontrack = (e) => {
+      rec.stream = e.streams[0] || new MediaStream([e.track]);
+      try { onRemoteStream && onRemoteStream(id, rec.stream); } catch { /* عرض بس */ }
+      peersOut();
+    };
+    pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) dropPeer(id); peersOut(); };
+    return rec;
+  }
+
+  function dropPeer(id) {
+    const rec = peers.get(id);
+    if (!rec) return;
+    try { rec.pc.close(); } catch { /* مقفول */ }
+    peers.delete(id);
+    peersOut();
+  }
+
+  function signal(to, body) {
+    send(ws, topic, 'broadcast', { type: 'broadcast', event: 'sig', payload: { from: me, to, name: name || '', ...body } }, ++ref);
+  }
+
+  async function offer(id) {
+    const rec = makePeer(id);
+    const o = await rec.pc.createOffer({ offerToReceiveAudio: true });
+    await rec.pc.setLocalDescription(o);
+    signal(id, { t: 'offer', sdp: rec.pc.localDescription });
+  }
+
+  async function answer(id, sdp) {
+    const rec = peers.get(id) || makePeer(id);
+    await rec.pc.setRemoteDescription(sdp);
+    const a = await rec.pc.createAnswer();
+    await rec.pc.setLocalDescription(a);
+    signal(id, { t: 'answer', sdp: rec.pc.localDescription });
+  }
+
+  async function onSignal(p) {
+    if (!p || p.to !== me || p.from === me) return;
+    try {
+      if (p.t === 'offer') {
+        await answer(p.from, p.sdp);
+        // اللي بيعرض هو اللي بيبدأ، والرد بيوصله على نفس القناة.
+        // الاسم بيروح مع الإشارة كمان، عشان اللي بيرد يعرف اسم اللي اتصل بيه قبل ما الـ presence يوصل.
+        if (!remote.has(p.from) || (p.name && remote.get(p.from).name !== p.name)) { remote.set(p.from, { name: p.name || (remote.get(p.from) || {}).name || '' }); peersOut(); }
+      } else if (p.t === 'answer') {
+        const rec = peers.get(p.from);
+        if (rec) await rec.pc.setRemoteDescription(p.sdp);
+      } else if (p.t === 'ice') {
+        const rec = peers.get(p.from);
+        if (rec) { try { await rec.pc.addIceCandidate(p.cand); } catch { /* مرشح قديم */ } }
+      }
+    } catch (e) { status('error', (e && e.message) || 'signal'); }
+  }
+
+  ws.onopen = async () => {
+    status('joining');
+    // قناة خاصة: السيرفر بيرفض الدخول من غير توكن حساب مسجل، وده مش شغل واجهة.
+    send(ws, topic, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: me }, private: true }, access_token: token || '' }, ++ref);
+    hb = setInterval(() => { try { send(ws, 'phoenix', 'heartbeat', {}, ++ref); } catch { /* اتقفل */ } }, 25000);
+    try { await mic(); } catch { status('no-mic'); }
+  };
+
+  ws.onmessage = async (ev) => {
+    let m = null;
+    try { m = JSON.parse(ev.data); } catch { return; }
+    if (m.event === 'phx_reply' && m.ref === '1' && m.payload && m.payload.status !== 'ok') {
+      // السيرفر رفض الدخول (مفيش حساب أو التوكن بايظ): بنقفل ومبنحاولش نتظاهر بالاتصال.
+      status('denied', (m.payload.response && m.payload.response.reason) || '');
+      closed = true; clearInterval(hb); try { ws.close(); } catch { /* اتقفل */ }
+      return;
+    }
+    if (m.event === 'phx_reply' && m.payload && m.payload.status === 'ok' && m.ref === '1') {
+      // بعد ما القناة تفتح: نعلن نفسنا ونبعت عرض لكل اللي موجود.
+      send(ws, topic, 'presence', { type: 'presence', event: 'track', payload: { user: me, name: name || '' } }, ++ref);
+      status('online');
+      for (const id of remote.keys()) if (me < id) offer(id);
+      return;
+    }
+    if (m.event === 'presence_diff' && m.payload) {
+      const joins = m.payload.joins || {};
+      const leaves = m.payload.leaves || {};
+      for (const k of Object.keys(joins)) {
+        if (k === me) continue;
+        const metas = (joins[k] && joins[k].metas) || [];
+        const info = metas[0] || {};
+        remote.set(k, { name: info.name || '' });
+        // اللي معاه أصغر id هو اللي يبدأ، عشان مفيش عرضين في نفس الوقت.
+        if (me < k) offer(k);
+      }
+      for (const k of Object.keys(leaves)) { remote.delete(k); dropPeer(k); }
+      peersOut();
+      return;
+    }
+    if (m.event === 'broadcast' && m.payload && m.payload.event === 'sig') { onSignal(m.payload.payload); return; }
+    // رسائل الغرفة التانية (زي المستند المشترك): بتوصل للشاشة اللي فوق بس، مش للـ mesh.
+    if (m.event === 'broadcast' && m.payload && m.payload.event === 'data') {
+      const d = m.payload.payload || {};
+      if (d.from !== me) { try { onData && onData(d); } catch { /* عرض بس */ } }
+    }
+  };
+
+  ws.onclose = () => { if (!closed) status('offline'); };
+  ws.onerror = () => { status('offline'); };
+
+  return {
+    peers: () => [...remote.keys()],
+    // بث رسالة لكل اللي في الغرفة (المستند المشترك، موضع القراءة، أي حالة غرفة).
+    send(body) { try { send(ws, topic, 'broadcast', { type: 'broadcast', event: 'data', payload: { from: me, name: name || '', ...body } }, ++ref); } catch { /* اتقفل */ } },
+    mute(on) { if (local) local.getAudioTracks().forEach((t) => { t.enabled = !on; }); },
+    leave() {
+      closed = true;
+      try { send(ws, topic, 'presence', { type: 'presence', event: 'untrack', payload: {} }, ++ref); } catch { /* اتقفل */ }
+      for (const id of [...peers.keys()]) dropPeer(id);
+      if (local) local.getTracks().forEach((t) => t.stop());
+      clearInterval(hb);
+      try { ws.close(); } catch { /* اتقفل */ }
+    },
+  };
+}
