@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-22141154';
+const VERSION = 'next-22141155';
 const SHELL = ['./', './index.html', './js/i18n.js', './i18n/ar.js', './i18n/en.js', './i18n/de.js', './i18n/fr.js', './manifest.webmanifest', './css/styles.css', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './js/app.js', './js/dom.js', './js/utils.js', './js/db.js', './js/store.js', './js/quizEngine.js',
   './js/pages/home.js', './js/pages/search.js', './js/pages/lists.js', './js/pages/scan.js', './js/pages/quiz.js', './js/pages/review.js', './js/pages/room.js', './js/docThemes.js', './components/docThemePicker.js', './components/eyeComfort.js', './js/pages/listen.js', './js/pages/progress.js', './js/pages/settings.js',
@@ -65,7 +65,7 @@ self.addEventListener('fetch', (e) => {
     if (req.mode === 'navigate') {
       // Pages: always try the network first so a returning device never boots an old shell.
       e.respondWith(netFirst(req).then((res) => {
-        if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put('./index.html', copy)).catch(() => {}); }
+        if (res && res.ok && /(\/|\/index\.html)$/.test(url.pathname)) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put('./index.html', copy)).catch(() => {}); } // صفحات ثابتة تانية ما تدخلش مكان شل التطبيق في الكاش
         return res;
       }).catch(() => caches.match('./index.html').then((hit) => hit || caches.match(req, { ignoreSearch: true }))));
       return;
