@@ -106,6 +106,7 @@ export default {
   "err.generic": "Etwas ist schiefgelaufen. Bitte versuche es gleich noch einmal.",
   "net.slow": "Die Verbindung ist langsam oder der Server antwortet nicht. Versuch es gleich noch einmal.",
   "net.retry": "Nochmal versuchen",
+  "cm.pending_aria": "{n} Folgeanfragen",
   "cm.enter_username": "Gib zuerst einen Benutzernamen ein.",
   "cm.searching": "Suche…",
   "cm.invite_first_title": "Schick deinem Freund den Einladungslink",
