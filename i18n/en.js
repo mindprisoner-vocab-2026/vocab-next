@@ -592,6 +592,7 @@ export default {
   "st.gallery_lead": "Browse every image in the library and flag any that does not fit, so it is removed from the app.",
   "st.open_gallery": "Open the gallery",
   "st.legal": "Legal",
+  "st.build": "Version:",
   "st.privacy": "Privacy policy",
   "st.terms": "Terms and conditions",
   "st.danger": "Danger zone",
