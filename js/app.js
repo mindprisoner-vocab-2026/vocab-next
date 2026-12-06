@@ -324,4 +324,4 @@ if ('launchQueue' in window && window.launchQueue && window.launchQueue.setConsu
 }
 
 // تنضيف جمل السياق المحفوظة مرة واحدة (فك HTML entities + شيل الفاضي والمكرر)
-import('./services/cleanData.js').then((m) => m.cleanDataOnce()).catch(() => {});
+import('../services/cleanData.js').then((m) => m.cleanDataOnce()).catch(() => {});
