@@ -12,7 +12,9 @@ const SB_KEY = 'sb_publishable_mwgesyWBawvxouUwUVCOqw_ksCQ4iHT';
 const STUN = [{ urls: 'stun:stun.l.google.com:19302' }];
 const ICE_WAIT = 8000;
 
-const send = (ws, topic, event, payload, ref) => ws.send(JSON.stringify({ topic, event, payload, ref: String(ref) }));
+// مبنبعتش على سوكت لسه مقفول: الطلب كان بيرمي استثناء وبياخد رقم ref من غير ما يتبعت،
+// وده كان بيخلّي رقم رد الدخول مش '1' فالغرفة تفضل «بنجهز الاتصال» وما توصلش أبدًا.
+const send = (ws, topic, event, payload, ref) => { if (!ws || ws.readyState !== 1) return false; ws.send(JSON.stringify({ topic, event, payload, ref: String(ref) })); return true; };
 
 // قناة الغرفة: نفس كود الغرفة اللي الأصحاب معاهم، عشان محدش يلاقيها بالصدفة.
 // اسم القناة بقى فيه مفتاح مشتق من السيرفر (roomKey): السيرفر بيديه للحساب المسجل بس،
@@ -24,14 +26,14 @@ const channelOf = (room, key) => 'realtime:kalima-room-' + String(room).toLowerC
 export function checkRoom({ room, me, token, roomKey }) {
   return new Promise((resolve) => {
     const topic = channelOf(room, roomKey);
-    let done = false; let ref = 0; let ws = null;
+    let done = false; let ref = 0; let ws = null; let joinRef = null;
     const finish = (r) => { if (done) return; done = true; clearTimeout(timer); try { ws && ws.close(); } catch { /* اتقفل */ } resolve(r); };
     const timer = setTimeout(() => finish('fail'), 9000);
     try { ws = new WebSocket(SB_URL.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + SB_KEY + '&vsn=1.0.0'); } catch { finish('fail'); return; }
-    ws.onopen = () => { try { send(ws, topic, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: me }, private: true }, access_token: token || '' }, ++ref); } catch { finish('fail'); } };
+    ws.onopen = () => { try { joinRef = String(++ref); send(ws, topic, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: me }, private: true }, access_token: token || '' }, joinRef); } catch { finish('fail'); } };
     ws.onmessage = (ev) => {
       let m = null; try { m = JSON.parse(ev.data); } catch { return; }
-      if (m.event === 'phx_reply' && m.ref === '1') finish(m.payload && m.payload.status === 'ok' ? 'ok' : 'fail');
+      if (m.event === 'phx_reply' && joinRef !== null && m.ref === joinRef) finish(m.payload && m.payload.status === 'ok' ? 'ok' : 'fail');
     };
     ws.onerror = () => finish('fail');
     ws.onclose = () => finish('fail');
@@ -45,6 +47,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
   const peers = new Map(); // userId -> { pc, stream, audio, ready }
   const remote = new Map(); // userId -> { name }
   let ref = 0;
+  let joinRef = null; // رقم طلب الدخول نفسه — مش رقم ثابت، أي رسالة قبله بتغيّر الترقيم
   let hb = null;
   let closed = false;
   let local = null;
@@ -120,7 +123,8 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
   ws.onopen = async () => {
     status('joining');
     // قناة خاصة: السيرفر بيرفض الدخول من غير توكن حساب مسجل، وده مش شغل واجهة.
-    send(ws, topic, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: me }, private: true }, access_token: token || '' }, ++ref);
+    joinRef = String(++ref);
+    send(ws, topic, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: me }, private: true }, access_token: token || '' }, joinRef);
     hb = setInterval(() => { try { send(ws, 'phoenix', 'heartbeat', {}, ++ref); } catch { /* اتقفل */ } }, 25000);
     try { await mic(); } catch { status('no-mic'); }
   };
@@ -128,13 +132,13 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
   ws.onmessage = async (ev) => {
     let m = null;
     try { m = JSON.parse(ev.data); } catch { return; }
-    if (m.event === 'phx_reply' && m.ref === '1' && m.payload && m.payload.status !== 'ok') {
+    if (m.event === 'phx_reply' && joinRef !== null && m.ref === joinRef && m.payload && m.payload.status !== 'ok') {
       // السيرفر رفض الدخول (مفيش حساب أو التوكن بايظ): بنقفل ومبنحاولش نتظاهر بالاتصال.
       status('denied', (m.payload.response && m.payload.response.reason) || '');
       closed = true; clearInterval(hb); try { ws.close(); } catch { /* اتقفل */ }
       return;
     }
-    if (m.event === 'phx_reply' && m.payload && m.payload.status === 'ok' && m.ref === '1') {
+    if (m.event === 'phx_reply' && joinRef !== null && m.ref === joinRef && m.payload && m.payload.status === 'ok') {
       // بعد ما القناة تفتح: نعلن نفسنا ونبعت عرض لكل اللي موجود.
       send(ws, topic, 'presence', { type: 'presence', event: 'track', payload: { user: me, name: name || '', at: Date.now() } }, ++ref);
       status('online');
