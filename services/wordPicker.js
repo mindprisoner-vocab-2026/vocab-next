@@ -37,6 +37,27 @@ export async function loadCore({ fetchImpl, url = CORE_URL } = {}) {
   return coreCache;
 }
 
+// قائمة التكرار الكبيرة (20 ألف كلمة، نفس مصدر core-2000): ترتيب الصعوبة بقى منها
+export const BIG_URL = new URL('../data/packs/big-20k.json', import.meta.url);
+let freqCache = null;
+export function loadFreq({ fetchImpl, url = BIG_URL } = {}) {
+  if (freqCache) return Promise.resolve(freqCache);
+  const doFetch = fetchImpl || fetch;
+  return (async () => {
+    try {
+      const j = await (await doFetch(url, { cache: 'force-cache' })).json();
+      const m = new Map();
+      (j.words || []).forEach((row, i) => { const w = Array.isArray(row) ? row[0] : row; if (w) m.set(String(w).toLowerCase(), i + 1); });
+      if (m.size > 5000) { freqCache = m; return m; }
+    } catch { /* بنقع على قائمة الـ2000 */ }
+    const core = await loadCore({ fetchImpl });
+    if (core && core.size) freqCache = core;
+    return freqCache || new Map();
+  })();
+}
+// ترتيب الكلمة في قائمة التكرار (1 = الأشيع)، و0 معناها مش موجودة في القائمة
+export const rankOf = (freq, w) => { if (!freq || !w) return 0; const k = String(w).toLowerCase(); return freq.get(k) || freq.get(stem(k)) || 0; };
+
 const POS = (w) => {
   if (/ly$/.test(w)) return 'adv';
   if (/(tion|sion|ment|ity|ness|ance|ence|ship|ology|emia|itis|ure)$/.test(w)) return 'noun';
