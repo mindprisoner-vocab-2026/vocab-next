@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-22141132';
+const VERSION = 'next-22141133';
 const SHELL = ['./', './index.html', './js/i18n.js', './i18n/ar.js', './i18n/en.js', './i18n/de.js', './i18n/fr.js', './manifest.webmanifest', './css/styles.css', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './js/app.js', './js/dom.js', './js/utils.js', './js/db.js', './js/store.js', './js/quizEngine.js',
   './js/pages/home.js', './js/pages/search.js', './js/pages/lists.js', './js/pages/scan.js', './js/pages/quiz.js', './js/pages/review.js', './js/pages/room.js', './js/docThemes.js', './components/docThemePicker.js', './components/eyeComfort.js', './js/pages/listen.js', './js/pages/progress.js', './js/pages/settings.js',
@@ -96,11 +96,18 @@ self.addEventListener('push', (e) => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'كلمة', { body: d.body || '', icon: './icons/icon-192.png', badge: './icons/icon-192.png', dir: 'rtl', lang: 'ar', data: { url: d.url || './' } }));
 });
+// الدوس على الإشعار بيفتح التطبيق على الصفحة المطلوبة — حتى لو التطبيق مفتوح في تاب تاني (كان بيكتفي بالتركيز).
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+  const url = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil((async () => {
+    const cs = await clients.matchAll({ type: 'window', includeUncontrolled: true });
     const c = cs.find((x) => x.url.includes('/vocab-next/'));
-    if (c) return c.focus();
-    return clients.openWindow((e.notification.data && e.notification.data.url) || './');
-  }));
+    if (c) {
+      try { await c.navigate(url); } catch { try { c.postMessage({ kalima: 'go', url }); } catch { /* ignore */ } }
+      try { await c.focus(); } catch { /* ignore */ }
+      return;
+    }
+    await clients.openWindow(url);
+  })());
 });
