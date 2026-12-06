@@ -1834,4 +1834,18 @@ export default {
   "upd.btn": "Mettre à jour",
   "upd.wait": "Mise à jour à la fin",
   "upd.later": "Plus tard",
+
+  "ai.tools_h": "Outils IA",
+  "ai.lead": "Corrige une phrase, pose une question, ou laisse le coach choisir.",
+  "ai.correct": "Corrige ta phrase",
+  "ai.correct_d": "Écris une phrase en anglais, on corrige et on explique.",
+  "ai.explain": "Explique-moi",
+  "ai.explain_d": "Écris une phrase ou une question, j’explique.",
+  "ai.coach": "Coach",
+  "ai.coach_d": "Te guide sur les mots que tu as enregistrés.",
+  "ai.explain_ph": "Écris une phrase ou une question…",
+  "ai.explain_btn": "Expliquer",
+  "ai.explain_err": "Explication indisponible pour le moment. Réessaie.",
+  "ai.explain_empty": "Pas de réponse claire. Reformule.",
+  "ai.after_lead": "Révision terminée ? Continue avec ça :",
 };
