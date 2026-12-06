@@ -1493,3 +1493,6 @@ body.atom-lock .tabs { display: none; }
 .atom-wrap.immersive { z-index: 200; }
 /* في الكارت (مش وضع الغمر) الزرار بيقع جنب «ادخل العالم» فبنطلعه فوقه */
 .atom-wrap:not(.immersive) .atom-depbtn { inset-block-end: calc(max(.7rem, env(safe-area-inset-bottom)) + 5.6rem); }
+/* ملاحظات البيلد تحت سطر الشريط: مختصرة، ٣ سطور كتير */
+.upd-bar .upd-list{margin:3px 0 0;padding:0 16px 0 0;list-style:disc;font-size:.76rem;font-weight:600;line-height:1.4;opacity:.9}
+.upd-bar .upd-list li{margin:1px 0}
