@@ -1840,4 +1840,11 @@ export default {
   "st.notif_ev_comment": "تعليقات",
   "st.notif_ev_room": "غرف الصوت",
   "st.notif_saved": "اتحفظ.",
+
+  "rm.read_me": "اقرألي",
+  "rm.read_together": "مع بعض",
+  "rm.read_mine": "اقرا بصوتك",
+  "rm.read_stop": "وقّف القراءة",
+  "rm.read_unsupported": "متصفحك مش بيدعم القراءة بصوتك",
+  "rm.read_empty": "افتح مستند الأول",
 };
