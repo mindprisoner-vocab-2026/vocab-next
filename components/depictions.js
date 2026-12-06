@@ -55,7 +55,13 @@ export const DEPICTIONS = {
   },
 };
 
+// التصور الافتراضي لكل شكل: هو نفس شكل العالم اللي كان موجود قبل الدمج، فاللي مش بيختار حاجة بيشوف نفس اللي شافه دايماً.
+export const DEP_DEFAULT = { cluster: 'cluster', galaxy: 'spiral', atom: 'bohr', ocean: 'waves', neural: 'parts' };
+
 export const hasDepictions = (shapeId) => !!DEPICTIONS[shapeId];
+export const depItems = (shapeId) => DEPICTIONS[shapeId]?.items || [];
+export const depDefault = (shapeId) => DEP_DEFAULT[shapeId] || depItems(shapeId)[0]?.id || '';
+export const hasDep = (shapeId, id) => depItems(shapeId).some((it) => it.id === id);
 export const depTitle = (shapeId) => pick(DEPICTIONS[shapeId]?.title);
 export const depName = (it) => pick(it.name);
 export const depDesc = (it) => pick(it.desc);
