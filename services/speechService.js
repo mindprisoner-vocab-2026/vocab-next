@@ -155,24 +155,19 @@ export function speak(text, _accent, audio = {}, hint = '') {
   const isWord = !/\s/.test(String(text).trim());
   // العربي والألماني مالهمش تسجيلات إنجليزي، فبيروحوا على صوت الجهاز بتاع لغتهم على طول.
   if (!lang.toLowerCase().startsWith('en')) { token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
-  if (!isWord) { token++; try { current?.pause(); } catch { /* ignore */ } return tts(text, lang); }
+  // صوتنا بيشتغل على أي جهاز (مش محتاج صوت إنجليزي متسطّب على الموبايل)، وصوت الجهاز آخر حل.
+  const ourVoice = (txt) => { if (!remoteLang(lang)) return false; playRemote(txt, lang).then((ok) => { if (!ok) tts(txt, lang); }); return true; };
+  if (!isWord) { token++; try { current?.pause(); } catch { /* ignore */ } return ourVoice(text) || tts(text, lang); }
   const w = String(text).trim().toLowerCase(); const known = audio?.[recKey] || audio?.us || audio?.uk || (() => { const a = audioCache.get(w) || stored(w); return a && (a[recKey] || a.any || a.us || a.uk); })();
   // التسجيل بيتشغّل فورًا جوه نفس الدوسة حتى لو لسه بيتحمّل: الشرط القديم (readyState>=3) كان
   // بيرجّع لصوت الجهاز، وعلى موبايل من غير صوت إنجليزي ده معناه سكوت تام. الـplay() بيتنادى
   // جوّه الهاندلر عشان سياسة التشغيل التلقائي تبقى راضية، والـguard بيرجع لصوت الجهاز لو مابدأش.
   if (known && navigator.onLine !== false) return play(known, () => tts(text, lang));
-  // لسه مفيش لينك تسجيل: بنجيبه وبنشغّله، وصوت الجهاز بديل بس لو اتأخر أكتر من ٧٠٠ مللي أو فشل.
+  // مفيش تسجيل بشري للكلمة دي: بنقراها بصوتنا من البروكسي، وبنفضل ندوّر على تسجيل بشري للمرة الجاية.
   token++; try { current?.pause(); } catch { /* ignore */ }
   prewarm(w, accent, audio);
-  let answered = false; let tmr = 0;
-  const answer = (fn) => { if (answered) return; answered = true; clearTimeout(tmr); fn(); };
-  tmr = setTimeout(() => answer(() => tts(text, lang)), 700);
-  recordedAudio(w).then((a) => {
-    const s = a && (a[recKey] || a.any || a.us || a.uk);
-    if (!s) return answer(() => tts(text, lang));
-    answer(() => play(s, () => tts(text, lang)));
-  }).catch(() => answer(() => tts(text, lang)));
-  return true;
+  if (ourVoice(text)) return true;
+  return tts(text, lang);
 }
 
 // Read several sentences one after another with the best local voice. Returns { stop }.
