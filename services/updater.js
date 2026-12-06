@@ -55,13 +55,20 @@ function run() {
   if (applied) return; applied = true; waitingApply = false;
   try { if (onHash) { window.removeEventListener('hashchange', onHash); onHash = null; } } catch { /* ignore */ }
   if (bar) bar.querySelector('.upd-go').disabled = true;
-  const go = () => { if (reloading) return; reloading = true; try { sessionStorage.setItem('kalima:upd-reloaded', '1'); } catch { /* ignore */ } location.reload(); };
+  let done = false;
+  const go = () => { if (done) return; done = true; try { sessionStorage.setItem('kalima:upd-reloaded', '1'); } catch { /* ignore */ } location.reload(); };
   try { navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(go, 150)); } catch { /* ignore */ }
-  const w = reg && reg.waiting;
-  if (w) w.postMessage({ type: 'SKIP_WAITING' });
-  else if (reg) reg.update().catch(() => {});
-  setTimeout(() => { const w2 = reg && reg.waiting; if (w2) { try { w2.postMessage({ type: 'SKIP_WAITING' }); } catch { /* ignore */ } } }, 900);
-  setTimeout(go, 4500); // شبكة بطيئة أو worker مش مستني: reload واحد على أي حال
+  let sent = false, ticks = 0;
+  const tick = () => {
+    ticks++;
+    if (done) return;
+    const w = reg && reg.waiting;
+    if (w && !sent) { sent = true; try { w.postMessage({ type: 'SKIP_WAITING' }); } catch { /* ignore */ } }
+    if (!w && !sent && reg && ticks % 3 === 0) reg.update().catch(() => {}); // لسه بيتثبت: بنسأل تاني
+    if (ticks >= 30) { go(); return; } // ١٢ ثانية وبعدها reload واحد على أي حال
+    setTimeout(tick, 400);
+  };
+  tick();
 }
 
 export async function checkForUpdate() {
