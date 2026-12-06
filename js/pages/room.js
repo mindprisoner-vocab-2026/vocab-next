@@ -316,9 +316,94 @@ export async function render(host, { params }) {
 
     // ---------- المستند المشترك ----------
     const docTitle = h('div', { class: 'muted small' }, t('rm.shared_doc'));
+    let docOrig = null; let readCancel = null; let recog = null;
+    const btnRead = h('button', { class: 'btn', type: 'button' }, t('rm.read_me'));
+    const btnTogether = h('button', { class: 'btn', type: 'button' }, t('rm.read_together'));
+    const btnMine = h('button', { class: 'btn', type: 'button' }, t('rm.read_mine'));
+    const btnStop = h('button', { class: 'btn danger', type: 'button', hidden: true }, t('rm.read_stop'));
+    const readBar = h('div', { class: 'row gap wrap', style: 'margin-top:.5rem' }, btnRead, btnTogether, btnMine, btnStop);
     const docBody = h('div', { style: 'white-space:pre-wrap; max-height:32vh; overflow:auto; margin-top:.5rem' }, h('span', { class: 'muted small' }, t('rm.pick_or_wait')));
     attachWordTools(docBody);
-    const docPanel = h('details', { class: 'card', style: 'margin-top:.8rem' }, h('summary', {}, t('rm.shared_doc')), docTitle);
+    const docPanel = h('details', { class: 'card', style: 'margin-top:.8rem' }, h('summary', {}, t('rm.shared_doc')), docTitle, docBody, readBar);
+
+    // ---------- القراءة في المستند ----------
+    function docSentences() {
+      const txt = (docOrig !== null ? docOrig : (docBody.textContent || '')).trim();
+      return txt ? (txt.match(/[^.!?؟\n]+[.!?؟]?/g) || [txt]) : [];
+    }
+    function stopReading() {
+      try { if (readCancel) readCancel(); } catch (e) { /* مفيش */ }
+      readCancel = null;
+      try { speechSynthesis.cancel(); } catch (e) { /* مفيش */ }
+      try { if (recog) { recog.stop(); recog = null; } } catch (e) { /* مفيش */ }
+      btnStop.hidden = true; btnRead.disabled = false; btnTogether.disabled = false; btnMine.disabled = false;
+      if (docOrig !== null) { docBody.textContent = docOrig; docOrig = null; }
+    }
+    function paintSentences(sents) {
+      docBody.textContent = '';
+      return sents.map((x) => { const el = h('span', { class: 'room-sent' }, x); docBody.append(el); return el; });
+    }
+    function startReading(together) {
+      const sents = docSentences();
+      if (!sents.length) { toast(t('rm.read_empty'), 'info'); return; }
+      if (!('speechSynthesis' in window)) { toast(t('rm.read_unsupported'), 'error'); return; }
+      const raw = docOrig !== null ? docOrig : docBody.textContent;
+      stopReading();
+      docOrig = raw;
+      const spans = paintSentences(sents);
+      let i = 0; let dead = false;
+      readCancel = () => { dead = true; };
+      btnStop.hidden = false; btnRead.disabled = true; btnTogether.disabled = true; btnMine.disabled = true;
+      const step = () => {
+        if (dead) return;
+        spans.forEach((el) => el.classList.remove('reading'));
+        if (i >= spans.length) { stopReading(); return; }
+        const el = spans[i];
+        el.classList.add('reading');
+        try { el.scrollIntoView({ block: 'nearest' }); } catch (e) { /* مفيش */ }
+        const u = new SpeechSynthesisUtterance(sents[i]);
+        u.lang = /[\u0600-\u06FF]/.test(sents[i]) ? 'ar-EG' : 'en-US';
+        u.rate = together ? 0.72 : 0.95;
+        u.onend = () => { i += 1; setTimeout(step, together ? 650 : 120); };
+        u.onerror = () => { i += 1; setTimeout(step, 200); };
+        try { speechSynthesis.speak(u); } catch (e) { i += 1; setTimeout(step, 200); }
+      };
+      step();
+    }
+    function startMine() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { toast(t('rm.read_unsupported'), 'error'); return; }
+      const sents = docSentences();
+      if (!sents.length) { toast(t('rm.read_empty'), 'info'); return; }
+      const raw = docOrig !== null ? docOrig : docBody.textContent;
+      stopReading();
+      docOrig = raw;
+      const spans = paintSentences(sents);
+      const norm = (x) => String(x || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+      try {
+        recog = new SR();
+        recog.lang = /[\u0600-\u06FF]/.test(raw) ? 'ar-EG' : 'en-US';
+        recog.continuous = true; recog.interimResults = true;
+        let said = '';
+        recog.onresult = (ev) => {
+          for (let k = ev.resultIndex; k < ev.results.length; k++) said += ' ' + ev.results[k][0].transcript;
+          const spoken = norm(said);
+          let best = 0;
+          spans.forEach((el, idx) => { const head = norm(sents[idx]).split(' ').slice(0, 3).join(' '); if (head && spoken.indexOf(head) > -1) best = idx; });
+          spans.forEach((el, idx) => el.classList.toggle('reading', idx === best));
+          try { spans[best].scrollIntoView({ block: 'nearest' }); } catch (e) { /* مفيش */ }
+        };
+        recog.onend = () => { if (recog) { try { recog.start(); } catch (e) { /* خلص */ } } };
+        recog.onerror = () => { toast(t('rm.read_unsupported'), 'error'); };
+        recog.start();
+        btnStop.hidden = false; btnRead.disabled = true; btnTogether.disabled = true; btnMine.disabled = true;
+      } catch (e) { toast(t('rm.read_unsupported'), 'error'); }
+    }
+    btnRead.addEventListener('click', () => startReading(false));
+    btnTogether.addEventListener('click', () => startReading(true));
+    btnMine.addEventListener('click', startMine);
+    btnStop.addEventListener('click', stopReading);
+
     let applyingRemote = false;
     let lastSent = 0;
 
