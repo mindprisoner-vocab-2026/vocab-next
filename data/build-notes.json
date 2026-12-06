@@ -1,15 +1,11 @@
 {
- "v": "next-22142234",
+ "v": "next-22142235",
  "items": {
   "ar": [
-   "صفحة البداية بقت تاخد ألوان الثيم، مش نص أبيض على كروت بيضا.",
-   "زر «افتح التطبيق» بقى مقروء في الوضع الغامق.",
-   "«تحديث كامل» بقى بيحافظ على رابط التطبيق (?app=1) بدل ما يسيبه."
+   "إعادة ترتيب كود صفحة المسح (منطق القراءة بصوت عالي في موديول لوحده) من غير أي تغيير في الشكل أو السلوك."
   ],
   "en": [
-   "The start page takes the theme colours now, instead of white text on white cards.",
-   "The «Open the app» button is readable in dark mode.",
-   "Full refresh keeps the app link (?app=1) instead of dropping it."
+   "Scan page internals split (read-aloud matching logic moved into its own module) with no change in behaviour or layout."
   ]
  }
 }
