@@ -177,7 +177,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
     const first = common[0] || entry.meanings[0];
     const pos = [...new Set(entry.meanings.map((m) => m.pos))].slice(0, 4);
     root.append(
-      h('header', { class: 'wc-head' }, h('div', {}, h('h2', { class: 'word-title' }, entry.term),
+      h('header', { class: 'wc-head' }, h('div', {}, h('h2', { class: 'word-title', role: 'button', tabindex: '0', 'aria-label': tr('wc.listen_aria'), title: tr('wc.listen'), onclick: () => { if (!speak(entry.term, accent, entry.audio)) toast(tr('wc.no_speech_api'), 'error'); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); speak(entry.term, accent, entry.audio); } } }, entry.term),
         h('div', { class: 'row gap wrap' }, h('span', { class: 'badge type-' + entry.type }, tr(TYPE_LABELS[entry.type] || 'wc.word')),
           entry.type === 'word' ? pos.map((p) => h('span', { class: 'badge' }, posAr(p))) : null,
           entry.phonetic ? h('span', { class: 'phonetic', 'aria-label': tr('wc.phonetic_aria') }, entry.phonetic) : null)),
