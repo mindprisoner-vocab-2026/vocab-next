@@ -286,17 +286,16 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     tentOff = o; if (lay.tent) lineGroups.push({ from: vtx, count: tentSegs * 2, a: 0.4, c: 'link', tent: true });
     lineDirty = true;
     if (!instant) { tgt.pitch = W.pitch; tgt.dist = immersive ? wd(W) : wd(W) * 1.12; }
-    drawOnce(); // الشكل الجديد بيترسم على طول، مش يستنى اللوب
   }
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let raf = 0, t0 = performance.now(), last = t0, running = false, visible = true, fpsFrames = 0, fpsAt = performance.now();
   let downPick = -1, downAt = 0, immersive = false, mvp = null, proj = null, cssW = 320, rect = null, hoverIdx = -1, labelOn = false, tapTimer = 0, idleUntil = 0;
 
-  const shapeBtns = SHAPES.map((sh) => { const b = h('button', { class: 'atom-chip', type: 'button', role: 'radio', 'data-id': sh.id }, sh.name); b.addEventListener('click', () => { applyShape(sh.id); mark(); save(); }); shapeRow.append(b); return b; });
+  const shapeBtns = SHAPES.map((sh) => { const b = h('button', { class: 'atom-chip', type: 'button', role: 'radio', 'data-id': sh.id }, sh.name); b.addEventListener('click', () => { applyShape(sh.id); mark(); save(); drawOnce(); }); shapeRow.append(b); return b; });
   const palBtns = PALETTES.map((pp) => { const sw = pp.learned.concat(pp.learning); const b = h('button', { class: 'atom-chip pal', type: 'button', role: 'radio', 'data-id': pp.id }, h('i', { class: 'sw', style: `background:linear-gradient(135deg,${rgbToHex(pp.learned)},${rgbToHex(pp.learning)})` }), pp.name);
-    b.addEventListener('click', () => { pal = pp; paintColors(); mark(); save(); }); palRow.append(b); return b; });
-  hueIn.addEventListener('input', () => { hue = +hueIn.value; paintColors(); save(); });
+    b.addEventListener('click', () => { pal = pp; paintColors(); mark(); save(); drawOnce(); }); palRow.append(b); return b; });
+  hueIn.addEventListener('input', () => { hue = +hueIn.value; paintColors(); save(); drawOnce(); });
   function mark() { shapeBtns.forEach((b) => { const on = b.dataset.id === shapeId; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); palBtns.forEach((b) => { const on = b.dataset.id === pal.id; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
   let saveT = 0; function save() { clearTimeout(saveT); saveT = setTimeout(() => import('../js/store.js').then((m) => m.kvSet('atomTheme', { shape: shapeId, pal: pal.id, hue })).catch(() => {}), 350); }
   themeBtn.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(); const on = themes.classList.toggle('on'); tgt.panY = on ? 1.5 : 0; tgt.panX = 0; });
