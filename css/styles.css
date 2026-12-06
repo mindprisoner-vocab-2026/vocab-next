@@ -1412,3 +1412,15 @@ body::before,body::after{content:'';position:fixed;inset:-12vmax;pointer-events:
 /* مشغل وضع السماع في صفحة القوايم: بيتثبت فوق شريط التابات، مش تحته */
 .listen-box.docked{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:35;max-height:58vh;overflow:auto;margin:0;padding:12px 12px 14px;box-shadow:0 10px 28px -12px rgba(15,23,42,.45);background:var(--surface)}
 .listen-box.docked .row{justify-content:center}
+
+/* شريط «فيه نسخة جديدة»: رفيع فوق، بيزحّ الهيدر لتحت شوية، وبيتشال لما المستخدم يقفله */
+.upd-bar{position:sticky;top:0;z-index:45;display:flex;align-items:center;gap:8px;padding:6px 12px;background:#fff6dd;color:#5a4300;border-bottom:1px solid #f0dca8;font-size:.86rem;font-weight:700;line-height:1.2}
+:root[data-theme=dark] .upd-bar{background:#2a2314;color:#ffe1a3;border-bottom-color:#4a3d1e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .upd-bar{background:#2a2314;color:#ffe1a3;border-bottom-color:#4a3d1e}}
+.upd-bar .upd-txt{flex:1;min-width:0}
+.upd-bar .upd-go{border:0;background:var(--primary);color:#fff;font:inherit;font-weight:800;padding:5px 14px;border-radius:99px;cursor:pointer;min-height:30px;flex:none}
+.upd-bar .upd-go:disabled{opacity:.6}
+.upd-bar .upd-x{border:0;background:none;color:inherit;font-size:1.1rem;line-height:1;padding:4px 6px;cursor:pointer;opacity:.75;flex:none}
+body.upd-on .topbar{top:var(--upd-h,40px)}
+body.upd-on .counter{top:calc(var(--topbar-h,56px) + var(--upd-h,40px))!important}
+body.upd-on .k-tabs{top:calc(var(--hdr-h,96px) + var(--upd-h,40px) + 4px)}
