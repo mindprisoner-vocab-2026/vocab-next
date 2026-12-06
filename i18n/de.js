@@ -1840,7 +1840,7 @@ export default {
   "ai.correct": "Satz korrigieren",
   "ai.correct_d": "Schreib einen englischen Satz; wir korrigieren und erklären.",
   "ai.explain": "Erklär mir",
-  "ai.explain_d": "Satz oder Frage eingeben, ich erkläre es.",
+  "ai.explain_d": "Schreib deinen Satz, wir korrigieren und erklären den Fehler.",
   "ai.coach": "Coach",
   "ai.coach_d": "Geht deine gespeicherten Wörter mit dir durch.",
   "ai.explain_ph": "Satz oder Frage eingeben…",
