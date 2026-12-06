@@ -1,5 +1,5 @@
 // محاكاة الخلية العصبية: أجزاء الخلية / السيال الكهربي / المشبك. Canvas 2D خفيف.
-export function mount(canvas, kind = 'parts') {
+export function mount(canvas, kind = 'parts', opts = {}) {
   const ctx = canvas.getContext('2d');
   let raf = 0, W = 0, H = 0, dpr = 1, t0 = performance.now(), stop = false, ves = [], nt = [];
   const fit = () => {
@@ -13,6 +13,7 @@ export function mount(canvas, kind = 'parts') {
     nt = Array.from({ length: 14 }, () => ({ x: Math.random(), y: Math.random(), p: Math.random() * 6.283 }));
   };
   const label = (txt, x, y, col = 'rgba(226,232,240,.86)') => {
+    if (opts.mini) return;
     ctx.font = '600 11px system-ui,-apple-system,"Noto Sans Arabic",sans-serif';
     ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.fillText(txt, x, y);
   };
