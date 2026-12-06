@@ -41,7 +41,12 @@ export async function addContext(term, sentence, word) {
   const list = await getContexts(term); if (list.some((x) => x.s === s)) return false;
   list.unshift({ s, w: String(word || term), at: Date.now() }); await kvSet(ctxKey(term), list.slice(0, 5)); return true;
 }
-export async function removeContext(term, sentence) { const list = (await getContexts(term)).filter((x) => x.s !== sentence); await kvSet(ctxKey(term), list); }
+export async function removeContext(term, sentence) {
+  const list = (await getContexts(term)).filter((x) => x.s !== sentence); await kvSet(ctxKey(term), list);
+  // بنسجل الشيل، عشان استرجاع جمل السياق ما يرجّعش جملة شالها المستخدم بنفسه
+  try { const t = String(term).toLowerCase().trim() + '||' + String(sentence || '').toLowerCase().trim();
+    const r = (await kvGet('ctx:removed')) || []; if (Array.isArray(r) && !r.includes(t)) { r.push(t); await kvSet('ctx:removed', r.slice(-300)); } } catch { /* ignore */ }
+}
 
 /* ---------- my texts: every text he pastes or scans, so a word can show where he met it ---------- */
 // Kept small and local: the last 40 texts, 6000 characters each. Nothing leaves the device.
