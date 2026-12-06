@@ -1829,4 +1829,9 @@ export default {
   "st.ds_state_off": "🚫 {k} : désactivé",
 
   "st.ds_state_on": "✓ {k} : activé",
+
+  "upd.new": "Une nouvelle version est prête",
+  "upd.btn": "Mettre à jour",
+  "upd.wait": "Mise à jour à la fin",
+  "upd.later": "Plus tard",
 };
