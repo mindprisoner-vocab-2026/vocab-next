@@ -1,17 +1,15 @@
 {
- "v": "next-22142229",
+ "v": "next-22142232",
  "items": {
   "ar": [
-   "شريط «فيه نسخة جديدة» بقى سطر واحد: تحديث أو لاحقًا، من غير ما ياخد نص الشاشة.",
-   "الشريط بقى يعرض اللي اتغير في البيلد اللي جاي فعلًا، مش نص قديم.",
-   "عالم الذرات بقى يرسم جوه وضع الغمر (كان بيطلع فاضي).",
-   "زرار «التصورات» ظاهر جوه العالم، بدل ما تكون مستخبية ورا دوسة على مساحة فاضية."
+   "صفحة البداية بقت تاخد ألوان الثيم، مش نص أبيض على كروت بيضا.",
+   "«تحديث كامل» بقى بيحافظ على رابط التطبيق (?app=1) بدل ما يسيبه.",
+   "شريط «فيه نسخة جديدة» بيوصف نفس النسخة اللي بتنزّلها، مش نسخة قديمة."
   ],
   "en": [
-   "The update bar is one line now: Update or Later, without eating the screen.",
-   "The bar shows what actually changed in the upcoming build, not old text.",
-   "The atom world now draws in immersive mode (it used to be blank).",
-   "A visible «Depictions» button inside the world instead of a hidden second tap."
+   "The start page takes the theme colours now, instead of white text on white cards.",
+   "Full refresh keeps the app link (?app=1) instead of dropping it.",
+   "The update bar describes the build you are installing, not an older one."
   ]
  }
 }
