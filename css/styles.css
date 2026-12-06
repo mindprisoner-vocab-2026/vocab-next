@@ -1404,3 +1404,5 @@ body::before,body::after{content:'';position:fixed;inset:-12vmax;pointer-events:
 .room-msg.ai{border-inline-start:3px solid #7c5cff;background:rgba(124,92,255,.08)}
 .room-panel .row .input{min-width:0;flex:1 1 40%}
 .room-panel .btn{white-space:nowrap}
+.room-sent{border-radius:6px;transition:background .15s}
+.room-sent.reading{background:rgba(124,92,255,.22)}
