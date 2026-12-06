@@ -5,6 +5,7 @@ import { icon } from './icons.js';
 import { t as tr, num } from '../js/i18n.js';
 
 let pdfjsReady = null;
+let current = null; // النافذة المفتوحة دلوقتي، عشان الضغط التاني يقفلها بدل ما يعلّق
 function pdfjs() {
   if (!pdfjsReady) {
     pdfjsReady = import('../vendor/pdf/pdf.min.mjs').then((m) => {
@@ -17,7 +18,9 @@ function pdfjs() {
 
 export async function openPdfOriginal(file, opts = {}) {
   if (!file) return null;
+  if (current) { try { current.close(); } catch { /* ignore */ } current = null; }
   document.querySelector('.po-wrap')?.remove();
+  let handle = null, blobUrl = '';
   const counter = h('span', { class: 'po-count' }, tr('orig.loading'));
   const stage = h('div', { class: 'po-stage' });
   const canvases = [];
@@ -33,7 +36,7 @@ export async function openPdfOriginal(file, opts = {}) {
     h('div', { class: 'po-foot' },
       h('button', { class: 'btn small', type: 'button', onclick: () => go(cur - 1) }, [icon('chevron'), tr('orig.prev')]),
       h('button', { class: 'btn small', type: 'button', onclick: () => go(cur + 1) }, tr('orig.next'))));
-  function close() { closed = true; try { io?.disconnect(); } catch { /* ignore */ } try { doc?.destroy?.(); } catch { /* ignore */ } wrap.remove(); document.removeEventListener('keydown', onKey); opts.onClose?.(); }
+  function close() { closed = true; try { io?.disconnect(); } catch { /* ignore */ } try { doc?.destroy?.(); } catch { /* ignore */ } try { if (blobUrl) URL.revokeObjectURL(blobUrl); } catch { /* ignore */ } wrap.remove(); document.removeEventListener('keydown', onKey); if (handle && current === handle) current = null; opts.onClose?.(); }
   document.addEventListener('keydown', onKey);
 
   function label() { counter.textContent = tr('src.page_of', { n: num(cur), t: num(canvases.length || 1) }); }
@@ -68,6 +71,7 @@ export async function openPdfOriginal(file, opts = {}) {
   }
 
   document.body.append(wrap);
+  stage.append(h('div', { class: 'po-skel' }, tr('orig.loading')));
   try {
     const m = await pdfjs();
     const data = new Uint8Array(await file.arrayBuffer());
@@ -81,7 +85,7 @@ export async function openPdfOriginal(file, opts = {}) {
       if (ar) box.style.aspectRatio = ar; // ارتفاع الصفحة من أول لحظة، فالصفحات مابتنطش ولا تتراكب
       canvases.push(box);
     }
-    stage.append(...canvases);
+    clear(stage); stage.append(...canvases);
     label();
     io = new IntersectionObserver((entries) => { for (const e of entries) if (e.isIntersecting) render(Number(e.target.dataset.n)); }, { root: stage, rootMargin: '600px 0px' });
     canvases.forEach((c) => io.observe(c));
@@ -94,8 +98,16 @@ export async function openPdfOriginal(file, opts = {}) {
       if (best !== cur) { cur = best; label(); }
     }, { passive: true });
   } catch {
-    clear(stage); stage.append(h('div', { class: 'po-err' }, tr('orig.failed')));
-    counter.textContent = '';
+    try {
+      blobUrl = URL.createObjectURL(file);
+      clear(stage);
+      stage.append(h('iframe', { class: 'po-frame', src: blobUrl, title: tr('orig.title') }));
+      counter.textContent = '';
+    } catch {
+      clear(stage); stage.append(h('div', { class: 'po-err' }, tr('orig.failed')));
+      counter.textContent = '';
+    }
   }
-  return { close };
+  handle = { close }; current = handle;
+  return handle;
 }
