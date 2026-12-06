@@ -1,6 +1,6 @@
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
-import { getLists, termsOfLists, getAllStates, getSettings, saveSettings, dueQueue, dueCounts, dueSnapshot } from '../store.js';
+import { getLists, termsOfLists, getAllStates, getSettings, saveSettings, dueQueue, dueCounts, dueSnapshot, smartDueQueue } from '../store.js';
 import { buildQuestions, pickReviewTerms, REVIEW_KINDS } from '../quizEngine.js';
 import { runSession } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
@@ -19,10 +19,10 @@ export async function sourceTerms(source, listIds) {
   if (source === 'learned') return states.filter((s) => inLists.has(s.term) && s.status === 'learned').map((s) => s.term);
   return termsOfLists(listIds);
 }
-export async function startReview(host, { count, minutes, source, listIds, onExit, kinds }) {
+export async function startReview(host, { count, minutes, source, listIds, onExit, kinds, model = true }) {
   clear(host); host.append(spinner(tr('rv.1')));
   let pool;
-  if (source === 'due') pool = (await dueQueue(listIds, Math.max(1, count))).queue; else pool = await sourceTerms(source, listIds);
+  if (source === 'due') { const q = await smartDueQueue(listIds, count > 0 ? count : 0, { model }); pool = q.queue; } else pool = await sourceTerms(source, listIds);
   if (source === 'due' && !pool.length) { clear(host); host.append(notice(tr('rv.2'), 'info'), h('a', { class: 'btn', href: '#/quiz' }, tr('rv.3'))); return; }
   if (!pool.length) { clear(host); host.append(notice(tr('rv.4'), 'warn'), h('a', { class: 'btn', href: '#/quiz' }, tr('rv.3'))); return; }
   const terms = source === 'due' ? pool : await pickReviewTerms(pool, Math.max(1, count));   // due queue keeps its order: due first, then new
@@ -40,10 +40,10 @@ export async function render(host, { params }) {
     const sc = settings.reviewSchedules.find((s) => s.id === params.auto);
     if (sc) return startReview(area, { count: sc.count, minutes: sc.minutes, source: 'due', listIds: sc.listIds.length ? sc.listIds : null });
   }
-  // من الإشعار: «عندك N كلمة مستحقة» بيفتح مراجعة المستحق على طول، من غير أي دوس تاني.
+  // من الإشعار: «عندك N كلمة مستحقة» بيفتح مراجعة المستحق على طول، بحجم الجلسة اللي على قد المستحق.
   if (params.due) {
     const snap = await dueSnapshot().catch(() => null);
-    if (snap && snap.n) return startReview(area, { count: Math.min(snap.n, 100), minutes: 0, source: 'due', listIds: null });
+    if (snap && snap.n) return startReview(area, { count: 0, minutes: 0, source: 'due', listIds: null, model: settings.smartOrder !== false });
   }
   const countSel = h('select', { class: 'input', 'aria-label': tr('rv.8') }, [10, 15, 20, 25, 30, 35].map((n) => h('option', { value: n }, tr('rv.count_opt', { n }))), h('option', { value: 'custom' }, tr('rv.10')));
   const countCustom = h('input', { class: 'input', type: 'number', min: 1, max: 500, value: 40, hidden: true, 'aria-label': tr('rv.11') });
@@ -57,13 +57,17 @@ export async function render(host, { params }) {
   sourceSel.value = 'due'; listChecks.hidden = false;
   if (params.list) { sourceSel.value = 'due'; listChecks.hidden = false; listChecks.querySelectorAll('input').forEach((i) => (i.checked = i.value === params.list)); }
   const err = h('div', {});
+  // الترتيب الذكي: الـSRS زي ما هو، والموديل بيرتب المستحق بس — ويقدر المستخدم يقفله من هنا.
+  const smartChk = h('input', { type: 'checkbox', checked: settings.smartOrder !== false, 'aria-label': tr('rv.smart_order'), onchange: (e) => saveSettings({ smartOrder: !!e.target.checked }) });
   const getCount = () => Math.max(1, Math.min(500, +(countSel.value === 'custom' ? countCustom.value : countSel.value) || 10));
   const chosen = () => [...listChecks.querySelectorAll('input:checked')].map((i) => i.value);
   const setup = h('div', { class: 'card' }, h('h2', {}, tr('rv.20')), h('label', {}, tr('rv.8'), countSel, countCustom), h('label', {}, tr('rv.21'), minutes),
     h('label', {}, tr('rv.13'), sourceSel), listChecks,
+    h('label', { class: 'check-inline' }, smartChk, ' ' + tr('rv.smart_order')),
+    h('p', { class: 'muted small' }, tr('rv.smart_order_hint')),
     h('button', { class: 'btn primary wide big', onclick: () => {
       clear(err); if (sourceSel.value === 'lists' && !chosen().length) { err.append(notice(tr('rv.22'), 'warn')); return; }
-      startReview(area, { count: getCount(), minutes: Math.max(1, +minutes.value || 10), source: sourceSel.value, listIds: ['lists', 'due'].includes(sourceSel.value) && chosen().length ? chosen() : null });
+      startReview(area, { count: getCount(), minutes: Math.max(1, +minutes.value || 10), source: sourceSel.value, listIds: ['lists', 'due'].includes(sourceSel.value) && chosen().length ? chosen() : null, model: smartChk.checked });
     } }, tr('rv.23')), err, h('p', { class: 'muted small' }, tr('rv.24')));
   if (params.due) area.append(notice(tr('rv.rem_none'), 'info'));
   area.append(setup, await scheduleCard(lists, settings));
