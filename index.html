@@ -4,8 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2f5bd8">
-  <meta name="description" content="Vocabulary Learning App: search, scan, practise, review and remember English words. Works offline. No account.">
-  <title>كلمة</title>
+  <title>كلمات الإنجليزي: احفظها وراجعها بمتباعد التكرار | كلمة</title>
+  <meta name="description" content="كلمة تطبيق مجاني لحفظ كلمات الإنجليزي: ابحث عن أي كلمة بالعربي أو الإنجليزي، اسحب النص أو الصورة أو الـPDF واختار الكلمات الصعبة، اسمع النطق الأمريكي والبريطاني والأسترالي، وراجع بتكرار متباعد لحد ما تثبت. شغّال أوفلاين من غير حساب.">
+  <meta name="description" lang="en" content="Kalima is a free English vocabulary app: look up any word in Arabic or English, pull the hard words out of a text, photo or PDF, hear US/UK/AU pronunciation, and review with spaced repetition. Works offline, no account needed.">
+  <link rel="canonical" href="https://mindprisoner-vocab-2026.github.io/vocab-next/">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="كلمة">
+  <meta property="og:locale" content="ar_EG">
+  <meta property="og:locale:alternate" content="en_GB">
+  <meta property="og:title" content="كلمات الإنجليزي: احفظها وراجعها بمتباعد التكرار | كلمة">
+  <meta property="og:description" content="ابحث عن أي كلمة، اسحب الكلمات الصعبة من أي نص أو صورة أو PDF، اسمع النطق، وراجع بتكرار متباعد. مجاني وأوفلاين ومن غير حساب.">
+  <meta property="og:url" content="https://mindprisoner-vocab-2026.github.io/vocab-next/">
+  <meta property="og:image" content="https://mindprisoner-vocab-2026.github.io/vocab-next/og.png">
+  <meta property="og:image:alt" content="كلمة — تطبيق حفظ كلمات الإنجليزي">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="كلمات الإنجليزي: احفظها وراجعها بمتباعد التكرار | كلمة">
+  <meta name="twitter:description" content="ابحث، اسحب الكلمات الصعبة من أي نص، اسمع النطق، وراجع بتكرار متباعد. مجاني وأوفلاين.">
+  <meta name="twitter:image" content="https://mindprisoner-vocab-2026.github.io/vocab-next/og.png">
+  <link rel="preconnect" href="https://ihuspujnudlrtiafxbyd.supabase.co" crossorigin>
+  <link rel="dns-prefetch" href="https://ihuspujnudlrtiafxbyd.supabase.co">
+  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -37,21 +56,42 @@ main{max-width:1000px;margin:0 auto;padding:12px 14px;outline:none}
 .boot-ring{width:2.2rem;height:2.2rem;border-radius:50%;border:3px solid rgba(120,130,150,.25);border-top-color:var(--primary);animation:bootSpin .9s linear infinite}
 @keyframes bootSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.boot-ring{animation:none}}
-.skip{position:absolute;left:0;top:0;transform:translateY(-300%)}</style>
+.skip{position:absolute;left:0;top:0;transform:translateY(-300%)}
+.landing{max-width:860px;margin:0 auto;padding:20px 16px 40px;line-height:1.75}
+.landing h1{font-size:1.65rem;line-height:1.35;margin:.2rem 0 .6rem;font-weight:800}
+.landing h2{font-size:1.15rem;margin:1.6rem 0 .5rem;font-weight:800}
+.landing h3{font-size:1rem;margin:1rem 0 .3rem;font-weight:800}
+.landing p,.landing li{color:#2a3242}
+:root[data-theme=dark] .landing p,:root[data-theme=dark] .landing li{color:#c9d3e4}
+.landing .lead{font-size:1.02rem;color:#3b465c}
+.landing ul{padding-inline-start:1.1rem;margin:.4rem 0}
+.landing li{margin:.25rem 0}
+.landing .cta{display:inline-flex;align-items:center;gap:8px;background:#2f5bd8;color:#fff;text-decoration:none;font-weight:800;padding:14px 22px;border-radius:14px;margin:18px 0 6px;min-height:48px}
+.landing .cta:hover{filter:brightness(1.06)}
+.landing .cta-note{font-size:.85rem;color:#5a6475;margin:0 0 8px}
+.landing .hero{background:linear-gradient(160deg,#eef2ff,#f7f9ff);border:1px solid #e1e4ea;border-radius:18px;padding:18px 16px;margin:6px 0 10px}
+:root[data-theme=dark] .landing .hero{background:linear-gradient(160deg,#141c2e,#101725);border-color:#2a3550}
+.landing .grid{display:grid;gap:10px}
+@media(min-width:700px){.landing .grid.two{grid-template-columns:1fr 1fr}}
+.landing .card2{border:1px solid #e1e4ea;border-radius:14px;padding:12px 14px;background:#fff}
+:root[data-theme=dark] .landing .card2{background:#151d2c;border-color:#2a3550}
+.landing .card2 b{display:block;margin-bottom:2px}
+.landing details{border:1px solid #e1e4ea;border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}
+:root[data-theme=dark] .landing details{background:#151d2c;border-color:#2a3550}
+.landing summary{font-weight:700;cursor:pointer}
+.landing summary::marker{color:#2f5bd8}
+.landing .foot{border-top:1px solid #e1e4ea;margin-top:26px;padding-top:12px;font-size:.86rem;color:#5a6475;display:flex;gap:14px;flex-wrap:wrap}
+.landing .foot a{color:#2f5bd8;text-decoration:none}
+.landing-mode .topbar,.landing-mode .tabs,.landing-mode #app,.landing-mode #counter,.landing-mode .offline-banner,.landing-mode #reminder{display:none!important}
+.app-mode .landing{display:none!important}
+</style>
   <link rel="preload" href="./css/styles.css" as="style">
   <link rel="stylesheet" href="./css/styles.css" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="./css/styles.css"></noscript>
-  <link rel="modulepreload" href="./js/app.js">
-  <link rel="modulepreload" href="./components/icons.js">
-  <link rel="modulepreload" href="./js/i18n.js">
-  <link rel="modulepreload" href="./js/dom.js">
   <link rel="modulepreload" href="./components/counterBar.js">
-  <link rel="modulepreload" href="./js/store.js">
   <link rel="modulepreload" href="./services/speechService.js">
   <link rel="modulepreload" href="./services/proxy.js">
-  <link rel="modulepreload" href="./js/db.js">
   <link rel="modulepreload" href="./data/sensitive.js">
-  <link rel="modulepreload" href="./js/utils.js">
   <link rel="modulepreload" href="./services/network.js">
   <link rel="modulepreload" href="./components/themeChooser.js">
   <link rel="modulepreload" href="./js/pages/home.js">
@@ -68,6 +108,87 @@ main{max-width:1000px;margin:0 auto;padding:12px 14px;outline:none}
   <link rel="modulepreload" href="./data/changelog.js">
 </head>
 <body>
+
+  <section class="landing" id="landing" aria-label="عن تطبيق كلمة">
+    <div class="hero">
+      <h1>كلمات الإنجليزي: احفظها، راجعها، ومتنساهاش</h1>
+      <p class="lead">كلمة تطبيق مجاني بيساعدك تحفظ كلمات الإنجليزي اللي بتقابلك فعلًا: تبحث عن أي كلمة وتشوف معناها بالعربي، تجمعها في قايمة، تسمع نطقها، وتراجعها بتكرار متباعد لحد ما تثبت. شغّال أوفلاين ومن غير حساب.</p>
+      <a class="cta" id="open-app" href="./?app=1#/">افتح التطبيق</a>
+      <p class="cta-note">مجاني بالكامل، من غير إعلانات ومن غير اشتراك.</p>
+    </div>
+
+    <h2>إيه اللي بتعمله كلمة؟</h2>
+    <div class="grid two">
+      <div class="card2"><b>بحث فوري بالعربي والإنجليزي</b>اكتب الكلمة إنجليزي أو عربي، وتشوف المعنى والنوع والمستوى وأمثلة من الاستخدام.</div>
+      <div class="card2"><b>اسحب الكلمات الصعبة من أي نص</b>تلزق نص، أو تفتح صورة أو PDF أو لينك، والتطبيق يطلّع لك الكلمات اللي تستاهل الحفظ.</div>
+      <div class="card2"><b>نطق أمريكي وبريطاني وأسترالي</b>تسمع الكلمة والجملة، وتقدر تجرّب تنطقها وتشوف قرب نطقك من الصح.</div>
+      <div class="card2"><b>مراجعة بالتكرار المتباعد</b>كل كلمة ليها موعد مراجعة بيتحرك حسب إجابتك، فبتراجع اللي بتنساه بس.</div>
+      <div class="card2"><b>قوايم وعالم ذرات</b>تنظّم كلماتك في قوايم، وتشوفها كعالم بيتحرك: مجرة أو ذرة أو خلية عصبية، وتفتح تصورات بديلة لكل عنصر.</div>
+      <div class="card2"><b>أوفلاين ومن غير حساب</b>الكلمات والقوايم والتمارين شغالة من غير نت، وبياناتك على جهازك.</div>
+    </div>
+
+    <h2>طريقة المراجعة بالتكرار المتباعد</h2>
+    <p>كل كلمة بتحفظها بتدخل جدول مراجعة. أول مرة بتشوفها، ولو عرفت معناها الموعد بيبعد: يوم، ٣ أيام، أسبوع، أسبوعين، شهر، وهكذا. لو نسيتها الموعد بيرجع قريب. النتيجة إنك بتصرف وقتك على الكلمات اللي فعلًا بتنساهاش، وبتثبّت اللي عرفته بمرورات قليلة ومتباعدة. الفكرة دي هي نفس أساس أنظمة زي أنكي، بس هنا جوه التطبيق ومربوطة بالكلمات اللي إنت جمعتها بنفسك.</p>
+
+    <h2>أسئلة شائعة</h2>
+      <details><summary>إيه هو تطبيق كلمة؟</summary><p>تطبيق ويب مجاني لحفظ كلمات الإنجليزي: تبحث عن أي كلمة وتشوف معناها بالعربي، تجمع كلماتك في قوايم، وتراجعها بجدول تكرار متباعد لحد ما تثبت في دماغك.</p></details>
+      <details><summary>التطبيق بفلوس؟</summary><p>لأ. كلمة مجاني بالكامل: من غير اشتراك، من غير إعلانات، ومن غير أي دفع.</p></details>
+      <details><summary>محتاج أعمل حساب عشان أستخدمه؟</summary><p>لأ. تقدر تبحث وتجمّع وتراجع من غير حساب خالص، وكل حاجة بتتخزن على جهازك. الحساب اختياري لو عايز تحفظ نسخة على السحابة أو تستخدم الأصحاب والغرف.</p></details>
+      <details><summary>بيشتغل من غير نت؟</summary><p>أيوه. الكلمات والقوايم والتمارين والمراجعة والصوت المحفوظ شغالين أوفلاين. اللي محتاج نت هو البحث عن كلمة جديدة، جلب الصور، وقراءة لينك أو مستند جديد.</p></details>
+      <details><summary>إيه «اختار كلمات صعبة»؟</summary><p>تلزق نص أو تفتح مستند أو صورة، والتطبيق يطلّع لك الكلمات الصعبة اللي تستاهل الحفظ. الصعوبة بتتحسب من قوائم تكرار الكلمات، فالكلمات المشتركة زي stood و beside مش بتتحسب صعبة.</p></details>
+      <details><summary>المراجعة بالتكرار المتباعد إزاي؟</summary><p>كل كلمة بتتحفظ بتاخد موعد مراجعة. لو جاوبت صح الموعد بيبعد (يوم، ٣ أيام، أسبوع، أسبوعين، شهر…)، ولو غلطت بيرجع قريب. كده بتراجع الكلمات اللي بتنساها بس، مش كل حاجة كل يوم.</p></details>
+      <details><summary>في نطق للكلمات؟</summary><p>أيوه: نطق أمريكي وبريطاني وأسترالي للكلمات الإنجليزية، وصوت للجملة كاملة في وضع الاستماع.</p></details>
+      <details><summary>بياناتي فين؟</summary><p>كل كلماتك وقوايمك على جهازك. النسخة السحابية اختيارية وبتتاخد مرة كل ١٢ ساعة لو فعّلتها بنفسك.</p></details>
+      <details><summary>بيشتغل على الآيفون والأندرويد؟</summary><p>أيوه، كتطبيق ويب من المتصفح، وتقدر تضيفه للشاشة الرئيسية عشان يفتح زي أي تطبيق عادي.</p></details>
+      <details><summary>إيه «عالم الذرات»؟</summary><p>طريقة تشوف بيها كلماتك: كل كلمة نقطة، وكل قايمة تجمّع. تقدر تشوف الشكل اللي يريحك (مجرة، ذرة، خلية عصبية…) وتفتح تصورات بديلة لكل عنصر.</p></details>
+
+    <p><a class="cta" href="./?app=1#/">افتح التطبيق</a></p>
+
+    <div class="foot">
+      <a href="./privacy.html">الخصوصية</a>
+      <a href="./terms.html">الشروط</a>
+      <a href="./sitemap.xml">خريطة الموقع</a>
+    </div>
+  </section>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": ["WebApplication", "EducationalApplication"],
+        "name": "كلمة",
+        "alternateName": "Kalima",
+        "url": "https://mindprisoner-vocab-2026.github.io/vocab-next/",
+        "description": "تطبيق مجاني لحفظ كلمات الإنجليزي: بحث بالعربي والإنجليزي، استخراج الكلمات الصعبة من نص أو صورة أو PDF، نطق أمريكي وبريطاني وأسترالي، ومراجعة بالتكرار المتباعد. شغّال أوفلاين ومن غير حساب.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Android, iOS, Web",
+        "inLanguage": ["ar", "en"],
+        "isAccessibleForFree": true,
+        "image": "https://mindprisoner-vocab-2026.github.io/vocab-next/og.png",
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EGP", "availability": "https://schema.org/InStock"},
+        "featureList": ["بحث عن الكلمات بالعربي والإنجليزي", "استخراج الكلمات الصعبة من نص أو صورة أو PDF", "نطق أمريكي وبريطاني وأسترالي", "مراجعة بالتكرار المتباعد", "شغل أوفلاين"]
+      },
+      {
+        "@type": "FAQPage",
+        "inLanguage": "ar",
+        "mainEntity": [
+        {"@type":"Question","name":"إيه هو تطبيق كلمة؟","acceptedAnswer":{"@type":"Answer","text":"تطبيق ويب مجاني لحفظ كلمات الإنجليزي: تبحث عن أي كلمة وتشوف معناها بالعربي، تجمع كلماتك في قوايم، وتراجعها بجدول تكرار متباعد لحد ما تثبت في دماغك."}},
+        {"@type":"Question","name":"التطبيق بفلوس؟","acceptedAnswer":{"@type":"Answer","text":"لأ. كلمة مجاني بالكامل: من غير اشتراك، من غير إعلانات، ومن غير أي دفع."}},
+        {"@type":"Question","name":"محتاج أعمل حساب عشان أستخدمه؟","acceptedAnswer":{"@type":"Answer","text":"لأ. تقدر تبحث وتجمّع وتراجع من غير حساب خالص، وكل حاجة بتتخزن على جهازك. الحساب اختياري لو عايز تحفظ نسخة على السحابة أو تستخدم الأصحاب والغرف."}},
+        {"@type":"Question","name":"بيشتغل من غير نت؟","acceptedAnswer":{"@type":"Answer","text":"أيوه. الكلمات والقوايم والتمارين والمراجعة والصوت المحفوظ شغالين أوفلاين. اللي محتاج نت هو البحث عن كلمة جديدة، جلب الصور، وقراءة لينك أو مستند جديد."}},
+        {"@type":"Question","name":"إيه «اختار كلمات صعبة»؟","acceptedAnswer":{"@type":"Answer","text":"تلزق نص أو تفتح مستند أو صورة، والتطبيق يطلّع لك الكلمات الصعبة اللي تستاهل الحفظ. الصعوبة بتتحسب من قوائم تكرار الكلمات، فالكلمات المشتركة زي stood و beside مش بتتحسب صعبة."}},
+        {"@type":"Question","name":"المراجعة بالتكرار المتباعد إزاي؟","acceptedAnswer":{"@type":"Answer","text":"كل كلمة بتتحفظ بتاخد موعد مراجعة. لو جاوبت صح الموعد بيبعد (يوم، ٣ أيام، أسبوع، أسبوعين، شهر…)، ولو غلطت بيرجع قريب. كده بتراجع الكلمات اللي بتنساها بس، مش كل حاجة كل يوم."}},
+        {"@type":"Question","name":"في نطق للكلمات؟","acceptedAnswer":{"@type":"Answer","text":"أيوه: نطق أمريكي وبريطاني وأسترالي للكلمات الإنجليزية، وصوت للجملة كاملة في وضع الاستماع."}},
+        {"@type":"Question","name":"بياناتي فين؟","acceptedAnswer":{"@type":"Answer","text":"كل كلماتك وقوايمك على جهازك. النسخة السحابية اختيارية وبتتاخد مرة كل ١٢ ساعة لو فعّلتها بنفسك."}},
+        {"@type":"Question","name":"بيشتغل على الآيفون والأندرويد؟","acceptedAnswer":{"@type":"Answer","text":"أيوه، كتطبيق ويب من المتصفح، وتقدر تضيفه للشاشة الرئيسية عشان يفتح زي أي تطبيق عادي."}},
+        {"@type":"Question","name":"إيه «عالم الذرات»؟","acceptedAnswer":{"@type":"Answer","text":"طريقة تشوف بيها كلماتك: كل كلمة نقطة، وكل قايمة تجمّع. تقدر تشوف الشكل اللي يريحك (مجرة، ذرة، خلية عصبية…) وتفتح تصورات بديلة لكل عنصر."}}
+        ]
+      }
+    ]
+  }
+  </script>
+
   <a class="skip" href="#app" data-t="a11y.skip">تخطَّ للمحتوى</a>
   <header class="topbar">
     <a class="brand" href="#/" data-t-aria="a11y.home" aria-label="كلمة، الرئيسية"><svg class="brand-ico" viewBox="0 0 120 120" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="lcp"><rect x="4" y="4" width="112" height="112" rx="30"/></clipPath><filter id="lbl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter><linearGradient id="lst" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".5" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient><filter id="lsh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity=".55"/></filter></defs><rect x="4" y="4" width="112" height="112" rx="30" fill="#070c1b"/><g clip-path="url(#lcp)"><circle cx="34" cy="30" r="40" fill="#1d3886" opacity=".78" filter="url(#lbl)"/><circle cx="92" cy="96" r="38" fill="#805b24" opacity=".6" filter="url(#lbl)"/></g><rect x="14" y="14" width="92" height="92" rx="24" fill="#fff" fill-opacity=".09"/><rect x="14.75" y="14.75" width="90.5" height="90.5" rx="23.3" fill="none" stroke="url(#lst)" stroke-width="1.5"/><path transform="translate(24.665999999999997 89.64) scale(0.078 -0.078)" d="M272 0Q179 0 122.0 58.0Q65 116 65 216Q65 243 70.0 274.5Q75 306 83.5 334.5Q92 363 102 381H272Q257 320 257 248Q257 205 282.5 176.5Q308 148 347 148H650V760H841V0ZM348 364 411 374Q389 383 374.5 401.5Q360 420 360 445Q360 487 390.5 513.0Q421 539 475 539Q503 539 526.0 533.0Q549 527 568 517L544 462Q513 476 488 476Q466 476 454.0 461.5Q442 447 442 430Q442 402 472 386Q502 391 527.0 394.5Q552 398 571 399V329Q553 328 529.5 326.0Q506 324 464.0 319.0Q422 314 348 303Z" fill="#fff" filter="url(#lsh)"/></svg> <span>كلمة</span></a>
@@ -82,6 +203,18 @@ main{max-width:1000px;margin:0 auto;padding:12px 14px;outline:none}
     <a href="#/"><i data-i="home"></i><span data-t="nav.home">الرئيسية</span></a><a href="#/scan"><i data-i="doc"></i><span data-t="nav.text">نص</span></a><a href="#/lists"><i data-i="star"></i><span data-t="nav.lists">قوايمي</span></a><a href="#/quiz"><i data-i="quiz"></i><span data-t="nav.practice">تمرين</span></a><a href="#/listen"><i data-i="headphones"></i><span data-t="nav.listen">اسمع</span></a><a href="#/friends"><i data-i="users"></i><span data-t="nav.friends">أصحاب</span></a><a href="#/progress"><i data-i="chart"></i><span data-t="nav.progress">تقدّمي</span></a>
   </nav>
   <div id="toasts" class="toasts" aria-live="polite"></div>
-  <script type="module" src="./js/app.js"></script>
+  <script>
+  // بوابة: الزائر الجديد (والزاحف) بيشوف صفحة الهبوط الثابتة، وصاحب التطبيق بيروح للتطبيق على طول.
+  (function () {
+    var root = document.documentElement;
+    var app = /^#\//.test(location.hash) || /[?&]app=1/.test(location.search)
+      || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    if (!app) { try { for (var i = 0; i < localStorage.length; i++) { if (String(localStorage.key(i)).indexOf('kalima') === 0) { app = true; break; } } } catch (e) { /* ignore */ } }
+    root.className = app ? 'app-mode' : 'landing-mode';
+    if (!app) return;
+    var sc = document.createElement('script'); sc.type = 'module'; sc.src = './js/app.js';
+    document.body.appendChild(sc);
+  })();
+  </script>
 </body>
 </html>
