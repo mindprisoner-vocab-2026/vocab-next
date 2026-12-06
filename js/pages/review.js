@@ -26,7 +26,8 @@ export async function startReview(host, { count, minutes, source, listIds, onExi
   if (source === 'due' && !pool.length) { clear(host); host.append(notice(tr('rv.2'), 'info'), h('a', { class: 'btn', href: '#/quiz' }, tr('rv.3'))); return; }
   if (!pool.length) { clear(host); host.append(notice(tr('rv.4'), 'warn'), h('a', { class: 'btn', href: '#/quiz' }, tr('rv.3'))); return; }
   const terms = source === 'due' ? pool : await pickReviewTerms(pool, Math.max(1, count));   // due queue keeps its order: due first, then new
-  const qs = (await buildQuestions({ terms, kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() })).slice(0, count);
+  const all = await buildQuestions({ terms, kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
+  const qs = count > 0 ? all.slice(0, count) : all; // count = 0 (من لينك الإشعار) معناها: كل المستحق
   clear(host);
   if (!qs.length) { host.append(notice(tr('rv.5'), 'warn')); return; }
   const sub = h('div', {}); host.append(h('p', { class: 'muted' }, minutes ? tr('rv.count_limit', { n: qs.length, m: num(minutes) }) : tr('rv.count_only', { n: qs.length })), sub);
