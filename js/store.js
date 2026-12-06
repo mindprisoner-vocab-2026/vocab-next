@@ -291,6 +291,20 @@ export async function dueQueue(listIds, count = 1e9) {
   return { due, fresh, queue: due.concat(fresh).slice(0, count) };
 }
 export async function dueCounts(listIds) { const q = await dueQueue(listIds); return { due: q.due.length, fresh: q.fresh.length }; }
+// صورة «المستحق» بنفس حساب صفحة القوايم بالظبط: كل القوايم مع بعض، المستحق النهاردة بس،
+// والكلمات اللي المستخدم وقّفها (اتعلمت أو خرجت من القوايم) مش بتتحسب. بتروح للسيرفر للتذكير اليومي.
+export async function dueSnapshot() {
+  const [lists, states] = await Promise.all([getLists(), getAllStates()]);
+  const byTerm = new Map(states.map((s) => [s.term, s])); const end = endOfToday();
+  const seen = new Set(); const per = [];
+  for (const l of lists) {
+    let due = 0;
+    for (const t of l.terms) { if (seen.has(t)) continue; seen.add(t); if (isDueState(byTerm.get(t), end)) due++; }
+    if (due) per.push({ id: l.id, name: l.name, n: due });
+  }
+  per.sort((a, b) => b.n - a.n);
+  return { n: per.reduce((a, x) => a + x.n, 0), lists: per };
+}
 
 /* ---------- notes ---------- */
 export const getNote = async (term) => (await dbGet('notes', term))?.text || '';
