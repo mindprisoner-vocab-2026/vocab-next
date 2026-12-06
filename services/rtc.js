@@ -50,7 +50,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
   let local = null;
 
   const status = (s, detail) => { try { onStatus && onStatus(s, detail); } catch { /* عرض بس */ } };
-  const peersOut = () => { try { onPeers && onPeers([...remote.entries()].map(([id, v]) => ({ id, name: v.name, live: peers.has(id) }))); } catch { /* عرض بس */ } };
+  const peersOut = () => { try { onPeers && onPeers([...remote.entries()].map(([id, v]) => ({ id, name: v.name, at: v.at || 0, live: peers.has(id), state: peers.get(id) ? peers.get(id).pc.connectionState : 'new' }))); } catch { /* عرض بس */ } };
 
   async function mic() {
     local = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
@@ -106,7 +106,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
         await answer(p.from, p.sdp);
         // اللي بيعرض هو اللي بيبدأ، والرد بيوصله على نفس القناة.
         // الاسم بيروح مع الإشارة كمان، عشان اللي بيرد يعرف اسم اللي اتصل بيه قبل ما الـ presence يوصل.
-        if (!remote.has(p.from) || (p.name && remote.get(p.from).name !== p.name)) { remote.set(p.from, { name: p.name || (remote.get(p.from) || {}).name || '' }); peersOut(); }
+        if (!remote.has(p.from) || (p.name && remote.get(p.from).name !== p.name)) { remote.set(p.from, { name: p.name || (remote.get(p.from) || {}).name || '', at: (remote.get(p.from) || {}).at || Date.now() }); peersOut(); }
       } else if (p.t === 'answer') {
         const rec = peers.get(p.from);
         if (rec) await rec.pc.setRemoteDescription(p.sdp);
@@ -136,7 +136,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     }
     if (m.event === 'phx_reply' && m.payload && m.payload.status === 'ok' && m.ref === '1') {
       // بعد ما القناة تفتح: نعلن نفسنا ونبعت عرض لكل اللي موجود.
-      send(ws, topic, 'presence', { type: 'presence', event: 'track', payload: { user: me, name: name || '' } }, ++ref);
+      send(ws, topic, 'presence', { type: 'presence', event: 'track', payload: { user: me, name: name || '', at: Date.now() } }, ++ref);
       status('online');
       for (const id of remote.keys()) if (me < id) offer(id);
       return;
@@ -148,7 +148,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
         if (k === me) continue;
         const metas = (joins[k] && joins[k].metas) || [];
         const info = metas[0] || {};
-        remote.set(k, { name: info.name || '' });
+        remote.set(k, { name: info.name || '', at: info.at || 0 });
         // اللي معاه أصغر id هو اللي يبدأ، عشان مفيش عرضين في نفس الوقت.
         if (me < k) offer(k);
       }
@@ -169,6 +169,8 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
 
   return {
     peers: () => [...remote.keys()],
+    // الصوت المحلي عشان الواجهة تحلّله وتحرّك دايرة اللي بيتكلم
+    localStream: () => local,
     // بث رسالة لكل اللي في الغرفة (المستند المشترك، موضع القراءة، أي حالة غرفة).
     send(body) { try { send(ws, topic, 'broadcast', { type: 'broadcast', event: 'data', payload: { from: me, name: name || '', ...body } }, ++ref); } catch { /* اتقفل */ } },
     mute(on) { if (local) local.getAudioTracks().forEach((t) => { t.enabled = !on; }); },
