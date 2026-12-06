@@ -1901,6 +1901,8 @@ export default {
   "upd.btn": "Update",
   "upd.wait": "Will update when you finish",
   "upd.later": "Later",
+  "upd.more": "+{n} more",
+  "upd.less": "Less",
 
   "ai.tools_h": "AI tools",
   "ai.lead": "Fix a sentence, ask anything, or let the coach pick from your words.",
