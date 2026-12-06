@@ -106,6 +106,7 @@ export default {
   "err.generic": "حصلت مشكلة. جرب تاني بعد شوية.",
   "net.slow": "النت بطيء أو السيرفر مش راضي يرد. جرّب تاني بعد لحظة.",
   "net.retry": "جرّب تاني",
+  "cm.pending_aria": "{n} طلب متابعة",
   "cm.enter_username": "اكتب اليوزرنيم الأول.",
   "cm.searching": "بدوّر…",
   "cm.invite_first_title": "ابعت لينك الدعوة لصاحبك",
