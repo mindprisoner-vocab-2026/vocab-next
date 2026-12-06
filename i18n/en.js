@@ -1750,8 +1750,8 @@ export default {
   "ap.my_full": "Five themes saved — delete one first",
   "tts.cooldown": "Audio is not available right now — the service is throttled. Try again in a moment.",
   "tts.unavailable": "Could not fetch the audio just now. Try again.",
-  "st.ds_state_off": "{k}: off",
-  "st.ds_state_on": "{k}: on",
+  "st.ds_state_off": "🚫 {k}: off",
+  "st.ds_state_on": "✓ {k}: on",
   "scan.no_ar_voice_note": "No Arabic voice is installed on this device, so the word is shown without audio.",
   "wr.title": "Check your sentence",
   "wr.sub": "Open-source AI, runs on your device, no server and no cost",
@@ -1847,4 +1847,6 @@ export default {
   "rm.read_stop": "Stop reading",
   "rm.read_unsupported": "Your browser does not support reading aloud",
   "rm.read_empty": "Open a document first",
+
+  "st.ds_switches_hint": "Tick an item to stop it — ✔ means “stopped”, not “on”.",
 };
