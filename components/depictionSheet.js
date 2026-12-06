@@ -31,9 +31,8 @@ async function runPreviews(shapeId, canvases) {
   for (let i = 0; i < canvases.length; i++) {
     if (!canvases[i].isConnected) return;
     try { previews.push(mod.mount(canvases[i], DEPICTIONS[shapeId].items[i].id, { mini: true })); } catch { /* ignore */ }
-    await new Promise((r) => setTimeout(r, 260));
   }
-  setTimeout(() => { stopPreviews(); }, 900);
+  setTimeout(() => { stopPreviews(); }, 700);
 }
 
 function listView(body, shapeId, def) {
