@@ -4,7 +4,7 @@ import { h, ar, clear, notice } from '../dom.js';
 import {
   getLists, getList, createList, renameList, deleteList, duplicateList, moveList, sortListsByName,
   addTermsToList, removeTermFromList, removeTermsFromList, moveTerm, moveTermsToList, sortListTerms, editTerm,
-  getCounts, setStatus, getAllWords, getAllStates, getNote, saveNote, getContexts,
+  getCounts, setStatus, getAllWords, getAllStates, getNote, saveNote, getContexts, setListFlag,
   isDueState, isNewState, fmtDue,
 } from '../store.js';
 import { dbAll } from '../db.js';
@@ -80,6 +80,7 @@ export async function render(host) {
       h('div', { class: 'progress-bar' }, h('div', { style: `width:${pct}%` })),
       h('div', { class: 'row gap wrap lc-chips' },
         l.due ? h('span', { class: 'chip due' }, tr('lists.chip_due', { n: l.due })) : null,
+        l.nursing ? h('span', { class: 'chip' }, tr('lists.nursing_tag')) : null,
         l.fresh ? h('span', { class: 'chip new' }, tr('lists.chip_new', { n: l.fresh })) : null,
         h('span', { class: 'chip' }, tr('lists.chip_learning', { n: l.learning }))),
       h('div', { class: 'row gap wrap lc-actions' },
@@ -91,6 +92,7 @@ export async function render(host) {
         moreMenu([
           [tr('lists.share_link'), 'share', () => shareListLink(l.id)],
           [tr('lists.publish'), 'users', () => publishListById(l.id)],
+          [l.nursing ? tr('lists.nursing_off') : tr('lists.nursing_on'), 'star', async () => { await setListFlag(l.id, 'nursing', !l.nursing); await draw(); toast(tr('st.saved'), 'success'); }],
           [tr('lists.copy_list'), 'copy', async () => { await duplicateList(l.id); await draw(); toast(tr('lists.copied'), 'success'); }],
           [tr('lists.delete_list'), 'trash', async () => { if (await confirmDialog(tr('lists.delete_confirm'), tr('lists.delete_list_q', { name: l.name }), tr('home.25'), true)) { await deleteList(l.id); await draw(); } }, true],
         ])));
@@ -145,6 +147,7 @@ export async function renderDetail(host, { arg }) {
         moreMenu([
           [tr('lists.share_link'), 'share', () => shareListLink(cur.id)],
           [tr('lists.publish'), 'users', () => publishListById(cur.id)],
+          [cur.nursing ? tr('lists.nursing_off') : tr('lists.nursing_on'), 'star', async () => { await setListFlag(cur.id, 'nursing', !cur.nursing); await draw(); toast(tr('st.saved'), 'success'); }],
           [tr('lists.export_anki'), 'download', () => exportAnki([cur.id])],
           [tr('lists.copy_list'), 'copy', async () => { await duplicateList(cur.id); await draw(); toast(tr('lists.copied'), 'success'); }],
           [tr('lists.delete_list'), 'trash', async () => { if (await confirmDialog(tr('lists.delete_confirm'), tr('lists.delete_list_q', { name: cur.name }), tr('home.25'), true)) { await deleteList(cur.id); location.hash = '#/lists'; } }, true],
