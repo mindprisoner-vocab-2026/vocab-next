@@ -1870,7 +1870,7 @@ export default {
   "ai.correct": "Fix your sentence",
   "ai.correct_d": "Write an English sentence; we fix it and explain the mistake.",
   "ai.explain": "Explain it",
-  "ai.explain_d": "Type a sentence or a question and I explain it.",
+  "ai.explain_d": "Write your sentence, we fix it, then explain the mistake step by step.",
   "ai.coach": "Coach",
   "ai.coach_d": "Walks you through the words you saved.",
   "ai.explain_ph": "Type a sentence or a question…",
