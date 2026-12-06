@@ -9,6 +9,16 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <!-- بنقول للمتصفح يجيب الملفات الأساسية بالتوازي بدل ما يكتشفها واحدة ورا التانية (أول فتح كان بطيء) -->
+  <link rel="modulepreload" href="./js/app.js">
+  <link rel="modulepreload" href="./js/i18n.js">
+  <link rel="modulepreload" href="./js/dom.js">
+  <link rel="modulepreload" href="./js/utils.js">
+  <link rel="modulepreload" href="./js/db.js">
+  <link rel="modulepreload" href="./js/store.js">
+  <link rel="modulepreload" href="./components/icons.js">
+  <link rel="modulepreload" href="./js/pages/lists.js">
+  <link rel="modulepreload" href="./services/dictionaryService.js">
   <!-- CSS أساسي مضمّن: الهيدر واللوجو وشاشة التحميل بيظهروا قبل ما styles.css (115KB) يوصل -->
   <style>:root{--bg:#f6f7f9;--surface:#fff;--text:#161b26;--muted:#5a6475;--primary:#2f5bd8;--border:#e1e4ea;--radius:14px;--shadow:0 1px 2px rgba(20,30,50,.06)}
 :root[data-theme=dark]{--bg:#0f1420;--surface:#18202f;--text:#edf1f7;--muted:#a3afc2;--primary:#7b9bff;--border:#2a3550}
