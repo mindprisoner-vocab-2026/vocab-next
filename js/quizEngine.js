@@ -11,7 +11,12 @@ export const KIND_LABELS = { meaning: tr('qe.1'), cloze: tr('qe.2'), picture: tr
   listen: tr('qe.5'), translation: tr('qe.6'), context: tr('qe.7'), recall: tr('qe.8') };
 let distractorPool;
 async function pool() { if (!distractorPool) { try { distractorPool = await (await fetch('./data/distractors.json')).json(); } catch { distractorPool = []; } } return distractorPool; }
-const cut = (s, n = 95) => (s.length > n ? s.slice(0, n - 1).trim() + '…' : s);
+// قص عند آخر كلمة كاملة، حد أقصى ١٢٠ حرف.
+const cut = (s, n = 120) => {
+  s = String(s || '').trim(); if (s.length <= n) return s;
+  const head = s.slice(0, n); const sp = head.lastIndexOf(' ');
+  return (sp > n * 0.5 ? head.slice(0, sp) : head).replace(/[\s,;:.\-–]+$/, '') + '…';
+};
 const stemRe = (term) => {
   const words = term.split(' '); const w = words[0];
   const stem = words.length === 1 ? (w.length > 4 ? w.slice(0, w.length - 2) : w) : (w.length > 4 ? w.slice(0, w.length - 2) : w);
