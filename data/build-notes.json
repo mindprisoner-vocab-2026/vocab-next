@@ -1,11 +1,11 @@
 {
- "v": "next-22142235",
+ "v": "next-22142236",
  "items": {
   "ar": [
-   "إعادة ترتيب كود صفحة المسح (منطق القراءة بصوت عالي في موديول لوحده) من غير أي تغيير في الشكل أو السلوك."
+   "رجّعنا صفحة المسح زي ما كانت بعد ما ظهر خطأ تحميل في تقسيم الكود."
   ],
   "en": [
-   "Scan page internals split (read-aloud matching logic moved into its own module) with no change in behaviour or layout."
+   "Reverted the scan page to its previous version after a module load error from the code split."
   ]
  }
 }
