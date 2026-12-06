@@ -1417,7 +1417,7 @@ body::before,body::after{content:'';position:fixed;inset:-12vmax;pointer-events:
 .listen-box.docked .row{justify-content:center}
 
 /* شريط «فيه نسخة جديدة»: رفيع فوق، بيزحّ الهيدر لتحت شوية، وبيتشال لما المستخدم يقفله */
-.upd-bar{position:sticky;top:0;z-index:45;display:flex;flex-direction:row;align-items:center;gap:8px;padding:6px 10px;background:#fff6dd;color:#5a4300;border-bottom:1px solid #f0dca8;font-size:.86rem;font-weight:700;line-height:1.2}
+.upd-bar{position:sticky;top:0;z-index:45;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;background:#fff6dd;color:#5a4300;border-bottom:1px solid #f0dca8;font-size:.86rem;font-weight:700;line-height:1.2}
 .upd-head{display:flex;align-items:center;gap:8px}
 :root[data-theme=dark] .upd-bar{background:#2a2314;color:#ffe1a3;border-bottom-color:#4a3d1e}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .upd-bar{background:#2a2314;color:#ffe1a3;border-bottom-color:#4a3d1e}}
@@ -1494,5 +1494,6 @@ body.atom-lock .tabs { display: none; }
 /* في الكارت (مش وضع الغمر) الزرار بيقع جنب «ادخل العالم» فبنطلعه فوقه */
 .atom-wrap:not(.immersive) .atom-depbtn { inset-block-end: calc(max(.7rem, env(safe-area-inset-bottom)) + 5.6rem); }
 /* ملاحظات البيلد تحت سطر الشريط: مختصرة، ٣ سطور كتير */
-.upd-bar .upd-list{margin:3px 0 0;padding:0 16px 0 0;list-style:disc;font-size:.76rem;font-weight:600;line-height:1.4;opacity:.9}
+.upd-bar .upd-head{flex:1 1 100%;display:flex;align-items:center;gap:8px;min-width:0}
+.upd-bar .upd-list{flex:1 1 100%;margin:3px 0 0;padding:0 16px 0 0;list-style:disc;font-size:.76rem;font-weight:600;line-height:1.4;opacity:.9}
 .upd-bar .upd-list li{margin:1px 0}
