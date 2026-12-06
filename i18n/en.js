@@ -1864,4 +1864,18 @@ export default {
   "upd.btn": "Update",
   "upd.wait": "Will update when you finish",
   "upd.later": "Later",
+
+  "ai.tools_h": "AI tools",
+  "ai.lead": "Fix a sentence, ask anything, or let the coach pick from your words.",
+  "ai.correct": "Fix your sentence",
+  "ai.correct_d": "Write an English sentence; we fix it and explain the mistake.",
+  "ai.explain": "Explain it",
+  "ai.explain_d": "Type a sentence or a question and I explain it.",
+  "ai.coach": "Coach",
+  "ai.coach_d": "Walks you through the words you saved.",
+  "ai.explain_ph": "Type a sentence or a question…",
+  "ai.explain_btn": "Explain",
+  "ai.explain_err": "I cannot reach the explanation right now. Try again shortly.",
+  "ai.explain_empty": "No clear answer. Try rewording it.",
+  "ai.after_lead": "Finished the review? Continue with one of these:",
 };
