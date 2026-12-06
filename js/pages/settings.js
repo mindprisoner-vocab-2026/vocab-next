@@ -54,11 +54,14 @@ function dataSavingCard() {
   const modeBtns = [['normal', 'st.ds_normal'], ['saver', 'st.ds_saver']].map(([v, k]) => h('button', { class: 'btn', type: 'button', role: 'radio', 'aria-checked': 'false', onclick: async () => { await setSaver({ mode: v }); draw(); toast(t('st.ds_saved'), 'success', 1200); } }, t(k)));
   const swHost = h('div', { class: 'col gap', style: 'display:grid;gap:10px;margin-top:.6rem' });
   const nowLine = h('p', { class: 'muted small', role: 'status', style: 'margin-top:.6rem' }, '');
+  // سطر بيقول معنى العلامة قبل المفاتيح، عشان «معلّم = متوقف» تبقى واضحة من غير تخمين.
+  const hint = h('p', { class: 'muted small', style: 'margin:.6rem 0 0;font-weight:600', hidden: true }, t('st.ds_switches_hint'));
   const ROWS = [['audio', 'st.ds_switch_audio', 'st.ds_audio_note'], ['images', 'st.ds_switch_images', 'st.ds_images_note'], ['translate', 'st.ds_switch_translate', 'st.ds_translate_note'], ['examples', 'st.ds_switch_examples', 'st.ds_examples_note']];
   const draw = () => {
     const st = saverState();
     modeBtns.forEach((b, i) => { const on = (i === 0 ? 'normal' : 'saver') === st.mode; b.classList.toggle('primary', on); b.setAttribute('aria-checked', String(on)); });
     clear(swHost);
+    hint.hidden = st.mode !== 'saver';
     if (st.mode === 'saver') {
       for (const [k, labKey, noteKey] of ROWS) {
         const blocked = st.block[k] !== false;
@@ -78,7 +81,7 @@ function dataSavingCard() {
     h('h2', {}, [icon('download'), t('st.data_saving')]),
     h('p', { class: 'muted small' }, t('st.data_lead')),
     h('div', { class: 'row gap wrap', role: 'radiogroup', 'aria-label': t('st.ds_mode') }, modeBtns),
-    swHost, nowLine,
+    hint, swHost, nowLine,
     h('div', { class: 'row gap wrap', style: 'margin-top:.8rem' }, core, big),
     out,
     h('p', { class: 'muted small' }, t('st.attr')));
