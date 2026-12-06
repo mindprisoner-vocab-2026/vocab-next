@@ -283,6 +283,8 @@ export function buildResult(originalText, correctedText, config) {
   const modelChanged = String(correctedText || '').trim() !== String(originalText || '').trim();
   // قواعد الأدوات حتمية وبتتطبق مرة واحدة بس (بعد التصحيح مش بتلاقي حاجة تصلّحها)
   const corrected = applyRuleFixes(modelChanged ? g.corrected : originalText, config);
+  // ops بتتحسب من النص النهائي (بعد قواعد الأدوات) عشان سطر «الجملة الصح» يعرض التصحيح كامل
+  const opsFinal = guardCorrection(originalText, corrected).ops;
   const mistakes = blocks.map((b) => {
     const kind = b.kind || changeKind(b, originalText);
     const type = classify(b);
@@ -296,7 +298,7 @@ export function buildResult(originalText, correctedText, config) {
     if (!say) say = (EXPLAIN[kind] || EXPLAIN.word)(wrong, right); // غير كده: تسمية قاعدة عامة صح
     return { kind, type, wrong, right, say, ruleId: b.ruleId || null, before: b.before || '', after: b.after || '' };
   });
-  return { corrected, ops, mistakes, leftover: findLeftovers(corrected) };
+  return { corrected, ops: opsFinal, mistakes, leftover: findLeftovers(corrected) };
 }
 
 /* ------------------------------- pronunciation ------------------------------- */
