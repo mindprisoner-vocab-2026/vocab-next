@@ -536,7 +536,13 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
       if (!immersive) { enterWorld(); }
       else {
         const rr = e.pointerType === 'mouse' ? 30 : 46; let i = downPick >= 0 ? downPick : pickAt(e.clientX, e.clientY, rr); if (i < 0) i = pickAt(e.clientX, e.clientY, rr);
-        if (i < 0) { setHover(-1); closeSheet(); closeThemes(); }
+        if (i < 0) {
+          setHover(-1);
+          const hadPanel = sheet.classList.contains('on') || themes.classList.contains('on');
+          closeSheet(); closeThemes();
+          // دوسة على جسم العالم نفسه (المجرة/الذرة/الخلية) = ليستة تصورات تانية لنفس العنصر
+          if (!hadPanel) import('./depictionSheet.js').then((m) => m.openDepictions(shapeId)).catch(() => {});
+        }
         else { setHover(i); openSheet(i); clearTimeout(tapTimer); tapTimer = setTimeout(() => setHover(-1), 3400); }
       }
     }
