@@ -223,6 +223,7 @@ mark{background:rgba(47,91,216,.18);color:inherit;border-radius:4px;padding:0 2p
 .theme-dot{background:var(--primary)}
 
 .read-mode .tok{-webkit-user-select:text;user-select:text;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.read-mode.sel-drag .tok{touch-action:none;-webkit-user-select:none;user-select:none} /* وقت السحب للتحديد مفيش تمرير ولا تحديد نص */
 .read-mode .tok.sel{background:var(--primary);color:#fff;outline-color:var(--primary)}
 .pick-bar{position:sticky;bottom:72px;z-index:21;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;background:var(--surface);border:1px solid var(--primary);border-radius:14px;padding:.6rem .7rem;box-shadow:0 6px 24px rgba(0,0,0,.2);margin-top:10px}
 .pick-bar[hidden]{display:none}.pick-count{margin-right:auto;font-weight:600}
