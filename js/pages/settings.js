@@ -1,5 +1,5 @@
 import { t, LANGS, getLang, setLang } from '../i18n.js';
-import { speak } from '../../services/speechService.js';
+import { speak, getVoicePref, setVoicePref, deviceVoices } from '../../services/speechService.js';
 import { arNum } from '../utils.js';
 import { icon } from '../../components/icons.js';
 import { h, notice, clear } from '../dom.js';
@@ -229,6 +229,7 @@ export async function render(host) {
     host.append(h('h1', {}, [icon('settings'), t('st.title')]), mig, dataSavingCard(),
     h('section', { class: 'card' }, h('h2', {}, t('st.sound_colors')), h('label', {}, t('st.accent'), accentSel),
       h('p', { class: 'muted small' }, t('st.theme_lead')), h('button', { class: 'btn primary', type: 'button', onclick: () => document.getElementById('theme-btn')?.click() }, [icon('palette'), t('st.open_theme')])),
+    voiceCard(),
     h('section', { class: 'card' }, h('h2', {}, [icon('bell'), t('st.wotd_title')]), h('p', { class: 'muted' }, t('st.wotd_lead')), wotdRow),
     notifCard(),
   h('section', { class: 'card' }, h('h2', {}, t('st.backup_section')), h('p', { class: 'muted' }, t('st.backup_lead')),
@@ -245,6 +246,45 @@ export async function render(host) {
     meaningLangCard(s),
     h('section', { class: 'card' }, h('h2', {}, t('st.legal')), h('p', { class: 'small' }, h('a', { href: './privacy.html', target: '_blank', rel: 'noopener' }, t('st.privacy')), ' · ', h('a', { href: './terms.html', target: '_blank', rel: 'noopener' }, t('st.terms')), h('span', { class: 'muted' }, ' (عربي · English · Deutsch · Français)'))),
     h('section', { class: 'card' }, h('h2', {}, t('st.danger')), h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog(t('st.wipe_title'), t('st.wipe_body'), t('st.wipe_btn'), true)) { await resetAll(); toast(t('st.wiped')); } } }, [icon('trash'), t('st.wipe_all_btn')])));
+}
+
+// الصوت: مصدر الصوت (جوجل أو صوت الجهاز) والصوت المختار. الاختيار بيتحفظ في المتصفح فبيفضل بعد الريفريش.
+function voiceCard() {
+  const box = h('section', { class: 'card' }, h('h2', {}, [icon('volume'), t('st.voice')]), h('p', { class: 'muted small' }, t('st.voice_lead')));
+  const status = h('p', { class: 'muted small', role: 'status' });
+  // جملة قصيرة بلغة الصوت المختار: الإنجليزي «hello»، والعربي «مرحبا»، والألماني «hallo».
+  const sampleFor = (code) => { const b = String(code || '').split('-')[0].toLowerCase(); return b === 'ar' ? 'مرحبا' : b === 'de' ? 'hallo' : 'hello'; };
+  const tryIt = (code) => { try { speak(sampleFor(code), 'us', {}); } catch { /* ignore */ } };
+  const srcBtns = [['google', 'st.voice_src_google'], ['device', 'st.voice_src_device']].map(([v, k]) => h('button', { class: 'btn', type: 'button', role: 'radio', 'aria-checked': 'false', onclick: () => {
+    const cur = getVoicePref(); setVoicePref({ src: v, voice: cur.src === v ? cur.voice : '' });
+    draw(); status.textContent = t('st.voice_saved');
+    if (v === 'device') { const first = deviceVoices()[0]; tryIt(first ? first.lang : 'en'); } else tryIt(getVoicePref().voice || 'en-US');
+  } }, t(k)));
+  const sel = h('select', { class: 'input', 'aria-label': t('st.voice_pick'), onchange: (e) => {
+    const cur = getVoicePref(); setVoicePref({ src: cur.src, voice: e.target.value });
+    status.textContent = t('st.voice_saved');
+    const v = cur.src === 'device' ? (deviceVoices().find((x) => x.voiceURI === e.target.value) || {}).lang : e.target.value;
+    tryIt(v || 'en');
+  } });
+  const draw = () => {
+    const p = getVoicePref();
+    srcBtns.forEach((b, i) => { const on = (i === 0 ? 'google' : 'device') === p.src; b.classList.toggle('primary', on); b.setAttribute('aria-checked', String(on)); });
+    clear(sel);
+    if (p.src === 'google') {
+      sel.append(h('option', { value: '', selected: !p.voice }, t('st.voice_auto')));
+      for (const [code, key] of [['en-US', 'st.voice_g_us'], ['en-GB', 'st.voice_g_uk'], ['en-AU', 'st.voice_g_au'], ['en-IN', 'st.voice_g_in'], ['ar', 'st.voice_g_ar'], ['de', 'st.voice_g_de']]) sel.append(h('option', { value: code, selected: p.voice === code }, t(key)));
+    } else {
+      const vs = deviceVoices();
+      sel.append(h('option', { value: '', selected: !p.voice }, t('st.voice_auto')));
+      for (const v of vs) sel.append(h('option', { value: v.voiceURI, selected: p.voice === v.voiceURI, dir: 'ltr', lang: v.lang }, v.name + ' · ' + v.lang));
+      if (!vs.length) status.textContent = t('st.voice_dev_none');
+    }
+  };
+  draw();
+  try { speechSynthesis.addEventListener?.('voiceschanged', () => { if (getVoicePref().src === 'device') draw(); }); } catch { /* ignore */ }
+  box.append(h('div', { class: 'row gap wrap', role: 'radiogroup', 'aria-label': t('st.voice_src') }, srcBtns),
+    h('label', {}, t('st.voice_pick'), sel), h('p', { class: 'muted small' }, t('st.voice_note')), status);
+  return box;
 }
 
 // لغة المعاني: تتبع لغة الواجهة (الافتراضي) أو عربي دائمًا. العربي احتياطي في الحالتين، فمفيش كارت فاضي.
