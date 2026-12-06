@@ -1806,4 +1806,11 @@ export default {
   "ap.my_full": "Fünf Vorlagen gespeichert — lösche zuerst eine",
   "tts.cooldown": "Audio ist gerade nicht verfügbar — der Dienst ist ausgelastet. Versuch es gleich noch einmal.",
   "tts.unavailable": "Audio konnte gerade nicht geladen werden. Versuch es noch einmal.",
+
+  "rm.read_me": "Lies mir vor",
+  "rm.read_together": "Zusammen lesen",
+  "rm.read_mine": "Selbst vorlesen",
+  "rm.read_stop": "Vorlesen stoppen",
+  "rm.read_unsupported": "Dein Browser unterstützt Vorlesen nicht",
+  "rm.read_empty": "Öffne zuerst ein Dokument",
 };
