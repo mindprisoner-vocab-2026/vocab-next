@@ -893,6 +893,9 @@ export default {
   "lists.down": "Nach unten",
   "lists.share_link": "Freigabelink",
   "lists.publish": "Mit Freunden teilen",
+  "lists.nursing_tag": "Pflege",
+  "lists.nursing_on": "Als Pflegematerial markieren",
+  "lists.nursing_off": "Pflege-Markierung entfernen",
   "lists.copy_list": "Liste kopieren",
   "lists.copied": "Liste kopiert.",
   "lists.delete_list": "Liste löschen",
@@ -1476,6 +1479,8 @@ export default {
   "rv.rem_line": "Du hast {w} {l}",
   "rv.rem_start": "Wiederholung starten",
   "rv.rem_none": "Gerade ist nichts fällig. Lerne neue Wörter oder wähle eine andere Quelle.",
+  "rv.smart_order": "Smarte Reihenfolge",
+  "rv.smart_order_hint": "Die Wiederholungstermine bleiben gleich. Nur die Reihenfolge zieht Wörter nach vorn, die du öfter falsch hattest, die stärker überfällig sind und Wörter aus dem Pflegematerial. Ist das Modell nicht da, richtet sich die Reihenfolge nur nach den Terminen.",
   "rv.sched_line": {"one": "{n} Wort · {m} Min. · {lists}", "other": "{n} Wörter · {m} Min. · {lists}"},
 
   "aw.1": "Klassisch",
