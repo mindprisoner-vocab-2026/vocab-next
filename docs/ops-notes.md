@@ -41,3 +41,17 @@ Word gloss order: gt (Google via Cloudflare worker) then MyMemory. MyMemory can 
 - Root /styles.css shim (@import) for old cached HTML.
 - Cloudflare Pages: NOT started (user deferred it). Cloudflare login needs a 7-digit code from beinglost2@gmail.com.
 - qa6kalima / qa7kalima accounts exist in the DB (follow between them at 12:39). Vault only has qa_kalima1 and qa5kalima.
+
+## 2026-12-06 (مساءً) — إصلاحات وتغييرات
+- **kproxy**: مسار بديل لجوجل (clients5) بيرجع نفس شكل gtx ويتخزن في نفس كاش senses_cache (30 يوم). السبب: جوجل بيرجع 429 من شبكة الـedge function، وميمزوري حصته اليومية بتخلص. لو الاتنين وقعوا، الكلمة اللي اتفتحت قبل كده بتفضل شغالة من الكاش.
+- **push**: حد لحجم الجسم 32KB (413) + مقارنة السر بثابت الوقت. اتنشر من الداشبورد واتأكد بالتنفيذ (net._http_response: 200 للطلب الصح، 413 للكبير).
+- **الخصوصية**: خطوة «حسابك خاص؟» اتضافت جوه «تعديل الملف» (كانت في إعدادات الحساب بس). الافتراضي للحسابات الجديدة = خاص (profiles.is_private default true).
+- **باج اتصلح**: تعديل الملف كان بيقف عند خطوة النبذة لو النبذة فاضية أو المستخدم دوس «إلغاء»، فالإيموجي والنشاط والخصوصية ما كانوش بيظهروا.
+- **الاختبارات**: playwright.config.js + tests/smoke.spec.js في الريبو. الزائر الجديد بيشوف صفحة تعريفية الأول، فلازم خطوة «افتح التطبيق» في أول كل اختبار (ده اللي كان بيخلي الاختبارات حمرا).
+- **مفتوح**: ملف .github/workflows/smoke.yml اترفض من GitHub (التوكن مالوش صلاحية Workflows) — لازم يتضاف من واجهة جيت هاب. والاختبارات لسه محتاجة جولة تظبيط مهل/selectors لحد ما تبقى خضرا.
+
+## 2026-12-06 (بالليل) — النطق
+- **السبب**: (١) `speak()` كان بيشغّل التسجيل بس لو `readyState >= 3`، وإلا بيروح لصوت الجهاز (سكوت على موبايل من غير صوت إنجليزي). (٢) راوت `kproxy?k=tts` ما كانش متعمل أصلًا (404)، فصوتنا ما كانش موجود لأي لغة.
+- **الحل**: راوت `tts` جديد في kproxy (جوجل TTS، MP3، بيتكاش على الجهاز)، والترتيب: تسجيل بشري → صوتنا → صوت الجهاز. الـ`play()` بقى جوّه نفس الدوسة.
+- **الإثبات** (Pixel 7 emulation، اللايف): gesture=true، src = MP3 14615 بايت، playing عند 0.00، timeupdate 0.19/0.45/0.72/0.98، ended عند 1.37s، مفيش NotAllowedError.
+- النسخة: next-22141960.
