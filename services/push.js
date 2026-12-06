@@ -1,5 +1,6 @@
 // Web Push subscription management (standard Web Push protocol with VAPID, no paid service).
 import * as C from './community.js';
+import { dueSnapshot } from '../js/store.js';
 
 export const VAPID_PUBLIC = 'BDZSXU7MDGtzcYzpUUYWPAVNuWsC9HHbPCpybLOAB32qF3yRCJjcdeDNx3qdW6RwmykLSHAGaTc9uQpzUowqWpg';
 
@@ -28,13 +29,19 @@ export async function disablePush() {
   if (C.signedIn()) await C.rest('DELETE', `push_subs?user_id=eq.${C.myId()}`);
 }
 
-export async function syncReviewMeta(dueCount) {
-  if (!C.signedIn()) return;
+// «المستحق» بيتحسب على الجهاز (IndexedDB)، فبنرفع الرقم للسيرفر عشان التذكير اليومي يبقى على المستحق فعليًا.
+// بنرفع لما الرقم يتغيّر (ومنه الصفر بعد ما المستخدم يخلص المستحق) أو كل ٦ ساعات لو زي ما هو.
+export async function syncReviewMeta(snapshot) {
+  if (!C.signedIn()) return false;
+  const snap = snapshot || await dueSnapshot().catch(() => null);
+  if (!snap) return false;
+  const n = Math.max(0, Math.round(Number(snap.n) || 0));
   const key = 'kalima:reviewMeta';
+  let last = null; try { last = JSON.parse(localStorage.getItem(key) || 'null'); } catch { /* ignore */ }
+  if (last && last.n === n && Date.now() - last.t < 6 * 3600e3) return false;
   try {
-    const last = JSON.parse(localStorage.getItem(key) || 'null');
-    if (last && last.n === dueCount && Date.now() - last.t < 6 * 3600e3) return;
-    localStorage.setItem(key, JSON.stringify({ n: dueCount, t: Date.now() }));
-  } catch { /* ignore */ }
-  await C.rest('POST', 'review_meta', { user_id: C.myId(), due_count: dueCount, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates,return=minimal');
+    await C.rest('POST', 'review_meta', { user_id: C.myId(), due_count: n, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates,return=minimal');
+    try { localStorage.setItem(key, JSON.stringify({ n, t: Date.now() })); } catch { /* ignore */ }
+    return true;
+  } catch { return false; }
 }
