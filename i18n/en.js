@@ -1840,4 +1840,11 @@ export default {
   "st.notif_ev_comment": "Comments",
   "st.notif_ev_room": "Voice rooms",
   "st.notif_saved": "Saved.",
+
+  "rm.read_me": "Read to me",
+  "rm.read_together": "Read together",
+  "rm.read_mine": "Read aloud yourself",
+  "rm.read_stop": "Stop reading",
+  "rm.read_unsupported": "Your browser does not support reading aloud",
+  "rm.read_empty": "Open a document first",
 };
