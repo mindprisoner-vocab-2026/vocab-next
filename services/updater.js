@@ -2,7 +2,6 @@
 // بدل ما يمسح كاش أو يقفل ويفتح. مفيش reload لوحده أبدًا.
 import { h } from '../js/dom.js';
 import { t, getLang } from '../js/i18n.js';
-import { CHANGELOG } from '../data/changelog.js';
 
 const DISMISS = 'kalima:upd-dismissed';
 const BUSY_ROUTES = ['quiz', 'practice', 'review', 'challenge', 'listen', 'room', 'coach'];
@@ -22,37 +21,16 @@ async function pageVersion() {
 }
 const dismissed = (v) => { try { return localStorage.getItem(DISMISS) === v; } catch { return false; } };
 
-// آخر التحديثات الحقيقية من data/changelog.js (نفس مصدر إعلان «اللي اتغير»)، مش نص مكتوب هنا.
-const MAX_ITEMS = 5, FOLD = 3;
-function latestItems() {
-  try {
-    const e = CHANGELOG[0];
-    const lang = getLang();
-    const it = (e && e.items && (e.items[lang] || e.items.ar)) || [];
-    return it.filter((x) => typeof x === 'string' && x.trim()).slice(0, MAX_ITEMS);
-  } catch { return []; }
-}
 function syncHeight() { try { document.documentElement.style.setProperty('--upd-h', Math.round(bar.getBoundingClientRect().height) + 'px'); } catch { /* ignore */ } }
 
+// الشريط سطر واحد بس: «فيه نسخة جديدة» + تحديث + لاحقًا.
+// ليستة اللي اتغير مكانها المودال بتاع «اللي اتغير في كلمة» لوحده — مفيش تكرار.
 function build() {
   if (bar) return bar;
-  const items = latestItems();
-  const list = h('ul', { class: 'upd-list' }, items.slice(0, FOLD).map((x) => h('li', {}, x)));
-  const more = items.length > FOLD ? h('button', {
-    class: 'upd-more', type: 'button',
-    onclick: () => {
-      const open = bar.classList.toggle('upd-open');
-      list.replaceChildren(...items.slice(0, open ? MAX_ITEMS : FOLD).map((x) => h('li', {}, x)));
-      more.textContent = open ? t('upd.less') : t('upd.more', { n: items.length - FOLD });
-      syncHeight();
-    },
-  }, t('upd.more', { n: items.length - FOLD })) : null;
   bar = h('div', { class: 'upd-bar', role: 'status', 'aria-live': 'polite' },
-    h('div', { class: 'upd-head' },
-      h('span', { class: 'upd-txt' }, t('upd.new')),
-      h('button', { class: 'upd-go', type: 'button', onclick: () => apply() }, t('upd.btn')),
-      h('button', { class: 'upd-x', type: 'button', 'aria-label': t('upd.later'), onclick: () => hide() }, '×')),
-    items.length ? h('div', { class: 'upd-body' }, list, more) : null);
+    h('span', { class: 'upd-txt' }, t('upd.new')),
+    h('button', { class: 'upd-go', type: 'button', onclick: () => apply() }, t('upd.btn')),
+    h('button', { class: 'upd-later', type: 'button', onclick: () => hide() }, t('upd.later')));
   return bar;
 }
 function showBar(v) {
