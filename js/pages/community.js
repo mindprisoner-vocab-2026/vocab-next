@@ -220,10 +220,11 @@ async function editProfile(me, host) {
   // الخصوصية هنا كمان، مش في إعدادات الحساب بس: السلوك الافتراضي بيختلف حسب الحساب،
   // فلازم يبقى واضح في نفس الشاشة اللي بيعدّل فيها ملفه.
   const privNow = me.is_private !== false;
-  const priv = await confirmDialog(tr('cm.priv_title'), tr(privNow ? 'cm.priv_q_on' : 'cm.priv_q_off'), tr(privNow ? 'cm.priv_to_public' : 'cm.priv_to_private'), false);
+  const privSwitch = await confirmDialog(tr('cm.priv_title'), tr(privNow ? 'cm.priv_q_on' : 'cm.priv_q_off'), tr(privNow ? 'cm.priv_to_public' : 'cm.priv_to_private'), false);
+  const wantPrivate = privSwitch ? !privNow : privNow;
   const patch = { display_name: (keep(name, '') || me.username).slice(0, 40), bio: String(keep(bio, me.bio || '') || '').slice(0, 160) || null, avatar: [...(keep(emoji, me.avatar || '🙂') || '🙂')].slice(0, 2).join(''), show_stats: stats };
   if (me.avatar_img && await confirmDialog(tr('cm.photo_title'), tr('cm.photo_help'), tr('cm.remove_it'), true)) patch.avatar_img = null;
-  try { await C.updateProfile(patch); if (priv !== privNow) await C.setPrivate(priv); location.reload(); } catch (e) { toast(msg(e), 'error'); }
+  try { await C.updateProfile(patch); if (wantPrivate !== privNow) await C.setPrivate(wantPrivate); location.reload(); } catch (e) { toast(msg(e), 'error'); }
 }
 function photoBtn(me) {
   const f = h('input', { type: 'file', accept: 'image/*', hidden: true });
