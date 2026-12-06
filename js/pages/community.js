@@ -175,6 +175,16 @@ function recoverView(root) {
     clear(out); try { const ok = await C.recover(u.value.toLowerCase().trim(), c.value, p.value); if (!ok) throw new Error(tr('cm.err_code')); await C.signIn(u.value, p.value); location.reload(); } catch (e) { out.append(notice(e.message === tr('cm.err_code') ? e.message : msg(e), 'error')); } } }, tr('cm.change_pw')), out, h('button', { class: 'link-btn', onclick: () => location.reload() }, tr('cm.back'))));
 }
 
+// صف واضح لتفعيل الإشعارات: بيختفي أول ما تتفعّل، ومش بيظهر لو المتصفح رافض الإذن.
+async function pushCta(box) {
+  if (!P.pushSupported()) return;
+  try { if (await P.pushEnabled()) return; } catch { return; }
+  if (typeof Notification !== 'undefined' && Notification.permission === 'denied') return;
+  const card = h('div', { class: 'card k-pushcta' },
+    h('div', { class: 'grow' }, h('strong', {}, tr('cm.push_cta_title')), h('p', { class: 'muted small', style: 'margin:.2rem 0 0' }, tr('cm.push_cta_body'))),
+    h('button', { class: 'btn primary', type: 'button', onclick: async (ev) => { const b = ev.currentTarget; b.disabled = true; try { await P.enablePush(); card.remove(); toast(tr('st.notif_push_on'), 'success'); } catch (e) { b.disabled = false; toast(tr('st.notif_push_fail'), 'error'); } } }, tr('cm.push_cta_btn')));
+  box.append(card);
+}
 function mainView(root, me, host) {
   let body = h('div', {}); let tab = 'feed';
   const tabs = h('div', { class: 'k-tabs', role: 'tablist' }); const names = { feed: tr('home.64'), people: tr('cm.tab_people'), lists: tr('cm.tab_lists'), docs: tr('cm.tab_docs'), chat: tr('cm.tab_chat') };
@@ -196,7 +206,7 @@ function mainView(root, me, host) {
       h('button', { class: 'icon-btn', 'aria-label': tr('cm.edit_profile'), onclick: () => editProfile(me, host) }, icon('edit')),
       h('button', { class: 'icon-btn', 'aria-label': tr('title.account'), onclick: () => accountDialog(me) }, icon('settings')),
       h('button', { class: 'icon-btn', 'aria-label': tr('cm.signout'), onclick: async () => { if (await confirmDialog(tr('cm.signout_q'), tr('cm.signout_help'), tr('cm.signout'), false)) { C.signOut(); location.reload(); } } }, icon('x'))));
-  root.append(head, roomCard(), tabs, body); draw(); syncStats(me);
+  const cta = h('div', {}); root.append(head, roomCard(), tabs, cta, body); draw(); syncStats(me); pushCta(cta);
   const kd = sessionStorage.getItem('kDoc'); if (kd) { sessionStorage.removeItem('kDoc'); location.hash = '#/doc/' + kd; return; }
   const pending = sessionStorage.getItem('kAdd'); if (pending && pending !== me.username) { sessionStorage.removeItem('kAdd'); addByName(pending, () => { tab = 'people'; draw(); }); } else sessionStorage.removeItem('kAdd');
 }
