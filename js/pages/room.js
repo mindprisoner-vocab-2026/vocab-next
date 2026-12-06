@@ -10,6 +10,7 @@ import { openLobby, CAP as PUB_CAP } from '../../services/lobby.js';
 import { toast } from '../../components/toast.js';
 import { t, uiDir, uiLang } from '../i18n.js';
 import { attachWordTools } from '../../components/wordTap.js';
+import { askFree } from '../../services/askAI.js';
 
 const AUDIO = new Map(); // userId -> audio element
 
@@ -164,12 +165,51 @@ export async function render(host, { params }) {
     const chatIn = h('textarea', { class: 'input', rows: '1', placeholder: t('rm.chat_ph'), 'aria-label': t('rm.chat_ph'), style: 'min-height:42px;resize:vertical' });
     const vnBtn = h('button', { class: 'btn', type: 'button' }, t('rm.vn_record'));
     const sendBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => sendChat() }, t('rm.send'));
-    chatPanel.append(chatList, h('div', { class: 'row gap', style: 'margin-top:.5rem;align-items:flex-start' }, chatIn, vnBtn, sendBtn));
+    // ---------- مساعد الغرفة ----------
+    // بيستخدم نفس الـworker بتاع «اسأل» (Workers AI). مفيش مفتاح في الويب، والغرفة الخاصة المساعد فيها مقفول افتراضيًا.
+    let aiOn = false;
+    const aiChip = h('button', { class: 'room-ai-chip', type: 'button', 'aria-pressed': 'false' }, t('rm.ai_off_state'));
+    const setAi = (on) => {
+      aiOn = !!on;
+      aiChip.classList.toggle('on', aiOn);
+      aiChip.setAttribute('aria-pressed', String(aiOn));
+      aiChip.textContent = aiOn ? t('rm.ai_on') : t('rm.ai_off_state');
+    };
+    aiChip.addEventListener('click', () => setAi(!aiOn));
+    const aiBtn = h('button', { class: 'btn', type: 'button' }, t('rm.ai_ask'));
+    async function askAssistant(q) {
+      const b = h('div', { class: 'room-msg ai' }, h('span', { class: 'room-who' }, t('rm.ai_name')));
+      const body = h('div', { dir: 'auto' }, t('rm.ai_thinking'));
+      b.append(body); chatList.append(b); atBottom();
+      try {
+        let full = '';
+        await askFree(q, { context: '', onToken: (piece, all) => { full = all; body.textContent = all; atBottom(); } });
+        if (!String(full).trim()) body.textContent = t('rm.ai_down');
+      } catch { body.textContent = t('rm.ai_down'); }
+      atBottom();
+    }
+    aiBtn.addEventListener('click', () => {
+      if (!aiOn) { toast(t('rm.ai_off'), 'info'); chatIn.focus(); return; }
+      const q = String(chatIn.value || '').trim().replace(/^@ai\s*/i, '');
+      if (!q) { chatIn.focus(); return; }
+      chatIn.value = '';
+      askAssistant(q);
+    });
+    chatPanel.append(chatList, h('div', { class: 'row gap', style: 'margin-top:.5rem;align-items:flex-start' }, aiChip, chatIn, vnBtn, aiBtn, sendBtn));
     const atBottom = () => { try { chatList.scrollTop = chatList.scrollHeight; } catch { /* مش مشكلة */ } };
     const bubble = (who, mine) => h('div', { class: 'room-msg' + (mine ? ' mine' : '') }, h('span', { class: 'room-who' }, who || t('rm.friend')));
     function sendChat() {
       const text = String(chatIn.value || '').trim();
       if (!text || !ctrl) return;
+      // @ai في أول الرسالة = سؤال للمساعد، مش رسالة للغرفة.
+      if (/^@ai(\s|$)/i.test(text)) {
+        if (!aiOn) { toast(t('rm.ai_off'), 'info'); return; }
+        const q = text.replace(/^@ai\s*/i, '').trim();
+        if (!q) { chatIn.focus(); return; }
+        chatIn.value = '';
+        askAssistant(q);
+        return;
+      }
       const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       addText({ from: me.id, name: myName, text, at: Date.now() });
       ctrl.send({ t: 'chat', id, text: text.slice(0, 800), at: Date.now() });
@@ -293,6 +333,7 @@ export async function render(host, { params }) {
       pubBtn.textContent = t('rm.pub_make'); pubBtn.classList.remove('danger');
       pubLine.textContent = t('rm.pub_hint');
       topType.textContent = t('rm.private');
+      setAi(false);
     };
     pubBtn.addEventListener('click', async () => {
       if (pub) { stopPub(); return; }
@@ -311,6 +352,7 @@ export async function render(host, { params }) {
       pubBtn.classList.add('danger');
       pubLine.textContent = t('rm.pub_on');
       topType.textContent = t('rm.public');
+      setAi(true);
     });
     const publicPanel = h('div', { class: 'card', style: 'margin-top:.8rem' },
       h('strong', {}, t('rm.pub_title')), pubLine,
