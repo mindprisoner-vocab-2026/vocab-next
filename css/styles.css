@@ -1468,3 +1468,6 @@ body.dep-open{overflow:hidden}
 .ai-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:.7rem}
 .ai-chip{display:inline-flex;align-items:center;gap:5px;padding:8px 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:inherit;text-decoration:none;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;min-height:38px}
 .ai-chip svg{width:16px;height:16px}
+
+/* عنوان الكلمة نفسه بقة يتنطق بالدوسة */
+.word-title[role=button]{cursor:pointer;-webkit-tap-highlight-color:transparent}
