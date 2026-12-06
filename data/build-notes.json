@@ -1,11 +1,11 @@
 {
- "v": "next-22142238",
+ "v": "next-22142239",
  "items": {
   "ar": [
-   "إعادة ترتيب كود صفحة المسح (منطق القراءة بصوت عالي في موديول لوحده) من غير أي تغيير في الشكل أو السلوك."
+   "كمّلنا ترتيب كود صفحة المسح: مساعدات معلومات الكلمة (التعريف المختصر والقاموس الألماني والجملة) في موديول لوحدها، من غير أي تغيير في السلوك."
   ],
   "en": [
-   "Scan page internals split (read-aloud matching logic moved into its own module) with no change in behaviour or layout."
+   "Scan page internals: word-info helpers (short definition, German dictionary, sentence) moved into their own module, with no change in behaviour."
   ]
  }
 }
