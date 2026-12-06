@@ -177,11 +177,17 @@ function startScheduler() {
   setInterval(check, 15000); setTimeout(check, 1500); window.__checkReminders = check;
 }
 async function showReminder(sc, notify) {
-  const { dueCounts } = await import('./store.js'); const c = await dueCounts(sc.listIds && sc.listIds.length ? sc.listIds : null);
-  const msg = c.due ? `${c.due} word${c.due === 1 ? '' : 's'} due today` + (c.fresh ? ` · ${c.fresh} new` : '') : (c.fresh ? `Nothing due. ${c.fresh} new words to learn` : "It's time for your vocabulary review!");
-  const host = document.getElementById('reminder'); clear(host); host.hidden = false;
-  host.append(h('span', {}, msg), h('a', { class: 'btn primary small', href: '#/review?auto=' + sc.id, onclick: () => (host.hidden = true) }, 'Start'), h('button', { class: 'icon-btn', 'aria-label': 'Dismiss reminder', onclick: () => (host.hidden = true) }, icon('x')));
-  if (notify && 'Notification' in window && Notification.permission === 'granted') try { new Notification('Vocabulary review', { body: msg }); } catch { /* ignore */ }
+  // التذكير اليومي بقى على المستحق فعليًا: مفيش كلمات مستحقة = مفيش تذكير خالص (لا شريط ولا إشعار).
+  const { dueSnapshot } = await import('./store.js');
+  const snap = await dueSnapshot().catch(() => null);
+  const host = document.getElementById('reminder'); if (!host) return;
+  if (!snap || !snap.n) { clear(host); host.hidden = true; return; }
+  const msg = t('rv.rem_line', { w: t('rv.rem_words', { n: snap.n }), l: t('rv.rem_lists', { n: snap.lists.length }) });
+  clear(host); host.hidden = false;
+  host.append(h('span', {}, msg),
+    h('a', { class: 'btn primary small', href: '#/review?due=1', onclick: () => (host.hidden = true) }, t('rv.rem_start')),
+    h('button', { class: 'icon-btn', 'aria-label': t('common.close'), onclick: () => (host.hidden = true) }, icon('x')));
+  if (notify && 'Notification' in window && Notification.permission === 'granted') try { new Notification(t('app.name'), { body: msg, tag: 'kalima:daily', icon: './icons/icon-192.png', badge: './icons/icon-192.png', dir: 'rtl', lang: 'ar' }); } catch { /* ignore */ }
 }
 // Never fail silently: surface unexpected errors in a visible toast.
 async function installErrorSurface() {
@@ -208,6 +214,11 @@ async function boot() {
   if (/access_token=|refresh_token=|[?&](code|token_hash|token|error)=/.test(location.href)) { try { const C = await import('../services/community.js'); const r = await C.emailLinkFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('cm.link_failed'), 'error'); } } catch { /* ignore */ } }
   if (/[?&](code|error)=/.test(location.search)) { try { const C = await import('../services/community.js'); const r = await C.googleFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('err.google'), 'error'); } } catch { /* ignore */ } }
   window.addEventListener('hashchange', route); route(); setTimeout(() => import('../components/whatsNew.js').then((m) => m.maybeShowWhatsNew()).catch(() => {}), 1600); setTimeout(() => import('../services/cloudBackup.js').then((m) => m.autoBackupIfDue()).catch(() => {}), 8000);
+  // الإشعار اليومي مبني على «المستحق» اللي بيتحسب على الجهاز: بنرفع الرقم بعد الإقلاع، وبعد أي تغيير في الحفظ (بهدوء).
+  setTimeout(() => import('../services/push.js').then((m) => m.syncReviewMeta()).catch(() => {}), 7000);
+  import('./store.js').then(({ bus }) => { let armed = false; bus.addEventListener('change', () => { if (armed) return; armed = true; setTimeout(() => { armed = false; import('../services/push.js').then((m) => m.syncReviewMeta()).catch(() => {}); }, 25000); }); }).catch(() => {});
+  // لو الـservice worker ما قدرش يوجّه تاب مفتوح للإشعار (تاب قديم مش متحكم فيه)، بيبعت الرسالة دي.
+  try { navigator.serviceWorker.addEventListener('message', (e) => { const d = e.data || {}; if (d.kalima === 'go' && d.url) location.href = d.url; }); } catch { /* ignore */ }
   setTimeout(() => import('../services/notifyCenter.js').then((m) => m.syncPrefs()).catch(() => {}), 12000);
   document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = document.getElementById('search-input'); if (i) { e.preventDefault(); i.focus(); } else location.hash = '#/'; } });
   if ('serviceWorker' in navigator) {
