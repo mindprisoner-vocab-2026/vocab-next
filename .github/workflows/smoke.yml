@@ -14,11 +14,11 @@ jobs:
           node-version: 20
       - name: install deps
         run: npm ci --no-audit --no-fund
-      - name: install chromium
-        run: npx playwright install --with-deps chromium
+      - name: install browsers
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: wait for pages to publish
         run: sleep 90
       - name: smoke against the live site
-        run: npx playwright test --reporter=line
+        run: npx playwright test --project=chromium --project=firefox --project=webkit --reporter=line
         env:
           CI: true
