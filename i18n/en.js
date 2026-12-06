@@ -837,6 +837,9 @@ export default {
   "lists.down": "Move down",
   "lists.share_link": "Share link",
   "lists.publish": "Share with friends",
+  "lists.nursing_tag": "Nursing",
+  "lists.nursing_on": "Mark as nursing material",
+  "lists.nursing_off": "Remove nursing tag",
   "lists.copy_list": "Copy the list",
   "lists.copied": "List copied.",
   "lists.delete_list": "Delete the list",
@@ -1420,6 +1423,8 @@ export default {
   "rv.rem_line": "You have {w} {l}",
   "rv.rem_start": "Start review",
   "rv.rem_none": "Nothing is due right now. Learn some new words or pick another source.",
+  "rv.smart_order": "Smart order",
+  "rv.smart_order_hint": "The spaced-repetition dates do not change. Only the order moves up words you got wrong more often, words that are more overdue, and nursing-material words. If the model is unavailable, the order falls back to the dates alone.",
   "rv.sched_line": {"one": "{n} word · {m} min · {lists}", "other": "{n} words · {m} min · {lists}"},
 
   "aw.1": "Classic",
