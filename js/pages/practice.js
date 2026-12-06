@@ -2,7 +2,7 @@
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
 import { sample, arNum, arWords } from '../utils.js';
-import { getLists, dueCounts, termsOfLists, dueQueue } from '../store.js';
+import { getLists, dueCounts, termsOfLists, dueQueue, getSettings, saveSettings } from '../store.js';
 import { buildQuestions, REVIEW_KINDS, QUIZ_KINDS } from '../quizEngine.js';
 import { runSession } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
@@ -17,6 +17,8 @@ export async function render(host, { params }) {
     if (sc) return startReview(area, { count: sc.count, minutes: sc.minutes, source: 'due', listIds: sc.listIds.length ? sc.listIds : null });
   }
   if (params.mode === 'today') return startReview(area, { count: 20, minutes: 3, source: 'today' });
+  // من الإشعار: «عندك N كلمة مستحقة» بيفتح مراجعة المستحق على طول، بحجم الجلسة اللي على قد المستحق.
+  if (params.due) { const st = await getSettings(); return startReview(area, { count: 0, minutes: 0, source: 'due', listIds: null, model: st.smartOrder !== false }); }
   // «٦٠ ثانية»: ٥ كلمات مستحقة بس، بنفس محرك المراجعة، بمؤقّت دقيقة. لو مفيش مستحق بنقول له خلص.
   if (params.quick) {
     const due = (await dueQueue(null, 5)).queue;
@@ -58,12 +60,15 @@ export async function render(host, { params }) {
   countSel.value = avail && avail < 10 ? '5' : '10';
   const timeSel = h('select', { class: 'input', 'aria-label': tr('pr.19') }, h('option', { value: 0 }, tr('pr.20')), [5, 10, 15].map((m) => h('option', { value: m }, tr('pr.minutes', { n: m }))));
   const err = h('div', {});
+  // الترتيب الذكي: معاد التكرار المتباعد نفسه ما بيتغيّرش، الترتيب بس — والمستخدم يقدر يقفله.
+  const settings = await getSettings();
+  const smartChk = h('input', { type: 'checkbox', checked: settings.smartOrder !== false, 'aria-label': tr('rv.smart_order'), onchange: (e) => saveSettings({ smartOrder: !!e.target.checked }) });
   const go = (over = {}) => {
     clear(err); const source = over.source || sourceSel.value; const chosen = [...listChecks.querySelectorAll('input:checked')].map((i) => i.value);
     if (source === 'lists' && !chosen.length) { err.append(notice(tr('pr.22'), 'warn')); return; }
-    startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: source === 'lists' ? chosen : (over.listIds || null) });
+    startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: source === 'lists' ? chosen : (over.listIds || null), model: smartChk.checked });
   };
-  const startN = Math.min(10, Math.max(1, avail));
+  const startN = dc.due ? Math.min(dc.due, 30) : Math.min(10, Math.max(1, avail));
   const waiting = dc.due + dc.fresh;
   const modeTile = (href, ic, title, sub) => h('a', { class: 'mode-tile', href }, h('span', { class: 'q-ico' }, icon(ic)), h('span', { class: 'mt-t' }, title), h('small', { class: 'muted' }, sub));
 
@@ -74,6 +79,8 @@ export async function render(host, { params }) {
         h('div', { class: 'ph-txt' }, h('strong', {}, waiting ? tr('pr.23') : tr('pr.24')),
           h('span', { class: 'muted small' }, tr('pr.due_line', { due: num(dc.due), fresh: num(dc.fresh), learning: num(learning) })))),
       h('button', { class: 'btn primary wide big', onclick: () => go({ source: defSource, count: startN }) }, [icon('play'), tr('pr.start_btn', { n: startN })]),
+      h('label', { class: 'check-inline' }, smartChk, ' ' + tr('rv.smart_order')),
+      h('p', { class: 'muted small' }, tr('rv.smart_order_hint')),
       err),
     h('div', { class: 'mode-grid' },
       modeTile('#/challenge', 'sparkles', tr('pr.25'), tr('pr.26')),
