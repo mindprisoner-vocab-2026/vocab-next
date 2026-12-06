@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-22142212';
+const VERSION = 'next-22142213';
 const SHELL = ['./', './index.html', './js/i18n.js', './i18n/ar.js', './i18n/en.js', './i18n/de.js', './i18n/fr.js', './manifest.webmanifest', './css/styles.css', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './js/app.js', './js/navBadge.js', './js/boot-mode.js', './js/hard-refresh.js', './js/lang-scroll.js', './js/dom.js', './js/utils.js', './js/db.js', './js/store.js', './js/quizEngine.js',
   './js/pages/home.js', './js/pages/search.js', './js/pages/lists.js', './js/pages/scan.js', './js/pages/quiz.js', './js/pages/review.js', './js/pages/room.js', './js/docThemes.js', './components/docThemePicker.js', './components/eyeComfort.js', './js/pages/listen.js', './js/pages/progress.js', './js/pages/settings.js',
@@ -55,7 +55,40 @@ function netFirst(req, ms = NET_MS) {
       (err) => { if (done) return; done = true; clearTimeout(t); reject(err); });
   });
 }
+// «شارك إلى كلمة»: الملفات بتيجي POST على ./share. بنحفظها في كاش مؤقت، وبعدها بنحوّل المستخدم
+// للتطبيق بـ?shared=<id> وهو اللي يفتح المستند. لو المتصفح مش بيدعم المشاركة، الراوت ده ما بيتنادىش أصلًا.
+const SHARE_CACHE = 'kalima-share-1';
+async function handleShare(req) {
+  try {
+    const fd = await req.formData();
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const c = await caches.open(SHARE_CACHE);
+    const list = []; let i = 0;
+    for (const [, v] of fd.entries()) {
+      if (v && typeof v === 'object' && typeof v.name === 'string' && typeof v.arrayBuffer === 'function') {
+        const buf = await v.arrayBuffer();
+        if (!buf.byteLength) continue;
+        await c.put('/__share/' + id + '/' + i, new Response(buf, { headers: { 'content-type': v.type || 'application/octet-stream' } }));
+        list.push({ i, name: v.name, type: v.type || '' });
+        i++;
+      }
+    }
+    await c.put('/__share/' + id + '/list.json', new Response(JSON.stringify(list), { headers: { 'content-type': 'application/json' } }));
+    // نضّف المشاركات القديمة: واحدة بس اللي بتتحفظ.
+    const ks = await c.keys();
+    for (const k of ks) { const path = new URL(k.url).pathname; if (path.indexOf('/__share/') >= 0 && path.indexOf('/__share/' + id + '/') < 0) await c.delete(k).catch(() => {}); }
+    const q = new URLSearchParams({ shared: id });
+    const text = String(fd.get('text') || ''); const url = String(fd.get('url') || ''); const title = String(fd.get('title') || '');
+    if (text) q.set('text', text); if (url) q.set('url', url); if (title) q.set('title', title);
+    return Response.redirect(new URL('./?' + q.toString() + '#/scan', self.registration.scope).toString(), 303);
+  } catch (err) {
+    return Response.redirect(new URL('./?app=1#/scan', self.registration.scope).toString(), 303);
+  }
+}
+
 self.addEventListener('fetch', (e) => {
+  const __u = new URL(e.request.url);
+  if (e.request.method === 'POST' && __u.pathname.endsWith('/share')) { e.respondWith(handleShare(e.request)); return; }
   const req = e.request; if (req.method !== 'GET') return; const url = new URL(req.url);
   if (!/^https?:$/.test(url.protocol)) return; // blob:/data: مش بتاعتنا — لو دخلت هنا الصورة بتتكسر
   if (url.origin === location.origin) {
