@@ -7,10 +7,11 @@ const DISMISS = 'kalima:upd-dismissed';
 const BUSY_ROUTES = ['quiz', 'practice', 'review', 'challenge', 'listen', 'room', 'coach'];
 const isPrev = () => /\/prev\//.test(location.pathname); // نسخة /prev/ مالهاش شريط تحديث
 const routeName = () => (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] || 'home');
-const busy = () => BUSY_ROUTES.includes(routeName()) || !!window.__listenActive
-  || !!(document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && String(document.activeElement.value || '').length > 1);
+const typing = () => Date.now() - lastTyping < 4000;
+const busy = () => BUSY_ROUTES.includes(routeName()) || !!window.__listenActive || typing();
 
 let reg = null, bar = null, shownFor = '', applied = false, reloading = false, waitingApply = false, onHash = null;
+let lastTyping = 0; // آخر مرة المستخدم كتب في خانة: الدوسة على «تحديث» بتشيل الفوكس، فبنفتكر إنه كان بيكتب
 
 async function serverVersion() {
   try { const r = await fetch('./sw.js', { cache: 'no-store' }); if (!r.ok) return ''; const m = /VERSION\s*=\s*'([^']+)'/.exec(await r.text()); return m ? m[1] : ''; } catch { return ''; }
@@ -90,6 +91,8 @@ export function initUpdater(registration) {
     setInterval(() => { if (!document.hidden) reg.update().catch(() => {}); }, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
   }
+  const markTyping = (e) => { const t2 = e.target; if (t2 && (/^(INPUT|TEXTAREA|SELECT)$/.test(t2.tagName) || t2.isContentEditable)) lastTyping = Date.now(); };
+  document.addEventListener('input', markTyping, true); document.addEventListener('keydown', markTyping, true);
   checkForUpdate();
   setInterval(checkForUpdate, 60000);
   setTimeout(() => { try { sessionStorage.removeItem('kalima:upd-reloaded'); } catch { /* ignore */ } }, 9000);
