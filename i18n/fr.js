@@ -104,6 +104,8 @@ export default {
   "common.open": "Ouvrir",
   "common.close": "Fermer",
   "err.generic": "Un problème est survenu. Réessaie dans un instant.",
+  "net.slow": "La connexion est lente ou le serveur ne répond pas. Réessaie dans un instant.",
+  "net.retry": "Réessayer",
   "err.google": "Connexion avec Google impossible. Réessaie.",
   "home.1": "Dis un mot",
   "home.2": "Langue vocale : anglais. Touche pour passer à l’arabe",
