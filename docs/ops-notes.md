@@ -1,6 +1,6 @@
 # Ops notes (internal, keeps state across sandbox resets)
 
-Live: https://mindprisoner-vocab-2026.github.io/vocab-next/  ·  current VERSION: next-22141169
+Live: https://mindprisoner-vocab-2026.github.io/vocab-next/  ·  current VERSION: next-22141176
 Repo: mindprisoner-vocab-2026/vocab-next (public). Supabase project `ihuspujnudlrtiafxbyd`.
 
 ## Deploy
@@ -32,3 +32,12 @@ Word gloss order: gt (Google via Cloudflare worker) then MyMemory. MyMemory can 
 5. Phase 2: Playwright tests in `tests/`, GitHub Actions CI, post-deploy smoke.
 6. Phase 3: split community.js / scan.js, automate dist/, extend README.
 7. Phase 4: run the suite on Firefox and WebKit.
+
+## Phase 1 done (security), 2026-12-06
+- CSP enforced: index.html + 6 static pages. Root cause of the unstyled render was `<link rel=stylesheet media=print onload="this.media='all'">`; CSP blocked the inline handler, so the sheet stayed print-only. Fixed by a plain stylesheet link.
+- Rate limiting: `rate_limits` + `rate_hit()` in Supabase; kproxy calls it with in-memory fallback.
+- Translation: candidate pick skips «و»-prefixed fragments (both mmToArabic and the myMemory provider); wordCard hides a gloss that looks like a fragment and shares no stem with the definition translation.
+- «الترجمة دي غلط؟» button on the word page (machine gloss only) -> `reports` via C.report(me.username, 'ترجمة: term | gloss | src'). NOT yet clicked end-to-end with a signed-in account.
+- Root /styles.css shim (@import) for old cached HTML.
+- Cloudflare Pages: NOT started (user deferred it). Cloudflare login needs a 7-digit code from beinglost2@gmail.com.
+- qa6kalima / qa7kalima accounts exist in the DB (follow between them at 12:39). Vault only has qa_kalima1 and qa5kalima.
