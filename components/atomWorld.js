@@ -286,6 +286,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     tentOff = o; if (lay.tent) lineGroups.push({ from: vtx, count: tentSegs * 2, a: 0.4, c: 'link', tent: true });
     lineDirty = true;
     if (!instant) { tgt.pitch = W.pitch; tgt.dist = immersive ? wd(W) : wd(W) * 1.12; }
+    drawOnce(); // الشكل الجديد بيترسم على طول، مش يستنى اللوب
   }
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -319,7 +320,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     rect = canvas.getBoundingClientRect();
     if (rect.width) cssW = rect.width;
     // الكانفس بيتفضى مع أي تغيير مقاس؛ لو اللوب واقف لازم نرسم لقطة واحدة وإلا الشاشة تفضل فاضية
-    if (!running && atoms.length) { running = true; frame(performance.now()); running = false; }
+    if (atoms.length) drawOnce();
   }
 
   function project(x, y, z) {
@@ -435,6 +436,8 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   // كان اللوب مبيبدأش خالص، والكانفس بيفضل فاضي بعد ما resize يمسحه.
   function start() { if (running || document.hidden || (!visible && !immersive)) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
   function stop() { running = false; cancelAnimationFrame(raf); }
+  // لقطة واحدة بس: لما اللوب واقف (الكارت مش في الشاشة) أي تغيير في الشكل أو اللون لازم يترسم فورًا
+  function drawOnce() { if (!running) { running = true; frame(performance.now()); running = false; } }
 
   function setHover(i) {
     if (i === hoverIdx) return;
