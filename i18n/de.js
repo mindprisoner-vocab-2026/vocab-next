@@ -592,6 +592,7 @@ export default {
   "st.gallery_lead": "Sieh dir alle Bilder der Bibliothek an und markiere unpassende, damit sie aus der App verschwinden.",
   "st.open_gallery": "Galerie öffnen",
   "st.legal": "Rechtliches",
+  "st.build": "Version:",
   "st.privacy": "Datenschutz",
   "st.terms": "AGB",
   "st.danger": "Gefahrenzone",
