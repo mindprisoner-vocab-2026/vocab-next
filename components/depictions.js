@@ -26,6 +26,24 @@ export const DEPICTIONS = {
       { id: 'quantum', name: T('السحابة الكمية', 'Quantum cloud'), desc: T('مكان الإلكترون احتمالي: سحابة كثافة حوالين النواة.', 'The electron has no fixed path: a cloud of probability around the nucleus.'), color: '#c9a7ff' },
     ],
   },
+  cluster: {
+    title: T('تصورات كلاسيك', 'Classic depictions'),
+    sim: () => import('./sims/cluster.js'),
+    items: [
+      { id: 'cluster', name: T('عناقيد', 'Clusters'), desc: T('الكلمات القريبة من بعضها بتتلم في مجموعات، وكل مجموعة بتلف حوالين نفسها.', 'Nearby words gather into clumps, each turning around itself.'), color: '#7fb2ff' },
+      { id: 'ring', name: T('حلقة', 'Ring'), desc: T('كل الكلمات على دايرة واحدة، مفيش مجموعة مسيطرة.', 'All words on one circle, with no dominant group.'), color: '#ffd166' },
+      { id: 'mesh', name: T('شبكة', 'Mesh'), desc: T('الكلمات على شبكة منتظمة، والخيوط بينها بتوضح الترتيب.', 'Words on a regular grid, with links showing the order.'), color: '#8ce99a' },
+    ],
+  },
+  ocean: {
+    title: T('تصورات أعماق البحر', 'Deep-sea depictions'),
+    sim: () => import('./sims/ocean.js'),
+    items: [
+      { id: 'waves', name: T('أمواج', 'Waves'), desc: T('موج على السطح بيرتفع وينزل، والعمق تحته ساكن.', 'Surface waves rising and falling over a still deep.'), color: '#5fd0ff' },
+      { id: 'current', name: T('تيار', 'Current'), desc: T('تيار ماء بيمشي في اتجاه واحد وشايل معاه حبيبات.', 'A current flowing one way, carrying particles along.'), color: '#7fffd4' },
+      { id: 'tide', name: T('مد وجزر', 'Tide'), desc: T('القمر بيشد مية البحر، فينتفخ ناحية القمر ويقل في الناحية التانية.', 'The Moon pulls the water: a bulge toward it and a low on the far side.'), color: '#c9a7ff' },
+    ],
+  },
   neural: {
     title: T('تصورات الخلية العصبية', 'Neuron depictions'),
     sim: () => import('./sims/neuron.js'),
