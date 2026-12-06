@@ -55,18 +55,21 @@ export function mount(canvas, kind = 'dalton', opts = {}) {
       }
     } else if (kind === 'bohr') {
       nucleus(cx, cy, r * 0.13, t);
+      const mini = !!opts.mini;
       for (const o of orbits) {
         ctx.save(); ctx.translate(cx, cy); ctx.rotate(o.rot);
-        ctx.strokeStyle = 'rgba(140,233,154,.28)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(0, 0, o.rx, o.ry * 0.42, 0, 0, 6.283); ctx.stroke();
-        for (let i = 0; i < o.n; i++) { const a = t * (0.9 - o.rot * 0.12) + (i * 6.283) / o.n; dot(Math.cos(a) * o.rx, Math.sin(a) * o.ry * 0.42, 3.6, 'rgba(140,233,154,.98)'); }
+        ctx.strokeStyle = mini ? 'rgba(140,233,154,.85)' : 'rgba(140,233,154,.28)'; ctx.lineWidth = mini ? 1.6 : 1;
+        ctx.beginPath(); ctx.ellipse(0, 0, o.rx, o.ry * 0.42, 0, 0, 6.283); ctx.stroke();
+        for (let i = 0; i < o.n; i++) { const a = t * (0.9 - o.rot * 0.12) + (i * 6.283) / o.n; dot(Math.cos(a) * o.rx, Math.sin(a) * o.ry * 0.42, mini ? 4.6 : 3.6, 'rgba(160,255,175,1)'); }
         ctx.restore();
       }
     } else {
       nucleus(cx, cy, r * 0.09, t);
+      const mini2 = !!opts.mini;
       for (const p of cloud) {
         const k = 0.35 + 0.5 * Math.abs(Math.sin(t * 1.4 + p.p));
-        ctx.fillStyle = `rgba(201,167,255,${0.10 + k * 0.45})`;
-        ctx.beginPath(); ctx.arc(cx + p.x, cy + p.y, 1.5, 0, 6.283); ctx.fill();
+        ctx.fillStyle = `rgba(201,167,255,${mini2 ? 0.35 + k * 0.55 : 0.10 + k * 0.45})`;
+        ctx.beginPath(); ctx.arc(cx + p.x, cy + p.y, mini2 ? 2.1 : 1.5, 0, 6.283); ctx.fill();
       }
     }
     raf = requestAnimationFrame(draw);
