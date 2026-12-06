@@ -83,3 +83,17 @@ Word gloss order: gt (Google via Cloudflare worker) then MyMemory. MyMemory can 
 ## 2026-12-06 — شريط «فيه نسخة جديدة»
 - بيقرا آخر إدخال من `data/changelog.js` (نفس مصدر إعلان «اللي اتغير»)، بيعرض ٣ سطور + «+٢ كمان». مفتاح `upd.more` / `upd.less` في i18n.
 - كل نشر فيه تغيير بيوصل للمستخدم: ضيف إدخال في `data/changelog.js` وارفع `VERSION` في `js/version.js` مع `sw.js`.
+
+## 2026-12-06 (تكملة) — تسجيل SW بتاع /prev/
+- `js/app.js` كان بيفك تسجيل أي SW نطاقه فيه `/vocab-next/` ومش `/vocab-next/sw.js`، فكان بيلغي SW بتاع `/prev/` عند كل فتح للتطبيق.
+- بقى بيفك بس اللي نطاقه **بالظبط** نطاق التطبيق وسكربته مش `sw.js` بتاعه. أي نطاق تاني على نفس الدومين بيتسيب.
+- إثبات: فتحت /prev/ (سجّل الـSW بتاعه) → reload للتطبيق من غير دوسة على الزرار → التسجيلين لسه موجودين. النسخة next-22142220.
+
+## 2026-12-06 (تكملة) — CI
+- رَنَّر جيت هاب بقى Ubuntu 26.04؛ `playwright install --with-deps` بيفشل لأن `libicu74` و`libvpx9` و`libx264-164` و`libxml2` مش موجودين (apt code 100). ده بيمنع WebKit تحديدًا.
+- الـworkflow بيشغّل كروم + فايرفوكس (`--with-deps chromium firefox` و`--project=chromium --project=firefox`). WebKit مستبعد لحد ما يتوفر رَنَّر فيه المكتبات دي.
+- `keepalive.yml` بيفشل على كل push (run من غير أي jobs، conclusion=failure) — محتاج مراجعة.
+
+## 2026-12-06 (تكملة) — عالم الذرات المرحلة التانية
+- `components/sims/cluster.js` (عناقيد/حلقة/شبكة) و`components/sims/ocean.js` (أمواج/تيار/مد وجزر)، مسجلين في `components/depictions.js` ومضافين لقايمة precache في `sw.js`.
+- نفس عقد المرحلة الأولى: `mount(canvas, itemId, {mini})` وبيرجع `{stop}`.
