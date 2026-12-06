@@ -1829,4 +1829,9 @@ export default {
   "st.ds_state_off": "🚫 {k}: aus",
 
   "st.ds_state_on": "✓ {k}: an",
+
+  "upd.new": "Eine neue Version ist da",
+  "upd.btn": "Aktualisieren",
+  "upd.wait": "Wird nach dem Beenden aktualisiert",
+  "upd.later": "Später",
 };
