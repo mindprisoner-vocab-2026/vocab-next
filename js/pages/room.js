@@ -195,7 +195,7 @@ export async function render(host, { params }) {
       chatIn.value = '';
       askAssistant(q);
     });
-    chatPanel.append(chatList, h('div', { class: 'row gap', style: 'margin-top:.5rem;align-items:flex-start' }, aiChip, chatIn, vnBtn, aiBtn, sendBtn));
+    chatPanel.append(chatList, h('div', { class: 'row', style: 'margin-top:.4rem' }, aiChip), h('div', { class: 'row gap', style: 'margin-top:.35rem;align-items:flex-start' }, chatIn, vnBtn, aiBtn, sendBtn));
     const atBottom = () => { try { chatList.scrollTop = chatList.scrollHeight; } catch { /* مش مشكلة */ } };
     const bubble = (who, mine) => h('div', { class: 'room-msg' + (mine ? ' mine' : '') }, h('span', { class: 'room-who' }, who || t('rm.friend')));
     function sendChat() {
