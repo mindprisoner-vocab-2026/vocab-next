@@ -17,6 +17,7 @@ import { translateToArabic, translateToEnglish } from '../../services/translatio
 import { articleText } from '../../services/articleText.js';
 import { lemmaCandidates } from '../../services/lemma.js';
 import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor, isArabicText, textLang, langForText } from '../../services/speechService.js';
+import { remoteLang } from '../../services/ttsAudio.js';
 import { buildScript, play as playPodcast, stop as stopPodcast, estimateMinutes } from '../../services/podcast.js';
 import { onTts, prefetchRemote } from '../../services/ttsAudio.js';
 import { pickWords, toTerms } from '../../services/wordPicker.js';
@@ -61,7 +62,8 @@ export async function render(host, ctx = {}) {
   // لو مسار الصوت مردّش (الخدمة مزنوقة أو مفيش نت) بنقولها بدل ما الدوسة تبقى ميتة.
   onTts((ev) => { if (ev === 'blocked') toast(tr('tts.cooldown'), 'info', 3400); else if (ev === 'failed') toast(tr('tts.unavailable'), 'info', 3400); });
   const voiceNote = h('div', { class: 'doc-note muted small', id: 'doc-no-voice', hidden: true });
-  const refreshVoiceNote = () => { const dl = docHint(); const need = dl === 'ar' || dl === 'de'; const ok = need && !!langForText('', dl); voiceNote.hidden = !need || ok; voiceNote.textContent = need && !ok ? tr(dl === 'ar' ? 'tts.no_ar_voice' : 'tts.no_de_voice') : ''; };
+  // صوتنا (جوجل) بيقرا العربي والألماني على أي جهاز، فالتنبيه ما يظهرش إلا لو مفيش صوت جهاز ولا مسار صوت.
+  const refreshVoiceNote = () => { const dl = docHint(); const need = dl === 'ar' || dl === 'de'; const ok = !need || !!langForText('', dl) || !!remoteLang(dl); voiceNote.hidden = ok; voiceNote.textContent = ok ? '' : tr(dl === 'ar' ? 'tts.no_ar_voice' : 'tts.no_de_voice'); };
   const clearSel = () => { selected.clear(); textHost.querySelectorAll('.tok.sel').forEach((t) => { t.classList.remove('sel'); t.setAttribute('aria-pressed', 'false'); }); update(); };
   const POS_AR = { noun: tr('pos.noun'), verb: tr('pos.verb'), adjective: tr('pos.adjective'), adverb: tr('pos.adverb'), pronoun: tr('pos.pronoun'), preposition: tr('pos.preposition'), conjunction: tr('pos.conjunction'), interjection: tr('pos.interjection'), determiner: tr('pos.determiner'), numeral: tr('pos.numeral'), phrase: tr('pos.phrase'), idiom: tr('pos.idiom'), word: tr('scan.pos_word') };
   async function copyText(t) { try { await navigator.clipboard.writeText(t); } catch { const ta = h('textarea', { style: 'position:fixed;opacity:0' }); ta.value = t; document.body.append(ta); ta.select(); try { document.execCommand('copy'); } catch { /* ignore */ } ta.remove(); } toast(tr('scan.copied'), 'success', 1500); }
