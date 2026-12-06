@@ -98,7 +98,7 @@ export async function render(host) {
     // أدوات الذكاء الاصطناعي في وش الشاشة: من غير ما المستخدم يدوّر عليها.
     h('div', { class: 'ai-strip' },
       h('a', { class: 'ai-chip', href: '#/writing' }, icon('doc'), tr('ai.correct')),
-      h('button', { class: 'ai-chip', type: 'button', onclick: () => { aiBox.hidden = false; aiHost.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => aiQ.focus(), 350); } }, icon('chat'), tr('ai.explain')),
+      h('a', { class: 'ai-chip', href: '#/writing' }, icon('chat'), tr('ai.explain')),
       h('a', { class: 'ai-chip', href: '#/coach' }, icon('sparkles'), tr('ai.coach'))),
     recent.length ? recentBlock() : null);
   // نصيحة واحدة في اليوم. بتتحط بعد كارت «النهاردة» مش جوه الهيرو، عشان الزرار الأساسي
@@ -193,29 +193,14 @@ export async function render(host) {
       h('span', { class: 'lbl' }, tr('home.start_sample_lbl')),
       h('blockquote', { class: 'sample-text', dir: 'ltr', lang: 'en' }, FRESH_SAMPLE),
       h('button', { class: 'btn wide', type: 'button', onclick: () => { sessionStorage.setItem('kSampleText', FRESH_SAMPLE); location.hash = '#/scan'; } }, [icon('doc'), tr('home.start_sample_btn')])));
-  // أدوات الذكاء الاصطناعي: المصحح و«اشرحلي» والمدرب، في وش الرئيسية مش مدفونين في قايمة.
-  const aiAnswer = h('div', { class: 'ai-answer', hidden: true });
-  const aiQ = h('input', { class: 'input', dir: 'ltr', placeholder: tr('ai.explain_ph'), 'aria-label': tr('ai.explain') });
-  const aiGo = h('button', { class: 'btn primary', type: 'button' }, tr('ai.explain_btn'));
-  const aiBox = h('div', { class: 'ai-explain', hidden: true }, h('div', { class: 'row gap' }, aiQ, aiGo), aiAnswer);
-  aiGo.addEventListener('click', async () => {
-    const v = aiQ.value.trim(); if (v.length < 2) { aiQ.focus(); return; }
-    aiAnswer.hidden = false; aiAnswer.textContent = ''; aiGo.disabled = true;
-    try {
-      const { askFree } = await import('../../services/askAI.js');
-      await askFree(v, { onToken: (_p, full) => { aiAnswer.textContent = full; } });
-      if (!aiAnswer.textContent) aiAnswer.textContent = tr('ai.explain_empty');
-    } catch { aiAnswer.textContent = tr('ai.explain_err'); }
-    aiGo.disabled = false;
-  });
+  // أدوات الذكاء الاصطناعي: المصحح و«اشرحلي الغلط» والمدرب.
   const aiTile = (tag, props, ico, name, desc) => h(tag, { class: 'ai-tile', ...props }, h('span', { class: 'ai-ico' }, icon(ico)), h('b', {}, name), h('small', {}, desc));
   const aiHost = h('section', { class: 'card ai-card' },
     h('h2', {}, [icon('sparkles'), tr('ai.tools_h')]),
     h('p', { class: 'muted small' }, tr('ai.lead')),
     h('div', { class: 'ai-tiles' },
       aiTile('a', { href: '#/writing' }, 'doc', tr('ai.correct'), tr('ai.correct_d')),
-      aiTile('button', { type: 'button', onclick: () => { aiBox.hidden = !aiBox.hidden; if (!aiBox.hidden) aiQ.focus(); } }, 'chat', tr('ai.explain'), tr('ai.explain_d')),
-      aiTile('a', { href: '#/coach' }, 'sparkles', tr('ai.coach'), tr('ai.coach_d'))),
-    aiBox);
+      aiTile('a', { href: '#/writing' }, 'chat', tr('ai.explain'), tr('ai.explain_d')),
+      aiTile('a', { href: '#/coach' }, 'sparkles', tr('ai.coach'), tr('ai.coach_d'))));
   host.append(hero, askHost, isFresh ? freshHost : today, aiHost, tipStrip, quick, wotdHost, socialHost, migHost, isFresh ? null : tipsHost);
 }
