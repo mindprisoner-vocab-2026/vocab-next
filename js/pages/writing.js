@@ -1,6 +1,7 @@
 // js/pages/writing.js — صفحة «صحّح جملتك»: تصحيح محلي بموديل مفتوح، شرح بالمصري، ونطق.
 // بتستخدم: services/grammarCoach.js + workers/grammar.worker.js + data/ai-config.json + الموديل في /models.
 import { h, clear, notice } from '../dom.js';
+import { icon } from '../../components/icons.js';
 import { t as tr, num } from '../i18n.js';
 import { toast } from '../../components/toast.js';
 import { speak } from '../../services/speechService.js';
@@ -22,7 +23,7 @@ export function render(host, ctx) {
   clear(host);
   const input = h('textarea', { class: 'input', dir: 'ltr', rows: 3, placeholder: T('wr.ph', 'اكتب جملة إنجليزي هنا…') });
   const go = h('button', { class: 'btn primary' }, T('wr.go', 'صحّح'));
-  const mic = h('button', { class: 'btn' }, '🎤');
+  const mic = h('button', { class: 'btn', 'aria-label': T('wr.mic', 'اتكلم'), title: T('wr.mic', 'اتكلم') }, icon('mic'));
   const status = h('p', { class: 'muted small' }, T('wr.loading', 'بنحمّل المصحّح أول مرة…'));
   // أول مرة بس: نقول للمستخدم إن التنزيل مرة واحدة، وقد إيه فاضل، وإن باقي التطبيق شغال عادي.
   const loadLine = h('p', { class: 'muted small' }, T('wr.first_time', 'أول مرة بياخد شوية دقايق (تنزيل مرة واحدة)، بعدها بيفضل على جهازك. باقي التطبيق شغال عادي وهو بينزّل.'));
@@ -143,7 +144,7 @@ function paint(out, original, res, config) {
     }, T('wr.explain', 'اشرحلي الغلط'))] : []),
     h('button', { class: 'btn small', onclick: () => speak(fixed) }, T('wr.play_sentence', 'اسمع الجملة')),
     h('button', { class: 'btn small', onclick: () => navigator.clipboard?.writeText(fixed).then(() => toast(T('wr.copied', 'اتنسخت'))) }, T('wr.copy', 'انسخ')),
-    h('span', { class: 'muted' }, `${T('wr.time', 'الوقت')}: ${num((res.wallMs / 1000).toFixed(2)).replace('.', '٫')} ${T('wr.sec', 'ث')}`),
+    h('span', { class: 'muted' }, `${T('wr.time', 'الوقت')}:\u00a0${num((res.wallMs / 1000).toFixed(2)).replace('.', '٫')}\u00a0${T('wr.sec', 'ث')}`),
   ));
   box.append(aiBox);
   out.replaceChildren(box);
