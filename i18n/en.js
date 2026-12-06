@@ -106,6 +106,7 @@ export default {
   "err.generic": "Something went wrong. Please try again in a moment.",
   "net.slow": "The connection is slow or the server isn't responding. Try again in a moment.",
   "net.retry": "Try again",
+  "cm.pending_aria": "{n} follow requests",
   "cm.enter_username": "Type a username first.",
   "cm.searching": "Searching…",
   "cm.invite_first_title": "Send your friend an invite link",
