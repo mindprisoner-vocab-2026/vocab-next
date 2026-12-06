@@ -1414,7 +1414,12 @@ body::before,body::after{content:'';position:fixed;inset:-12vmax;pointer-events:
 .listen-box.docked .row{justify-content:center}
 
 /* شريط «فيه نسخة جديدة»: رفيع فوق، بيزحّ الهيدر لتحت شوية، وبيتشال لما المستخدم يقفله */
-.upd-bar{position:sticky;top:0;z-index:45;display:flex;align-items:center;gap:8px;padding:6px 12px;background:#fff6dd;color:#5a4300;border-bottom:1px solid #f0dca8;font-size:.86rem;font-weight:700;line-height:1.2}
+.upd-bar{position:sticky;top:0;z-index:45;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:6px 12px 7px;background:#fff6dd;color:#5a4300;border-bottom:1px solid #f0dca8;font-size:.86rem;font-weight:700;line-height:1.2}
+.upd-head{display:flex;align-items:center;gap:8px}
+.upd-body{min-width:0}
+.upd-list{margin:2px 0 0;padding:0 16px 0 0;list-style:disc;font-size:.78rem;font-weight:600;line-height:1.45;opacity:.92}
+.upd-list li{margin:1px 0}
+.upd-more{border:0;background:none;color:inherit;font:inherit;font-size:.75rem;font-weight:800;text-decoration:underline;padding:3px 0;cursor:pointer;min-height:26px;opacity:.85}
 :root[data-theme=dark] .upd-bar{background:#2a2314;color:#ffe1a3;border-bottom-color:#4a3d1e}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .upd-bar{background:#2a2314;color:#ffe1a3;border-bottom-color:#4a3d1e}}
 .upd-bar .upd-txt{flex:1;min-width:0}
