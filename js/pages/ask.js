@@ -6,6 +6,7 @@ import { toast } from '../../components/toast.js';
 import { openModal, confirmDialog } from '../../components/modal.js';
 import { attachWordTools } from '../../components/wordTap.js';
 import { t as tr, uiDir, uiLang } from '../i18n.js';
+import { withTimeout, isTimeout } from '../utils.js';
 
 const msg = (e) => {
   const m = (e && e.message) || '';
@@ -68,7 +69,14 @@ export async function render(host, { params }) {
   if (!C.signedIn()) { root.append(h('h1', {}, tr('as.title')), h('p', { class: 'muted' }, tr('as.need_account')), h('a', { class: 'btn primary', href: '#/friends' }, tr('cm.open_account'))); return; }
   root.append(spinner(tr('cm.loading')));
   let me, list;
-  try { me = await C.myProfile(); list = await C.askList(); if (C.markAsksSeen) C.markAsksSeen().catch(() => {}); } catch (e) { clear(root); root.append(notice(msg(e), 'error')); return; }
+  try { me = await withTimeout(C.myProfile(), 10000); list = await withTimeout(C.askList(), 10000); if (C.markAsksSeen) C.markAsksSeen().catch(() => {}); }
+  catch (e) {
+    clear(root);
+    // الشبكة علّقت: بدل «بحمّل…» للأبد، رسالة وزرار يعيد المحاولة.
+    if (isTimeout(e)) root.append(notice(tr('net.slow'), 'error'), h('button', { class: 'btn primary', style: 'margin-top:.6rem', onclick: () => render(clear(host), { params }) }, tr('net.retry')));
+    else root.append(notice(msg(e), 'error'));
+    return;
+  }
   clear(root);
   root.append(h('div', { class: 'row between' }, h('h1', {}, [icon('sparkles'), ' ' + tr('as.title')]),
     h('button', { class: 'btn primary', onclick: () => askModal(async (v) => { await C.askPost(v); toast(tr('as.posted'), 'success'); render(clear(host), { params }); }) }, tr('as.ask_plus'))),
