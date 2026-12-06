@@ -45,16 +45,21 @@ function hide() {
   if (shownFor) { try { localStorage.setItem(DISMISS, shownFor); } catch { /* ignore */ } } // قفله: مش بنرجعش نزن عليه
 }
 
+let watch = null;
 function queueUntilDone() {
   waitingApply = true;
   if (bar) { bar.querySelector('.upd-txt').textContent = t('upd.wait'); }
-  if (!onHash) { onHash = () => { if (waitingApply && !busy()) run(); }; window.addEventListener('hashchange', onHash); }
+  const ready = () => waitingApply && !busy();
+  if (!onHash) { onHash = () => { if (ready()) run(); }; window.addEventListener('hashchange', onHash); }
+  if (!watch) watch = setInterval(() => { if (ready()) run(); }, 1500); // خلص كتابة أو خرج من التمرين: بنكمّل لوحدنا
 }
+window.__updState = () => ({ waitingApply, applied, busy: busy(), route: routeName(), typing: typing() });
 function apply() { if (applied) return; if (busy()) { queueUntilDone(); return; } run(); }
 
 function run() {
   if (applied) return; applied = true; waitingApply = false;
   try { if (onHash) { window.removeEventListener('hashchange', onHash); onHash = null; } } catch { /* ignore */ }
+  if (watch) { clearInterval(watch); watch = null; }
   if (bar) bar.querySelector('.upd-go').disabled = true;
   let done = false;
   const go = () => { if (done) return; done = true; try { sessionStorage.setItem('kalima:upd-reloaded', '1'); } catch { /* ignore */ } location.reload(); };
