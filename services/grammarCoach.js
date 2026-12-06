@@ -325,6 +325,26 @@ export function pronHint(sentence, config) {
 
 /* ------------------------------- worker API ------------------------------- */
 
+/* --------------------- تقسيم النص لجمل + حد أقصى للتوليد --------------------- */
+// الموديل أصغر بكتير في الشغل لو خد جملة واحدة: أقل تشويش، ومش بيقصر الجملة الطويلة.
+export const SENT_LIMIT = 8; // أقصى عدد جمل في الطلب الواحد، عشان الزمن ما يتضاعفش
+export function splitSentences(text) {
+  const s = String(text || '').trim();
+  if (!s) return [];
+  const raw = s.match(/[^.!?\n]+[.!?]*/g) || [s];
+  const out = [];
+  for (const piece of raw) {
+    const p = piece.trim();
+    if (!p) continue;
+    // جزء قصير (زي «e.g.») أو بيبدأ بحرف صغير = مش بداية جملة، بيرجع يتلزق باللي قبله
+    if (out.length && (words(p).length < 3 || /^[a-z0-9]/.test(p))) out[out.length - 1] += ' ' + p;
+    else out.push(p);
+  }
+  return out.length ? out : [s];
+}
+// الحد الأقصى للكلمات المولدة: على قد الجملة، مش 48 لكل حاجة.
+export const maxNewFor = (sentence, cap = 48) => Math.max(16, Math.min(cap, Math.ceil(words(sentence).length * 1.6) + 8));
+
 // بيعمل worker واحد ويعيد استخدامه. الموديل بيتحمّل مرة واحدة ويفضل في الذاكرة.
 export function createGrammarCoach(opts = {}) {
   const workerUrl = opts.workerUrl || new URL('../workers/grammar.worker.js', import.meta.url);
@@ -358,17 +378,35 @@ export function createGrammarCoach(opts = {}) {
     }
   });
 
+  const askWorker = (text, maxNew) => {
+    const id = ++seq;
+    return new Promise((resolve, reject) => {
+      pending.set(id, { resolve, reject });
+      worker.postMessage({ type: 'correct', id, text, maxNew });
+    });
+  };
+
   return {
     get config() { return config; },
     ready,
-    correct(text) {
-      const id = ++seq;
+    // جملة واحدة في المرة: النص بيتقسم، وكل جملة بتتصحح لوحدها، وبعدين بيتجمعوا تاني.
+    async correct(text) {
       const t0 = performance.now();
-      return new Promise((resolve, reject) => {
-        pending.set(id, { resolve: (d) => resolve({ ...d, wallMs: Math.round(performance.now() - t0) }), reject });
-        worker.postMessage({ type: 'correct', id, text });
-      });
+      const cap = (config && config.prompt && config.prompt.max_new_tokens) || 48;
+      const parts = splitSentences(text);
+      const use = parts.slice(0, SENT_LIMIT);
+      const fixed = [];
+      let ttft = null;
+      for (const piece of use) {
+        const d = await askWorker(piece, maxNewFor(piece, cap));
+        if (ttft === null && d.ttftMs != null) ttft = d.ttftMs;
+        fixed.push(String(d.corrected || piece).trim());
+      }
+      const rest = parts.slice(SENT_LIMIT);
+      if (rest.length) fixed.push(rest.join(' ')); // زيادة عن الحد: بتفضل زي ما هي بدل ما تتأخر
+      return { corrected: fixed.join(' '), ttftMs: ttft, totalMs: Math.round(performance.now() - t0), wallMs: Math.round(performance.now() - t0), parts: parts.length };
     },
+
     destroy() { worker.terminate(); },
   };
 }
