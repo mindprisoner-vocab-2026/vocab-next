@@ -398,8 +398,6 @@ export async function render(host, { params }) {
       try { if (!an.has(me.id) && ctrl && ctrl.localStream) { const ls = ctrl.localStream(); if (ls) attach(me.id, ls); } } catch { /* مفيش مايك */ }
       try { if (AC && AC.state === 'suspended') AC.resume(); } catch { /* مش مسموح */ }
       let changed = false;
-      const dbg = { attached: an.size, hasStream: !!(ctrl && ctrl.localStream), level: levelOf(me.id), ac: AC ? AC.state : 'none' };
-      try { window.__roomDbg = dbg; } catch { /* مش مشكلة */ }
       for (const id of an.keys()) {
         const v = levelOf(id) > 0.055;
         if (!!speaking.get(id) !== v) { speaking.set(id, v); changed = true; }
