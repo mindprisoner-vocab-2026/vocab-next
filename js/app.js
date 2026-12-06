@@ -68,7 +68,7 @@ async function route() {
   if (name === 'friends') { const sk = h('div', { class: 'sk-page', 'aria-busy': 'true', 'aria-label': t('loading.page') }); for (let i = 0; i < 4; i++) sk.append(h('div', { class: 'sk-row' })); host.append(sk); }
   else host.append(spinner(t('loading.page')));
   try {
-    if (!window.__listenActive && await staleBuild()) { location.reload(); return; }
+    if (!window.__listenActive && await staleBuild()) { import('../services/updater.js').then((m) => m.checkForUpdate()).catch(() => {}); } // بدل الـreload الغصبي: بنعرض شريط «فيه نسخة جديدة»
     await syncDocTheme(name);
     const render = await loader(); if (token !== renderToken) return; clear(host);
     await render(host, { arg, params });
@@ -234,14 +234,12 @@ async function boot() {
       reloaded = true; location.reload();
     });
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
-      const ask = () => { if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' }); };
-      ask(); reg.addEventListener('updatefound', ask);
       const warm = () => { const w = reg.active || navigator.serviceWorker.controller; if (w) w.postMessage({ type: 'WARM_IMAGES' }); };
       navigator.serviceWorker.ready.then(() => setTimeout(() => { if (navigator.connection?.saveData) return; const go = () => warm(); if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 15000 }); else go(); }, 25000)).catch(() => {}); // الصور بتنزل بعد ما التطبيق يهدى، مش وهو بيفتح navigator.serviceWorker.addEventListener('message', (m) => { if (m.data && m.data.type === 'IMAGES_STATUS') window.__imgStatus = m.data; });
       try { navigator.storage?.persist?.(); } catch { /* ignore */ }
       reg.update().catch(() => {});
-      setInterval(() => { reg.update().catch(() => {}); ask(); }, 5 * 60 * 1000);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) { reg.update().catch(() => {}); ask(); } });
+      // كشف التحديث + شريط «فيه نسخة جديدة»: فحص كل دقيقة، والمستخدم هو اللي بيدوس «تحديث».
+      import('../services/updater.js').then((m) => m.initUpdater(reg)).catch(() => {});
     }).catch((e) => console.warn('SW registration failed', e));
   }
   const setTop = () => {
