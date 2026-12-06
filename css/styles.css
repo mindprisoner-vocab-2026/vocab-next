@@ -1397,3 +1397,8 @@ body::before,body::after{content:'';position:fixed;inset:-12vmax;pointer-events:
 .room-reacts{position:fixed;bottom:148px;inset-inline:0;display:flex;justify-content:center;gap:.4rem;z-index:41}
 .room-react-pop{position:absolute;top:-6px;font-size:1.3rem;animation:roomFloat 1.6s ease-out forwards;pointer-events:none}
 @keyframes roomFloat{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
+
+/* مساعد الغرفة */
+.room-ai-chip{font:inherit;font-size:.72rem;padding:.35rem .55rem;border-radius:999px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}
+.room-ai-chip.on{border-color:#7c5cff;color:#7c5cff;background:rgba(124,92,255,.12)}
+.room-msg.ai{border-inline-start:3px solid #7c5cff;background:rgba(124,92,255,.08)}
