@@ -1,4 +1,5 @@
 import { setAccent } from '../services/speechService.js';
+import { nursingList, orderDue, smartSessionSize, modelBoost } from '../services/reviewOrder.js';
 // Domain logic on top of IndexedDB: lists, learning states, notes, settings, activity, stats, backup.
 import { dbGet, dbAll, dbPut, dbDelete, dbClear, storeNames } from './db.js';
 import { isSensitiveTerm, hasSensitive } from '../data/sensitive.js';
@@ -291,6 +292,31 @@ export async function dueQueue(listIds, count = 1e9) {
   return { due, fresh, queue: due.concat(fresh).slice(0, count) };
 }
 export async function dueCounts(listIds) { const q = await dueQueue(listIds); return { due: q.due.length, fresh: q.fresh.length }; }
+// ترتيب مذاكرة المستحق النهاردة: نفس حساب المستحق بالظبط، لكن الترتيب بيبدأ بالكلمات اللي عليها غلطات
+// واللي متأخرة أكتر واللي من مادة التمريض. الموديل اختياري — لو ما ردش، الترتيب المحلي بيكمّل عادي.
+export async function smartDueQueue(listIds, count = 0, { model = true } = {}) {
+  const [lists, states] = await Promise.all([getLists(), getAllStates()]);
+  const want = listIds && listIds.length ? new Set(listIds) : null;
+  const use = want ? lists.filter((l) => want.has(l.id)) : lists;
+  const nursing = new Set();
+  for (const l of use) if (nursingList(l)) for (const t of l.terms) nursing.add(t);
+  const byTerm = new Map(states.map((s) => [s.term, s]));
+  const end = endOfToday(); const seen = new Set(); const rows = [];
+  for (const l of use) for (const t of l.terms) {
+    if (seen.has(t)) continue; seen.add(t);
+    const s = byTerm.get(t);
+    if (isDueState(s, end)) rows.push({ t, s });
+  }
+  let boost = null;
+  if (model && rows.length >= 3) boost = await modelBoost(rows.slice(0, 40).map((r) => r.t)).catch(() => null);
+  const ordered = orderDue(rows, { nursing, boost });
+  const size = smartSessionSize(ordered.length);
+  return { due: ordered, size, queue: ordered.slice(0, count > 0 ? count : (size || ordered.length)) };
+}
+export async function setListFlag(id, key, value) {
+  const l = await dbGet('lists', id); if (!l) return false;
+  l[key] = value; await dbPut('lists', l); notifyChange(); return true;
+}
 // صورة «المستحق» بنفس حساب صفحة القوايم بالظبط: كل القوايم مع بعض، المستحق النهاردة بس،
 // والكلمات اللي المستخدم وقّفها (اتعلمت أو خرجت من القوايم) مش بتتحسب. بتروح للسيرفر للتذكير اليومي.
 export async function dueSnapshot() {
@@ -358,7 +384,7 @@ export async function getCounts() {
   const inList = new Set(lists.flatMap((l) => l.terms)); const byTerm = new Map(states.map((s) => [s.term, s]));
   let learning = 0, learned = 0;
   for (const t of inList) (byTerm.get(t)?.status === 'learned') ? learned++ : learning++;
-  const perList = lists.map((l) => ({ id: l.id, name: l.name, count: l.terms.length,
+  const perList = lists.map((l) => ({ id: l.id, name: l.name, nursing: !!l.nursing, count: l.terms.length,
     learned: l.terms.filter((t) => byTerm.get(t)?.status === 'learned').length,
     learning: l.terms.filter((t) => byTerm.get(t)?.status !== 'learned').length,
     due: l.terms.filter((t) => isDueState(byTerm.get(t))).length, fresh: l.terms.filter((t) => isNewState(byTerm.get(t))).length }));
