@@ -1834,4 +1834,18 @@ export default {
   "upd.btn": "Aktualisieren",
   "upd.wait": "Wird nach dem Beenden aktualisiert",
   "upd.later": "Später",
+
+  "ai.tools_h": "KI-Werkzeuge",
+  "ai.lead": "Satz korrigieren, alles fragen, oder den Coach wählen lassen.",
+  "ai.correct": "Satz korrigieren",
+  "ai.correct_d": "Schreib einen englischen Satz; wir korrigieren und erklären.",
+  "ai.explain": "Erklär mir",
+  "ai.explain_d": "Satz oder Frage eingeben, ich erkläre es.",
+  "ai.coach": "Coach",
+  "ai.coach_d": "Geht deine gespeicherten Wörter mit dir durch.",
+  "ai.explain_ph": "Satz oder Frage eingeben…",
+  "ai.explain_btn": "Erklären",
+  "ai.explain_err": "Erklärung gerade nicht erreichbar. Gleich nochmal versuchen.",
+  "ai.explain_empty": "Keine klare Antwort. Formuliere es anders.",
+  "ai.after_lead": "Review fertig? Weiter mit einem davon:",
 };
