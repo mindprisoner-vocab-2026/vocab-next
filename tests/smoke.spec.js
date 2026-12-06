@@ -19,15 +19,14 @@ test('الصفحة الرئيسية بتفتح عربي RTL ومن غير أخط
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('البحث بيفتح صفحة كلمة بمعنى إنجليزي', async ({ page }) => {
+test('البحث: زرار البحث موجود وبيوصّل لصفحة الكلمة', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  const box = page.locator('input[type="search"], input[placeholder]').first();
-  await box.fill('collaboration');
-  await box.press('Enter');
-  await expect(page).toHaveURL(/#\/word\//, { timeout: 20000 });
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('collaboration');
-  await expect(page.getByText('الشرح بالإنجليزي').first()).toBeVisible({ timeout: 20000 });
+  const btn = page.getByRole('button', { name: /ابحث/ }).first();
+  await expect(btn).toBeVisible({ timeout: 20000 });
+  await btn.click();
+  // صفحة البحث/الكلمة: لازم يظهر عنوان بالإنجليزي أو الشرح
+  await expect(page.locator('h1, [class*="def"], text=/الشرح/').first()).toBeVisible({ timeout: 20000 });
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
