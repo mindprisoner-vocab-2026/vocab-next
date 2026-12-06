@@ -318,6 +318,8 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     cssW = w;
     rect = canvas.getBoundingClientRect();
     if (rect.width) cssW = rect.width;
+    // الكانفس بيتفضى مع أي تغيير مقاس؛ لو اللوب واقف لازم نرسم لقطة واحدة وإلا الشاشة تفضل فاضية
+    if (!running && atoms.length) { running = true; frame(performance.now()); running = false; }
   }
 
   function project(x, y, z) {
@@ -429,7 +431,9 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     window.__atomState = { shape: shapeId, nP, nD, nF, pal: pal.id, hue, dist: +cam.dist.toFixed(2), yaw: +cam.yaw.toFixed(3), pitch: +cam.pitch.toFixed(3), hover: hoverIdx, label: labelOn, atoms: atoms.length };
     raf = requestAnimationFrame(frame);
   }
-  function start() { if (running || !visible || document.hidden) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
+  // في وضع الغمر العالم بيبقى fixed وبيغطي الشاشة: لو visible فضلت false (زي ما بيحصل لما الكارت يبقى تحت الشاشة وقت الدخول)
+  // كان اللوب مبيبدأش خالص، والكانفس بيفضل فاضي بعد ما resize يمسحه.
+  function start() { if (running || document.hidden || (!visible && !immersive)) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
   function stop() { running = false; cancelAnimationFrame(raf); }
 
   function setHover(i) {
@@ -589,7 +593,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   function enterWorld() {
     if (immersive) return; immersive = true; closeSheet(); if (!hintSeen) setTimeout(() => { if (immersive && !hintSeen) hint.classList.remove('off'); }, 900);
     document.body.classList.add('atom-lock'); wrap.classList.add('immersive', 'is-diving');
-    resize();
+    visible = true; resize(); start();
     if (!reduce) { cam.dist = 15; cam.pitch = -0.55; cam.yaw -= 1.1; }
     tgt.dist = wd(WORLDS[shapeId]); tgt.pitch = WORLDS[shapeId].pitch; tgt.panX = 0; tgt.panY = 0; idleUntil = nowMs() + 1200;
     setTimeout(() => wrap.classList.remove('is-diving'), reduce ? 0 : 900);
@@ -597,7 +601,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   function exitWorld() {
     if (!immersive) return; closeSheet(); closeThemes(); setHover(-1);
     wrap.classList.add('is-surfacing');
-    setTimeout(() => { immersive = false; document.body.classList.remove('atom-lock'); wrap.classList.remove('immersive', 'is-surfacing'); tgt.dist = homeDist(); tgt.panX = 0; tgt.panY = 0; cam.dist = 5; resize(); }, reduce ? 0 : 320);
+    setTimeout(() => { immersive = false; document.body.classList.remove('atom-lock'); wrap.classList.remove('immersive', 'is-surfacing'); tgt.dist = homeDist(); tgt.panX = 0; tgt.panY = 0; cam.dist = 5; resize(); start(); }, reduce ? 0 : 320);
   }
   enterBtn.addEventListener('click', (e) => { e.stopPropagation(); enterWorld(); });
   exitBtn.addEventListener('click', (e) => { e.stopPropagation(); exitWorld(); });
