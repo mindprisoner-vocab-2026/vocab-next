@@ -211,14 +211,17 @@ function mainView(root, me, host) {
   const pending = sessionStorage.getItem('kAdd'); if (pending && pending !== me.username) { sessionStorage.removeItem('kAdd'); addByName(pending, () => { tab = 'people'; draw(); }); } else sessionStorage.removeItem('kAdd');
 }
 async function editProfile(me, host) {
-  const name = await promptDialog(tr('cm.name_title'), tr('cm.name_help'), me.display_name || ''); if (name === null || name === undefined) return;
-  const bio = await promptDialog(tr('cm.bio_title'), tr('cm.bio_help'), me.bio || ''); if (bio === null || bio === undefined) return;
+  // «إلغاء» في أي خطوة = سيب القيمة زي ما هي وكمّل، مش وقّف التعديل كله.
+  // قبل كده، حساب من غير نبذة كان بيوقف التعديل عند خطوة النبذة والباقي ما بيظهرش خالص.
+  const name = await promptDialog(tr('cm.name_title'), tr('cm.name_help'), me.display_name || '');
+  const bio = await promptDialog(tr('cm.bio_title'), tr('cm.bio_help'), me.bio || '');
   const emoji = await promptDialog(tr('cm.emoji_title'), tr('cm.emoji_help'), me.avatar || '🙂'); const stats = await confirmDialog(tr('cm.stats_title'), tr('cm.stats_help'), tr('cm.yes'), false);
+  const keep = (v, cur) => (v === null || v === undefined ? cur : v);
   // الخصوصية هنا كمان، مش في إعدادات الحساب بس: السلوك الافتراضي بيختلف حسب الحساب،
   // فلازم يبقى واضح في نفس الشاشة اللي بيعدّل فيها ملفه.
   const privNow = me.is_private !== false;
   const priv = await confirmDialog(tr('cm.priv_title'), tr(privNow ? 'cm.priv_q_on' : 'cm.priv_q_off'), tr(privNow ? 'cm.priv_to_public' : 'cm.priv_to_private'), false);
-  const patch = { display_name: (name || me.username).slice(0, 40), bio: (bio || '').slice(0, 160) || null, avatar: [...(emoji || '🙂')].slice(0, 2).join(''), show_stats: stats };
+  const patch = { display_name: (keep(name, '') || me.username).slice(0, 40), bio: String(keep(bio, me.bio || '') || '').slice(0, 160) || null, avatar: [...(keep(emoji, me.avatar || '🙂') || '🙂')].slice(0, 2).join(''), show_stats: stats };
   if (me.avatar_img && await confirmDialog(tr('cm.photo_title'), tr('cm.photo_help'), tr('cm.remove_it'), true)) patch.avatar_img = null;
   try { await C.updateProfile(patch); if (priv !== privNow) await C.setPrivate(priv); location.reload(); } catch (e) { toast(msg(e), 'error'); }
 }
