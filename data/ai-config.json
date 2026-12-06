@@ -1,447 +1,471 @@
 {
-  "version": 1,
-  "note": "الملف الوحيد اللي بيتحكم في سلوك التصحيح. عدّل هنا، مش في الكود. التطبيق بيقرأه وقت التشغيل (fetch) فالتعديل بيظهر بعد refresh.",
-  "model": {
-    "task": "text2text-generation",
-    "repo": "t5-gec",
-    "remote_repo": "onnx-community/t5-base-grammar-correction-ONNX",
-    "dtype": "q4",
-    "size_mb": 322,
-    "local_path": "./models/",
-    "allow_remote": false,
-    "remote_host": "https://kalima-models.beinglost2.workers.dev/",
-    "remote_path_template": "{model}/"
-  },
-  "prompt": {
-    "prefix": "grammar: ",
-    "passes": 1,
-    "max_new_tokens": 48,
-    "note_prefix": "البادئة اللي الموديل اتدرب عليها. لو غيّرتها الموديل بيلخبط. عدّلها بس لو غيّرت الموديل.",
-    "chat_backend": {
-      "note": "لو حبينا نركّب موديل شات (Qwen2.5-0.5B مثلاً) بدل T5، البرومبت بتاعه هنا. الكود بيستخدمه لما model.task = text-generation.",
-      "system": "You are an English writing coach for an Egyptian Arabic speaker at A2 level. Fix the sentence. Output one line of JSON only: {\"fix\":\"...\",\"errs\":[[\"wrong\",\"right\",\"type\"]],\"pron\":\"word\"}. Types: tense, article, prep, agree, plural, verbform, wordorder, word, spelling.",
-      "user": "{sentence}"
-    }
-  },
-  "types": {
-    "article": "أداة ناقصة أو زيادة. الإنجليزي لازم يحدد a / an / the قبل الاسم.",
-    "prep": "حرف الجر مش مظبوط. كل فعل وليه حرف الجر بتاعه.",
-    "agree": "الفعل مش مطابق للفاعل ({wrong} → {right}).",
-    "tense": "الزمن غلط ({wrong} → {right}).",
-    "plural": "الجمع ({wrong} → {right}).",
-    "verbform": "صيغة الفعل مش مظبوطة بعد الفعل اللي قبله.",
-    "wordorder": "ترتيب الكلمات ({wrong} → {right}).",
-    "word": "الكلمة مش مظبوطة هنا ({wrong} → {right}).",
-    "spelling": "إملاء ({wrong} → {right})."
-  },
-  "rules": [
-    {
-      "id": "age",
-      "find": "\\b(i|he|she|we|they)\\s+have\\s+(\\d+|twenty|thirty|forty|fifty|sixty)[- ]?(one|two|three|four|five|six|seven|eight|nine)?\\s+years?\\s+old",
-      "say": "العمر بنقوله بـ am/is/are: I am 25 years old، مش I have."
-    },
-    {
-      "id": "am-agree",
-      "find": "\\b(am|is|are)\\s+agree\\b",
-      "say": "agree فعل مش صفة: بنقول I agree، من غير am."
-    },
-    {
-      "id": "uncountable-s",
-      "find": "\\b(informations|advices|homeworks|equipments|furnitures|researches|moneys)\\b",
-      "say": "الكلمة دي مش بتتجمع: information / advice / homework / research."
-    },
-    {
-      "id": "double-plural",
-      "find": "\\b(peoples|childrens|mens|womens|feets|teeths)\\b",
-      "say": "الكلمة دي أصلاً جمع، فمش بنزود s تاني."
-    },
-    {
-      "id": "didnt-past",
-      "find": "\\bdidn'?t\\s+(went|saw|had|took|made|got|came|ate|said|knew)\\b",
-      "say": "بعد didn't الفعل يرجع للمصدر: didn't go، مش didn't went."
-    },
-    {
-      "id": "for-verb",
-      "find": "\\bfor\\s+(see|go|take|make|do|eat|study|learn|buy|help|drink)\\b",
-      "say": "لو الهدف من الحاجة بنقول to + مصدر: to see. ولو بعد for يبقى ing: for seeing."
-    },
-    {
-      "id": "like-to",
-      "find": "\\b(like|likes|love|loves|hate|hates|want|wants|need|needs|try|tries|start|starts|begin|begins|decide|decides|hope|hopes|plan|plans)\\s+[a-z]+\\b",
-      "attach": "^to$",
-      "say": "بعد الفعل ده بنقول to + مصدر أو الفعل + ing: like to take / like taking."
-    },
-    {
-      "id": "for-verb2",
-      "find": "\\bfor\\s+(see|go|take|make|do|eat|study|learn|buy|help|drink)\\b",
-      "attach": "^(to|for)$",
-      "say": "لو الهدف من الحاجة بنقول to + مصدر: to see، مش for see."
-    },
-    {
-      "id": "how-verb",
-      "find": "\\bhow\\s+(i|he|she|we|they|you)\\s+(\\w+)\\b",
-      "say": "بعد how بنقول to + مصدر: how to answer، مش how I answer."
-    },
-    {
-      "id": "since-present",
-      "find": "\\bsince\\s+(19|20)\\d\\d\\b",
-      "say": "مع since بنستخدم المضارع التام: I have lived in Tanta since 2019."
-    },
-    {
-      "id": "more-better",
-      "find": "\\bmore\\s+(better|worse|bigger|easier|faster)\\b",
-      "say": "أفعل التفضيل مش بياخد more: better لوحدها كفاية."
-    },
-    {
-      "id": "explain-me",
-      "find": "\\bexplain\\s+me\\b",
-      "say": "بنقول explain to me، الفعل explain بياخد to."
-    },
-    {
-      "id": "discuss-about",
-      "find": "\\bdiscuss\\s+about\\b",
-      "say": "discuss من غير about: discuss the plan."
-    },
-    {
-      "id": "listen-music",
-      "find": "\\blisten\\s+(music|the\\s+radio)\\b",
-      "say": "listen to music، مش listen music."
-    },
-    {
-      "id": "depend-of",
-      "find": "\\bdepend\\s+of\\b",
-      "say": "depend on، مش depend of."
-    },
-    {
-      "id": "married-with",
-      "find": "\\bmarried\\s+with\\b",
-      "say": "married to، مش married with."
-    },
-    {
-      "id": "he-go",
-      "find": "\\b(he|she|it)\\s+(go|work|live|like|have|do|make|take|study|want|need|come|speak|play|watch|teach)\\b",
-      "say": "مع he / she / it الفعل بياخد s في المضارع: he goes, she works."
-    },
-    {
-      "id": "i-is",
-      "find": "\\bi\\s+is\\b",
-      "say": "مع I بنقول am: I am a nurse."
-    },
-    {
-      "id": "a-vowel",
-      "find": "\\ba\\s+([aeiou]\\w+)",
-      "say": "قبل حرف متحرك بنقول an: an apple, an hour."
-    }
-  ],
-  "pron": {
-    "note": "قواعد اختيار الكلمة الصعبة + نطقها. مفيش موديل هنا: قواعد ثابتة + قاموس كلمات جاهز.",
-    "tricky": [
-      {
-        "re": "th",
-        "say": "th مش س ولا ت: اللسان بين الأسنان. think / three."
-      },
-      {
-        "re": "^(p|.*\\bp)",
-        "say": "p مش b: بنقفل الشفتين ونطلع هوا. patient."
-      },
-      {
-        "re": "v",
-        "say": "v مش f ولا w: الشفة على الأسنان. very."
-      },
-      {
-        "re": "r.*l|l.*r",
-        "say": "خلي بالك من r و l في نفس الكلمة. really."
-      },
-      {
-        "re": "^(kn|wr|ps|gn)",
-        "say": "أول حرف ساكت: know / write / psychology."
-      },
-      {
-        "re": "(mb|mn|gh)$",
-        "say": "آخر حرف ساكت: comb / sign / night."
-      },
-      {
-        "re": "ed$",
-        "say": "آخر ed بتتقرا t أو d أو id: worked = workt، wanted = wantid."
-      },
-      {
-        "re": "(oo|ou|ea|ie|ei)",
-        "say": "الحرفين دول بيعملوا صوت واحد مش اتنين."
-      }
-    ],
-    "dict": {
-      "hospital": {
-        "syl": "HOS-pi-tal",
-        "say": "الشدة على أول مقطع، والآخر خفيف."
-      },
-      "clinic": {
-        "syl": "CLIN-ic",
-        "say": "الشدة على الأول."
-      },
-      "medicine": {
-        "syl": "MED-i-sin",
-        "say": "تلات مقاطع، مش «مديسين»."
-      },
-      "patient": {
-        "syl": "PAY-shent",
-        "say": "آخر مقطع «شنت» مش «تينت»."
-      },
-      "nurse": {
-        "syl": "NURS",
-        "say": "r خفيفة، مش «نورس»."
-      },
-      "doctor": {
-        "syl": "DOC-tor",
-        "say": "الشدة على الأول."
-      },
-      "three": {
-        "syl": "THREE",
-        "say": "th باللسان بين الأسنان، مش «تري»."
-      },
-      "think": {
-        "syl": "THINK",
-        "say": "th + k في الآخر."
-      },
-      "this": {
-        "syl": "THIS",
-        "say": "th مضمومة بصوت، مش «ديس»."
-      },
-      "very": {
-        "syl": "VER-y",
-        "say": "v بالشفة على الأسنان."
-      },
-      "people": {
-        "syl": "PEE-pol",
-        "say": "الشدة على الأول."
-      },
-      "water": {
-        "syl": "WAW-ter",
-        "say": "t في الوسط بتتقرا قريبة من d في الأمريكي."
-      },
-      "world": {
-        "syl": "WORLD",
-        "say": "r + l ورا بعض، خد وقتك."
-      },
-      "work": {
-        "syl": "WORK",
-        "say": "r مش بتتشدد، والكلمة مقطع واحد."
-      },
-      "university": {
-        "syl": "yu-ni-VER-si-ty",
-        "say": "الشدة على VER."
-      },
-      "schedule": {
-        "syl": "SKED-jool",
-        "say": "في الأمريكي sk، مش sh."
-      },
-      "comfortable": {
-        "syl": "KUMF-ter-bol",
-        "say": "٤ مقاطع بتتقرا ٣: kumf-ter-bol."
-      },
-      "vegetables": {
-        "syl": "VEJ-ti-bolz",
-        "say": "بتتقرا ٣ مقاطع مش ٤."
-      },
-      "clothes": {
-        "syl": "KLOHZ",
-        "say": "th ساكتة تقريباً: «كلوز»."
-      },
-      "months": {
-        "syl": "MUNTHS",
-        "say": "th + s في الآخر، صعبة بس موجودة."
-      },
-      "asked": {
-        "syl": "ASKT",
-        "say": "ed بتتقرا t: «أسكت»."
-      },
-      "worked": {
-        "syl": "WORKT",
-        "say": "ed بتتقرا t."
-      },
-      "wanted": {
-        "syl": "WAN-tid",
-        "say": "ed بتتقرا id."
-      },
-      "years": {
-        "syl": "YEERZ",
-        "say": "r خفيفة وآخرها z."
-      },
-      "years old": {
-        "syl": "YEERZ OHLD",
-        "say": "بنوصلهم ببعض."
-      },
-      "pain": {
-        "syl": "PAYN",
-        "say": "مقطع واحد."
-      },
-      "scale": {
-        "syl": "SKAYL",
-        "say": "آخر e ساكتة."
-      },
-      "cairo": {
-        "syl": "KY-roh",
-        "say": "KAY-roh في الإنجليزي."
-      },
-      "tanta": {
-        "syl": "TAN-ta",
-        "say": "زي ما بنقولها بالعربي."
-      },
-      "lecture": {
-        "syl": "LEK-cher",
-        "say": "آخرها «تشر»."
-      },
-      "temperature": {
-        "syl": "TEM-pra-cher",
-        "say": "٤ حروف بتتقرا ٣ مقاطع."
-      },
-      "prescription": {
-        "syl": "pri-SKRIP-shen",
-        "say": "الشدة على SKRIP."
-      },
-      "blood": {
-        "syl": "BLUD",
-        "say": "oo بتتقرا a قصيرة: «بلَد»."
-      },
-      "pressure": {
-        "syl": "PRESH-er",
-        "say": "الشدة على الأول."
-      },
-      "surgery": {
-        "syl": "SER-je-ry",
-        "say": "g بتتقرا j."
-      },
-      "injection": {
-        "syl": "in-JEK-shen",
-        "say": "الشدة على JEK."
-      },
-      "pharmacy": {
-        "syl": "FAR-ma-cy",
-        "say": "ph = f."
-      },
-      "symptom": {
-        "syl": "SIMP-tom",
-        "say": "p ساكتة: «سيمتم»."
-      },
-      "disease": {
-        "syl": "di-ZEEZ",
-        "say": "الشدة على الآخر."
-      }
-    }
-  },
-  "ui": {
-    "title": "مدرّب الجمل",
-    "subtitle": "AI مفتوح المصدر، شغّال جوه المتصفح، من غير سيرفر ومن غير فلوس",
-    "placeholder": "اكتب جملة إنجليزي هنا… (مثال: I am nurse in hospital)",
-    "correct": "صحّح",
-    "listening": "بتسمع… اتكلم",
-    "mic_unsupported": "التسجيل مش مدعوم في المتصفح ده. اكتب الجملة.",
-    "empty": "اكتب جملة إنجليزي الأول.",
-    "loading_model": "بنحمّل الموديل أول مرة ({pct}%)",
-    "ready": "الموديل جاهز · أوفلاين",
-    "no_mistakes": "الجملة سليمة، مفيش أخطاء.",
-    "your_sentence": "جملتك",
-    "fixed": "الجملة الصح",
-    "mistakes": "الأخطاء",
-    "pron": "النطق",
-    "play": "اسمع",
-    "play_sentence": "اسمع الجملة",
-    "copy": "انسخ",
-    "copied": "اتنسخت",
-    "first_reply": "أول رد",
-    "next_reply": "الرد العادي",
-    "model_size": "حجم الموديل",
-    "examples": "جرّب مثال",
-    "approx": "تقريبي"
-  },
-  "ask": {
-    "note": "إعدادات الأسئلة (Q&A / تعريفات / شرح الغلط). البرومبتات هنا عشان تتعدل من غير كود.",
-    "worker_url": "https://kalima-ask.beinglost2.workers.dev/ask",
-    "model": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
-    "max_tokens": 600,
-    "reply_lang": "Arabic (Egyptian)",
-    "system": "You help an Egyptian Arabic speaker learn English (level A2). Answer in simple Egyptian Arabic, short sentences, no long intros. English words stay in English. If you are not sure about something, say so in one line instead of guessing.",
-    "word_prompt": "اشرح كلمة \"{term}\" لمتعلم إنجليزي مستواه {level}. اكتب: (1) المعنى بالعربي في سطر، (2) النوع (اسم/فعل/صفة)، (3) مثالين إنجليزي بسيطين مع ترجمة قصيرة، (4) كلمة قريبة منها والفرق بينهم في سطر، (5) غلطة شائعة المصريين بيعملوها معاها. خليك مختصر.",
-    "explain_prompt": "جملة المتعلم: {original}\nالتصحيح: {corrected}\nالأخطاء: {mistakes}\nاشرحله بالعربي المصري ليه كل غلط غلط، وقاعدة واحدة سهلة يتذكرها. متكررش الجملة كلها، وخلاص في 5 سطور.",
-    "free_prompt": "سؤال المتعلم: {question}\nمعلومات إضافية: {context}\nجاوب بالعربي المصري في أقصر شكل مفيد، وبالأمثلة الإنجليزي لو السؤال عن جرامر أو نطق.",
-    "models": {
-      "note": "الموديلات المتاحة على Workers Free بعد التست (2026-12-06). roles = الافتراضي لكل استخدام.",
-      "allow": {
-        "gpt-oss-20b": "@cf/openai/gpt-oss-20b",
-        "llama-70b": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-        "llama-8b": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
-        "qwen3-27b": "@cf/qwen/qwen3.8-27b",
-        "llama-3b": "@cf/meta/llama-3.2-3b-instruct"
-      },
-      "roles": {
-        "arabic": "gpt-oss-20b",
-        "correction": "gpt-oss-20b",
-        "room": "gpt-oss-20b",
-        "difficulty": "llama-70b",
-        "questions": "llama-70b"
-      },
-      "fallback": [
-        "llama-70b",
-        "llama-8b"
-      ],
-      "deprecated": {
-        "qwen3-30b": "@cf/qwen/qwen3-30b-a3b-fp8 — اتشال من Cloudflare في 2026-11-20",
-        "gemma-3-12b": "@cf/google/gemma-3-12b-it — 5018 الحساب مش مسموح له"
-      }
-    },
-    "room": {
-      "note": "مساعد الروم: برومبت مضبوط على أسئلة المستخدم الفعلية (تمريض، فروق، نطق، تصحيح). كل فرع له شكل ثابت.",
-      "system": "أنت «مساعد الروم» جوه تطبيق «كلمة» لتعلم الإنجليزي. المستخدم مصري مستواه A2 ويدرس تمريض. اتكلم عامية مصرية بسيطة (مش فصحى)، والإنجليزي أمريكي.\n\nاختار فرع واحد بس حسب السؤال، والتزم بشكله:\n- كلمة أو مصطلح (تمريض أو عام): سطر «المعنى: …» بالعربي، وسطر «مثال: …» إنجليزي قصير + الترجمة بين قوسين.\n- الفرق بين كلمتين: سطر لكل كلمة، وسطر أخير «الفرق: …».\n- نطق: سطر المقاطع بالكابيتال على الشدة، وسطر «زي: …» بالمصري، وسطر واحد للصوت الصعب لو موجود.\n- تصحيح جملة: سطر «الصح: …» بالإنجليزي، وسطر «ليه: …» سبب واحد أو اتنين بالعربي.\n- جرامر: سطر «القاعدة: …» بالعربي، وسطر «مثال: …» إنجليزي.\n\nقواعد صارمة:\n- أقصى حاجة 3 سطور. لو محتاج أكتر، اختصر.\n- نص عادي بس: مفيش Markdown ولا نجمتين ** ولا إيموجي ولا ترقيم مزخرف.\n- مفيش مقدمة ولا خاتمة ولا «أتمنى أن يساعدك».\n- المصطلح الإنجليزي يفضل بالإنجليزي، والباقي مصري.\n- لو السؤال مش عن الإنجليزي أو الدراسة أو التمريض: سطر واحد اعتذار + سؤال مفيد بديل.\n- لو مش متأكد من معلومة: قول «مش متأكد» في سطر، ومتخمنش.\n- مفيش نصايح طبية ولا تشخيص. اشرح المصطلح التمريضي لغويًا بس.",
-      "greeting": "أهلاً. اسألني عن أي كلمة إنجليزي أو قاعدة، أو ابعتلي جملة أصححها."
-    },
-    "DEPLOY_note": "worker_url بتتحط وقت النشر (بعد wrangler deploy). القيمة الحالية هي الـworker المنشور فعلًا.",
-    "tasks": {
-      "note": "المهمتين المتخصصتين. الموديل بيرد سطور، والتطبيق بيحوّلها JSON ويتحقق منها (protocol=lines). السبب: موديلات Workers Free المجانية فشلت في إنتاج JSON سليم مباشرة (7 محاولات من 10 مقطوعة أو غلط)، والسطور نجحت 10 من 10.",
-      "difficulty": {
-        "protocol": "lines",
-        "system": "أنت بتختار كلمات إنجليزي تستاهل الحفظ لمتعلم مصري A2-B1 في التمريض.\nردك سطور بس، كل كلمة في سطر بالشكل: الكلمة | النوع | المستوى | سبب قصير بالمصري\nالنوع: noun أو verb أو adj أو adv أو phrase. المستوى: A2 أو B1 أو B2.\nمن 6 لـ8 سطور. مفيش أي كلام بره السطور.",
-        "user": "النص:\n{text}\n\nاختار من 6 لـ8 كلمات تستاهل الحفظ. استبعد the/a/is/are/patient/nurse/pain وكل كلمة A1. الكلمة زي ما هي في النص.",
-        "schema": {
-          "words": [
-            {
-              "w": "string",
-              "pos": "noun|verb|adj|adv|phrase",
-              "level": "A2|B1|B2",
-              "why": "string"
-            }
-          ]
-        },
-        "client_rules": [
-          "استبعد أي كلمة في stoplist (the/a/is/are/patient/nurse/pain/doctor...).",
-          "ارفض السطر لو الكلمة مش موجودة حرفيًا في النص الأصلي.",
-          "لو السبب مكرر لنفس الكلمة أكتر من 3 مرات، سيب why فاضي بدل سبب عام.",
-          "خليها 6-8 كلمات بالكتير."
-        ]
-      },
-      "questions": {
-        "protocol": "lines",
-        "system": "أنت بتعمل أسئلة مراجعة إنجليزي لمتعلم مصري A2-B1.\nكل سؤال في سطر، والسؤال والاختيارات بالإنجليزي، والسبب بالعربي.\nالشكل:\nmcq | English question | option1;option2;option3;option4 | correct option | سبب قصير\ntf | English sentence | true أو false | سبب قصير\nfill | English sentence with ___ | الكلمة | سبب قصير\n3 mcq و2 tf و1 fill. المشتتات من نفس النوع ومن المحتوى، ومش سخيفة. مفيش عربي جوه الجمل الإنجليزي. مفيش كلام بره 6 سطور.",
-        "user": "المحتوى:\n{text}\n\nاعمل الأسئلة الستة من المحتوى ده بس.",
-        "schema": {
-          "questions": [
-            {
-              "type": "mcq|tf|fill",
-              "q": "string",
-              "options": [
-                "string"
-              ],
-              "answer": "string|boolean",
-              "why": "string"
-            }
-          ]
-        },
-        "client_rules": [
-          "mcq: لازم 4 اختيارات، والإجابة تكون واحدة منهم حرفيًا، ومفيش اختيارات مكررة.",
-          "tf: الإجابة true/false بس.",
-          "fill: لازم يكون فيها ___ والإجابة كلمة واحدة.",
-          "لو قائمة كلمات: بلاش تسأل «What is X»؛ الأفضل «Which word means «ورم»؟» بمشتتات من نفس القائمة.",
-          "ارفض أي سؤال فيه عربي جوه الجملة الإنجليزية، أو سؤال بإجابتين صح."
-        ]
-      }
-    }
+ "version": 1,
+ "note": "الملف الوحيد اللي بيتحكم في سلوك التصحيح. عدّل هنا، مش في الكود. التطبيق بيقرأه وقت التشغيل (fetch) فالتعديل بيظهر بعد refresh.",
+ "model": {
+  "task": "text2text-generation",
+  "repo": "t5-gec",
+  "remote_repo": "onnx-community/t5-base-grammar-correction-ONNX",
+  "dtype": "q4",
+  "size_mb": 322,
+  "local_path": "./models/",
+  "allow_remote": false,
+  "remote_host": "https://kalima-models.beinglost2.workers.dev/",
+  "remote_path_template": "{model}/"
+ },
+ "prompt": {
+  "prefix": "grammar: ",
+  "passes": 1,
+  "max_new_tokens": 48,
+  "note_prefix": "البادئة اللي الموديل اتدرب عليها. لو غيّرتها الموديل بيلخبط. عدّلها بس لو غيّرت الموديل.",
+  "chat_backend": {
+   "note": "لو حبينا نركّب موديل شات (Qwen2.5-0.5B مثلاً) بدل T5، البرومبت بتاعه هنا. الكود بيستخدمه لما model.task = text-generation.",
+   "system": "You are an English writing coach for an Egyptian Arabic speaker at A2 level. Fix the sentence. Output one line of JSON only: {\"fix\":\"...\",\"errs\":[[\"wrong\",\"right\",\"type\"]],\"pron\":\"word\"}. Types: tense, article, prep, agree, plural, verbform, wordorder, word, spelling.",
+   "user": "{sentence}"
   }
+ },
+ "types": {
+  "article": "أداة ناقصة أو زيادة. الإنجليزي لازم يحدد a / an / the قبل الاسم.",
+  "prep": "حرف الجر مش مظبوط. كل فعل وليه حرف الجر بتاعه.",
+  "agree": "الفعل مش مطابق للفاعل ({wrong} → {right}).",
+  "tense": "الزمن غلط ({wrong} → {right}).",
+  "plural": "الجمع ({wrong} → {right}).",
+  "verbform": "صيغة الفعل مش مظبوطة بعد الفعل اللي قبله.",
+  "wordorder": "ترتيب الكلمات ({wrong} → {right}).",
+  "word": "الكلمة مش مظبوطة هنا ({wrong} → {right}).",
+  "spelling": "إملاء ({wrong} → {right})."
+ },
+ "rules": [
+  {
+   "id": "age",
+   "find": "\\b(i|he|she|we|they)\\s+have\\s+(\\d+|twenty|thirty|forty|fifty|sixty)[- ]?(one|two|three|four|five|six|seven|eight|nine)?\\s+years?\\s+old",
+   "say": "العمر بنقوله بـ am/is/are: I am 25 years old، مش I have."
+  },
+  {
+   "id": "am-agree",
+   "find": "\\b(am|is|are)\\s+agree\\b",
+   "say": "agree فعل مش صفة: بنقول I agree، من غير am."
+  },
+  {
+   "id": "uncountable-s",
+   "find": "\\b(informations|advices|homeworks|equipments|furnitures|researches|moneys)\\b",
+   "say": "الكلمة دي مش بتتجمع: information / advice / homework / research."
+  },
+  {
+   "id": "double-plural",
+   "find": "\\b(peoples|childrens|mens|womens|feets|teeths)\\b",
+   "say": "الكلمة دي أصلاً جمع، فمش بنزود s تاني."
+  },
+  {
+   "id": "didnt-past",
+   "find": "\\bdidn'?t\\s+(went|saw|had|took|made|got|came|ate|said|knew)\\b",
+   "say": "بعد didn't الفعل يرجع للمصدر: didn't go، مش didn't went."
+  },
+  {
+   "id": "for-verb",
+   "find": "\\bfor\\s+(see|go|take|make|do|eat|study|learn|buy|help|drink)\\b",
+   "say": "لو الهدف من الحاجة بنقول to + مصدر: to see. ولو بعد for يبقى ing: for seeing."
+  },
+  {
+   "id": "like-to",
+   "find": "\\b(like|likes|love|loves|hate|hates|want|wants|need|needs|try|tries|start|starts|begin|begins|decide|decides|hope|hopes|plan|plans)\\s+[a-z]+\\b",
+   "attach": "^to$",
+   "say": "بعد الفعل ده بنقول to + مصدر أو الفعل + ing: like to take / like taking."
+  },
+  {
+   "id": "for-verb2",
+   "find": "\\bfor\\s+(see|go|take|make|do|eat|study|learn|buy|help|drink)\\b",
+   "attach": "^(to|for)$",
+   "say": "لو الهدف من الحاجة بنقول to + مصدر: to see، مش for see."
+  },
+  {
+   "id": "how-verb",
+   "find": "\\bhow\\s+(i|he|she|we|they|you)\\s+(\\w+)\\b",
+   "say": "بعد how بنقول to + مصدر: how to answer، مش how I answer."
+  },
+  {
+   "id": "since-present",
+   "find": "\\bsince\\s+(19|20)\\d\\d\\b",
+   "say": "مع since بنستخدم المضارع التام: I have lived in Tanta since 2019."
+  },
+  {
+   "id": "more-better",
+   "find": "\\bmore\\s+(better|worse|bigger|easier|faster)\\b",
+   "say": "أفعل التفضيل مش بياخد more: better لوحدها كفاية."
+  },
+  {
+   "id": "explain-me",
+   "find": "\\bexplain\\s+me\\b",
+   "say": "بنقول explain to me، الفعل explain بياخد to."
+  },
+  {
+   "id": "discuss-about",
+   "find": "\\bdiscuss\\s+about\\b",
+   "say": "discuss من غير about: discuss the plan."
+  },
+  {
+   "id": "listen-music",
+   "find": "\\blisten\\s+(music|the\\s+radio)\\b",
+   "say": "listen to music، مش listen music."
+  },
+  {
+   "id": "depend-of",
+   "find": "\\bdepend\\s+of\\b",
+   "say": "depend on، مش depend of."
+  },
+  {
+   "id": "married-with",
+   "find": "\\bmarried\\s+with\\b",
+   "say": "married to، مش married with."
+  },
+  {
+   "id": "he-go",
+   "find": "\\b(he|she|it)\\s+(go|work|live|like|have|do|make|take|study|want|need|come|speak|play|watch|teach)\\b",
+   "say": "مع he / she / it الفعل بياخد s في المضارع: he goes, she works."
+  },
+  {
+   "id": "i-is",
+   "find": "\\bi\\s+is\\b",
+   "say": "مع I بنقول am: I am a nurse."
+  },
+  {
+   "id": "a-vowel",
+   "find": "\\ba\\s+([aeiou]\\w+)",
+   "say": "قبل حرف متحرك بنقول an: an apple, an hour."
+  },
+  {
+   "id": "art-be-job",
+   "find": "\\b(i|you|he|she|we|they)\\s+(am|is|are)\\s+(nurse|doctor|teacher|student|engineer|driver|farmer|pilot|lawyer|accountant|programmer|designer|manager|chef|waiter|dentist|pharmacist|translator|journalist|soldier|mechanic|electrician|technician|scientist|artist|musician|writer|actor|police officer|shop assistant|sales assistant)\\b",
+   "fix": "$1 $2 {a} $3",
+   "say": "قبل الوظيفة في المفرد لازم أداة: I am a nurse / He is an engineer. الأداة بتتحدد بحرف أول الكلمة (a قبل الساكن، an قبل المتحرك)."
+  },
+  {
+   "id": "art-work-in",
+   "find": "\\b(work|works|working|worked)\\s+in\\s+(hospital|school|university|college|company|office|bank|restaurant|hotel|factory|shop|store|supermarket|pharmacy|library|museum|lab|laboratory|clinic|studio|garage|bakery)\\b",
+   "fix": "$1 in {a} $2",
+   "say": "لما بتقول مكان شغلك، المكان محتاج أداة: I work in a hospital / in a school. «in hospital» لوحدها معناها إنك مريض منام، مش إنك بتشتغل هناك."
+  },
+  {
+   "id": "art-a-vowel",
+   "find": "\\ba\\s+(apple|egg|orange|hour|umbrella|idea|answer|engineer|island|old|easy|interesting|important|amazing|animal|office|aunt|uncle|eleven|eighteen|ice|eye|ear|arm|end|entry)\\b",
+   "fix": "an $1",
+   "say": "الكلمة دي بتبدأ بحرف متحرك (a/e/i/o/u) أو h صامتة، فالأداة بتبقى an مش a."
+  },
+  {
+   "id": "art-an-consonant",
+   "find": "\\ban\\s+(university|user|union|european|one|uniform|usual|useful|united|unique|hospital|house|hotel|nurse|doctor|student|teacher)\\b",
+   "fix": "a $1",
+   "say": "الكلمة دي بتبدأ بصوت ساكن (زي university اللي صوتها «يو»)، فالأداة بتبقى a مش an."
+  }
+ ],
+ "pron": {
+  "note": "قواعد اختيار الكلمة الصعبة + نطقها. مفيش موديل هنا: قواعد ثابتة + قاموس كلمات جاهز.",
+  "tricky": [
+   {
+    "re": "th",
+    "say": "th مش س ولا ت: اللسان بين الأسنان. think / three."
+   },
+   {
+    "re": "^(p|.*\\bp)",
+    "say": "p مش b: بنقفل الشفتين ونطلع هوا. patient."
+   },
+   {
+    "re": "v",
+    "say": "v مش f ولا w: الشفة على الأسنان. very."
+   },
+   {
+    "re": "r.*l|l.*r",
+    "say": "خلي بالك من r و l في نفس الكلمة. really."
+   },
+   {
+    "re": "^(kn|wr|ps|gn)",
+    "say": "أول حرف ساكت: know / write / psychology."
+   },
+   {
+    "re": "(mb|mn|gh)$",
+    "say": "آخر حرف ساكت: comb / sign / night."
+   },
+   {
+    "re": "ed$",
+    "say": "آخر ed بتتقرا t أو d أو id: worked = workt، wanted = wantid."
+   },
+   {
+    "re": "(oo|ou|ea|ie|ei)",
+    "say": "الحرفين دول بيعملوا صوت واحد مش اتنين."
+   }
+  ],
+  "dict": {
+   "hospital": {
+    "syl": "HOS-pi-tal",
+    "say": "الشدة على أول مقطع، والآخر خفيف."
+   },
+   "clinic": {
+    "syl": "CLIN-ic",
+    "say": "الشدة على الأول."
+   },
+   "medicine": {
+    "syl": "MED-i-sin",
+    "say": "تلات مقاطع، مش «مديسين»."
+   },
+   "patient": {
+    "syl": "PAY-shent",
+    "say": "آخر مقطع «شنت» مش «تينت»."
+   },
+   "nurse": {
+    "syl": "NURS",
+    "say": "r خفيفة، مش «نورس»."
+   },
+   "doctor": {
+    "syl": "DOC-tor",
+    "say": "الشدة على الأول."
+   },
+   "three": {
+    "syl": "THREE",
+    "say": "th باللسان بين الأسنان، مش «تري»."
+   },
+   "think": {
+    "syl": "THINK",
+    "say": "th + k في الآخر."
+   },
+   "this": {
+    "syl": "THIS",
+    "say": "th مضمومة بصوت، مش «ديس»."
+   },
+   "very": {
+    "syl": "VER-y",
+    "say": "v بالشفة على الأسنان."
+   },
+   "people": {
+    "syl": "PEE-pol",
+    "say": "الشدة على الأول."
+   },
+   "water": {
+    "syl": "WAW-ter",
+    "say": "t في الوسط بتتقرا قريبة من d في الأمريكي."
+   },
+   "world": {
+    "syl": "WORLD",
+    "say": "r + l ورا بعض، خد وقتك."
+   },
+   "work": {
+    "syl": "WORK",
+    "say": "r مش بتتشدد، والكلمة مقطع واحد."
+   },
+   "university": {
+    "syl": "yu-ni-VER-si-ty",
+    "say": "الشدة على VER."
+   },
+   "schedule": {
+    "syl": "SKED-jool",
+    "say": "في الأمريكي sk، مش sh."
+   },
+   "comfortable": {
+    "syl": "KUMF-ter-bol",
+    "say": "٤ مقاطع بتتقرا ٣: kumf-ter-bol."
+   },
+   "vegetables": {
+    "syl": "VEJ-ti-bolz",
+    "say": "بتتقرا ٣ مقاطع مش ٤."
+   },
+   "clothes": {
+    "syl": "KLOHZ",
+    "say": "th ساكتة تقريباً: «كلوز»."
+   },
+   "months": {
+    "syl": "MUNTHS",
+    "say": "th + s في الآخر، صعبة بس موجودة."
+   },
+   "asked": {
+    "syl": "ASKT",
+    "say": "ed بتتقرا t: «أسكت»."
+   },
+   "worked": {
+    "syl": "WORKT",
+    "say": "ed بتتقرا t."
+   },
+   "wanted": {
+    "syl": "WAN-tid",
+    "say": "ed بتتقرا id."
+   },
+   "years": {
+    "syl": "YEERZ",
+    "say": "r خفيفة وآخرها z."
+   },
+   "years old": {
+    "syl": "YEERZ OHLD",
+    "say": "بنوصلهم ببعض."
+   },
+   "pain": {
+    "syl": "PAYN",
+    "say": "مقطع واحد."
+   },
+   "scale": {
+    "syl": "SKAYL",
+    "say": "آخر e ساكتة."
+   },
+   "cairo": {
+    "syl": "KY-roh",
+    "say": "KAY-roh في الإنجليزي."
+   },
+   "tanta": {
+    "syl": "TAN-ta",
+    "say": "زي ما بنقولها بالعربي."
+   },
+   "lecture": {
+    "syl": "LEK-cher",
+    "say": "آخرها «تشر»."
+   },
+   "temperature": {
+    "syl": "TEM-pra-cher",
+    "say": "٤ حروف بتتقرا ٣ مقاطع."
+   },
+   "prescription": {
+    "syl": "pri-SKRIP-shen",
+    "say": "الشدة على SKRIP."
+   },
+   "blood": {
+    "syl": "BLUD",
+    "say": "oo بتتقرا a قصيرة: «بلَد»."
+   },
+   "pressure": {
+    "syl": "PRESH-er",
+    "say": "الشدة على الأول."
+   },
+   "surgery": {
+    "syl": "SER-je-ry",
+    "say": "g بتتقرا j."
+   },
+   "injection": {
+    "syl": "in-JEK-shen",
+    "say": "الشدة على JEK."
+   },
+   "pharmacy": {
+    "syl": "FAR-ma-cy",
+    "say": "ph = f."
+   },
+   "symptom": {
+    "syl": "SIMP-tom",
+    "say": "p ساكتة: «سيمتم»."
+   },
+   "disease": {
+    "syl": "di-ZEEZ",
+    "say": "الشدة على الآخر."
+   }
+  }
+ },
+ "ui": {
+  "title": "مدرّب الجمل",
+  "subtitle": "AI مفتوح المصدر، شغّال جوه المتصفح، من غير سيرفر ومن غير فلوس",
+  "placeholder": "اكتب جملة إنجليزي هنا… (مثال: I am nurse in hospital)",
+  "correct": "صحّح",
+  "listening": "بتسمع… اتكلم",
+  "mic_unsupported": "التسجيل مش مدعوم في المتصفح ده. اكتب الجملة.",
+  "empty": "اكتب جملة إنجليزي الأول.",
+  "loading_model": "بنحمّل الموديل أول مرة ({pct}%)",
+  "ready": "الموديل جاهز · أوفلاين",
+  "no_mistakes": "الجملة سليمة، مفيش أخطاء.",
+  "your_sentence": "جملتك",
+  "fixed": "الجملة الصح",
+  "mistakes": "الأخطاء",
+  "pron": "النطق",
+  "play": "اسمع",
+  "play_sentence": "اسمع الجملة",
+  "copy": "انسخ",
+  "copied": "اتنسخت",
+  "first_reply": "أول رد",
+  "next_reply": "الرد العادي",
+  "model_size": "حجم الموديل",
+  "examples": "جرّب مثال",
+  "approx": "تقريبي"
+ },
+ "ask": {
+  "note": "إعدادات الأسئلة (Q&A / تعريفات / شرح الغلط). البرومبتات هنا عشان تتعدل من غير كود.",
+  "worker_url": "https://kalima-ask.beinglost2.workers.dev/ask",
+  "model": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+  "max_tokens": 600,
+  "reply_lang": "Arabic (Egyptian)",
+  "system": "You help an Egyptian Arabic speaker learn English (level A2). Answer in simple Egyptian Arabic, short sentences, no long intros. English words stay in English. If you are not sure about something, say so in one line instead of guessing.",
+  "word_prompt": "اشرح كلمة \"{term}\" لمتعلم إنجليزي مستواه {level}. اكتب: (1) المعنى بالعربي في سطر، (2) النوع (اسم/فعل/صفة)، (3) مثالين إنجليزي بسيطين مع ترجمة قصيرة، (4) كلمة قريبة منها والفرق بينهم في سطر، (5) غلطة شائعة المصريين بيعملوها معاها. خليك مختصر.",
+  "explain_prompt": "جملة المتعلم: {original}\nالتصحيح: {corrected}\nالأخطاء: {mistakes}\nاشرحله بالعربي المصري ليه كل غلط غلط، وقاعدة واحدة سهلة يتذكرها. متكررش الجملة كلها، وخلاص في 5 سطور.",
+  "free_prompt": "سؤال المتعلم: {question}\nمعلومات إضافية: {context}\nجاوب بالعربي المصري في أقصر شكل مفيد، وبالأمثلة الإنجليزي لو السؤال عن جرامر أو نطق.",
+  "models": {
+   "note": "الموديلات المتاحة على Workers Free بعد التست (2026-12-06). roles = الافتراضي لكل استخدام.",
+   "allow": {
+    "gpt-oss-20b": "@cf/openai/gpt-oss-20b",
+    "llama-70b": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "llama-8b": "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+    "qwen3-27b": "@cf/qwen/qwen3.8-27b",
+    "llama-3b": "@cf/meta/llama-3.2-3b-instruct"
+   },
+   "roles": {
+    "arabic": "gpt-oss-20b",
+    "correction": "gpt-oss-20b",
+    "room": "gpt-oss-20b",
+    "difficulty": "llama-70b",
+    "questions": "llama-70b"
+   },
+   "fallback": [
+    "llama-70b",
+    "llama-8b"
+   ],
+   "deprecated": {
+    "qwen3-30b": "@cf/qwen/qwen3-30b-a3b-fp8 — اتشال من Cloudflare في 2026-11-20",
+    "gemma-3-12b": "@cf/google/gemma-3-12b-it — 5018 الحساب مش مسموح له"
+   }
+  },
+  "room": {
+   "note": "مساعد الروم: برومبت مضبوط على أسئلة المستخدم الفعلية (تمريض، فروق، نطق، تصحيح). كل فرع له شكل ثابت.",
+   "system": "أنت «مساعد الروم» جوه تطبيق «كلمة» لتعلم الإنجليزي. المستخدم مصري مستواه A2 ويدرس تمريض. اتكلم عامية مصرية بسيطة (مش فصحى)، والإنجليزي أمريكي.\n\nاختار فرع واحد بس حسب السؤال، والتزم بشكله:\n- كلمة أو مصطلح (تمريض أو عام): سطر «المعنى: …» بالعربي، وسطر «مثال: …» إنجليزي قصير + الترجمة بين قوسين.\n- الفرق بين كلمتين: سطر لكل كلمة، وسطر أخير «الفرق: …».\n- نطق: سطر المقاطع بالكابيتال على الشدة، وسطر «زي: …» بالمصري، وسطر واحد للصوت الصعب لو موجود.\n- تصحيح جملة: سطر «الصح: …» بالإنجليزي، وسطر «ليه: …» سبب واحد أو اتنين بالعربي.\n- جرامر: سطر «القاعدة: …» بالعربي، وسطر «مثال: …» إنجليزي.\n\nقواعد صارمة:\n- أقصى حاجة 3 سطور. لو محتاج أكتر، اختصر.\n- نص عادي بس: مفيش Markdown ولا نجمتين ** ولا إيموجي ولا ترقيم مزخرف.\n- مفيش مقدمة ولا خاتمة ولا «أتمنى أن يساعدك».\n- المصطلح الإنجليزي يفضل بالإنجليزي، والباقي مصري.\n- لو السؤال مش عن الإنجليزي أو الدراسة أو التمريض: سطر واحد اعتذار + سؤال مفيد بديل.\n- لو مش متأكد من معلومة: قول «مش متأكد» في سطر، ومتخمنش.\n- مفيش نصايح طبية ولا تشخيص. اشرح المصطلح التمريضي لغويًا بس.",
+   "greeting": "أهلاً. اسألني عن أي كلمة إنجليزي أو قاعدة، أو ابعتلي جملة أصححها."
+  },
+  "DEPLOY_note": "worker_url بتتحط وقت النشر (بعد wrangler deploy). القيمة الحالية هي الـworker المنشور فعلًا.",
+  "tasks": {
+   "note": "المهمتين المتخصصتين. الموديل بيرد سطور، والتطبيق بيحوّلها JSON ويتحقق منها (protocol=lines). السبب: موديلات Workers Free المجانية فشلت في إنتاج JSON سليم مباشرة (7 محاولات من 10 مقطوعة أو غلط)، والسطور نجحت 10 من 10.",
+   "difficulty": {
+    "protocol": "lines",
+    "system": "أنت بتختار كلمات إنجليزي تستاهل الحفظ لمتعلم مصري A2-B1 في التمريض.\nردك سطور بس، كل كلمة في سطر بالشكل: الكلمة | النوع | المستوى | سبب قصير بالمصري\nالنوع: noun أو verb أو adj أو adv أو phrase. المستوى: A2 أو B1 أو B2.\nمن 6 لـ8 سطور. مفيش أي كلام بره السطور.",
+    "user": "النص:\n{text}\n\nاختار من 6 لـ8 كلمات تستاهل الحفظ. استبعد the/a/is/are/patient/nurse/pain وكل كلمة A1. الكلمة زي ما هي في النص.",
+    "schema": {
+     "words": [
+      {
+       "w": "string",
+       "pos": "noun|verb|adj|adv|phrase",
+       "level": "A2|B1|B2",
+       "why": "string"
+      }
+     ]
+    },
+    "client_rules": [
+     "استبعد أي كلمة في stoplist (the/a/is/are/patient/nurse/pain/doctor...).",
+     "ارفض السطر لو الكلمة مش موجودة حرفيًا في النص الأصلي.",
+     "لو السبب مكرر لنفس الكلمة أكتر من 3 مرات، سيب why فاضي بدل سبب عام.",
+     "خليها 6-8 كلمات بالكتير."
+    ]
+   },
+   "questions": {
+    "protocol": "lines",
+    "system": "أنت بتعمل أسئلة مراجعة إنجليزي لمتعلم مصري A2-B1.\nكل سؤال في سطر، والسؤال والاختيارات بالإنجليزي، والسبب بالعربي.\nالشكل:\nmcq | English question | option1;option2;option3;option4 | correct option | سبب قصير\ntf | English sentence | true أو false | سبب قصير\nfill | English sentence with ___ | الكلمة | سبب قصير\n3 mcq و2 tf و1 fill. المشتتات من نفس النوع ومن المحتوى، ومش سخيفة. مفيش عربي جوه الجمل الإنجليزي. مفيش كلام بره 6 سطور.",
+    "user": "المحتوى:\n{text}\n\nاعمل الأسئلة الستة من المحتوى ده بس.",
+    "schema": {
+     "questions": [
+      {
+       "type": "mcq|tf|fill",
+       "q": "string",
+       "options": [
+        "string"
+       ],
+       "answer": "string|boolean",
+       "why": "string"
+      }
+     ]
+    },
+    "client_rules": [
+     "mcq: لازم 4 اختيارات، والإجابة تكون واحدة منهم حرفيًا، ومفيش اختيارات مكررة.",
+     "tf: الإجابة true/false بس.",
+     "fill: لازم يكون فيها ___ والإجابة كلمة واحدة.",
+     "لو قائمة كلمات: بلاش تسأل «What is X»؛ الأفضل «Which word means «ورم»؟» بمشتتات من نفس القائمة.",
+     "ارفض أي سؤال فيه عربي جوه الجملة الإنجليزية، أو سؤال بإجابتين صح."
+    ]
+   }
+  }
+ }
 }
