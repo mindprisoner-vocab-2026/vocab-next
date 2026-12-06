@@ -5,7 +5,7 @@
 // وكاش وتسجيل أي بيلد تاني على نفس الدومين (زي /prev/ اللي اسمه prev-*)، وبياخد بيانات المستخدم في مكانها.
 (function () {
   var fresh = /[?&]fresh=/.test(location.search);
-  if (fresh) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* مش مشكلة */ } }
+  if (fresh) { try { var q0 = new URLSearchParams(location.search); q0.delete('fresh'); var qs = q0.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { /* مش مشكلة */ } }
   var btn = document.getElementById('hard-refresh');
   if (!btn) return;
   var SCOPE = new URL('./', location.href).href; // نطاق البيلد ده بالظبط
@@ -13,7 +13,9 @@
   var mineCache = function (k) { return /^next-/.test(k); };
   function go() {
     var u = new URL('./', location.href);
-    u.searchParams.set('fresh', String(Date.now()));
+    var keep = new URLSearchParams(location.search); keep.delete('fresh'); // ?app=1 وأي باراميتر تاني بيفضل زي ما هو
+    keep.set('fresh', String(Date.now()));
+    u.search = keep.toString();
     u.hash = location.hash || '';
     location.replace(u.toString());
   }
