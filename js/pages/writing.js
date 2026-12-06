@@ -24,7 +24,10 @@ export function render(host, ctx) {
   const go = h('button', { class: 'btn primary' }, T('wr.go', 'صحّح'));
   const mic = h('button', { class: 'btn' }, '🎤');
   const status = h('p', { class: 'muted small' }, T('wr.loading', 'بنحمّل المصحّح أول مرة…'));
+  // أول مرة بس: نقول للمستخدم إن التنزيل مرة واحدة، وقد إيه فاضل، وإن باقي التطبيق شغال عادي.
+  const loadLine = h('p', { class: 'muted small' }, T('wr.first_time', 'أول مرة بياخد شوية دقايق (تنزيل مرة واحدة)، بعدها بيفضل على جهازك. باقي التطبيق شغال عادي وهو بينزّل.'));
   const out = h('div', { class: 'col gap' });
+  let ready = false;
   const examples = h('div', { class: 'row wrap gap' }, ...EXAMPLES.map((s) => h('button', { class: 'btn small', onclick: () => { input.value = s; input.focus(); } }, s.slice(0, 34) + '…')));
 
   host.append(h('div', { class: 'col gap' },
@@ -33,18 +36,40 @@ export function render(host, ctx) {
     input,
     h('div', { class: 'row gap' }, go, mic),
     status,
+    loadLine,
     examples,
     out,
   ));
 
   // المصحّح بيتحمّل في الخلفية أول ما الصفحة تفتح
-  if (!coach) coach = createGrammarCoach({ onProgress: (pct) => { status.textContent = T('wr.loading_pct', 'بنحمّل المصحّح ({pct}%)').replace('{pct}', pct); } });
-  coach.ready.then(() => { status.textContent = T('wr.ready', 'المصحّح جاهز · أوفلاين'); go.disabled = false; })
-    .catch((e) => { status.replaceChildren(notice(T('wr.load_fail', 'المصحّح مشتغلش: ') + e.message, 'error')); });
+  let dlStart = 0, lastPct = 0;
+  const fmtLeft = (pct) => {
+    const elapsed = Date.now() - dlStart;
+    if (!pct || elapsed < 4000) return '';
+    const remMs = (elapsed / pct) * (100 - pct);
+    const mins = Math.round(remMs / 60000);
+    return mins >= 1 ? T('wr.dl_left', 'فاضل حوالي {m} دقيقة').replace('{m}', num(mins)) : T('wr.dl_soon', 'فاضل أقل من دقيقة');
+  };
+  if (!coach) coach = createGrammarCoach({
+    onProgress: (pct) => {
+      const p = Math.max(0, Math.min(100, Math.round(pct || 0)));
+      if (p < lastPct) dlStart = Date.now(); // ملف جديد بيبدأ من الصفر
+      if (!dlStart) dlStart = Date.now();
+      lastPct = p;
+      const left = fmtLeft(p);
+      status.textContent = T('wr.loading_pct', 'بنحمّل المصحّح ({pct}%)').replace('{pct}', num(p)) + (left ? ' · ' + left : '');
+    },
+  });
+  coach.ready.then(() => {
+    status.textContent = T('wr.ready', 'المصحّح جاهز · أوفلاين');
+    loadLine.hidden = true;
+    ready = true;
+  }).catch((e) => { status.replaceChildren(notice(T('wr.load_fail', 'المصحّح مشتغلش: ') + e.message, 'error')); });
 
   go.onclick = async () => {
     const text = input.value.trim();
     if (!text) return;
+    if (!ready) { toast(T('wr.not_ready', 'المصحّح لسه بينزّل، ثانية واحدة…')); return; }
     go.disabled = true;
     try {
       const res = await coach.correct(text);
