@@ -1806,4 +1806,11 @@ export default {
   "ap.my_full": "Cinq thèmes enregistrés — supprime-en un d'abord",
   "tts.cooldown": "L'audio n'est pas disponible pour le moment — le service est saturé. Réessaie dans un instant.",
   "tts.unavailable": "Impossible de charger l'audio pour le moment. Réessaie.",
+
+  "rm.read_me": "Lis-moi",
+  "rm.read_together": "Lire ensemble",
+  "rm.read_mine": "Lis à voix haute",
+  "rm.read_stop": "Arrêter la lecture",
+  "rm.read_unsupported": "Ton navigateur ne prend pas en charge la lecture à voix haute",
+  "rm.read_empty": "Ouvre d’abord un document",
 };
