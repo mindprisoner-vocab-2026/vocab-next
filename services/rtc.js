@@ -45,6 +45,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
   const topic = channelOf(room, roomKey);
   const ws = new WebSocket(url.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + key + '&vsn=1.0.0');
   const peers = new Map(); // userId -> { pc, stream, audio, ready }
+  const pendingIce = new Map(); // userId -> مرشحين وصلوا قبل ما الطرف يتعرف عليه، عشان ما يضيعوش
   const remote = new Map(); // userId -> { name }
   let ref = 0;
   let joinRef = null; // رقم طلب الدخول نفسه — مش رقم ثابت، أي رسالة قبله بتغيّر الترقيم
@@ -94,9 +95,17 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     signal(id, { t: 'offer', sdp: rec.pc.localDescription });
   }
 
+  // المرشحين بيوصلوا قبل ما setRemoteDescription تتنفذ؛ لازم نستناهم ونفرغهم بعدها
+  async function flushIce(id, rec) {
+    const list = pendingIce.get(id) || [];
+    pendingIce.delete(id);
+    for (const c of list) { try { await rec.pc.addIceCandidate(c); } catch { /* مرشح قديم */ } }
+  }
+
   async function answer(id, sdp) {
     const rec = peers.get(id) || makePeer(id);
     await rec.pc.setRemoteDescription(sdp);
+    await flushIce(id, rec);
     const a = await rec.pc.createAnswer();
     await rec.pc.setLocalDescription(a);
     signal(id, { t: 'answer', sdp: rec.pc.localDescription });
@@ -112,10 +121,11 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
         if (!remote.has(p.from) || (p.name && remote.get(p.from).name !== p.name)) { remote.set(p.from, { name: p.name || (remote.get(p.from) || {}).name || '', at: (remote.get(p.from) || {}).at || Date.now() }); peersOut(); }
       } else if (p.t === 'answer') {
         const rec = peers.get(p.from);
-        if (rec) await rec.pc.setRemoteDescription(p.sdp);
+        if (rec) { await rec.pc.setRemoteDescription(p.sdp); await flushIce(p.from, rec); }
       } else if (p.t === 'ice') {
         const rec = peers.get(p.from);
-        if (rec) { try { await rec.pc.addIceCandidate(p.cand); } catch { /* مرشح قديم */ } }
+        if (rec && rec.pc.remoteDescription) { try { await rec.pc.addIceCandidate(p.cand); } catch { /* مرشح قديم */ } }
+        else { if (!pendingIce.has(p.from)) pendingIce.set(p.from, []); pendingIce.get(p.from).push(p.cand); }
       }
     } catch (e) { status('error', (e && e.message) || 'signal'); }
   }
