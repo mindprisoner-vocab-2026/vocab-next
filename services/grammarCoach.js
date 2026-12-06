@@ -145,18 +145,122 @@ export function guardCorrection(originalText, correctedText) {
   return { ops: clean, corrected: joined || correctedText };
 }
 
+/* ------------------- شرح مطابق للتغيير الفعلي (مش قواعد عشوائية) ------------------- */
+// الفعل الماضي لكل فعل شائع، عشان نعرف إذا كان التغيير تصريف للماضي ولا حاجة تانية.
+const PAST_OF = new Map(Object.entries({
+  go: 'went', see: 'saw', have: 'had', take: 'took', make: 'made', get: 'got', come: 'came', eat: 'ate',
+  say: 'said', know: 'knew', do: 'did', give: 'gave', find: 'found', tell: 'told', think: 'thought', buy: 'bought',
+  bring: 'brought', begin: 'began', write: 'wrote', speak: 'spoke', run: 'ran', drink: 'drank', feel: 'felt',
+  leave: 'left', meet: 'met', pay: 'paid', sit: 'sat', sleep: 'slept', stand: 'stood', teach: 'taught',
+  understand: 'understood', wear: 'wore', win: 'won', send: 'sent', build: 'built', catch: 'caught',
+  choose: 'chose', drive: 'drove', fall: 'fell', fight: 'fought', fly: 'flew', forget: 'forgot', hear: 'heard',
+  hold: 'held', keep: 'kept', lead: 'led', lose: 'lost', mean: 'meant', rise: 'rose', sell: 'sold',
+  spend: 'spent', swim: 'swam', throw: 'threw', wake: 'woke', is: 'was', are: 'were', am: 'was',
+}));
+// أفعال صيغة الماضي فيها زي الأساسي، فمش ينفع نعتبرها غلط لما نلاقيها في جملة ماضية.
+const SAME_PAST = new Set(['read', 'put', 'cut', 'hit', 'let', 'set', 'cost', 'shut', 'hurt', 'spread', 'bet', 'quit', 'burst', 'cast', 'fit', 'find']);
+const PAST_RE = /\b(yesterday|ago|last\s+[a-z]+|in\s+(19|20)\d{2}|when\s+i\s+was)\b/i;
+const HAS_3RD = new Map(Object.entries({ have: 'has', do: 'does', go: 'goes', be: 'is', was: 'is' }));
+const isPastOf = (a, b) => PAST_OF.get(a) === b || b === a + 'ed' || b === a + 'd' || (a.endsWith('y') && b === a.slice(0, -1) + 'ied');
+
+// نوع التغيير الحقيقي: هو ده اللي بيحدد الشرح، مش أي قاعدة في الكونفيج.
+export function changeKind(block, sentence) {
+  const w = block.wrong.map(norm), r = block.right.map(norm);
+  const past = PAST_RE.test(String(sentence || ''));
+  if (w.length === 1 && r.length === 1) {
+    const a = w[0], b = r[0];
+    if (a === b) return 'word';
+    if (a === "don't" && b === "doesn't") return 'agree3';
+    if (HAS_3RD.get(a) === b) return 'agree3';
+    // الفعل بياخد s (she works) — لكن الاسم بيتجمع (two books)
+    if (b === a + 's' || b === a + 'es' || (a.endsWith('y') && b === a.slice(0, -1) + 'ies')) return past || !BASE_VERBS.has(a) ? 'plural' : 'agree3';
+    if (isPastOf(a, b)) return 'past';
+    if (PAST_OF.has(b) && (a === b + 's' || a === b + 'es' || a.endsWith('ing'))) return 'present';
+    if (b === a + 'ing' || (a.endsWith('e') && b === a.slice(0, -1) + 'ing') || (a.length > 2 && b === a + a.slice(-1) + 'ing')) return 'ing';
+    if (PREPS.has(a) || PREPS.has(b)) return 'prep';
+    if (ARTICLES.has(a) || ARTICLES.has(b)) return 'article';
+    if (lev(a, b) <= 2 && a[0] === b[0]) return 'spelling';
+    return 'word';
+  }
+  if (w.length && r.length && w.join(' ') === r.slice().reverse().join(' ')) return 'wordorder';
+  if (r.length && r.every((x) => ARTICLES.has(x))) return 'article';
+  if (w.length && w.every((x) => ARTICLES.has(x))) return 'article';
+  if (r.length === w.length && r.every((x, k) => isPastOf(w[k], x))) return 'past';
+  if (r.length === w.length && r.every((x, k) => x === w[k] + 's' || x === w[k] + 'es')) return past || !w.every((x) => BASE_VERBS.has(x)) ? 'plural' : 'agree3';
+  return 'word';
+}
+
+const EXPLAIN = {
+  agree3: (w, r) => `الفاعل مفرد غايب (he / she / it)، فالفعل بياخد s: ${w} → ${r}.`,
+  past: (w, r) => `الكلام عن حاجة حصلت في الماضي، والفعل بيتصرف للماضي: ${w} → ${r}.`,
+  present: (w, r) => `الكلام في المضارع، فالفعل بيرجع لصيغته الأساسية: ${w} → ${r}.`,
+  ing: (w, r) => `بعد فعل زي like / enjoy / finish الفعل اللي بعده بياخد -ing: ${w} → ${r}.`,
+  plural: (w, r) => `الاسم بعد كلمة بتدل على الجمع بيتجمع: ${w} → ${r}.`,
+  prep: (w, r) => `حرف الجر المناسب للفعل هنا: ${w} → ${r}.`,
+  article: (w, r) => `أداة التعريف أو التنكير مش مظبوطة: ${w} → ${r}.`,
+  spelling: (w, r) => `إملاء: ${w} → ${r}.`,
+  wordorder: (w, r) => `ترتيب الكلمات مش مظبوط: ${w} → ${r}.`,
+  verbform: (w, r) => `صيغة الفعل مش مظبوطة بعد اللي قبله: ${w} → ${r}.`,
+  word: (w, r) => `الكلمة الأنسب في المكان ده: ${w} → ${r}.`,
+};
+// شرح مايتقالش لو مش مطابق لنوع التغيير اللي حصل فعلًا.
+const CONTRADICTS = {
+  past: /(المضارع|بياخد\s*s|s\s*في\s*المضارع|حاضر)/,
+  present: /(الماضي|بيتصرف\s*للماضي)/,
+  agree3: /(الماضي|بيتصرف\s*للماضي)/,
+  ing: /(الماضي|بياخد\s*s\b)/,
+  plural: /(الماضي|المضارع)/,
+};
+// الشرح بيتقبل بس لو بيتكلم عن نفس نوع التغيير (مش أي قاعدة تانية).
+const POSITIVE = {
+  past: /الماضي/, present: /المضارع/, agree3: /(بياخد\s*s|المضارع|الفاعل|مطابق)/,
+  ing: /(-?ing|بعد فعل)/, plural: /(الجمع|بيتجمع)/, prep: /حرف الجر/, article: /أداة/,
+  spelling: /إملاء/, wordorder: /ترتيب/, verbform: /(صيغة الفعل|ing)/, word: /./,
+};
+const saysKind = (say, kind) => { const re = POSITIVE[kind]; return !re || re.test(String(say || '')); };
+const KIND2TYPE = { agree3: 'agree', past: 'tense', present: 'tense', ing: 'verbform', plural: 'plural', prep: 'prep', article: 'article', spelling: 'spelling', wordorder: 'wordorder', verbform: 'verbform', word: 'word' };
+export const sayFits = (say, kind) => { const re = CONTRADICTS[kind]; return !re || !re.test(String(say || '')); };
+
+// أخطاء لسه في الجملة المصححة: بنقولها بصراحة بدل ما نقول «التصحيح كامل».
+export function findLeftovers(corrected) {
+  const toks = words(corrected);
+  const out = [];
+  const past = PAST_RE.test(String(corrected || ''));
+  for (let i = 1; i < toks.length; i++) {
+    const w = norm(toks[i]);
+    if (!past || !BASE_VERBS.has(w) || SAME_PAST.has(w) || TIME_WORDS.has(w)) continue;
+    if (/ing$/.test(w) || PAST_OF.has(w)) continue; // مصدر بـ-ing أو صيغة ماضي تانية
+    const prev = norm(toks[i - 1]);
+    if (prev === 'to' || prev === 'and' || prev === 'i' || prev === 'we' || prev === 'they' || prev === 'he' || prev === 'she' || prev === 'you') out.push({ kind: 'past', word: toks[i] });
+  }
+  for (let i = 0; i < toks.length - 1; i++) {
+    const w = norm(toks[i]);
+    if (w !== 'many' && w !== 'several' && w !== 'few' && w !== 'two' && w !== 'three') continue;
+    const n = norm(toks[i + 1]);
+    if (n && !n.endsWith('s') && !/^(much|more|of|people|children|men|women|feet|teeth|money|time|water|food|information|advice)$/.test(n)) out.push({ kind: 'plural', word: toks[i + 1] });
+  }
+  const seen = new Set();
+  return out.filter((x) => { const k = x.kind + x.word; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
 export function buildResult(originalText, correctedText, config) {
   const g = guardCorrection(originalText, correctedText);
   const ops = g.ops;
   const blocks = applyRules(editBlocks(ops), originalText, config);
   const mistakes = blocks.map((b) => {
+    const kind = changeKind(b, originalText);
     const type = classify(b);
     const wrong = b.wrong.join(' ') || '(ناقص)';
     const right = b.right.join(' ') || '(زيادة)';
-    const tpl = ((config && config.types) || {})[type] || '';
-    return { type, wrong, right, say: b.say || tpl.replace('{wrong}', wrong).replace('{right}', right), ruleId: b.ruleId || null, before: b.before || '', after: b.after || '' };
+    const tpl = ((config && config.types) || {})[KIND2TYPE[kind] || type] || '';
+    const cfgSay = tpl.replace('{wrong}', wrong).replace('{right}', right);
+    let say = '';
+    if (b.say && sayFits(b.say, kind) && saysKind(b.say, kind)) say = b.say;
+    if (!say && cfgSay && sayFits(cfgSay, kind) && saysKind(cfgSay, kind)) say = cfgSay;
+    if (!say) say = (EXPLAIN[kind] || EXPLAIN.word)(wrong, right); // غير كده: تسمية قاعدة عامة صح
+    return { kind, type, wrong, right, say, ruleId: b.ruleId || null, before: b.before || '', after: b.after || '' };
   });
-  return { corrected: g.corrected, ops, mistakes };
+  return { corrected: g.corrected, ops, mistakes, leftover: findLeftovers(g.corrected) };
 }
 
 /* ------------------------------- pronunciation ------------------------------- */
