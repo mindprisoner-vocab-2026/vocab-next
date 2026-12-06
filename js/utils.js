@@ -84,3 +84,12 @@ export const dedupeGloss = (s) => {
   }
   return out.length ? out.join('، ') : t;
 };
+
+// أي طلب شبكة ممكن يعلّق من غير ما يرجع خطأ. بنقصّه بعد مدة عشان الشاشة ما تفضلش فاضية.
+export function withTimeout(p, ms = 10000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { const e = new Error('net.timeout'); e.code = 'timeout'; reject(e); }, ms);
+    Promise.resolve(p).then((v) => { clearTimeout(timer); resolve(v); }, (e) => { clearTimeout(timer); reject(e); });
+  });
+}
+export const isTimeout = (e) => !!e && (e.code === 'timeout' || e.message === 'net.timeout');
