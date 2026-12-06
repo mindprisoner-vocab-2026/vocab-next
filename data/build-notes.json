@@ -1,15 +1,7 @@
 {
- "v": "next-22142233",
+ "v": "next-22142234",
  "items": {
-  "ar": [
-   "صفحة البداية بقت تاخد ألوان الثيم، مش نص أبيض على كروت بيضا.",
-   "زر «افتح التطبيق» بقى مقروء في الوضع الغامق.",
-   "«تحديث كامل» بقى بيحافظ على رابط التطبيق (?app=1) بدل ما يسيبه."
-  ],
-  "en": [
-   "The start page takes the theme colours now, instead of white text on white cards.",
-   "The «Open the app» button is readable in dark mode.",
-   "Full refresh keeps the app link (?app=1) instead of dropping it."
-  ]
+  "ar": [],
+  "en": []
  }
 }
