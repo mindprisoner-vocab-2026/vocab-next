@@ -56,7 +56,9 @@ export function render(host, ctx) {
     onProgress: (pct) => {
       const p = Math.max(0, Math.min(100, Math.round(pct || 0)));
       maxPct = Math.max(maxPct, p);
-      status.textContent = T('wr.loading_pct', 'بنحمّل المصحّح ({pct}%)').replace('{pct}', num(p)) + ' · ' + fmtLeft();
+      if (p >= 100) status.textContent = T('wr.ready_line', 'المصحّح جاهز');
+      else if (p >= 96) status.textContent = T('wr.init', 'بنجهّز المصحّح… (التنزيل خلص)');
+      else status.textContent = T('wr.loading_pct', 'بنحمّل المصحّح ({pct}%)').replace('{pct}', num(p)) + ' · ' + fmtLeft();
     },
   });
   coach.ready.then(() => {
@@ -122,7 +124,7 @@ function paint(out, original, res, config) {
   }
   const aiBox = h('div', { class: 'card', hidden: true });
   box.append(h('div', { class: 'row gap small' },
-    h('button', {
+    ...(r.mistakes.length ? [    h('button', {
       class: 'btn small',
       onclick: async (e) => {
         const btn = e.currentTarget;
@@ -138,7 +140,7 @@ function paint(out, original, res, config) {
           aiBox.replaceChildren(notice(T('wr.ask_fail', 'الأسئلة مش متاحة دلوقتي: ') + err.message, 'error'));
         } finally { btn.disabled = false; }
       },
-    }, T('wr.explain', 'اشرحلي الغلط')),
+    }, T('wr.explain', 'اشرحلي الغلط'))] : []),
     h('button', { class: 'btn small', onclick: () => speak(fixed) }, T('wr.play_sentence', 'اسمع الجملة')),
     h('button', { class: 'btn small', onclick: () => navigator.clipboard?.writeText(fixed).then(() => toast(T('wr.copied', 'اتنسخت'))) }, T('wr.copy', 'انسخ')),
     h('span', { class: 'muted' }, `${T('wr.time', 'الوقت')}: ${num((res.wallMs / 1000).toFixed(2)).replace('.', '٫')} ${T('wr.sec', 'ث')}`),
