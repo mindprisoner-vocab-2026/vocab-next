@@ -258,5 +258,70 @@ boot();
 window.__purge = () => import('./store.js').then((s) => s.purgeSensitive());
 window.__purge().catch(() => {});
 import('./store.js').then((s) => s.purgeExternalImages()).catch(() => {});
+// ---- ملف أو نص جاي من برّه التطبيق: «شارك إلى كلمة» (POST -> كاش) أو «افتح بـ» (launchQueue) ----
+// لو المتصفح مش بيدعمهم، مفيش أي حاجة بتحصل ومفيش كسر.
+function __waitFor(fn, ms = 8000) {
+  return new Promise((res) => {
+    const t0 = Date.now();
+    const tick = () => {
+      let v = null; try { v = fn(); } catch { /* ignore */ }
+      if (v) return res(v);
+      if (Date.now() - t0 > ms) return res(null);
+      setTimeout(tick, 120);
+    };
+    tick();
+  });
+}
+async function __readShared(id) {
+  try {
+    const c = await caches.open('kalima-share-1');
+    const r = await c.match('/__share/' + id + '/list.json');
+    if (!r) return [];
+    const list = await r.json();
+    const out = [];
+    for (const it of list) {
+      const res = await c.match('/__share/' + id + '/' + it.i);
+      if (!res) continue;
+      const blob = await res.blob();
+      out.push(new File([blob], it.name || ('file' + it.i), { type: it.type || blob.type || '' }));
+    }
+    return out;
+  } catch { return []; }
+}
+async function __openIncoming(files, text) {
+  if (!location.hash.startsWith('#/scan')) location.hash = '#/scan';
+  if (files && files.length) {
+    const open = await __waitFor(() => window.__kalimaOpenFile);
+    if (open) { open(files[0]); return true; }
+    return false;
+  }
+  if (text) {
+    const fill = await __waitFor(() => window.__kalimaFillText);
+    if (fill) { fill(text); return true; }
+  }
+  return false;
+}
+async function __handleIncoming() {
+  const q = new URLSearchParams(location.search);
+  const id = q.get('shared');
+  const text = [q.get('text') || '', q.get('url') || ''].filter(Boolean).join('\n');
+  if (!id && !text) return;
+  // شيل البارامترات من العنوان بعد ما نقراها، عشان الريفريش ما يفتحش المستند تاني.
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch { /* ignore */ }
+  const files = id ? await __readShared(id) : [];
+  await __openIncoming(files, text);
+}
+__handleIncoming().catch(() => {});
+// «افتح بـ»: كروم بيدي الملفات من هنا (متصفحات تانية مش بتعرف الحاجة دي، فبنسيبها).
+if ('launchQueue' in window && window.launchQueue && window.launchQueue.setConsumer) {
+  try {
+    window.launchQueue.setConsumer(async (params) => {
+      const list = [];
+      for (const fh of (params && params.files) || []) { try { list.push(await fh.getFile()); } catch { /* ignore */ } }
+      if (list.length) await __openIncoming(list, '');
+    });
+  } catch { /* ignore */ }
+}
+
 // تنضيف جمل السياق المحفوظة مرة واحدة (فك HTML entities + شيل الفاضي والمكرر)
 import('./services/cleanData.js').then((m) => m.cleanDataOnce()).catch(() => {});
