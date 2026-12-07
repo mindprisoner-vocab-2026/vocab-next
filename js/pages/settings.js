@@ -32,24 +32,9 @@ function busyRow() {
 
 // ---- حفظ البيانات: حزمة الكلمات على الجهاز (اختياري) + نسبة FrequencyWords ----
 function dataSavingCard() {
-  const out = h('p', { class: 'muted small', role: 'status' }, t('st.pack_off'));
-  const core = h('button', { class: 'btn primary', type: 'button' }, t('st.pack_core_dl'));
-  const big = h('button', { class: 'btn', type: 'button' }, t('st.pack_big_dl'));
-  const show = (n) => { out.textContent = n ? t('st.pack_on', { n: arNum(n) }) : t('st.pack_off'); };
-  const load = async (path, key) => {
-    core.disabled = true; big.disabled = true; out.textContent = t('st.pack_working');
-    try {
-      const r = await fetch(path, { cache: 'force-cache' }); if (!r.ok) throw new Error('http');
-      const d = await r.json(); const words = (d.words || []).length;
-      if (!words) throw new Error('empty');
-      await kvSet(key, { words, at: Date.now(), src: d.src || '', lic: d.lic || '' });
-      show(words); toast(t('st.pack_done', { n: arNum(words) }), 'success');
-    } catch { out.textContent = t('st.pack_fail'); }
-    core.disabled = false; big.disabled = false;
-  };
-  core.addEventListener('click', () => load('data/packs/core-2000.json', 'pack:core'));
-  big.addEventListener('click', () => load('data/packs/big-20k.json', 'pack:big'));
-  kvGet('pack:big').then((v) => { if (v?.words) show(v.words); else kvGet('pack:core').then((c) => show(c?.words || 0)); }).catch(() => {});
+  // الحزم بقت في قسم «تنزيل أوفلاين» — مفيش طريقة تنزيل تانية لنفس الحاجة.
+  const packsBtn = h('button', { class: 'btn', type: 'button', onclick: () => { const s = document.getElementById('offline-card'); if (s) { s.scrollIntoView({ block: 'center', behavior: 'smooth' }); s.style.outline = '2px solid currentColor'; setTimeout(() => { s.style.outline = ''; }, 1600); } } }, 'تنزيل الحزم من قسم «تنزيل أوفلاين»');
+  const out = h('p', { class: 'muted small', role: 'status' }, '');
   // وضعين + أربع مفاتيح بتقفل الطلبات فعلًا، وتحتها سطر بيقول اللي اتمنع النهاردة بالأرقام.
   const modeBtns = [['normal', 'st.ds_normal'], ['saver', 'st.ds_saver']].map(([v, k]) => h('button', { class: 'btn', type: 'button', role: 'radio', 'aria-checked': 'false', onclick: async () => { await setSaver({ mode: v }); draw(); toast(t('st.ds_saved'), 'success', 1200); } }, t(k)));
   const swHost = h('div', { class: 'col gap', style: 'display:grid;gap:10px;margin-top:.6rem' });
@@ -82,7 +67,7 @@ function dataSavingCard() {
     h('p', { class: 'muted small' }, t('st.data_lead')),
     h('div', { class: 'row gap wrap', role: 'radiogroup', 'aria-label': t('st.ds_mode') }, modeBtns),
     hint, swHost, nowLine,
-    h('div', { class: 'row gap wrap', style: 'margin-top:.8rem' }, core, big),
+    h('div', { class: 'row gap wrap', style: 'margin-top:.8rem' }, packsBtn),
     out,
     h('p', { class: 'muted small' }, t('st.attr')));
 }
@@ -102,7 +87,7 @@ function buildLine() {
 }
 
 function offlineCard() {
-  const box = h('section', { class: 'card' }, h('h2', {}, 'تنزيل أوفلاين'));
+  const box = h('section', { class: 'card', id: 'offline-card' }, h('h2', {}, 'تنزيل أوفلاين'));
   const host = h('div', {}, h('p', { class: 'muted small' }, 'بنحسب…'));
   box.append(host);
   import('../../services/offlinePrefs.js').then(async (op) => {
