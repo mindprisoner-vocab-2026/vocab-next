@@ -1832,6 +1832,7 @@ export default {
   "wr.time": "الوقت",
   "wr.sec": "ث",
   "wr.thinking": "بيفكر…",
+  "wr.busy": "بيصحّح…",
   "wr.explain": "اشرحلي الغلط",
   "wr.ask_fail": "الأسئلة مش متاحة دلوقتي: ",
   "wr.mic": "اتكلم",
