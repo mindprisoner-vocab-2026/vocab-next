@@ -713,6 +713,8 @@ export default {
   "scan.no_words": "مفيش كلمات في النص ده.",
   "scan.read_aloud": "اقرأ بصوتك",
   "doc.read": "اقرا لي",
+  "doc.read_device": "صوت الجهاز",
+  "doc.read_device_hint": "يقرا بصوت الموبايل نفسه — أسرع ومفيش تحميل صوت.",
   "doc.pause": "وقّف مؤقتًا",
   "doc.resume": "كمّل",
   "doc.stop": "اقفل القراية",
