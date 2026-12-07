@@ -78,6 +78,9 @@ function deviceSpeak(text, lang, st) {
 }
 
 async function speakSeg(seg, st) {
+  // صوت الجهاز الأول: مفيش تحميل ملفات صوت خالص. البعيد احتياطي لو مفيش صوت مناسب للغة.
+  const dev = await deviceSpeak(seg.text, seg.lang, st);
+  if (dev === 'ok' || dev === 'stopped') return dev;
   if (remoteLang(seg.lang)) {
     const src = await remoteSrc(seg.lang, seg.text);
     if (st.stopped) return 'stopped';
@@ -85,9 +88,9 @@ async function speakSeg(seg, st) {
       const r = await playClip(src, st);
       if (r === 'ok' || r === 'stopped') return r;
     }
-    // المقطع مجاش (زحمة/أوفلاين): صوت الجهاز احتياطي.
+    // المقطع مجاش (زحمة/أوفلاين): نرجّع نتيجة صوت الجهاز.
   }
-  return deviceSpeak(seg.text, seg.lang, st);
+  return dev;
 }
 
 async function waitResume(st) { while (st.paused && !st.stopped) await sleep(120); }
