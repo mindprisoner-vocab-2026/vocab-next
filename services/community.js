@@ -350,6 +350,7 @@ export const emailSessionEmail = () => load()?.email || '';
 export async function createProfileForSession(username, display) {
   username = String(username).toLowerCase().trim(); if (!validUsername(username)) throw new Error('bad_username');
   const s = load(); if (!s) throw new Error('not signed in');
-  await rest('POST', 'profiles', { id: s.user_id, username, display_name: (display || username).slice(0, 40) });
+  // نفس قرار التسجيل: الحساب الجديد بيبدأ خاص افتراضيًا، على أي مسار (جوجل/إيميل/اسم مستخدم).
+  await rest('POST', 'profiles', { id: s.user_id, username, display_name: (display || username).slice(0, 40), is_private: true });
   save({ ...s, username });
 }
