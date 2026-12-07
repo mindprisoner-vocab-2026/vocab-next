@@ -86,6 +86,15 @@ function run() {
   if (watch) { clearInterval(watch); watch = null; }
   if (bar) bar.querySelector('.upd-go').disabled = true;
   let done = false;
+  // مسح كامل: لو السيرفس وركر الجديد ما اشتغلش، بنمسح كاش النسخ ونلغي التسجيل ونعمل reload،
+  // عشان الزرار يبدّل البيلد فعلاً بدل ما يفضل يدور على نفس النسخة.
+  const hardReset = async () => {
+    if (done) return; done = true;
+    try { const ks = await caches.keys(); await Promise.all(ks.filter((k) => k.startsWith('next-')).map((k) => caches.delete(k))); } catch { /* ignore */ }
+    try { if (reg) await reg.unregister(); } catch { /* ignore */ }
+    try { sessionStorage.setItem('kalima:upd-reloaded', '1'); } catch { /* ignore */ }
+    location.reload();
+  };
   const go = () => { if (done) return; done = true; try { sessionStorage.setItem('kalima:upd-reloaded', '1'); } catch { /* ignore */ } location.reload(); };
   try { navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(go, 150)); } catch { /* ignore */ }
   let sent = false, ticks = 0;
@@ -95,7 +104,7 @@ function run() {
     const w = reg && reg.waiting;
     if (w && !sent) { sent = true; try { w.postMessage({ type: 'SKIP_WAITING' }); } catch { /* ignore */ } }
     if (!w && !sent && reg && ticks % 3 === 0) reg.update().catch(() => {}); // لسه بيتثبت: بنسأل تاني
-    if (ticks >= 30) { go(); return; } // ١٢ ثانية وبعدها reload واحد على أي حال
+    if (ticks >= 30) { hardReset(); return; } // ١٢ ثانية وبعدها مسح كامل وreload
     setTimeout(tick, 400);
   };
   tick();
