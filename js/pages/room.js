@@ -122,6 +122,19 @@ export async function render(host, { params }) {
     // ---------- شبكة المشاركين ----------
     const stage = h('div', { class: 'room-stage' });
     const statusLine = h('p', { class: 'room-status', role: 'status' }, t('rm.s_connecting'));
+    // الحالة بتتحسب من حالة الاتصال الحقيقية (connectionState) مش من وجود اليوزر في الغرفة.
+    let curStatus = 'connecting';
+    const paintStatus = () => {
+      const connected = lastPeers.some((p) => p.state === 'connected');
+      const weak = lastPeers.some((p) => p.state === 'disconnected' || p.state === 'failed');
+      statusLine.textContent = curStatus === 'denied' ? t('rm.s_denied')
+        : curStatus === 'offline' || curStatus === 'ice-fail' ? t('rm.s_offline')
+        : connected ? (noMic ? t('rm.s_online_nomic') : t('rm.s_online'))
+        : weak ? t('rm.sound_weak')
+        : lastPeers.length ? t('rm.connecting_peer')
+        : curStatus === 'no-mic' ? t('rm.s_nomic')
+        : t('rm.alone');
+    };
 
     const tile = (p) => {
       const isMe = p.id === me.id;
@@ -134,7 +147,9 @@ export async function render(host, { params }) {
       return h('div', { class: 'room-person' + (isMe ? ' me' : '') },
         avatar,
         h('div', { class: 'room-pname' }, (p.name || t('rm.friend')) + (isMe ? ' · ' + t('rm.you') : '')),
-        h('div', { class: 'room-pstate muted small' }, sp ? t('rm.speaking') : (mu ? t('rm.muted_badge') : (p.state === 'connected' ? t('rm.connected') : t('rm.connecting_peer')))));
+        h('div', { class: 'room-pstate muted small' }, isMe
+          ? (mu ? t('rm.muted_badge') : sp ? t('rm.speaking_me') : t('rm.mic_on'))
+          : (sp ? t('rm.speaking') : mu ? t('rm.muted_badge') : (p.state === 'connected' ? t('rm.connected') : t('rm.connecting_peer')))));
     };
 
     const drawStage = () => {
@@ -147,13 +162,7 @@ export async function render(host, { params }) {
       const admin = times.filter((x) => x.at).sort((a, b) => a.at - b.at)[0];
       topAdmin.textContent = t('rm.admin') + ': ' + ((admin && admin.name) || '—');
       // الحالة: مفيش حد / الاتصال ضعيف / الصوت واصل
-      const connected = lastPeers.some((p) => p.state === 'connected');
-      const weak = lastPeers.some((p) => p.state === 'disconnected' || p.state === 'failed');
-      statusLine.textContent = noMic ? t('rm.s_nomic')
-        : weak ? t('rm.sound_weak')
-        : connected ? t('rm.s_online')
-        : lastPeers.length ? t('rm.connecting_peer')
-        : t('rm.alone');
+      paintStatus();
       drawPeople();
     };
 
@@ -502,7 +511,7 @@ export async function render(host, { params }) {
     const showIceFail = () => {
       if (iceShown) return; iceShown = true;
       try { root.insertBefore(iceFailNotice(), root.firstChild); } catch { /* ignore */ }
-      statusLine.textContent = 'الاتصال المباشر فشل';
+      curStatus = 'ice-fail'; paintStatus();
     };
 
     try {
@@ -516,10 +525,9 @@ export async function render(host, { params }) {
         onStatus: (s, detail) => {
           if (s === 'no-mic') { noMic = true; myMuted = true; mutedMap.set(me.id, true); setMicUi(); }
           if (s === 'ice-fail') showIceFail(detail);
-          statusLine.textContent = s === 'denied' ? t('rm.s_denied')
-            : s === 'no-mic' ? t('rm.s_nomic')
-            : s === 'online' ? (noMic ? t('rm.s_online_nomic') : t('rm.s_online'))
-            : s === 'offline' ? t('rm.s_offline') : t('rm.s_connecting');
+          if (s !== 'peer-ok' && s !== 'ice-fail') curStatus = s;
+          if (s === 'ice-fail') curStatus = 'ice-fail';
+          paintStatus();
         },
         onData: (d) => {
           if (d.t === 'doc' && d.id) {
