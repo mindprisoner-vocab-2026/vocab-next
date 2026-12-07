@@ -75,12 +75,15 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
   let ws = null;
   let retryTimer = null;
   let tries = 0;
+  let fails = 0;
+  let dropped = false;
   function retry() {
-    try { dbg.retrySeen = (dbg.retrySeen || 0) + 1; dbg.retrySkip = closed ? 'closed' : (retryTimer ? 'timer' : 'go'); } catch { /* ignore */ }
     if (closed || retryTimer) return;
-    tries++;
+    tries++; fails++;
+    // بعد ٦ محاولات بنقول للمستخدم بصراحة إننا مش قادرين نرجع، بدل ما نفضل نحاول في صمت.
+    if (fails >= 6) { status('dead'); return; }
     const wait = Math.min(15000, 1000 * Math.pow(2, Math.min(tries - 1, 4)));
-    status('joining');
+    status('reconnecting');
     retryTimer = setTimeout(() => { retryTimer = null; connect(); }, wait);
   }
   function connect() {
@@ -224,9 +227,11 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     }
     if (m.event === 'phx_reply' && joinRef !== null && m.ref === joinRef && m.payload && m.payload.status === 'ok') {
       // بعد ما القناة تفتح: نعلن نفسنا ونبعت عرض لكل اللي موجود.
-      tries = 0;
+      tries = 0; fails = 0;
+      const wasDropped = dropped;
+      dropped = false;
       send(ws, topic, 'presence', { type: 'presence', event: 'track', payload: { user: me, name: name || '', at: Date.now() } }, ++ref);
-      status('online');
+      status(wasDropped ? 'back' : 'online');
       for (const id of remote.keys()) if (me < id) offer(id);
       return;
     }
@@ -259,7 +264,8 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     try { clearInterval(hb); } catch { /* ignore */ }
     for (const id of [...peers.keys()]) dropPeer(id);
     remote.clear(); pendingIce.clear();
-    status('offline'); peersOut();
+    dropped = true;
+    status('reconnecting'); peersOut();
     retry();
   };
   ws.onerror = () => { /* onclose هييجي بعدها وبيتعامل معاها */ };
