@@ -124,6 +124,7 @@ export async function render(host, { params }) {
     const statusLine = h('p', { class: 'room-status', role: 'status' }, t('rm.s_connecting'));
     // الحالة بتتحسب من حالة الاتصال الحقيقية (connectionState) مش من وجود اليوزر في الغرفة.
     let curStatus = 'connecting';
+    const retryBtn = h('button', { class: 'btn small', type: 'button', hidden: true, onclick: () => { try { active && active.retryNow(); } catch { /* ignore */ } curStatus = 'reconnecting'; paintStatus(); } }, t('rm.retry_now'));
     const paintStatus = () => {
       const connected = lastPeers.some((p) => p.state === 'connected');
       const weak = lastPeers.some((p) => p.state === 'disconnected' || p.state === 'failed');
@@ -137,6 +138,7 @@ export async function render(host, { params }) {
         : lastPeers.length ? t('rm.connecting_peer')
         : curStatus === 'no-mic' ? t('rm.s_nomic')
         : t('rm.alone');
+      try { retryBtn.hidden = curStatus !== 'dead'; } catch { /* ignore */ }
     };
 
     const tile = (p) => {
@@ -497,6 +499,7 @@ export async function render(host, { params }) {
         h('div', { class: 'row gap wrap' }, linkBtn, leaveBtnTop)),
       stage,
       statusLine,
+      h('div', { class: 'row gap', style: 'justify-content:center' }, retryBtn),
       h('div', { class: 'room-tabs', role: 'tablist' }, tabChat, tabPeople),
       chatPanel,
       peoplePanel,
