@@ -1898,6 +1898,8 @@ export default {
   "rm.public": "عامة",
   "rm.private": "خاصة",
   "rm.speaking": "بيتكلم",
+  "rm.speaking_me": "بتتكلم",
+  "rm.mic_on": "الميكروفون شغال",
   "rm.listening": "بيسمع",
   "rm.muted_badge": "المايك مقفول",
   "rm.alone": "مفيش حد لسه — ابعت اللينك لصاحبك",  "st.notif_ev_follow": "لما حد يتابعك",
