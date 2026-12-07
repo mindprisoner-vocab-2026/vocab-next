@@ -39,26 +39,21 @@ function sentenceFor(tok, host) {
 function deParts(dict, w) {
   const t = String(w || '').toLowerCase().replace(/[^a-zäöüß]/g, '');
   if (!dict || t.length < 8) return null;
+  const ok = (s) => { const e = dict.get(s); return e && e.ar ? e : null; };
   const MIN = 3;
-  const walk = (rest, acc) => {
-    if (!rest) return acc.length >= 2 ? acc : null;
-    // آخر جزء ممكن يكون أقصر من حد التقسيم (form في Haustierform) — لو معروف ناخده ونخلص.
-    const tail = dict.get(rest);
-    if (acc.length >= 1 && tail && tail.ar) return [...acc, { part: rest, ar: tail.ar }];
-    if (acc.length >= 3) return null;
-    for (let i = rest.length - MIN; i >= MIN; i--) {
-      const head = rest.slice(0, i);
-      const hit0 = dict.get(head); const hit = hit0 && hit0.ar ? hit0 : null;
-      if (hit) { const r = walk(rest.slice(i), [...acc, { part: head, ar: hit.ar }]); if (r) return r; }
-      if (/[sne]$/.test(head) && dict.get(rest.slice(i + 1))) {
-        const r2 = walk(rest.slice(i + 1), [...acc, { part: head, ar: hit ? hit.ar : '' }]);
-        if (r2) return r2;
-      }
+  // جزئين (الأطول الأول)
+  for (let i = t.length - MIN; i >= MIN; i--) {
+    const a = ok(t.slice(0, i)), b = ok(t.slice(i));
+    if (a && b) return [{ part: t.slice(0, i), ar: a.ar }, { part: t.slice(i), ar: b.ar }];
+  }
+  // تلاتة (Haustierform = haus + tier + form)
+  for (let i = t.length - 2 * MIN; i >= MIN; i--) {
+    for (let j = t.length - MIN; j >= i + MIN; j--) {
+      const a = ok(t.slice(0, i)), b = ok(t.slice(i, j)), c = ok(t.slice(j));
+      if (a && b && c) return [{ part: t.slice(0, i), ar: a.ar }, { part: t.slice(i, j), ar: b.ar }, { part: t.slice(j), ar: c.ar }];
     }
-    return null;
-  };
-  const out = walk(t, []);
-  return out && out.every((x) => x.ar) ? out : null;
+  }
+  return null;
 }
 
 export { shortDef, deDict, deLemma, deParts, sentenceFor };
