@@ -3,7 +3,7 @@
 export function createWordPopover(d) {
   const { h, clear, icon, tr, toast, getLang, isOnline, isBlocked, speak, getAccent, docHint, textLang, langForText,
     prefetchRemote, translateToArabic, translateToEnglish, lookupWord, lemmaCandidates, openAddToList, addContext,
-    shortDef, deDict, deLemma, deLookup, posLabel, sentenceFor, textHost, speakMaybe, noVoiceMsg, raStop, closeSheet, markKnown, isDocReading, stopDocRead, isReadAloudActive } = d;
+    shortDef, deDict, deLemma, deLookup, deSentenceToAr, posLabel, sentenceFor, textHost, speakMaybe, noVoiceMsg, raStop, closeSheet, markKnown, isDocReading, stopDocRead, isReadAloudActive } = d;
   let activeTok = null;
 const pop = h('div', { class: 'word-pop', role: 'status', hidden: true }); document.body.append(pop);
 const hidePop = () => { pop.hidden = true; clear(pop); activeTok?.classList.remove('active'); activeTok = null; };
@@ -55,6 +55,17 @@ async function readWord(tok, opts = {}) {
       if (piv && piv.ar) {
         const enPart = piv.en && piv.en.toLowerCase() !== w.toLowerCase() ? piv.en + ' · ' : '';
         gl.textContent = enPart + piv.ar;
+        // زرار «ترجم الجملة»: الكلمة لوحدها بتغلط في المركبات والتصريفات، والجملة بتحل المعنى في سياقه.
+        if (sentence && sentence.split(/\s+/).length > 2) {
+          const sb = h('button', { class: 'btn small', type: 'button', onclick: async () => {
+            sb.disabled = true; sb.textContent = '…';
+            let out = ''; try { out = await deSentenceToAr(sentence); } catch { /* none */ }
+            if (activeTok !== tok) return;
+            if (out) { gl.textContent = gl.textContent + ' — ' + out; sb.remove(); placePop(tok); return; }
+            sb.textContent = tr('scan.tr_btn'); sb.disabled = false;
+          } }, tr('scan.tr_btn'));
+          pop.append(h('div', { class: 'row gap wrap', style: 'margin-top:4px' }, sb));
+        }
         placePop(tok); return;
       }
       if (piv && piv.en) { gl.textContent = piv.en; placePop(tok); return; }
