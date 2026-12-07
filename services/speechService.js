@@ -1,6 +1,7 @@
 import { kUrl, audioUrl } from './proxy.js';
 import { remoteLang, playRemote, stopRemote, remoteSrc, remoteReady, prefetchRemote } from './ttsAudio.js';
 import { isBlocked, noteBlocked } from './dataSaver.js';
+import { claim, stop as busStop, done as busDone, registerAudio, estimateMs } from './audioBus.js';
 // Pronunciation. Order: (1) real recorded audio (from the saved word, else fetched from dictionaryapi.dev, US/UK where available),
 // played through a normal audio element; (2) only if no recording exists, the best available local browser voice.
 // The chosen accent ('us' | 'uk' | 'au' | 'in') applies to every spoken word and sentence in the app.
@@ -130,7 +131,7 @@ let unlocked = false;
 function unlock() { if (unlocked || !speechSupported()) return; unlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch { /* ignore */ } }
 if (typeof document !== 'undefined') { document.addEventListener('pointerdown', unlock, { once: true, passive: true }); document.addEventListener('keydown', unlock, { once: true }); }
 
-export function stopSpeaking() { token++; try { current?.pause(); } catch { /* ignore */ } stopRemote(); if (speechSupported()) { try { speechSynthesis.cancel(); } catch { /* ignore */ } } }
+export function stopSpeaking() { token++; try { current?.pause(); } catch { /* ignore */ } stopRemote(); busStop(); }
 
 // صوت الجهاز اللي هيتكلم: المختار لو موجود، وإلا الأفضل للغة. null = مفيش صوت مناسب (وقتها بنروح لجوجل).
 function deviceVoiceFor(lang) {
@@ -146,11 +147,11 @@ function googleCodeFor(lang) {
   return b;
 }
 // تشغيل مقطع MP3 وانتظار نهايته. بيرجّع false لو ما اشتغلش.
-function playEl(src, rate = 0.92) {
+function playEl(src, rate = 0.92, key = '') {
   return new Promise((res) => {
     let a; try { a = new Audio(src); } catch { return res(false); }
-    current = a; let done = false;
-    const fin = (ok) => { if (done) return; done = true; try { a.onended = null; a.onerror = null; } catch { /* ignore */ } res(ok); };
+    current = a; registerAudio(a); let done = false;
+    const fin = (ok) => { if (done) return; done = true; busDone(key); try { a.onended = null; a.onerror = null; } catch { /* ignore */ } res(ok); };
     a.onended = () => fin(true); a.onerror = () => fin(false);
     try { a.playbackRate = Math.max(0.7, Math.min(1.1, rate / 0.92)); } catch { /* ignore */ }
     const pr = a.play(); if (pr?.catch) pr.catch(() => fin(false));
@@ -158,11 +159,11 @@ function playEl(src, rate = 0.92) {
   });
 }
 // صوت الجهاز وانتظار نهايته.
-function utter(text, lang, rate, v) {
+function utter(text, lang, rate, v, key = '') {
   return new Promise((res) => {
     if (!speechSupported()) return res(false);
     const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = rate; if (v) u.voice = v;
-    let done = false; const fin = () => { if (done) return; done = true; res(true); };
+    let done = false; const fin = () => { if (done) return; done = true; busDone(key); res(true); };
     u.onend = fin; u.onerror = fin;
     try { speechSynthesis.resume(); } catch { /* ignore */ }
     try { speechSynthesis.speak(u); } catch { return res(false); }
@@ -170,27 +171,29 @@ function utter(text, lang, rate, v) {
   });
 }
 // نطق واحد حسب الإعدادات: جوجل (المقطع بتاعنا) أو صوت الجهاز. بيرجّع Promise بيتحل لما الصوت يخلص.
-async function sayOnce(text, lang, rate = 0.92) {
+async function sayOnce(text, lang, rate = 0.92, key = '') {
   const tl = textLang(text); if (tl === 'ar' || tl === 'de') lang = tl;
   const l = lang || 'en';
   const dev = deviceVoiceFor(l);
   // جوجل، أو مفيش صوت جهاز مناسب (زي ما المستخدم اختار صوت مش متسطّب): بنروح لجوجل من غير أي رسالة خطأ.
   if (vpref.src === 'google' || !dev) {
-    try { const src = await remoteSrc(googleCodeFor(l), text); if (src && await playEl(src, rate)) return true; } catch { /* ignore */ }
-    if (dev) return utter(text, dev.lang.replace('_', '-'), rate, dev);
+    try { const src = await remoteSrc(googleCodeFor(l), text); if (src && await playEl(src, rate, key)) return true; } catch { /* ignore */ }
+    if (dev) return utter(text, dev.lang.replace('_', '-'), rate, dev, key);
     return false;
   }
-  return utter(text, dev.lang.replace('_', '-'), rate, dev);
+  return utter(text, dev.lang.replace('_', '-'), rate, dev, key);
 }
 export const speechStats = { started: 0 };
 export function say(text, lang = 'en-US', rate = 0.9) {
   if (baseLang(lang) === 'en') lang = accentLang();
-  return sayOnce(text, lang, rate).catch(() => false);
+  if (claim(text, estimateMs(text)) === 'stop') return Promise.resolve(true);
+  return sayOnce(text, lang, rate, text).catch(() => false);
 }
 // Play a recording. If it has not started within ~0.8 s, switch to the app voice so the tap never feels dead.
-function play(src, onFail) {
-  try { current?.pause(); } catch { /* ignore */ } const my = ++token;
-  const a = warmAudio(src); current = a; let started = false;
+function play(src, onFail, key = '') {
+  const my = token;
+  const a = warmAudio(src); current = a; registerAudio(a); let started = false;
+  a.onended = () => busDone(key);
   const fail = () => { if (!started && my === token) { started = true; onFail(); } };
   const guard = setTimeout(() => { if (!started && a.paused !== false || (!started && a.readyState < 3)) { try { a.pause(); } catch { /* ignore */ } fail(); } }, 800);
   a.onplaying = () => { started = true; clearTimeout(guard); }; a.onerror = () => { clearTimeout(guard); fail(); };
@@ -202,21 +205,20 @@ export function speak(text, _accent, audio = {}, hint = '') {
   const recKey = accent === 'us' ? 'us' : 'uk'; // recordings exist in US/UK only; AU/IN take the UK one
   const base = textLang(text) || hint || 'en';
   const isWord = !/\s/.test(String(text).trim());
+  if (claim(text, estimateMs(text)) === 'stop') { token++; return true; } // دوسة تانية على نفس النص = وقف بدل تكرار
   token++;
-  try { current?.pause(); } catch { /* ignore */ }
-  stopRemote();
-  if (speechSupported()) { try { speechSynthesis.cancel(); } catch { /* ignore */ } }
   // التسجيل البشري أعلى جودة، فبيفضل الأول طالما المصدر جوجل ومفيش صوت جوجل متختار بالإيد.
   if (base === 'en' && isWord && vpref.src === 'google' && !vpref.voice) {
     const w = String(text).trim().toLowerCase();
     const known = audio?.[recKey] || audio?.us || audio?.uk || (() => { const a = audioCache.get(w) || stored(w); return a && (a[recKey] || a.any || a.us || a.uk); })();
-    if (known && navigator.onLine !== false) return play(known, () => { sayOnce(text, accentLang(), 0.92).catch(() => {}); });
+    if (known && navigator.onLine !== false) return play(known, () => { sayOnce(text, accentLang(), 0.92, text).catch(() => {}); }, text);
   }
-  sayOnce(text, base === 'en' ? accentLang() : base, 0.92).catch(() => {});
+  sayOnce(text, base === 'en' ? accentLang() : base, 0.92, text).catch(() => {});
   return true;
 }
 // Read several sentences one after another with the chosen voice. Returns { stop }.
 export function speakSequence(texts, _accent, onStep, hint = '') {
+  busStop(); // أي صوت شغال بيتلغى قبل ما نبدأ السلسلة
   const my = ++token;
   const items = [...texts];
   const docHint = hint || textLang(items.join(' '));
@@ -226,7 +228,7 @@ export function speakSequence(texts, _accent, onStep, hint = '') {
     for (let i = 0; i < items.length; i++) {
       if (stopped || my !== token) return;
       onStep?.(i);
-      await sayOnce(items[i], langs[i], 0.92).catch(() => false);
+      await sayOnce(items[i], langs[i], 0.92, items[i]).catch(() => false);
     }
     if (!stopped && my === token) onStep?.(-1);
   })();
