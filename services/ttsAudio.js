@@ -46,8 +46,15 @@ async function download(lang, text) {
   try {
     // سويتش 24kbps: مقفول افتراضيًا، بيتفتح بكلمة مننا (kalima:tts24=1) لما السيرفر يدعمه.
     let br24 = false; try { br24 = localStorage.getItem('kalima:tts24') === '1'; } catch { /* ignore */ }
-    const r = await fetch(kUrl('tts', br24 ? { l, q: t, br: '24' } : { l, q: t }));
-    if (!r.ok) { emit(r.status === 429 ? 'blocked' : 'failed', { lang: l, status: r.status }); return ''; }
+    // محاولة تانية بتأخير متزايد: 429 أو خطأ شبكة بياخد فرصة تانية قبل ما نقول مش متاح.
+    let r = null;
+    for (const wait of [0, 600, 1600]) {
+      if (wait) await new Promise((res) => setTimeout(res, wait));
+      try { r = await fetch(kUrl('tts', br24 ? { l, q: t, br: '24' } : { l, q: t })); } catch { r = null; }
+      if (r && r.ok) break;
+      if (r && r.status !== 429 && r.status < 500) break; // خطأ ثابت: مفيش فايدة من التكرار
+    }
+    if (!r || !r.ok) { emit(r && r.status === 429 ? 'blocked' : 'failed', { lang: l, status: r ? r.status : 0 }); return ''; }
     const blob = await r.blob();
     if (!blob.size || !/^audio\//.test(blob.type || 'audio/mpeg')) { emit('failed', { lang: l }); return ''; }
     const data = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result || '')); fr.onerror = () => res(''); fr.readAsDataURL(blob); });
@@ -63,8 +70,14 @@ async function download(lang, text) {
 // التطبيق يفضل شغال زي ما هو بدل ما كل دوسة تطلع رسالة فشل.
 const ROUTE_KEY = PREFIX + 'route';
 let routeOk = null;
+// النجاح بيتكاش طويل (٦ ساعات)، والفشل ٦٠ ثانية بس — عشان 429 لحظي ما يقفلش الصوت نص يوم.
 function routeCached() {
-  try { const v = JSON.parse(localStorage.getItem(ROUTE_KEY) || 'null'); if (v && Date.now() - v.at < 21600000) return !!v.ok; } catch { /* ignore */ }
+  try {
+    const v = JSON.parse(localStorage.getItem(ROUTE_KEY) || 'null');
+    if (!v) return null;
+    const ttl = v.ok ? 21600000 : 60000;
+    if (Date.now() - v.at < ttl) return !!v.ok;
+  } catch { /* ignore */ }
   return null;
 }
 export function remoteReady() { if (routeOk !== null) return routeOk; const c = routeCached(); routeOk = c === null ? false : c; if (c === null) probeRoute(); return routeOk; }
@@ -85,8 +98,12 @@ export async function prefetchRemote(lang, text) { if (isBlocked('audio')) { not
 
 // المقطع جاهز للتشغيل (من الكاش أو من الشبكة) — بيرجّع data URL أو '' لو مش متاح.
 export async function remoteSrc(lang, text) {
-  const l = remoteLang(lang); if (!l || !remoteReady()) return '';
-  return cachedSrc(l, text) || await download(l, text);
+  const l = remoteLang(lang); if (!l) return '';
+  const hit = cachedSrc(l, text); if (hit) return hit;
+  // مش بنستنى نتيجة فحص المسار: الطلب نفسه هو الاختبار. لو نجح بنعلّم المسار إنه شغال.
+  const data = await download(l, text);
+  if (data) { routeOk = true; try { localStorage.setItem(ROUTE_KEY, JSON.stringify({ ok: true, at: Date.now() })); } catch { /* ignore */ } }
+  return data;
 }
 
 import { registerAudio } from './audioBus.js';
