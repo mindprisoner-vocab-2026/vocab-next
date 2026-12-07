@@ -57,7 +57,10 @@ async function readWord(tok, opts = {}) {
         gl.textContent = enPart + piv.ar;
         // كلمة مركبة: نعرض أجزاءها لو كلها معروفة (بتوضّح المعنى أكتر من ترجمة حرفية).
         const parts = deParts(dict, w);
-        if (parts && parts.length >= 2) pop.append(h('div', { class: 'muted small', dir: 'rtl', lang: 'ar', style: 'margin-top:4px' }, parts.map((x) => x.part + ' (' + x.ar + ')').join(' + ')));
+        if (parts && parts.length >= 2) pop.append(h('div', { class: 'muted small', dir: 'rtl', lang: 'ar', style: 'margin-top:4px;display:flex;flex-direction:column;gap:2px' },
+          parts.map((x) => h('div', { style: 'display:flex;align-items:baseline;gap:6px' },
+            h('span', { dir: 'ltr', lang: 'de', style: 'font-weight:600' }, x.part),
+            h('span', {}, x.ar)))));
         // زرار «ترجم الجملة»: الكلمة لوحدها بتغلط في المركبات والتصريفات، والجملة بتحل المعنى في سياقه.
         if (sentence && sentence.split(/\s+/).length > 2) {
           const sb = h('button', { class: 'btn small', type: 'button', onclick: async () => {
