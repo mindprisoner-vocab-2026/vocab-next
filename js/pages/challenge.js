@@ -68,7 +68,12 @@ export async function render(host, { params }) {
       try { await saveResult({ kind: 'challenge', total: Math.min(total, i + (0)), correct: score, durationSec: sec, wrongTerms: wrong, listIds: [] }); } catch { /* ignore */ }
       const l = ((await kvGet('challengeLog')) || []).slice(-60); l.push({ day: today, score, total, sec, friend: !!friend }); await kvSet('challengeLog', l);
       import('../../services/community.js').then((c) => c.signedIn() && !friend && c.postEvent('challenge', { score, total, sec })).catch(() => {});
-      const link = location.origin + location.pathname + '#/challenge?p=' + enc({ w: set.words.map((x) => [x.en, x.ar]), d: set.distract.map((x) => [x.en, x.ar]) }) + '&s=' + score + '&t=' + sec;
+      // لو اللي بيبعت التحدي مسجل، بنحط اسمه في اللينك عشان اللي يرد يعرف يبعتله النتيجة.
+      let myName = '';
+      try { const c = await import('../../services/community.js'); if (c.signedIn()) { const p = await c.myProfile(); myName = (p && p.username) || ''; } } catch { /* مش مسجل */ }
+      const link = location.origin + location.pathname + '#/challenge?p=' + enc({ w: set.words.map((x) => [x.en, x.ar]), d: set.distract.map((x) => [x.en, x.ar]) }) + '&s=' + score + '&t=' + sec + (myName ? '&u=' + encodeURIComponent(myName) : '');
+      // اللي رد على تحدي حد تاني: بنبعت النتيجة على الفيد، فاللي بعت التحدي يشوف مين غلبه.
+      if (friend && params.u) { import('../../services/community.js').then((c) => c.signedIn() && c.postEvent('challenge', { score, total, sec, vs: String(params.u).slice(0, 20), vsScore: Number(params.s) || 0 })).catch(() => {}); }
       let verdict = null; if (friend) { const fs = Number(params.s) || 0, ft = Number(params.t) || 0; verdict = score > fs || (score === fs && sec < ft) ? tr('ch.you_won') : score === fs && sec === ft ? tr('ch.draw') : tr('ch.you_lost'); }
       const arOf = new Map([...set.words, ...set.distract].map((x) => [x.en, x.ar]));
       const uniq = [...new Set(wrong)];
