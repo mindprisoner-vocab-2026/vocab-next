@@ -18,6 +18,31 @@ const AUDIO = new Map(); // userId -> audio element
 const VN_MAX_BYTES = 150000;
 
 const WARNINGS = () => ['rm.w1', 'rm.w2', 'rm.w3', 'rm.w4', 'rm.w5'].map((k) => t(k));
+// ---- عضوية الروم على السيرفر: السقف ٦ والبان والحظر بيتفرضوا هناك، والواجهة بتعرض النتيجة بس ----
+let hbTimer = null;
+let curSlug = '';
+function stopHb() { if (hbTimer) { clearInterval(hbTimer); hbTimer = null; } }
+function serverLeave() { const s = curSlug; curSlug = ''; stopHb(); if (s) { C.rpc('room_leave', { p_slug: s }).catch(() => { /* الروم ممكن يكون اتقفل */ }); } }
+function startHb(onClosed) {
+  stopHb();
+  hbTimer = setInterval(async () => {
+    if (!curSlug) return;
+    try {
+      const r = await C.rpc('room_heartbeat', { p_slug: curSlug });
+      const closed = !r || r.status === 'closed' || r.closed === true || r.open === false;
+      if (closed) { stopHb(); if (onClosed) onClosed(); }
+    } catch { /* نبضة فاشلة مش معناها إن الروم قفل */ }
+  }, 20000);
+}
+function joinErr(e) {
+  const m = String((e && (e.message || e.msg)) || '');
+  if (m.includes('room_full')) return t('rm.err_full');
+  if (m.includes('banned')) return t('rm.err_banned');
+  if (m.includes('expired') || m.includes('room_closed')) return t('rm.err_expired');
+  if (m.includes('signin_required')) return t('rm.need_account');
+  return t('rm.err_generic') + ' ' + m.slice(0, 60);
+}
+
 const first = (name) => { const s = String(name || '').trim(); return s ? s[0] : '؟'; };
 
 const cleanUp = () => { for (const a of AUDIO.values()) a.remove(); AUDIO.clear(); };
@@ -50,7 +75,16 @@ export async function render(host, { params }) {
   catch (e) { clear(root); root.append(notice(t('rm.need_account'), 'error'), h('a', { class: 'btn primary', href: '#/friends' }, t('rm.open_account'))); return; }
   if (!roomKey) { clear(root); root.append(notice(t('rm.open_fail', { m: 'no_room_key' }), 'error')); return; }
 
-  const startBtn = h('button', { class: 'btn primary big', onclick: () => enter() }, [icon('users'), ' ' + t('rm.enter').trim()]);
+  const startBtn = h('button', { class: 'btn primary big', onclick: async () => {
+    startBtn.disabled = true;
+    const disp = (me.display_name || me.username || '') || null;
+    try { await C.rpc('room_join', { p_slug: room, p_display: disp }); }
+    catch (e) { startBtn.disabled = false; checkLine.textContent = joinErr(e); return; }
+    startBtn.disabled = false;
+    curSlug = room;
+    enter();
+    startHb(() => { serverLeave(); location.hash = '#/rooms'; });
+  } }, [icon('users'), ' ' + t('rm.enter').trim()]);
   const checkLine = h('p', { class: 'muted small', role: 'status' }, t('rm.check_idle'));
   const checkBtn = h('button', { class: 'btn', type: 'button' }, t('rm.check'));
   checkBtn.addEventListener('click', async () => {
@@ -489,7 +523,7 @@ export async function render(host, { params }) {
       try { if (AC && AC.state !== 'closed') AC.close(); } catch { /* اتقفل */ }
       active = null; cleanUp();
     };
-    const leaveNow = () => { hang(); location.hash = '#/friends'; };
+    const leaveNow = () => { serverLeave(); hang(); location.hash = '#/friends'; };
 
     const live = h('section', { class: 'room-live' },
       h('header', { class: 'room-top' },
@@ -511,7 +545,7 @@ export async function render(host, { params }) {
     root.append(live);
     drawStage();
 
-    const onGone = () => hang();
+    const onGone = () => { serverLeave(); hang(); };
     window.addEventListener('pagehide', onGone);
     window.addEventListener('hashchange', onGone, { once: true });
 
