@@ -1402,6 +1402,7 @@ body::before,body::after{content:'';position:fixed;inset:-12vmax;pointer-events:
 .room-tab.active{border-color:var(--accent,#2563eb);color:var(--accent,#2563eb);font-weight:700}
 .room-panel{margin:0}
 .room-pline{display:flex;align-items:center;gap:.4rem;padding:.4rem 0;border-bottom:1px solid rgba(127,127,127,.15);flex-wrap:wrap}
+.room{padding-bottom:152px} /* الشريط السفلي ثابت، فبنسب مساحة تحته عشان ما يغطّيش مربع الكتابة */
 .room-bar{position:fixed;bottom:78px;inset-inline:0;display:flex;justify-content:space-around;align-items:center;gap:.2rem;padding:.5rem .4rem;min-height:62px;background:var(--bg,#0b1220);border-top:1px solid rgba(127,127,127,.22);box-shadow:0 -6px 16px rgba(0,0,0,.18);z-index:60}
 .room-act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent;border:0;color:inherit;font:inherit;font-size:.68rem;line-height:1.1;padding:.2rem .45rem;border-radius:10px;cursor:pointer;min-width:62px}
 .room-act.off{color:#f87171}
