@@ -1112,6 +1112,16 @@
    },
    "bytes": 879824,
    "def": false
+  },
+  {
+   "id": "onnx",
+   "name": "موديل التصحيح الذكي (٣٢٢ ميجا)",
+   "cache": "ai",
+   "files": [],
+   "sizes": {},
+   "bytes": 337641472,
+   "def": false,
+   "kind": "model"
   }
  ]
 }
