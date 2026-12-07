@@ -3,6 +3,7 @@
 // والصوت من متصفح المستخدم (speechSynthesis). مفيش ملف صوت بيتحفظ، التشغيل حي.
 import { lookupWord } from './dictionaryService.js';
 import { pickVoice } from './speechService.js';
+import { stop as busStop } from './audioBus.js';
 
 const WPM = 150; // تقدير: سرعة قراءة معقولة
 
@@ -64,7 +65,7 @@ export async function buildScript(text, { long = false, onProgress } = {}) {
 let playing = null;
 
 export function stop() {
-  try { window.speechSynthesis.cancel(); } catch { /* مش شغال */ }
+  busStop();
   playing = null;
 }
 
