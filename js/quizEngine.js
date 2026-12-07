@@ -86,13 +86,14 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   };
   const build = (e, kind, m) => { const mm = m || primarySense(e); const q = makers[kind]?.(e, mm); if (q && Array.isArray(q.options) && q.options.length < 3) return null; return q ? { type: kind, term: e.term, label: KIND_LABELS[kind], example: firstExample(e), ...q } : null; };
   const usable = (e) => quizSenses(e);
+  const kindsFor = (e) => ((e && e.sentenceCard) ? ['cloze'] : kinds); // كارت الجملة: سؤال واحد بس، كمّل الجملة
 
   if (oneEach) { // review: exactly one question per word, varied types, never two identical in a row
     const out = []; let last = '';
     const prio = new Set(firstTerms);
     const revEntries = prio.size ? [...entries.filter((e) => prio.has(e.term)), ...entries.filter((e) => !prio.has(e.term))] : entries;
     for (const e of revEntries) {
-      const ms = usable(e); const order = shuffle(kinds).sort((a, b) => (a === last) - (b === last)); let q = null;
+      const ms = usable(e); const order = shuffle(kindsFor(e)).sort((a, b) => (a === last) - (b === last)); let q = null;
       for (const k of order) { const pick = primaryOnlyKind(k) ? primarySense(e) : ms[Math.floor(Math.random() * ms.length)]; q = build(e, k, pick); if (q) break; }
       if (q) { out.push(q); last = q.type; }
     }
@@ -103,7 +104,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   const orderedEntries = prio.size ? [...entries.filter((e) => prio.has(e.term)), ...entries.filter((e) => !prio.has(e.term))] : entries;
   const perWord = orderedEntries.map((e) => {
     const cands = []; const prim = primarySense(e);
-    usable(e).forEach((m) => kinds.forEach((k) => { if (!primaryOnlyKind(k) || m === prim) cands.push([k, m]); }));
+    usable(e).forEach((m) => kindsFor(e).forEach((k) => { if (!primaryOnlyKind(k) || m === prim) cands.push([k, m]); }));
     const qs = shuffle(cands).map(([k, m]) => build(e, k, m)).filter(Boolean);
     const seen = new Set(); const uniq = qs.filter((q) => (seen.has(q.type + q.sentence + q.answerText) ? false : seen.add(q.type + q.sentence + q.answerText)));
     // prefer variety: first one of each kind, then the rest
