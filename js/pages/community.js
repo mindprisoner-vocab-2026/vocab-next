@@ -121,8 +121,8 @@ export async function render(host, { params }) {
   clear(root); mainView(root, me, host);
 }
 
-function authView(root) {
-  let mode = 'up'; const box = h('div', {});
+function authView(root, startMode = 'up') {
+  let mode = startMode; const box = h('div', {});
   const draw = () => {
     clear(box); const u = h('input', { class: 'input', placeholder: tr('cm.ph_username'), autocapitalize: 'none', autocomplete: 'username', 'aria-label': tr('cm.username'), dir: 'ltr' });
     const p = h('input', { class: 'input', type: 'password', placeholder: tr('cm.ph_password'), autocomplete: mode === 'up' ? 'new-password' : 'current-password', 'aria-label': tr('cm.password'), dir: 'ltr' });
@@ -464,7 +464,8 @@ export async function renderAccount(host) {
   host.append(h('h1', { dir: uiDir() }, [icon('user'), tr('cm.account')]));
   const box = h('div', { dir: uiDir() });
   host.append(box);
-  if (!C.signedIn()) { box.append(notice(tr('cm.need_account_first')), h('a', { class: 'btn primary', href: '#/friends' }, tr('cm.open_account'))); return; }
+  // مش داخل؟ نعرض فورم الدخول على طول بدل إشعار بيودّي لصفحة تانية.
+  if (!C.signedIn()) { authView(box, 'in'); return; }
   let me = null;
   box.append(spinner(tr('cm.loading')));
   try { me = await withTimeout(C.myProfile(), 10000); }
