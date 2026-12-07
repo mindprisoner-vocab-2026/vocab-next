@@ -1,6 +1,6 @@
 // js/pages/writing.js — صفحة «صحّح جملتك»: تصحيح محلي بموديل مفتوح، شرح بالمصري، ونطق.
 // بتستخدم: services/grammarCoach.js + workers/grammar.worker.js + data/ai-config.json + الموديل في /models.
-import { h, clear, notice } from '../dom.js';
+import { h, clear, notice, spinner } from '../dom.js';
 import { icon } from '../../components/icons.js';
 import { t as tr, num } from '../i18n.js';
 import { toast } from '../../components/toast.js';
@@ -73,12 +73,18 @@ export function render(host, ctx) {
     if (!text) return;
     if (!ready) { toast(T('wr.not_ready', 'المصحّح لسه بينزّل، ثانية واحدة…')); return; }
     go.disabled = true;
+    go.setAttribute('aria-busy', 'true');
+    out.setAttribute('aria-busy', 'true');
+    // مؤشر فوري: التصحيح بياخد ثواني، ومن غير سطر ظاهر المستخدم بيحس إن الزرار مش شغال.
+    out.replaceChildren(spinner(T('wr.busy', 'بيصحّح…')));
     try {
       const res = await coach.correct(text);
       paint(out, text, res, coach.config);
+      // النتيجة بتبني تحت الشاشة: بنوّدي المستخدم لأول نتيجة بدل ما يدوّر عليها.
+      (out.firstElementChild || out).scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
       out.replaceChildren(notice(T('wr.err', 'حصل خطأ: ') + e.message, 'error'));
-    } finally { go.disabled = false; }
+    } finally { go.disabled = false; go.removeAttribute('aria-busy'); out.removeAttribute('aria-busy'); }
   };
 
   mic.onclick = () => {
