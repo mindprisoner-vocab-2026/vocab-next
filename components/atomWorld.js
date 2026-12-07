@@ -445,7 +445,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   hueIn.addEventListener('input', () => { hue = +hueIn.value; paintColors(); save(); drawOnce(); });
   function mark() { shapeBtns.forEach((b) => { const on = b.dataset.id === shapeId; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); palBtns.forEach((b) => { const on = b.dataset.id === pal.id; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
   let saveT = 0; function save() { depMap[shapeId] = depId; clearTimeout(saveT); saveT = setTimeout(() => import('../js/store.js').then((m) => { m.kvSet('atomTheme', { shape: shapeId, pal: pal.id, hue }); m.kvSet('atomDepict', depMap); }).catch(() => {}), 350); }
-  themeBtn.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(); const on = themes.classList.toggle('on'); tgt.panY = on ? 1.5 : 0; tgt.panX = 0; });
+  themeBtn.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(); const on = themes.classList.toggle('on'); wrap.classList.toggle('sheet-open', on); tgt.panY = on ? 1.5 : 0; tgt.panX = 0; });
   ['pointerdown', 'pointerup', 'wheel'].forEach((n) => themes.addEventListener(n, (e) => e.stopPropagation()));
   applyShape('cluster', true); buildDeps(); mark();
   import('../js/store.js').then((m) => Promise.all([m.kvGet('atomTheme'), m.kvGet('atomDepict')])).then(([v, dm]) => {
