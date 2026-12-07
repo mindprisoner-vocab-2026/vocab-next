@@ -40,7 +40,7 @@ function joinErr(e) {
   if (m.includes('banned')) return t('rm.err_banned');
   if (m.includes('expired') || m.includes('room_closed')) return t('rm.err_expired');
   if (m.includes('signin_required')) return t('rm.need_account');
-  return t('rm.err_generic') + ' ' + m.slice(0, 60);
+  return t('rm.err_generic');
 }
 
 const first = (name) => { const s = String(name || '').trim(); return s ? s[0] : '؟'; };
