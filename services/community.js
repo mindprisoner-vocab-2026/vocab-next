@@ -90,7 +90,7 @@ export const block = async (id) => { await rest('POST', 'blocks', { blocker: loa
 export const report = (username, reason) => rest('POST', 'reports', { reporter: load().user_id, target_username: username, reason: String(reason).slice(0, 500) }, 'return=minimal');
 
 // نسخة خفيفة من بيانات البروفايل للفيد: من غير صورة الأفاتار المخزّنة، عشان الفيد ما يسحبش نت كتير.
-const PROF_LIGHT = 'username,display_name,avatar,is_private';
+const PROF_LIGHT = 'username,display_name,avatar,is_private,show_stats';
 
 // صفحة واحدة من الفيد. before = وقت آخر عنصر ظاهر، فبنكمل من بعده (تحميل تدريجي).
 export const feedPage = async ({ before = null, limit = 20 } = {}) => {
@@ -101,7 +101,9 @@ export const feedPage = async ({ before = null, limit = 20 } = {}) => {
   ]);
   // حساب خاص: نشاطه ما بيظهرش في الفيد خالص. الاستثناء الوحيد: قايمة هو شاركها بنفسه (payload.shared).
   const sharedList = (e) => e && e.kind === 'list' && e.payload && e.payload.shared === true;
-  return (rows || []).filter((e) => !bl.includes(e.user_id) && (!(e.profile && e.profile.is_private) || sharedList(e)));
+  // نفس منطق postEvent: قفل «نشاطك» بيمنع الظهور (القديم والجديد)، والحساب الخاص كمان — والاستثناء الوحيد القايمة اللي هو شاركها.
+  const hidden = (e) => !!(e.profile && (e.profile.show_stats === false || e.profile.is_private)) && !sharedList(e);
+  return (rows || []).filter((e) => !bl.includes(e.user_id) && !hidden(e));
 };
 export const feed = async () => feedPage({ limit: 40 });
 export async function postEvent(kind, payload) {
