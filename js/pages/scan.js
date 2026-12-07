@@ -159,7 +159,7 @@ export async function render(host, ctx = {}) {
     h, clear, icon, tr, toast, getLang, isOnline, isBlocked, speak,
     getAccent: () => accentNow, docHint, textLang, langForText, prefetchRemote,
     translateToArabic, translateToEnglish, lookupWord, lemmaCandidates,
-    openAddToList, addContext, shortDef, deDict, deLemma, deLookup, deSentenceToAr, posLabel, sentenceFor, textHost, speakMaybe, noVoiceMsg, raStop,
+    openAddToList, addContext, shortDef, deDict, deLemma, deParts, deLookup, deSentenceToAr, posLabel, sentenceFor, textHost, speakMaybe, noVoiceMsg, raStop,
     closeSheet, markKnown, isDocReading, stopDocRead,
     isReadAloudActive: () => !!ra?.active,
   });
