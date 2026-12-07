@@ -56,43 +56,64 @@ export async function buildPanel({ buttonLabel = 'نزّل المختار', onDo
   const man = await manifest();
   const sel = selection() || Object.fromEntries(man.items.map((it) => [it.id, !!it.def]));
   const box = h('div', {});
-  const rows = [];
-  const totalEl = h('p', { class: 'small', style: 'margin:.6rem 0 0;font-weight:600' }, '');
+  const rows = new Map();
+  const totalEl = h('p', { class: 'small', style: 'margin:.7rem 0 0;font-weight:600' }, '');
   const paintTotal = () => {
     const bytes = man.items.filter((it) => sel[it.id]).reduce((n, it) => n + it.bytes, 0);
     totalEl.textContent = 'المختار: ' + fmtBytes(bytes);
   };
   for (const it of man.items) {
-    const stateEl = h('span', { class: 'muted small', style: 'display:block' }, '');
+    const stateEl = h('span', { class: 'muted small', role: 'status', style: 'display:block;margin-top:2px' }, '');
+    const fill = h('div', { style: 'height:100%;width:0%;background:currentColor;transition:width .2s' });
+    const bar = h('div', { hidden: true, style: 'height:6px;border-radius:99px;background:rgba(127,127,127,.22);margin-top:5px;overflow:hidden' }, fill);
     const cb = h('input', { type: 'checkbox', 'aria-label': it.name });
     cb.checked = !!sel[it.id];
-    const clearBtn = h('button', { class: 'btn small', type: 'button', hidden: true, onclick: async () => { await clearItem(it); await paint(); } }, 'امسح');
+    const clearBtn = h('button', { class: 'btn small', type: 'button', hidden: true, onclick: async () => { await clearItem(it); await refresh(); } }, 'امسح');
     cb.addEventListener('change', () => { sel[it.id] = cb.checked; paintTotal(); });
-    const paint = async () => {
+    const setState = (bytes) => {
+      if (!bytes) stateEl.textContent = 'مش متنزّل';
+      else if (bytes < it.bytes) stateEl.textContent = 'جزئي: ' + fmtBytes(bytes) + ' من ' + fmtBytes(it.bytes);
+      else stateEl.textContent = 'اتنزّل: ' + fmtBytes(bytes);
+      clearBtn.hidden = !bytes;
+    };
+    const refresh = async () => {
       const have = await itemHave(it);
       let bytes = 0;
       if (have && Array.isArray(have.have)) for (const u of have.have) bytes += (it.sizes && it.sizes[u]) || 0;
-      stateEl.textContent = bytes ? 'اتنزّل على الجهاز: ' + fmtBytes(bytes) : 'مش متنزّل';
-      clearBtn.hidden = !bytes;
+      setState(bytes);
     };
-    const row = h('div', { style: 'margin-top:.7rem' },
+    let active = false; // رسالة تقدّم متأخرة مايصحّ تتكتب فوق الحالة النهائية
+    const setProgress = (done, total) => {
+      if (!active) return;
+      const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
+      bar.hidden = false; fill.style.width = pct + '%';
+      stateEl.textContent = 'جارٍ التنزيل… ' + pct + '٪';
+    };
+    const busy = (on) => { active = !!on; if (on) { bar.hidden = false; fill.style.width = '0%'; stateEl.textContent = 'جارٍ التنزيل…'; } else { bar.hidden = true; fill.style.width = '0%'; } };
+    box.append(h('div', { style: 'margin-top:.7rem' },
       h('label', { class: 'row gap', style: 'align-items:center' }, cb, h('span', { class: 'grow' }, h('strong', {}, it.name), ' ', h('span', { class: 'muted small' }, fmtBytes(it.bytes))), clearBtn),
-      stateEl);
-    rows.push(row); box.append(row);
-    paint();
+      bar, stateEl));
+    rows.set(it.id, { refresh, setProgress, busy });
+    refresh();
   }
   paintTotal();
+  const onMsg = (e) => { const d = e.data || {}; if (d.type !== 'ITEM_PROGRESS') return; const r = rows.get(d.id); if (r) r.setProgress(d.done, d.total); };
+  try { navigator.serviceWorker?.addEventListener('message', onMsg); } catch { /* ignore */ }
   const btn = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
     btn.disabled = true; const old = btn.textContent; btn.textContent = 'بننزّل…';
     setSelection(sel);
-    for (const it of man.items) if (sel[it.id]) await warmItem(it);
+    for (const it of man.items) {
+      const r = rows.get(it.id);
+      if (sel[it.id]) { r.busy(true); await warmItem(it); r.busy(false); await r.refresh(); }
+      else { await r.refresh(); }
+    }
     btn.textContent = old; btn.disabled = false;
-    for (const it of man.items) { /* refresh states */ }
-    onDone ? onDone(sel) : null;
+    paintTotal();
+    if (onDone) onDone(sel);
   } }, buttonLabel);
   box.append(totalEl, h('div', { class: 'row gap wrap', style: 'margin-top:.7rem' }, btn));
   box.__selection = () => sel;
-  box.__refresh = async () => { for (const r of rows) { /* states refresh on reopen */ } };
+  box.__refresh = async () => { for (const r of rows.values()) await r.refresh(); };
   return box;
 }
 // سؤال واحد بس أول مرة. الافتراضي: الواجهة بس.
