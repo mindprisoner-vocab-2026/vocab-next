@@ -25,7 +25,7 @@ let active = null; // الغرفة المفتوحة، عشان نقفلها لو
 
 // رسالة فشل الاتصال المباشر (من غير TURN): بتتعرض كتنبيه واضح في أول الروم.
 export function iceFailNotice() {
-  const box = notice('مش قادرين نوصّل الصوت مباشرة بين الجهازين على الشبكة دي. الشبكة (شغل أو موبايل مقفول) بتمنع الاتصال المباشر، والتطبيق مبيرحّلش الصوت على سيرفر وسيط (TURN). جرّب واي فاي تاني أو شبكة من غير حجب. الشات والمستند المشترك شغالين عادي.', 'error');
+  const box = notice('الاتصال المباشر ما اشتغلش. ممكن تكون الشبكة (شغل أو موبايل مقفول) بتمنع الاتصال جهاز لجهاز، وممكن يكون سبب تاني — التطبيق مبيرحّلش الصوت على سيرفر وسيط (TURN). جرّب واي فاي تاني أو شبكة من غير حجب. الشات والمستند المشترك شغالين عادي.', 'error');
   box.append(h('div', { class: 'row gap wrap', style: 'margin-top:.6rem' }, h('button', { class: 'btn', type: 'button', onclick: () => location.reload() }, 'جرّب تاني')));
   return box;
 }
@@ -134,7 +134,7 @@ export async function render(host, { params }) {
       return h('div', { class: 'room-person' + (isMe ? ' me' : '') },
         avatar,
         h('div', { class: 'room-pname' }, (p.name || t('rm.friend')) + (isMe ? ' · ' + t('rm.you') : '')),
-        h('div', { class: 'room-pstate muted small' }, sp ? t('rm.speaking') : (mu ? t('rm.muted_badge') : (p.live ? t('rm.connected') : t('rm.connecting_peer')))));
+        h('div', { class: 'room-pstate muted small' }, sp ? t('rm.speaking') : (mu ? t('rm.muted_badge') : (p.state === 'connected' ? t('rm.connected') : t('rm.connecting_peer')))));
     };
 
     const drawStage = () => {
@@ -147,10 +147,12 @@ export async function render(host, { params }) {
       const admin = times.filter((x) => x.at).sort((a, b) => a.at - b.at)[0];
       topAdmin.textContent = t('rm.admin') + ': ' + ((admin && admin.name) || '—');
       // الحالة: مفيش حد / الاتصال ضعيف / الصوت واصل
+      const connected = lastPeers.some((p) => p.state === 'connected');
       const weak = lastPeers.some((p) => p.state === 'disconnected' || p.state === 'failed');
       statusLine.textContent = noMic ? t('rm.s_nomic')
         : weak ? t('rm.sound_weak')
-        : lastPeers.length ? t('rm.s_online')
+        : connected ? t('rm.s_online')
+        : lastPeers.length ? t('rm.connecting_peer')
         : t('rm.alone');
       drawPeople();
     };
