@@ -60,4 +60,20 @@ export async function deLookup(word) {
   return { en, ar, src: 'pivot' };
 }
 
+// ترجمة جملة ألمانية كاملة للعربي — بتحل المركبات والتصريفات اللي الكلمة لوحدها بتغلط فيها.
+export async function deSentenceToAr(text) {
+  const s = clean(text);
+  if (!s) return '';
+  const key = 's:' + s.slice(0, 160);
+  const c = await load();
+  if (c[key] && c[key].ar) return c[key].ar;
+  if (!isOnline()) return '';
+  let ar = '';
+  try { const r = await gt(s, 'de', 'ar'); ar = r.main; } catch { ar = ''; }
+  if (!ar) return '';
+  c[key] = { ar, at: Date.now() };
+  persist();
+  return ar;
+}
+
 export const dePivotCacheSize = async () => Object.keys(await load()).length;
