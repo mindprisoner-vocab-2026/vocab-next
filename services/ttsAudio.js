@@ -69,7 +69,9 @@ export function remoteReady() { if (routeOk !== null) return routeOk; const c = 
 export async function probeRoute() {
   const c = routeCached(); if (c !== null) { routeOk = c; return c; }
   try {
-    const r = await fetch(kUrl('tts', { l: 'ar', q: 'أ' }), { method: 'GET' });
+    // فحص خفيف: HEAD بيرجّع نفس الهيدرز من غير ما ينزّل مقطع صوت كامل.
+    let r = await fetch(kUrl('tts', { l: 'ar', q: 'أ' }), { method: 'HEAD' });
+    if (!r.ok) r = await fetch(kUrl('tts', { l: 'ar', q: 'أ' }), { method: 'GET' }); // لو الراوت مش بيقبل HEAD
     routeOk = r.ok;
   } catch { routeOk = false; }
   try { localStorage.setItem(ROUTE_KEY, JSON.stringify({ ok: routeOk, at: Date.now() })); } catch { /* ignore */ }
