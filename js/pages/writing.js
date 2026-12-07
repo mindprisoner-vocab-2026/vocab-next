@@ -88,6 +88,7 @@ export function render(host, ctx) {
     try {
       let res;
       let cfg = coach ? coach.config : null;
+      const t0 = performance.now();
       if (coach) res = await coach.correct(text);
       else {
         // الموديل مقفول: التصحيح أونلاين عن طريق نفس الـworker بتاع «اشرحلي».
@@ -95,6 +96,8 @@ export function render(host, ctx) {
         if (!cfg) { try { cfg = await (await fetch(new URL('../../data/ai-config.json', import.meta.url), { cache: 'no-cache' })).json(); } catch { cfg = null; } }
         if (!res.corrected) throw new Error('no answer');
       }
+      // الزمن الحقيقي للتصحيح: مسار الـworker بيرجّعه، ومسار askCorrect مش بيرجّعه فبنقيسه هنا.
+      if (!Number.isFinite(res.wallMs)) res = { ...res, wallMs: Math.round(performance.now() - t0) };
       paint(out, text, res, cfg);
       // النتيجة بتبني تحت الشاشة: بنوّدي المستخدم لأول نتيجة بدل ما يدوّر عليها.
       (out.firstElementChild || out).scrollIntoView({ behavior: 'smooth', block: 'start' });
