@@ -85,6 +85,8 @@ export async function remoteSrc(lang, text) {
   return cachedSrc(l, text) || await download(l, text);
 }
 
+import { registerAudio } from './audioBus.js';
+
 let playing = null;
 export const stopRemote = () => { try { playing?.pause(); } catch { /* ignore */ } playing = null; };
 
@@ -94,7 +96,7 @@ export async function playRemote(text, lang) {
   if (!src) return false;
   try {
     stopRemote();
-    const a = new Audio(src); playing = a;
+    const a = registerAudio(new Audio(src)); playing = a;
     await a.play();
     return true;
   } catch { emit('failed', { lang: l }); return false; }
