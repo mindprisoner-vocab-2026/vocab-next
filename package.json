@@ -1,8 +1,0 @@
-{
-  "dependencies": {
-    "playwright-core": "^1.65.2"
-  },
-  "devDependencies": {
-    "@playwright/test": "^1.47.0"
-  }
-}
