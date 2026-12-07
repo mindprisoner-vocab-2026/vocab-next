@@ -14,6 +14,8 @@ import { attachWordTools } from '../../components/wordTap.js';
 import { askFree } from '../../services/askAI.js';
 
 const AUDIO = new Map(); // userId -> audio element
+// سقف الرسالة الصوتية: ١٥٠ كيلو بايت (base64 بيبقى ~٢٠٠ كيلو، وحد قناة البث ٢٥٦ كيلو).
+const VN_MAX_BYTES = 150000;
 
 const WARNINGS = () => ['rm.w1', 'rm.w2', 'rm.w3', 'rm.w4', 'rm.w5'].map((k) => t(k));
 const first = (name) => { const s = String(name || '').trim(); return s ? s[0] : '؟'; };
@@ -238,16 +240,21 @@ export async function render(host, { params }) {
     chatIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
 
     // رسالة صوتية: من 1 لـ60 ثانية، بتتبعت على نفس القناة، ومفيش أي تسجيل بيتخزن عند حد.
-    let rec = null; let chunks = []; let recAt = 0; let recTimer = 0;
+    let rec = null; let chunks = []; let recAt = 0; let recTimer = 0; let totalBytes = 0; let tooBig = false;
     const toB64 = (blob) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result || '').split(',')[1] || ''); fr.readAsDataURL(blob); });
     async function toggleRec() {
       if (rec && rec.state === 'recording') { rec.stop(); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast(t('rm.vn_fail'), 'error'); return; }
       let stream = null;
       try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast(t('rm.vn_denied'), 'error'); return; }
-      chunks = []; recAt = Date.now();
+      chunks = []; recAt = Date.now(); totalBytes = 0; tooBig = false;
       try { rec = new MediaRecorder(stream, { audioBitsPerSecond: 16000 }); } catch { rec = new MediaRecorder(stream); }
-      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.ondataavailable = (e) => {
+        if (!e.data || !e.data.size) return;
+        chunks.push(e.data); totalBytes += e.data.size;
+        // وقف قبل الإرسال بدل ما الرسالة تفشل في صمت لما تعدّي السقف.
+        if (totalBytes > VN_MAX_BYTES && rec && rec.state === 'recording') { tooBig = true; try { rec.stop(); } catch { /* ignore */ } }
+      };
       rec.onstop = async () => {
         clearTimeout(recTimer);
         vnBtn.textContent = t('rm.vn_record'); vnBtn.disabled = false;
@@ -255,7 +262,11 @@ export async function render(host, { params }) {
         const dur = Math.max(1, Math.min(60, Math.round((Date.now() - recAt) / 1000)));
         const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
         if (!blob.size) return;
-        if (blob.size > 180000) { toast(t('rm.vn_too_big'), 'info'); return; }
+        if (tooBig || blob.size > VN_MAX_BYTES) {
+          const secs = Math.max(1, Math.round((Date.now() - recAt) / 1000));
+          toast('الرسالة الصوتية طويلة — وقفناها عند ' + secs + ' ثانية. أقصى حد ٦٠ ثانية، وجرّب أقصر.', 'info', 5000);
+          return;
+        }
         const data = await toB64(blob);
         if (!data || !ctrl) return;
         const id = 'v' + Date.now().toString(36);
