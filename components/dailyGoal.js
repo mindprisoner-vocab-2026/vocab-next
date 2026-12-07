@@ -35,7 +35,10 @@ export async function dailyGoalCard({ learnedByDay, practicedByDay, learned }) {
   function paint() {
     const done = Number(practicedByDay?.[todayKey()]) || 0;
     const goalWord = Number(goal) === 1 ? 'كلمة واحدة' : arWords(goal); // ١ كلمة واحدة، ٢ كلمتين، ٣-١٠ كلمات، ١١+ كلمة
-    count.textContent = tr('pr.goal_count', { done: num(done), goal: num(goal), goalWord });
+    // لو عدّى الهدف: مفيش «١٢ من ١٠». بنقول العدد وهدفه، والشريط بيفضل زي ما هو.
+    count.textContent = done > goal
+      ? tr('pr.goal_count_over', { done: num(done), goal: num(goal) })
+      : tr('pr.goal_count', { done: num(done), goal: num(goal), goalWord });
     const pct = Math.max(0, Math.min(100, Math.round((done / goal) * 100)));
     fill.style.width = pct + '%';
     bar.setAttribute('aria-valuenow', String(pct));
