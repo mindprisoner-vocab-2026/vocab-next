@@ -1747,6 +1747,7 @@ export default {
   "rm.reconnecting": "La connexion a coupé, on essaie de revenir…",
   "rm.reconnected": "C'est revenu.",
   "rm.reconnect_dead": "Impossible de rétablir la connexion. Sors de la salle et rentre à nouveau.",
+  "rm.retry_now": "Réessayer",
   "rm.s_connecting": "Mise en place de la connexion…",
   "rm.someone": "Quelqu'un dans la salle",
   "rm.shared_toast": "{who} a partagé un document.",
