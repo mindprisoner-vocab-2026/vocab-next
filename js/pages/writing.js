@@ -68,7 +68,7 @@ export function render(host, ctx) {
       else status.textContent = T('wr.loading_pct', 'بنحمّل المصحّح ({pct}%)').replace('{pct}', num(p)) + ' · ' + fmtLeft();
     },
   });
-  coach.ready.then(() => {
+  if (coach) coach.ready.then(() => {
     status.textContent = T('wr.ready', 'المصحّح جاهز · أوفلاين');
     loadLine.hidden = true;
     ready = true;
