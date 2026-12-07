@@ -59,7 +59,7 @@ providers.set('wiktionary', {
     for (const g of json.en || []) for (const d of g.definitions || []) {
       const def = strip(d.definition); if (!def) continue;
       const ex = (d.parsedExamples || []).map((x) => strip(x.example)).concat((d.examples || []).map(strip)).filter(Boolean).slice(0, 2);
-      meanings.push({ pos: String(g.partOfSpeech || 'word').toLowerCase(), def_en: def, synonyms: [], examples: ex.map((en) => ({ en })) });
+      meanings.push({ pos: g.partOfSpeech ? String(g.partOfSpeech).toLowerCase() : '', def_en: def, synonyms: [], examples: ex.map((en) => ({ en })) });
     }
     return meanings.length ? { source: 'Wiktionary', phonetic: '', audio: { us: '', uk: '' }, meanings } : null;
   },
@@ -228,7 +228,7 @@ export async function lookupWord(rawTerm, { force = false, light = false } = {})
 export async function entryFromTranslation(term, arabic) {
   term = normalizeTerm(term); const cached = await getWord(term); if (cached) return { entry: cached, fromCache: true, enrich: Promise.resolve(cached) };
   const entry = { term, type: classifyTerm(term), phonetic: '', audio: { us: '', uk: '' }, source: 'translation', arV: 2, exV: 2, cachedAt: Date.now(),
-    meanings: [{ pos: term.includes(' ') ? 'phrase' : 'word', def_en: 'No dictionary entry was found. This is the translation.', short_ar: arabic, arSrc: 'mt', def_ar: '', examples: [], synonyms: [], common: true }] };
+    meanings: [{ pos: '', def_en: 'No dictionary entry was found. This is the translation.', short_ar: arabic, arSrc: 'mt', def_ar: '', examples: [], synonyms: [], common: true }] };
   await saveWord(entry); return { entry, fromCache: false, enrich: Promise.resolve(entry) };
 }
 
@@ -392,6 +392,14 @@ async function fillArabicRun(entry, { onlyCommon = false, glossOnly = false } = 
   if (texts.length) {
     const ar = await translateBatch(texts, 'ar').catch(() => []);
     ar.forEach((v, i) => { const s = slots[i]; if (!v || !s) return; if (s.kind === 'def') s.m.def_ar = v; else s.ex.ar = v; });
+  }
+  // (٤)(٥) التعريف العربي المترجم هو المعنى: بيملأ الفراغ لما مفيش جلوس، وبيشيل ترجمة المزوّد للكلمة الواحدة.
+  for (const m of entry.meanings) {
+    if (m.arUser) continue; // اختيار المستخدم بنفسه ما بيتلمسش
+    const da = String(m.def_ar || '').trim();
+    if (!da) continue;
+    const sh = String(m.short_ar || '').trim();
+    if (!sh || m.arSrc === 'mt') { m.short_ar = da; m.arSrc = 'dict'; m.arFromDef = true; }
   }
   entry.arBusy = googleDown && entry.meanings.some((m) => m.common && !m.def_ar);
   // «ناقص عربي» يعني المعاني الظاهرة بس (الأربعة الأوائل). المعاني المطوية بتترجم لما المستخدم يفتحها،
