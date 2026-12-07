@@ -72,7 +72,16 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
       try { onRemoteStream && onRemoteStream(id, rec.stream); } catch { /* عرض بس */ }
       peersOut();
     };
-    pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) dropPeer(id); peersOut(); };
+    // مهلة للاتصال المباشر: من غير TURN بعض الشبكات بترفض الاتصال نهائيًا، والمستخدم لازم يعرف السبب.
+    rec.iceTimer = setTimeout(() => {
+      try { if (pc.connectionState !== 'connected' && pc.connectionState !== 'completed') status('ice-fail', id); } catch { /* ignore */ }
+    }, ICE_WAIT);
+    pc.onconnectionstatechange = () => {
+      try { if (pc.connectionState === 'connected' || pc.connectionState === 'completed') { clearTimeout(rec.iceTimer); status('peer-ok', id); } } catch { /* ignore */ }
+      if (['failed'].includes(pc.connectionState)) { clearTimeout(rec.iceTimer); status('ice-fail', id); }
+      if (['failed', 'closed'].includes(pc.connectionState)) dropPeer(id);
+      peersOut();
+    };
     return rec;
   }
 
