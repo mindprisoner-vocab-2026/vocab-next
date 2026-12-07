@@ -340,12 +340,13 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   const depRow = h('div', { class: 'atom-chips', role: 'radiogroup', 'aria-label': tr('aw.dep_t') });
   const depBox = h('div', { class: 'atom-depsec' }, h('p', { class: 'atom-theme-t' }, tr('aw.dep_t')), depRow);
   const hueIn = h('input', { class: 'atom-hue', type: 'range', min: '0', max: '359', value: '0', 'aria-label': tr('aw.31') });
+  const bd = h('div', { class: 'atom-bd', 'aria-hidden': 'true' });
   const themes = h('div', { class: 'atom-themes', role: 'dialog', 'aria-label': tr('aw.32') },
     h('div', { class: 'atom-sheet-grip' }), h('p', { class: 'atom-theme-t' }, tr('aw.29')), shapeRow, depBox, h('div', { class: 'atom-depsec' }, h('p', { class: 'atom-theme-t' }, tr('aw.30')), palRow),
     h('label', { class: 'atom-hue-l' }, h('span', {}, tr('aw.33')), hueIn));
   const armChips = groups.map((g, gi) => { if (!g.terms.length) return null; const nm = String(g.name || '').trim() || tr('aw.34'); const c = h('button', { class: 'arm-chip', type: 'button', 'aria-label': tr('aw.arm_aria', { name: nm }), title: nm }, h('i', { class: 'arm-dot' }), h('span', {}, nm.length > 14 ? nm.slice(0, 13) + '…' : nm)); c.addEventListener('click', (e) => { e.stopPropagation(); focusArm(gi); }); return c; });
   const armBox = h('div', { class: 'arm-chips', 'aria-hidden': 'false' }, armChips.filter(Boolean)); armBox.hidden = true;
-  wrap.append(...(emptyBox ? [emptyBox] : []), armBox, label, reset, hint, enterBtn, exitBtn, themeBtn, themes, sheet);
+  wrap.append(...(emptyBox ? [emptyBox] : []), armBox, label, reset, hint, enterBtn, exitBtn, themeBtn, bd, themes, sheet);
   wrap.append(h('div', { class: 'atom-legend' },
     h('span', {}, h('i', { class: 'dot learned' }), tr('aw.learned_n', { n: groups.reduce((a, g) => a + g.terms.filter((t) => t.learned).length, 0) })),
     h('span', {}, h('i', { class: 'dot learning' }), tr('aw.learning_n', { n: groups.reduce((a, g) => a + g.terms.filter((t) => !t.learned).length, 0) })),
@@ -445,7 +446,11 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   hueIn.addEventListener('input', () => { hue = +hueIn.value; paintColors(); save(); drawOnce(); });
   function mark() { shapeBtns.forEach((b) => { const on = b.dataset.id === shapeId; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); palBtns.forEach((b) => { const on = b.dataset.id === pal.id; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
   let saveT = 0; function save() { depMap[shapeId] = depId; clearTimeout(saveT); saveT = setTimeout(() => import('../js/store.js').then((m) => { m.kvSet('atomTheme', { shape: shapeId, pal: pal.id, hue }); m.kvSet('atomDepict', depMap); }).catch(() => {}), 350); }
-  themeBtn.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(); const on = themes.classList.toggle('on'); wrap.classList.toggle('sheet-open', on); tgt.panY = on ? 1.5 : 0; tgt.panX = 0; });
+  // الشيت: يتفتح من ✨، ويتقفل بالدوسة على الخلفية أو Escape (زي أي bottom sheet).
+  const setSheet = (on) => { themes.classList.toggle('on', on); wrap.classList.toggle('sheet-open', on); bd.classList.toggle('on', on); tgt.panY = on ? 1.5 : 0; tgt.panX = 0; };
+  themeBtn.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(); setSheet(!themes.classList.contains('on')); });
+  bd.addEventListener('click', () => setSheet(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && themes.classList.contains('on')) setSheet(false); });
   ['pointerdown', 'pointerup', 'wheel'].forEach((n) => themes.addEventListener(n, (e) => e.stopPropagation()));
   applyShape('cluster', true); buildDeps(); mark();
   import('../js/store.js').then((m) => Promise.all([m.kvGet('atomTheme'), m.kvGet('atomDepict')])).then(([v, dm]) => {
