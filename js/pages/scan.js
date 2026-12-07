@@ -29,7 +29,7 @@ let docUnsub = null; // مشترك واحد بس لشريط القارئ مهم�
 // Part-of-speech label for the word popup: a real translation when we have one, the raw tag otherwise.
 const posLabel = (p) => { const k = 'pos.' + String(p || '').toLowerCase().trim().replace(/\s+/g, '_'); if (k === 'pos.') return p || ''; const v = tr(k); return v === k ? (p || '') : v; };
 
-import { getSettings, saveSettings, addContext, addText, kvGet, kvSet, getAllStates, termsOfLists, isDueState } from '../store.js';
+import { getSettings, saveSettings, addContext, addText, kvGet, kvSet, getAllStates, termsOfLists, isDueState, worldSettings } from '../store.js';
 import { RA_CONTR, RA_NUM, raNorm, raNumVal, raLev, raWordEq, raEntryEq, raHeardStream, raSlots, raFeed, raScore } from './scan/readAloudMatch.js';
 import { shortDef, deDict, deLemma, deParts, sentenceFor } from './scan/wordInfo.js';
 import { createWordPopover } from './scan/wordPopover.js';
@@ -373,9 +373,23 @@ export async function render(host, ctx = {}) {
   // ---- Sentence mode: tap whole sentences (several at once) to listen, translate or save them ----
   let view = 'words', lastText = '', sentMode = false, player = null; const sentSel = new Set(); let sentences = [];
   const raBtn = h('button', { type: 'button', class: 'tb-btn tb-accent', id: 'read-aloud', onclick: () => { if (ra?.active) raStop(true); else raStart(); } }, [icon('mic'), tr('scan.read_aloud')]);
-  const accentSel = h('select', { class: 'tb-select', 'aria-label': tr('scan.accent_aria'), title: tr('scan.accent_desc'), onchange: async (e) => { accentNow = e.target.value; await saveSettings({ accent: accentNow }); toast(tr('scan.accent_changed'), 'success', 1200); } },
-    [['us', tr('accent.us')], ['uk', tr('accent.uk')], ['au', tr('accent.au')]].map(([v, l]) => h('option', { value: v, selected: v === 'us' }, l)));
-  getSettings().then((st) => { accentSel.value = st.accent || 'us'; });
+  // لهجات اللغة اللي في العالم الحالي: الإنجليزي (us/uk/au)، والألماني de-DE بس دلوقتي.
+  const ACC_EN = [['us', tr('accent.us')], ['uk', tr('accent.uk')], ['au', tr('accent.au')]];
+  const ACC_DE = [['de-DE', tr('st.accent_de')]]; // الألماني المتاح من جوجل دلوقتي: de-DE بس
+  let accIsDe = false, accentWrap = null;
+  const fillAccents = (isDe, cur) => {
+    accIsDe = isDe;
+    const opts = isDe ? ACC_DE : ACC_EN;
+    accentSel.replaceChildren(...opts.map(([v, l]) => h('option', { value: v, selected: v === cur }, l)));
+    if (accentWrap) accentWrap.hidden = opts.length === 0;
+  };
+  const accentSel = h('select', { class: 'tb-select', 'aria-label': tr('scan.accent_aria'), title: tr('scan.accent_desc'), onchange: async (e) => {
+    accentNow = e.target.value;
+    await saveSettings(accIsDe ? { accentDe: accentNow } : { accent: accentNow });
+    toast(tr('scan.accent_changed'), 'success', 1200);
+  } });
+  fillAccents(false, 'us');
+  getSettings().then((st) => { const ws = worldSettings(st); fillAccents(ws.world === 'de', ws.accent); accentNow = ws.accent; });
   // «اقرا لي»: التطبيق بيقرا المستند بصوته هو (مش المستخدم)، سطر ورا سطر وبلغة كل سطر.
   const docReadBtn = h('button', { type: 'button', class: 'tb-btn', id: 'doc-read', onclick: () => {
     if (isDocReading()) { stopDocRead(); return; }
@@ -414,7 +428,7 @@ export async function render(host, ctx = {}) {
     raBtn,
     docReadBtn,
     docDevBtn,
-    h('label', { class: 'tb-sel' }, accentSel, icon('chevron')),
+    (accentWrap = h('label', { class: 'tb-sel' }, accentSel, icon('chevron'))),
     h('span', { class: 'tb-sep', 'aria-hidden': 'true' }),
     h('button', { type: 'button', class: 'tb-btn', id: 'write-mode', onclick: () => { if (ra?.active) raStop(true); stopPlayer(); stopSpeaking(); import('../../components/writingMode.js').then((m) => m.openWritingMode(lastText)); } }, [icon('edit'), tr('scan.writing')]),
     docThemeButton('tb-btn'), eyeButton('tb-btn'),
