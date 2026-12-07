@@ -44,7 +44,9 @@ async function download(lang, text) {
   const l = remoteLang(lang), t = norm(text); if (!l || !t) return '';
   const k = keyOf(l, t);
   try {
-    const r = await fetch(kUrl('tts', { l, q: t }));
+    // سويتش 24kbps: مقفول افتراضيًا، بيتفتح بكلمة مننا (kalima:tts24=1) لما السيرفر يدعمه.
+    let br24 = false; try { br24 = localStorage.getItem('kalima:tts24') === '1'; } catch { /* ignore */ }
+    const r = await fetch(kUrl('tts', br24 ? { l, q: t, br: '24' } : { l, q: t }));
     if (!r.ok) { emit(r.status === 429 ? 'blocked' : 'failed', { lang: l, status: r.status }); return ''; }
     const blob = await r.blob();
     if (!blob.size || !/^audio\//.test(blob.type || 'audio/mpeg')) { emit('failed', { lang: l }); return ''; }
