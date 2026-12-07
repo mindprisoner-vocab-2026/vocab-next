@@ -42,6 +42,8 @@ function deParts(dict, w) {
   const MIN = 3;
   const walk = (rest, acc) => {
     if (!rest) return acc.length >= 2 ? acc : null;
+    // آخر جزء ممكن يكون أقصر من حد التقسيم (form في Haustierform) — لو معروف ناخده ونخلص.
+    if (acc.length >= 1 && dict.get(rest)) return [...acc, { part: rest, ar: dict.get(rest).ar }];
     if (acc.length >= 3) return null;
     for (let i = rest.length - MIN; i >= MIN; i--) {
       const head = rest.slice(0, i);
