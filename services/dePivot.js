@@ -31,7 +31,7 @@ async function gt(text, sl, tl, timeout = 8000) {
         const s = clean(t);
         if (!s || s.length > 24 || s === main) continue;
         if (!alts.includes(s)) alts.push(s);
-        if (alts.length >= 2) break;
+        if (alts.length >= 1) break; // معنى واحد زيادة بس: التالت بيبقى ضوضاء
       }
       break; // أول نوع كلمة بس (اسم/فعل) — مش بنخلط الأنواع
     }
