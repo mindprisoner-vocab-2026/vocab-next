@@ -14,7 +14,7 @@ function createErr(e) {
   if (m.includes('rate_10min')) return t('rm.err_rate');
   if (m.includes('max_two_rooms')) return t('rm.err_two');
   if (m.includes('signin_required')) return t('rm.need_account');
-  return t('rm.err_generic') + ' ' + m.slice(0, 60);
+  return t('rm.err_generic');
 }
 
 export async function render(host) {
