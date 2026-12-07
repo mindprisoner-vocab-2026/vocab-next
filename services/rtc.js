@@ -280,6 +280,14 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
 
   return {
     peers: () => [...remote.keys()],
+    // محاولة فورية من غير ما يخرج ويدخل: بترجّع العدادات وتفتح القناة من جديد.
+    retryNow() {
+      if (closed) return;
+      fails = 0; tries = 0;
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      try { if (ws) ws.close(); } catch { /* ignore */ }
+      connect();
+    },
     // الصوت المحلي عشان الواجهة تحلّله وتحرّك دايرة اللي بيتكلم
     localStream: () => local,
     // بث رسالة لكل اللي في الغرفة (المستند المشترك، موضع القراءة، أي حالة غرفة).
