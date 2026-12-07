@@ -1827,6 +1827,7 @@ export default {
   "wr.time": "Time",
   "wr.sec": "s",
   "wr.thinking": "Thinking…",
+  "wr.busy": "Checking…",
   "wr.explain": "Explain the mistake",
   "wr.ask_fail": "Questions are unavailable right now: ",
   "wr.mic": "Speak",
