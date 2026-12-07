@@ -21,6 +21,8 @@ const isTranslateCall = (u) => { try {
 // كاش الجلسة: نفس الكلمة/الترجمة لو اتطلبت تاني في نفس الجلسة مش بتنزل الشبكة خالص.
 // الكاش بعد الحاجز وبعد تحويل البروكسي، فمش بيخفف أي قيد أمان، وبيمسك الردود الناجحة بس.
 const memCache = new Map();
+// نداءين متطابقين بيبدأوا في نفس اللحظة (بطاقة الكلمة بتطلب نفس الحاجة مرتين) → طلب واحد بس على الشبكة.
+const inflight = new Map();
 const MEM_MAX = 240;
 const memKey = (u) => String(u);
 function memGet(k) { const v = memCache.get(k); if (v === undefined) return undefined; try { return typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v)); } catch { return v; } }
@@ -40,12 +42,16 @@ export async function fetchJson(url, opts = {}) {
     const px = proxied(url); if (!px && /^https?:\/\//.test(url) && new URL(url).origin !== location.origin) throw new Error('blocked host'); // fail closed: nothing leaves except through our proxy
     const target = px || url;
     const ck = memKey(target);
-    if (!opts.noCache) { const hit = memGet(ck); if (hit !== undefined) return hit; }
+    if (!opts.noCache) { const hit = memGet(ck); if (hit !== undefined) return hit; const run = inflight.get(ck); if (run) return await run; }
+    const job = (async () => {
     const res = await fetch(target, { ...opts, signal: ctrl.signal });
     if (!res.ok) { const e = new Error('HTTP ' + res.status); e.status = res.status; throw e; }
     const data = await res.json();
     if (!opts.noCache) memSet(ck, data);
     return data;
+    })();
+    if (!opts.noCache) { inflight.set(ck, job); job.then(() => inflight.delete(ck), () => inflight.delete(ck)); }
+    return await job;
   } finally { clearTimeout(t); }
 }
 
