@@ -679,6 +679,8 @@ export default {
   "rm.public": "Public",
   "rm.private": "Privé",
   "rm.speaking": "Parle",
+  "rm.speaking_me": "Vous parlez",
+  "rm.mic_on": "Micro allumé",
   "rm.listening": "Écoute",
   "rm.muted_badge": "Micro coupé",
   "rm.alone": "Personne pour l’instant — envoie le lien à un ami",  "gal.filter_label": "Filtre",
