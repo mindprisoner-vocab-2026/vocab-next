@@ -1,0 +1,14 @@
+# أسرار ومفاتيح — أي سر يفضل في env vars بتاعة Cloudflare/Supabase، وميكتبش في ملف هنا.
+.env
+.env.*
+*.pem
+*.key
+
+# تبعيات وأدوات
+node_modules/
+*.log
+npm-debug.log*
+
+# نظام التشغيل والمحرر
+.DS_Store
+Thumbs.db
