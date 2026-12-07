@@ -234,7 +234,8 @@
     "services/reviewOrder.js": 5202
    },
    "bytes": 2184894,
-   "def": true
+   "def": true,
+   "nameDe": "App-Oberfläche"
   },
   {
    "id": "images",
@@ -1057,7 +1058,8 @@
     "assets/words/zucchini.jpg": 43670
    },
    "bytes": 23617860,
-   "def": false
+   "def": false,
+   "nameDe": "Wörterbilder"
   },
   {
    "id": "de",
@@ -1070,7 +1072,8 @@
     "data/packs/core-de.json": 104135
    },
    "bytes": 104135,
-   "def": false
+   "def": false,
+   "nameDe": "Deutsches Wörterbuch"
   },
   {
    "id": "pack2000",
@@ -1083,7 +1086,8 @@
     "data/packs/core-2000.json": 33678
    },
    "bytes": 33678,
-   "def": false
+   "def": false,
+   "nameDe": "Paket „2.000 Wörter“"
   },
   {
    "id": "bigpack",
@@ -1096,7 +1100,8 @@
     "data/packs/big-20k.json": 335500
    },
    "bytes": 335500,
-   "def": false
+   "def": false,
+   "nameDe": "Großes Paket (20.000)"
   },
   {
    "id": "model",
@@ -1111,7 +1116,8 @@
     "workers/grammar.worker.js": 3070
    },
    "bytes": 879824,
-   "def": false
+   "def": false,
+   "nameDe": "Bibliothek für die Textkorrektur"
   },
   {
    "id": "onnx",
@@ -1121,7 +1127,8 @@
    "sizes": {},
    "bytes": 337641472,
    "def": false,
-   "kind": "model"
+   "kind": "model",
+   "nameDe": "Korrekturmodell (322 MB)"
   }
  ]
 }
