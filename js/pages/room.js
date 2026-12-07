@@ -477,6 +477,17 @@ export async function render(host, { params }) {
     window.addEventListener('pagehide', onGone);
     window.addEventListener('hashchange', onGone, { once: true });
 
+    // الاتصال المباشر مش ممكن على الشبكة دي: رسالة صريحة، مش سطر صغير.
+    let iceShown = false;
+    const showIceFail = () => {
+      if (iceShown) return; iceShown = true;
+      const box = notice('مش قادرين نوصّل الصوت مباشرة بين الجهازين على الشبكة دي. الشبكة (شغل أو موبايل مقفول) بتمنع الاتصال المباشر، والتطبيق مبيرحّلش الصوت على سيرفر وسيط (TURN). جرّب واي فاي تاني، أو شبكة من غير حجب. الشات والمستند المشترك شغالين عادي.', 'error');
+      const btn = h('button', { class: 'btn', type: 'button', onclick: () => location.reload() }, 'جرّب تاني');
+      box.append(h('div', { class: 'row gap wrap', style: 'margin-top:.6rem' }, btn));
+      try { root.insertBefore(box, root.firstChild); } catch { /* ignore */ }
+      statusLine.textContent = 'الاتصال المباشر فشل';
+    };
+
     try {
       ctrl = joinVoiceRoom({
         room,
@@ -485,8 +496,9 @@ export async function render(host, { params }) {
         token: access,
         roomKey,
         onPeers: (list) => { lastPeers = list; drawStage(); },
-        onStatus: (s) => {
+        onStatus: (s, detail) => {
           if (s === 'no-mic') { noMic = true; myMuted = true; mutedMap.set(me.id, true); setMicUi(); }
+          if (s === 'ice-fail') showIceFail(detail);
           statusLine.textContent = s === 'denied' ? t('rm.s_denied')
             : s === 'no-mic' ? t('rm.s_nomic')
             : s === 'online' ? (noMic ? t('rm.s_online_nomic') : t('rm.s_online'))
