@@ -126,7 +126,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
     const multi = entry.meanings.length > 1;
     const mTitle = multi ? tr('wc.meaning_n', { n: i + 1 }) : tr('wc.meaning');
     return h('section', { class: 'meaning', 'aria-label': mTitle },
-      h('div', { class: 'meaning-head' }, h('h3', {}, mTitle), h('span', { class: 'badge' }, posAr(m.pos)), i > 0 ? h('span', { class: 'badge diff' }, tr('wc.other_meaning')) : null),
+      h('div', { class: 'meaning-head' }, h('h3', {}, mTitle), (m.pos && posAr(m.pos)) ? h('span', { class: 'badge' }, posAr(m.pos)) : null, i > 0 ? h('span', { class: 'badge diff' }, tr('wc.other_meaning')) : null),
       isFirst ? null : (mShort(m) ? h('div', { class: 'short-ar', dir: isArabicText(mShort(m)) ? 'rtl' : 'ltr' }, arText(mShort(m)), m.arSrc && m.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr(m.arSrc === 'unsure' ? 'wc.unsure_gloss' : 'wc.mt_gloss')) : null) : (ml !== 'ar' || anyAr() || serviceBusyMs() > 0 || isBlocked('translate') ? null : h('div', { class: 'muted small' }, entry.arV === 2 ? tr('wc.no_ar_reliable') : (arFailed ? tr('wc.ar_failed') : tr('wc.ar_loading'))))),
       ((isFirst && !(ml === 'ar' && selfRef(mDef(m), mShort(m)))) || !m.def_en) ? null : h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.en')), m.def_en),
       // الليبل بيتبع النص اللي بيتعرض فعلاً، مش لغة الواجهة: لو رجعنا للعربي يبان «عربي» مش «DEUTSCH».
@@ -189,7 +189,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
     root.append(
       h('header', { class: 'wc-head' }, h('div', {}, h('h2', { class: 'word-title', role: 'button', tabindex: '0', 'aria-label': tr('wc.listen_aria'), title: tr('wc.listen'), onclick: () => { if (!speak(entry.term, accent, entry.audio)) toast(tr('wc.no_speech_api'), 'error'); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); speak(entry.term, accent, entry.audio); } } }, entry.term),
         h('div', { class: 'row gap wrap' }, h('span', { class: 'badge type-' + entry.type }, tr(TYPE_LABELS[entry.type] || 'wc.word')),
-          entry.type === 'word' ? pos.map((p) => h('span', { class: 'badge' }, posAr(p))) : null,
+          entry.type === 'word' ? pos.filter((p) => p && posAr(p)).map((p) => h('span', { class: 'badge' }, posAr(p))) : null,
           entry.phonetic ? h('span', { class: 'phonetic', 'aria-label': tr('wc.phonetic_aria') }, entry.phonetic) : null)),
         h('a', { class: 'btn small', href: '#/word/' + encodeURIComponent(entry.term) }, tr('common.open'))),
       listenButtons(),
