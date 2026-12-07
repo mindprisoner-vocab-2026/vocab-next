@@ -70,19 +70,21 @@ export async function askWord(term, { onToken, signal, config, level = 'A2' } = 
   return askStream({ messages: msgs, onToken, signal, config: cfg });
 }
 
-// تصحيح أونلاين لما موديل الجهاز مقفول: نفس شكل نتيجة المصحّح المحلي (نص مصحّح + أخطاء).
+// تصحيح أونلاين لما موديل الجهاز مقفول: بنطلب الجملة المصحّحة بس (بدون JSON) عشان مخرجات
+// الموديل الصغيرة بتكسر الـJSON؛ والأخطاء بتتحسب من الفرق بين الجملتين في الواجهة.
 export async function askCorrect(sentence, { signal, config } = {}) {
   const cfg = config || await loadCfg();
-  const cb = (cfg.prompt && cfg.prompt.chat_backend) || {};
   const msgs = [
-    { role: 'system', content: cb.system || 'You are an English writing coach. Fix the sentence. Output one line of JSON only: {"fix":"...","errs":[["wrong","right","type"]],"pron":"word"}' },
-    { role: 'user', content: fill(cb.user || '{sentence}', { sentence }) },
+    { role: 'system', content: 'You correct English sentences for an Arabic speaker at A2 level. Reply with the corrected sentence only, in one line, no quotes, no explanation, no JSON.' },
+    { role: 'user', content: String(sentence || '').slice(0, 600) },
   ];
   const out = await askStream({ messages: msgs, signal, config: cfg });
-  let fix = '', errs = [];
-  try { const m = String(out || '').match(/\{[\s\S]*\}/); if (m) { const j = JSON.parse(m[0]); fix = String(j.fix || '').trim(); errs = Array.isArray(j.errs) ? j.errs : []; } } catch { /* مش JSON */ }
-  if (!fix) fix = String(out || '').trim();
-  return { corrected: fix, errs, raw: out };
+  let fix = String(out || '').trim();
+  fix = fix.replace(/^```[a-z]*\s*/i, '').replace(/```$/, '').trim();
+  const m = fix.match(/["']?fix["']?\s*:\s*["']?([^"'}\n]+)/i);
+  if (m) fix = m[1].trim();
+  fix = fix.replace(/^["'“”]+|["'“”]+$/g, '').split('\n')[0].trim();
+  return { corrected: fix, raw: out };
 }
 
 // 2) اشرحلي الغلط: بياخد الجملة والتصحيح والأخطاء من المصحّح المحلي
