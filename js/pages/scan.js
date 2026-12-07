@@ -31,7 +31,7 @@ const posLabel = (p) => { const k = 'pos.' + String(p || '').toLowerCase().trim(
 
 import { getSettings, saveSettings, addContext, addText, kvGet, kvSet, getAllStates, termsOfLists, isDueState } from '../store.js';
 import { RA_CONTR, RA_NUM, raNorm, raNumVal, raLev, raWordEq, raEntryEq, raHeardStream, raSlots, raFeed, raScore } from './scan/readAloudMatch.js';
-import { shortDef, deDict, deLemma, sentenceFor } from './scan/wordInfo.js';
+import { shortDef, deDict, deLemma, deParts, sentenceFor } from './scan/wordInfo.js';
 import { createWordPopover } from './scan/wordPopover.js';
 import { deLookup, deSentenceToAr } from '../../services/dePivot.js';
 import { createWordSheet } from './scan/wordSheet.js';
