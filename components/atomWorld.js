@@ -445,7 +445,11 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     b.addEventListener('click', () => { pal = pp; paintColors(); mark(); save(); drawOnce(); }); palRow.append(b); return b; });
   hueIn.addEventListener('input', () => { hue = +hueIn.value; paintColors(); save(); drawOnce(); });
   function mark() { shapeBtns.forEach((b) => { const on = b.dataset.id === shapeId; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); palBtns.forEach((b) => { const on = b.dataset.id === pal.id; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
-  let saveT = 0; function save() { depMap[shapeId] = depId; clearTimeout(saveT); saveT = setTimeout(() => import('../js/store.js').then((m) => { m.kvSet('atomTheme', { shape: shapeId, pal: pal.id, hue }); m.kvSet('atomDepict', depMap); }).catch(() => {}), 350); }
+  // ثيمات عالم الذرات بتتخزن لكل عالم (لغة) لوحده، عشان عالم الألماني ما يغيّرش عالم الإنجليزي.
+  let wsfx = '';
+  // العربي بيقعد على المفاتيح القديمة زي ما هي (عشان اللي محفوظ عند الناس ما يضيعش)، وكل عالم تاني ليه مفتاحه.
+  const withWorld = (m) => m.getSettings().then((st) => { const w = m.worldOf(st); wsfx = w === 'ar' ? '' : ':' + w; return m; }).catch(() => m);
+let saveT = 0; function save() { depMap[shapeId] = depId; clearTimeout(saveT); saveT = setTimeout(() => import('../js/store.js').then((m) => withWorld(m).then((mm) => { mm.kvSet('atomTheme' + wsfx, { shape: shapeId, pal: pal.id, hue }); mm.kvSet('atomDepict' + wsfx, depMap); })).catch(() => {}), 350); }
   // الشيت: يتفتح من ✨، ويتقفل بالدوسة على الخلفية أو Escape (زي أي bottom sheet).
   const setSheet = (on) => { themes.classList.toggle('on', on); wrap.classList.toggle('sheet-open', on); bd.classList.toggle('on', on); tgt.panY = on ? 1.5 : 0; tgt.panX = 0; };
   themeBtn.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(); setSheet(!themes.classList.contains('on')); });
@@ -453,7 +457,13 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && themes.classList.contains('on')) setSheet(false); });
   ['pointerdown', 'pointerup', 'wheel'].forEach((n) => themes.addEventListener(n, (e) => e.stopPropagation()));
   applyShape('cluster', true); buildDeps(); mark();
-  import('../js/store.js').then((m) => Promise.all([m.kvGet('atomTheme'), m.kvGet('atomDepict')])).then(([v, dm]) => {
+  import('../js/store.js').then((m) => withWorld(m).then(async (mm) => {
+    let v = await mm.kvGet('atomTheme' + wsfx), dm = await mm.kvGet('atomDepict' + wsfx);
+    // عالم جديد لسه ملوش ثيم: يبدأ بثيم العربي المحفوظ بدل ما يرجع للافتراضي.
+    if (wsfx && !v) v = await mm.kvGet('atomTheme');
+    if (wsfx && !dm) dm = await mm.kvGet('atomDepict');
+    return [v, dm];
+  })).then(([v, dm]) => {
     depMap = dm && typeof dm === 'object' ? dm : {};
     if (v) { pal = PALETTES.find((x) => x.id === v.pal) || pal; hue = +v.hue || 0; hueIn.value = String(hue); }
     const sid = v && SHAPES.some((x) => x.id === v.shape) ? v.shape : 'cluster';
