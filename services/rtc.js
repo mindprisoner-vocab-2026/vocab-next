@@ -61,7 +61,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
 
   const status = (s, detail) => { try { onStatus && onStatus(s, detail); } catch { /* عرض بس */ } };
   // عدادات تشخيص: QA بيقراها من window.__rtcDebug عشان نعرف رسايل الـICE بتتبعت وبتوصل ولا لأ.
-  const dbg = { me, sent: { offer: 0, answer: 0, ice: 0 }, recv: { offer: 0, answer: 0, ice: 0 }, gathered: {}, added: { ok: 0, err: 0, errMsg: '' }, states: [], statuses: [] };
+  const dbg = { me, sent: { offer: 0, answer: 0, ice: 0 }, recv: { offer: 0, answer: 0, ice: 0 }, gathered: {}, added: { ok: 0, err: 0, errMsg: '' }, states: [], statuses: [], sdp: {}, gather: {}, tr: {} };
   try { window.__rtcDebug = dbg; } catch { /* ignore */ }
   const peersOut = () => { try { onPeers && onPeers([...remote.entries()].map(([id, v]) => ({ id, name: v.name, at: v.at || 0, live: peers.has(id), state: peers.get(id) ? peers.get(id).pc.connectionState : 'new' }))); } catch { /* عرض بس */ } };
 
@@ -75,6 +75,10 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     const rec = { pc, stream: null, audio: null };
     peers.set(id, rec);
     if (local) local.getTracks().forEach((t) => pc.addTrack(t, local));
+    // لو مفيش مايك (أو الإذن مرفوض) لازم برضه يبقى في مسار صوت في العرض،
+    // وإلا الـSDP بيطلع فاضي ومالوش أي مرشحين والاتصال ما بيبدأش أصلاً.
+    if (!pc.getTransceivers().length) { try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch { /* مش مدعوم */ } }
+    try { dbg.tr[id] = pc.getTransceivers().length; } catch { /* ignore */ }
     pc.onicecandidate = (e) => {
       if (!e.candidate) return;
       const c = e.candidate;
@@ -118,7 +122,9 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     const rec = makePeer(id);
     const o = await rec.pc.createOffer({ offerToReceiveAudio: true });
     await rec.pc.setLocalDescription(o);
+    try { dbg.sdp.offer = (rec.pc.localDescription.sdp || '').length; } catch { /* ignore */ }
     signal(id, { t: 'offer', sdp: rec.pc.localDescription });
+    setTimeout(() => { try { dbg.gather.offer = rec.pc.iceGatheringState; } catch { /* ignore */ } }, 1500);
   }
 
   // المرشحين بيوصلوا قبل ما setRemoteDescription تتنفذ؛ لازم نستناهم ونفرغهم بعدها
@@ -134,7 +140,9 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     await flushIce(id, rec);
     const a = await rec.pc.createAnswer();
     await rec.pc.setLocalDescription(a);
+    try { dbg.sdp.answer = (rec.pc.localDescription.sdp || '').length; } catch { /* ignore */ }
     signal(id, { t: 'answer', sdp: rec.pc.localDescription });
+    setTimeout(() => { try { dbg.gather.answer = rec.pc.iceGatheringState; } catch { /* ignore */ } }, 1500);
   }
 
   async function onSignal(p) {
