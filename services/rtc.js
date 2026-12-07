@@ -76,6 +76,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
   let retryTimer = null;
   let tries = 0;
   function retry() {
+    try { dbg.retrySeen = (dbg.retrySeen || 0) + 1; dbg.retrySkip = closed ? 'closed' : (retryTimer ? 'timer' : 'go'); } catch { /* ignore */ }
     if (closed || retryTimer) return;
     tries++;
     const wait = Math.min(15000, 1000 * Math.pow(2, Math.min(tries - 1, 4)));
@@ -97,7 +98,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
   let closed = false;
   let local = null;
 
-  const status = (s, detail) => { try { onStatus && onStatus(s, detail); } catch { /* عرض بس */ } };
+  const status = (s, detail) => { try { dbg.statuses.push(s); } catch { /* ignore */ } try { onStatus && onStatus(s, detail); } catch { /* عرض بس */ } };
   // عدادات تشخيص: QA بيقراها من window.__rtcDebug عشان نعرف رسايل الـICE بتتبعت وبتوصل ولا لأ.
   const dbg = { me, sent: { offer: 0, answer: 0, ice: 0 }, recv: { offer: 0, answer: 0, ice: 0 }, gathered: {}, added: { ok: 0, err: 0, errMsg: '' }, states: [], statuses: [], sdp: {}, gather: {}, tr: {} };
   try { window.__rtcDebug = dbg; } catch { /* ignore */ }
@@ -265,6 +266,11 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
 
   }
   connect();
+  // حارس: لو السوكت قفل من غير ما onclose تنفّذ (بيحصل على شبكات الموبايل)، بنحاول نرجع برضه.
+  const wd = setInterval(() => {
+    if (closed) { clearInterval(wd); return; }
+    try { if (!retryTimer && (!ws || ws.readyState > 1)) retry(); } catch { /* ignore */ }
+  }, 4000);
 
   return {
     peers: () => [...remote.keys()],
@@ -276,6 +282,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     leave() {
       closed = true;
       try { if (retryTimer) clearTimeout(retryTimer); } catch { /* ignore */ }
+      try { clearInterval(wd); } catch { /* ignore */ }
       try { send(ws, topic, 'presence', { type: 'presence', event: 'untrack', payload: {} }, ++ref); } catch { /* اتقفل */ }
       for (const id of [...peers.keys()]) dropPeer(id);
       if (local) local.getTracks().forEach((t) => t.stop());
