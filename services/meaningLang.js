@@ -22,7 +22,8 @@ export async function meaningBundle(term, meanings, lang) {
   if (!lang || lang === 'ar') return null;
   const list = Array.isArray(meanings) ? meanings : [];
   if (!list.length) return null;
-  if (lang === 'en') return { s: list.map(() => ''), d: list.map((m) => m.def_en || '') };
+  // الهدف إنجليزي والمصدر إنجليزي: مفيش ترجمة تتعمل، وممنوع نكرر التعريف الإنجليزي في بلوك «ترجمة التعريف».
+  if (lang === 'en') return { s: list.map(() => ''), d: list.map(() => '') };
   const key = ck(lang, term, list);
   const hit = await kvGet(key).catch(() => null);
   if (hit && Array.isArray(hit.s) && hit.s.length === list.length) return hit;
