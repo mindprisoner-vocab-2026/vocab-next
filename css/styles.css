@@ -97,6 +97,11 @@ label{display:block;font-weight:600;margin:10px 0 4px}label .input,label select{
 .option img{width:100%;height:110px;object-fit:cover;border-radius:10px}.option.right{border-color:var(--ok);background:rgba(34,160,107,.14)}.option.wrongpick{border-color:var(--bad);background:rgba(201,60,60,.12)}
 .feedback{margin-top:10px;font-weight:700;min-height:1.5em}.feedback.ok{color:var(--ok)}.feedback.bad{color:var(--bad)}
 .results{text-align:center}
+/* قائمة كلمات المراجعة في نتيجة التحدي: صف لكل كلمة بترجمتها وزرار الكارت، وبينهم خط فاصل */
+.wrong-list{margin:.4rem 0 .9rem;text-align:start}
+.wrong-row{align-items:center;padding:.5rem 0;border-bottom:1px solid var(--border)}
+.wrong-row:last-child{border-bottom:0}
+.card.results .row.gap.wrap{margin-top:.6rem;justify-content:center}
 .ocr-text{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;font-size:1.1rem;line-height:2.2;-webkit-user-select:text;user-select:text;margin:10px 0}.ocr-line{margin:0 0 4px}
 .tok{font:inherit;border:0;background:none;color:inherit;padding:2px 0;margin:0;border-radius:8px;cursor:pointer;outline:1px dashed transparent;outline-offset:-1px}.tok:hover{outline-color:var(--primary)}.tok.sel{background:var(--primary);color:#fff;outline-style:solid;outline-color:var(--primary)}
 .hide-short .tok[data-short="1"]{opacity:.35}
