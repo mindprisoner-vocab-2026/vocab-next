@@ -443,6 +443,7 @@ export default {
   "wn.ok": "تمام",
   "pr.goal_title": "هدفك اليومي",
   "pr.goal_count": "{done} من {goalWord} اتمرّنت النهارده",
+  "pr.goal_count_over": "{done} كلمة (هدفك {goal})",
   "pr.goal_per_day": "في اليوم",
   "pr.goal_target_label": "الهدف",
   "pr.goal_proj": "بمعدلك في آخر أسبوعين ({pace} كلمة في اليوم) توصل {target} كلمة حوالي {date}.",
