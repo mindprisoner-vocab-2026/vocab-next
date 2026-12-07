@@ -5,7 +5,10 @@ const shortDef = (d) => { let t = String(d || '').trim(); const m = t.match(/^\(
 
 // قاموس ألماني→عربي محلي: الباكدج بيتحمّل مرة واحدة ويفضل في الكاش.
 let deDictP = null;
+// قاموس الألماني ملف بينزل على الجهاز: مش بينزل غير لما المستخدم يقول «نزّل» في سؤال الأوفلاين.
+function deDictAllowed() { try { return localStorage.getItem('kalima-offline-consent') === 'yes'; } catch { return false; } }
 function deDict() {
+  if (!deDictAllowed()) return Promise.resolve(null);
   if (!deDictP) deDictP = fetch('data/packs/core-de.json', { cache: 'force-cache' })
     .then((r) => (r.ok ? r.json() : null))
     .then((d) => { const m = new Map(); for (const e of (d && d.words) || []) if (e && e.ar) m.set(String(e.w).toLowerCase(), { ar: e.ar, mt: e.src === 'mt' || e.src === 'pivot' }); return m; })
@@ -67,4 +70,4 @@ function deParts(dict, w) {
   return null;
 }
 
-export { shortDef, deDict, deLemma, deParts, sentenceFor };
+export { shortDef, deDict, deDictAllowed, deLemma, deParts, sentenceFor };
