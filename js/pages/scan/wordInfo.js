@@ -36,21 +36,32 @@ function sentenceFor(tok, host) {
 
 // تفكيك الكلمة المركبة: Haustierform = Haus + Tier + Form (كلها من الباك).
 // بيرجّع [{part, ar}] أو null. بيدوّر على أطول جزء معروف الأول.
+// معاني الأجزاء جوه المركّب بتختلف عن معناها لوحدها (form = استمارة، بس في المركّب = شكل)
+const COMPOUND_MEANING = { form: 'شكل', fuss: 'قدم', fuß: 'قدم', wohn: 'سكن', kocher: 'غلاية', handlung: 'متجر', hof: 'فناء', holz: 'خشب', stein: 'حجر', schmuck: 'زينة', tier: 'حيوان', wasser: 'ماء', kind: 'طفل', zeit: 'وقت' };
 function deParts(dict, w) {
   const t = String(w || '').toLowerCase().replace(/[^a-zäöüß]/g, '');
   if (!dict || t.length < 8) return null;
-  const ok = (s) => { const e = dict.get(s); return e && e.ar ? e : null; };
   const MIN = 3;
-  // جزئين (الأطول الأول)
+  const arOf = (s) => { const e = dict.get(s); return COMPOUND_MEANING[s] || (e && e.ar) || null; };
+  // حروف الوصل: arbeits+zimmer، lebens+mittel، sonnen+blume
+  const forms = (s, side) => {
+    const out = [];
+    if (arOf(s)) out.push(s);
+    if (side === 'L' && s.length > MIN && /[sne]$/.test(s) && arOf(s.slice(0, -1))) out.push(s.slice(0, -1));
+    if (side === 'R' && s.length > MIN && s[0] === 's' && arOf(s.slice(1))) out.push(s.slice(1));
+    return out;
+  };
+  const mk = (a, b, c3) => {
+    const arr = [{ part: a, ar: arOf(a) }, { part: b, ar: arOf(b) }];
+    if (c3) arr.push({ part: c3, ar: arOf(c3) });
+    return arr;
+  };
   for (let i = t.length - MIN; i >= MIN; i--) {
-    const a = ok(t.slice(0, i)), b = ok(t.slice(i));
-    if (a && b) return [{ part: t.slice(0, i), ar: a.ar }, { part: t.slice(i), ar: b.ar }];
+    for (const a of forms(t.slice(0, i), 'L')) for (const b of forms(t.slice(i), 'R')) return mk(a, b);
   }
-  // تلاتة (Haustierform = haus + tier + form)
   for (let i = t.length - 2 * MIN; i >= MIN; i--) {
     for (let j = t.length - MIN; j >= i + MIN; j--) {
-      const a = ok(t.slice(0, i)), b = ok(t.slice(i, j)), c = ok(t.slice(j));
-      if (a && b && c) return [{ part: t.slice(0, i), ar: a.ar }, { part: t.slice(i, j), ar: b.ar }, { part: t.slice(j), ar: c.ar }];
+      for (const a of forms(t.slice(0, i), 'L')) for (const b of forms(t.slice(i, j), 'L')) for (const c3 of forms(t.slice(j), 'R')) return mk(a, b, c3);
     }
   }
   return null;
