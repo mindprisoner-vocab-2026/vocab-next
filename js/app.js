@@ -238,7 +238,12 @@ async function boot() {
     });
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
       const warm = () => { const w = reg.active || navigator.serviceWorker.controller; if (w) w.postMessage({ type: 'WARM_IMAGES' }); };
-      navigator.serviceWorker.ready.then(() => setTimeout(() => { if (navigator.connection?.saveData) return; const go = () => warm(); if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 15000 }); else go(); }, 25000)).catch(() => {}); // الصور بتنزل بعد ما التطبيق يهدى، مش وهو بيفتح navigator.serviceWorker.addEventListener('message', (m) => { if (m.data && m.data.type === 'IMAGES_STATUS') window.__imgStatus = m.data; });
+      // مفيش تنزيل تلقائي قبل إذن المستخدم: بنسأله مرة واحدة، ولو قال لأ مفيش warmShell ولا صور ولا باكات.
+      navigator.serviceWorker.addEventListener('message', (m) => { if (m.data && m.data.type === 'IMAGES_STATUS') window.__imgStatus = m.data; });
+      import('../services/offlinePrefs.js').then((op) => {
+        if (!op.wantsOffline()) { if (!op.wasAsked()) setTimeout(() => { op.askOnce().catch(() => {}); }, 6000); return; }
+        navigator.serviceWorker.ready.then(() => setTimeout(() => { if (navigator.connection?.saveData) return; const go = () => warm(); if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 15000 }); else go(); }, 25000)).catch(() => {});
+      }).catch(() => {});
       try { navigator.storage?.persist?.(); } catch { /* ignore */ }
       reg.update().catch(() => {});
       // كشف التحديث + شريط «فيه نسخة جديدة»: فحص كل دقيقة، والمستخدم هو اللي بيدوس «تحديث».
