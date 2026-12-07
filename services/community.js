@@ -90,7 +90,7 @@ export const block = async (id) => { await rest('POST', 'blocks', { blocker: loa
 export const report = (username, reason) => rest('POST', 'reports', { reporter: load().user_id, target_username: username, reason: String(reason).slice(0, 500) }, 'return=minimal');
 
 // نسخة خفيفة من بيانات البروفايل للفيد: من غير صورة الأفاتار المخزّنة، عشان الفيد ما يسحبش نت كتير.
-const PROF_LIGHT = 'username,display_name,avatar';
+const PROF_LIGHT = 'username,display_name,avatar,is_private';
 
 // صفحة واحدة من الفيد. before = وقت آخر عنصر ظاهر، فبنكمل من بعده (تحميل تدريجي).
 export const feedPage = async ({ before = null, limit = 20 } = {}) => {
@@ -99,12 +99,15 @@ export const feedPage = async ({ before = null, limit = 20 } = {}) => {
     rest('GET', `events?select=id,kind,payload,created_at,user_id,profile:profiles!events_user_id_fkey(${PROF_LIGHT}),cheers(user_id)&order=created_at.desc&limit=${limit}${cur}`),
     blockedIds(),
   ]);
-  return (rows || []).filter((e) => !bl.includes(e.user_id));
+  // حساب خاص: نشاطه ما بيظهرش في الفيد خالص. الاستثناء الوحيد: قايمة هو شاركها بنفسه (payload.shared).
+  const sharedList = (e) => e && e.kind === 'list' && e.payload && e.payload.shared === true;
+  return (rows || []).filter((e) => !bl.includes(e.user_id) && (!(e.profile && e.profile.is_private) || sharedList(e)));
 };
 export const feed = async () => feedPage({ limit: 40 });
 export async function postEvent(kind, payload) {
   if (!signedIn()) return false;
-  try { const me = (await rest('GET', `profiles?id=eq.${load().user_id}&select=show_stats`))[0]; if (!me || (!me.show_stats && kind !== 'list')) return false; await rest('POST', 'events', { user_id: load().user_id, kind, payload }, 'return=minimal'); return true; } catch { return false; }
+  // إعداد «نشاطك» بيحكم كل أنواع الأحداث — القوايم زي الكلمات والجلسات، مفيش نوع مستثنى.
+  try { const me = (await rest('GET', `profiles?id=eq.${load().user_id}&select=show_stats`))[0]; if (!me || !me.show_stats) return false; await rest('POST', 'events', { user_id: load().user_id, kind, payload }, 'return=minimal'); return true; } catch { return false; }
 }
 export const cheer = async (id) => {
   const me = load().user_id;
