@@ -562,15 +562,18 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
     gl.uniform1f(uHaloP, 0.0); gl.uniform1f(uSizeMulP, 1.0); gl.uniform1f(uAlphaP, 1.0);
     gl.drawArrays(gl.POINTS, 0, N); // الكلمات بس هي الكرات المجسمة
 
-    if (shapeId === 'galaxy' && lay.armFn && rect) {
+    if (shapeId === 'galaxy' && rect) {
+      // المجرة البيضاوية/غير المنتظمة ملهاش أذرع، فبنلف أسماء المجموعات على دايرة حوالي العالم بدل ما تختفي (المستخدم بيخسر السياق).
+      const armFn = lay.armFn || ((gi, r) => (gi / Math.max(1, armChips.length)) * Math.PI * 2 + 0.4);
+      const tint = (lay.armTint && lay.armTint.length) ? lay.armTint : [[0.55, 0.62, 0.85]];
       const k2 = canvas.width / (cssW || 1); armBox.hidden = false; armBox.classList.toggle('many', armChips.length > 8);
-      armChips.forEach((c, gi) => { if (!c) return; const cr = armChips.length <= 6 ? 2.5 : 2.2 + (gi % 3) * 0.7, th = lay.armFn(gi, cr, t), s2 = project(Math.cos(th) * cr * GS, 0.08, Math.sin(th) * cr * GS);
+      armChips.forEach((c, gi) => { if (!c) return; const cr = armChips.length <= 6 ? 2.5 : 2.2 + (gi % 3) * 0.7, th = armFn(gi, cr, t), s2 = project(Math.cos(th) * cr * GS, 0.08, Math.sin(th) * cr * GS);
         if (!s2) { c.style.opacity = '0'; return; } c.style.opacity = '';
         // اسم المجموعة بيتحبس جوه حدود الشاشة: من غير كده النص بيتقص عند الحرف (Rea…) أو نصه برة الشمال.
         const cw = c.offsetWidth || 92, ch = c.offsetHeight || 26, vw = cssW || 320, vh = (rect && rect.height) || 420;
         const cx = clamp(s2[0] / k2, cw / 2 + 4, Math.max(cw / 2 + 4, vw - cw / 2 - 4)), cy = clamp(s2[1] / k2, ch / 2 + 4, Math.max(ch / 2 + 4, vh - ch / 2 - 4));
         c.style.transform = `translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) translate(-50%,-50%)`;
-        const col = lay.armTint[gi % lay.armTint.length]; c.style.setProperty('--arm', `rgb(${col.map((x) => Math.round(clamp(x, 0, 1) * 255)).join(',')})`); });
+        const col = tint[gi % tint.length]; c.style.setProperty('--arm', `rgb(${col.map((x) => Math.round(clamp(x, 0, 1) * 255)).join(',')})`); });
     } else if (!armBox.hidden) armBox.hidden = true;
     // الكلمة اللي بتظهر عند الإشارة بتتحرك مع الذرة
     if (hoverIdx >= 0 && labelOn && rect) {
