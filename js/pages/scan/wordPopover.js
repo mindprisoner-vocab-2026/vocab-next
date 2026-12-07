@@ -2,7 +2,7 @@
 // مفيش أي حالة مخفية: كل حاجة بتيجي من برّه عبر deps، والموديول بيملك البوب-أب نفسه و activeTok بس.
 export function createWordPopover(d) {
   const { h, clear, icon, tr, toast, getLang, isOnline, isBlocked, speak, getAccent, docHint, textLang, langForText,
-    prefetchRemote, translateToArabic, translateToEnglish, lookupWord, lemmaCandidates, openAddToList, addContext,
+    translateToArabic, translateToEnglish, lookupWord, lemmaCandidates, openAddToList, addContext,
     shortDef, deDict, deLemma, deParts, deLookup, deSentenceToAr, posLabel, sentenceFor, textHost, speakMaybe, noVoiceMsg, raStop, closeSheet, markKnown, isDocReading, stopDocRead, isReadAloudActive } = d;
   let activeTok = null;
 const pop = h('div', { class: 'word-pop', role: 'status', hidden: true }); document.body.append(pop);
@@ -40,7 +40,7 @@ async function readWord(tok, opts = {}) {
     } else {
       pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word', dir: 'ltr', lang: 'de' }, w), h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again_aria', { w }), onclick: say2 }, icon('volume'))), gl);
     }
-    prefetchRemote(wLang, w); // نجهّز الصوت من دلوقتي عشان أول دوسة تبقى جاهزة
+    // مبننزّلش الصوت غير لما المستخدم يدوس السماعة: التنزيل التلقائي كان بيسحب بيانات مع كل كلمة تتفتح.
     placePop(tok);
     if (wLang === 'de') {
       const dict = await deDict();
