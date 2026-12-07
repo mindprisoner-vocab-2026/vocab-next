@@ -3,7 +3,7 @@
 export function createWordPopover(d) {
   const { h, clear, icon, tr, toast, getLang, isOnline, isBlocked, speak, getAccent, docHint, textLang, langForText,
     prefetchRemote, translateToArabic, translateToEnglish, lookupWord, lemmaCandidates, openAddToList, addContext,
-    shortDef, deDict, deLemma, deLookup, deSentenceToAr, posLabel, sentenceFor, textHost, speakMaybe, noVoiceMsg, raStop, closeSheet, markKnown, isDocReading, stopDocRead, isReadAloudActive } = d;
+    shortDef, deDict, deLemma, deParts, deLookup, deSentenceToAr, posLabel, sentenceFor, textHost, speakMaybe, noVoiceMsg, raStop, closeSheet, markKnown, isDocReading, stopDocRead, isReadAloudActive } = d;
   let activeTok = null;
 const pop = h('div', { class: 'word-pop', role: 'status', hidden: true }); document.body.append(pop);
 const hidePop = () => { pop.hidden = true; clear(pop); activeTok?.classList.remove('active'); activeTok = null; };
@@ -55,6 +55,9 @@ async function readWord(tok, opts = {}) {
       if (piv && piv.ar) {
         const enPart = piv.en && piv.en.toLowerCase() !== w.toLowerCase() ? piv.en + ' · ' : '';
         gl.textContent = enPart + piv.ar;
+        // كلمة مركبة: نعرض أجزاءها لو كلها معروفة (بتوضّح المعنى أكتر من ترجمة حرفية).
+        const parts = deParts(dict, w);
+        if (parts && parts.length >= 2) pop.append(h('div', { class: 'muted small', dir: 'rtl', lang: 'ar', style: 'margin-top:4px' }, parts.map((x) => x.part + ' (' + x.ar + ')').join(' + ')));
         // زرار «ترجم الجملة»: الكلمة لوحدها بتغلط في المركبات والتصريفات، والجملة بتحل المعنى في سياقه.
         if (sentence && sentence.split(/\s+/).length > 2) {
           const sb = h('button', { class: 'btn small', type: 'button', onclick: async () => {
