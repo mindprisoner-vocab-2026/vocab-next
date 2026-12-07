@@ -1694,6 +1694,7 @@ export default {
   "rm.reconnecting": "The connection dropped, trying to get back…",
   "rm.reconnected": "We're back.",
   "rm.reconnect_dead": "Couldn't get the connection back. Leave the room and join again.",
+  "rm.retry_now": "Try again",
   "rm.s_connecting": "Setting up the connection…",
   "rm.someone": "Someone in the room",
   "rm.shared_toast": "{who} shared a document.",
