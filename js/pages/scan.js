@@ -34,6 +34,7 @@ import { RA_CONTR, RA_NUM, raNorm, raNumVal, raLev, raWordEq, raEntryEq, raHeard
 import { shortDef, deDict, deLemma, sentenceFor } from './scan/wordInfo.js';
 import { createWordPopover } from './scan/wordPopover.js';
 import { createWordSheet } from './scan/wordSheet.js';
+import { createTokenizer } from './scan/tokensInto.js';
 import { parseDocument, DOC_ACCEPT, docKind } from '../../services/docImport.js';
 
 const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'is', 'it', 'on', 'at', 'for', 'be', 'as', 'by']);
@@ -170,28 +171,8 @@ export async function render(host, ctx = {}) {
 
   // اتجاه السطر من أول حرف قوي فيه. dir=auto مش بينفع هنا لأن كل كلمة span معزول، فال-auto بيرجع ltr.
   const dirOf = (t) => { const m = String(t || '').match(/[\p{L}]/u); if (!m) return 'ltr'; return /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(m[0]) ? 'rtl' : 'ltr'; };
-  function tokensInto(parent, text) {
-    let any = false;
-    // لغة كل سطر لوحدها: نص فيه ألماني وإنجليزي وعربي ما يخدش لغة واحدة للكل.
-    String(text).split('\n').forEach((line, li) => {
-    if (li) parent.append('\n');
-    const dh = textLang(line) || docHint();
-    for (const part of line.split(/(\s+)/)) {
-      if (!part) continue;
-      // اللينكات بتفضل لينكات: بتتفتح في تاب جديد بدل ما تتحوّل كلمة عادية.
-      const urlRaw = part.replace(/^[\s(\[<]+|[\s.,;:)\]>]+$/g, '');
-      if (/^(https?:\/\/|www\.)/i.test(urlRaw)) { const href = /^www\./i.test(urlRaw) ? 'https://' + urlRaw : urlRaw; parent.append(h('a', { class: 'doc-link', href, target: '_blank', rel: 'noopener noreferrer', dir: 'ltr', lang: 'en' }, urlRaw)); continue; }
-      const clean = normalizeTerm(part.replace(/^[^\p{L}]+|[^\p{L}'-]+$/gu, ''));
-      if (/^\s+$/.test(part) || !clean || !/\p{L}/u.test(clean)) { parent.append(part); continue; }
-      any = true;
-      // اتجاه كل كلمة من حروفها هي: العربي rtl والإنجليزي ltr، فالسطر المخلوط ما يتكسرش.
-      const isAr = /[\u0600-\u06FF\u0750-\u077F]/.test(part);
-      const tl = isAr ? 'ar' : (dh === 'de' ? 'de' : 'en');
-      parent.append(h('span', { role: 'button', tabindex: '0', class: 'tok', lang: tl, dir: isAr ? 'rtl' : 'ltr', 'aria-pressed': 'false', 'data-w': clean, 'data-short': clean.length < 3 || STOP.has(clean) ? '1' : '' }, part));
-    }
-    });
-    return any;
-  }
+  // تقسيم النص لكلمات بقى موديول لوحده (js/pages/scan/tokensInto.js)
+  const { tokensInto } = createTokenizer({ h, textLang, docHint, normalizeTerm, STOP });
 
   // ---- Documents: a picked file is read into the same reader, with its own headings and paragraphs ----
   const docInput = h('input', { type: 'file', accept: DOC_ACCEPT, class: 'visually-hidden', id: 'doc-input' });
