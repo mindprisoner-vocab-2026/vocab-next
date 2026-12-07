@@ -299,7 +299,8 @@ async function feedTab(box, me) {
   if (best.size > 1) box.append(h('div', { class: 'card' }, h('h3', {}, tr('cm.week_rank')), [...best.values()].sort((a, b) => b.s - a.s).slice(0, 5).map((x, i) => h('div', { class: 'k-row' }, h('span', { class: 'k-rank' }, arNum(i + 1)), av(x.p), h('span', { class: 'grow' }, nm(x.p)), h('strong', {}, tr('cm.rank_score', { n: x.s }))))));
   if (!fr.length && !ev.length) { box.append(h('div', { class: 'card empty' }, h('h3', {}, tr('cm.no_feed')), h('p', { class: 'muted' }, tr('cm.no_feed_lead')), h('button', { class: 'btn primary', onclick: () => copy(inviteLink(me.username), tr('cm.invite_copied2')) }, [icon('share'), tr('cm.copy_invite2')]))); return; }
   const card = (e) => {
-    const t = e.kind === 'challenge' ? tr('cm.ev_challenge', { score: num(e.payload.score), total: num(e.payload.total || 5), sec: num(e.payload.sec) })
+    const t = e.kind === 'challenge' && e.payload.vs ? tr('cm.ev_challenge_vs', { s: num(e.payload.score), v: num(e.payload.vsScore), who: String(e.payload.vs) })
+      : e.kind === 'challenge' ? tr('cm.ev_challenge', { score: num(e.payload.score), total: num(e.payload.total || 5), sec: num(e.payload.sec) })
       : e.kind === 'learned' ? tr('cm.ev_learned', { n: e.payload.n })
       : e.kind === 'list' ? tr('cm.ev_list', { name: String(e.payload.name || '').slice(0, 60), n: e.payload.n })
       : tr('cm.ev_new');
