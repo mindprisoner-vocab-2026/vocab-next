@@ -265,19 +265,19 @@ function offlineCard() {
   const stateEl = h('p', { class: 'small', style: 'margin:.4rem 0 0' }, '');
   const cb = h('input', { type: 'checkbox', role: 'switch' });
   const paint = async () => {
-    const op = await import('../services/offlinePrefs.js');
+    const op = await import('../../services/offlinePrefs.js');
     cb.checked = op.wantsOffline();
     const used = await op.usageMb();
     stateEl.textContent = used == null ? '' : 'اللي اتنزّل فعلاً على الجهاز: ' + arNum(used) + ' ميجا';
   };
   cb.addEventListener('change', async () => {
-    const op = await import('../services/offlinePrefs.js');
+    const op = await import('../../services/offlinePrefs.js');
     op.setConsent(cb.checked ? 'yes' : 'no');
     if (cb.checked) { op.warmNow(); toast('بننزّل الحاجات على الجهاز'); }
     else { await op.clearOffline(); toast('مسحنا التنزيلات'); }
     paint();
   });
-  const clearBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { const op = await import('../services/offlinePrefs.js'); await op.clearOffline(); toast('مسحنا التنزيلات'); paint(); } }, 'امسح اللي اتنزّل');
+  const clearBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { const op = await import('../../services/offlinePrefs.js'); await op.clearOffline(); toast('مسحنا التنزيلات'); paint(); } }, 'امسح اللي اتنزّل');
   box.append(h('label', { class: 'row gap' }, cb, ' نزّل حاجات أوفلاين'), sizeEl, stateEl, h('div', { class: 'row gap wrap', style: 'margin-top:.6rem' }, clearBtn));
   paint();
   return box;
