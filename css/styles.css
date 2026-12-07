@@ -1382,7 +1382,7 @@ body::before,body::after{content:'';position:fixed;inset:-12vmax;pointer-events:
 .room-msg audio{max-width:100%;height:34px}
 
 /* ---------- شكل الغرفة الجديد: شبكة مشاركين + شريط تحت ثابت ---------- */
-.room-live{display:flex;flex-direction:column;gap:.6rem;padding-bottom:176px}
+.room-live{display:flex;flex-direction:column;gap:.6rem;padding-bottom:calc(324px + env(safe-area-inset-bottom))} /* مربع الكتابة ثابت وطويل، فبنحجز مساحته كاملة عشان ما يغطّيش المحتوى */
 .room-top{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;flex-wrap:wrap}
 .room-name{margin:0;font-size:1.05rem;display:flex;align-items:center;gap:.35rem}
 .room-meta{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.35rem}
@@ -1404,14 +1404,14 @@ body::before,body::after{content:'';position:fixed;inset:-12vmax;pointer-events:
 .room-pline{display:flex;align-items:center;gap:.4rem;padding:.4rem 0;border-bottom:1px solid rgba(127,127,127,.15);flex-wrap:wrap}
 .room{padding-bottom:0}
 /* مربع الكتابة مثبت فوق شريط الروم: الشريط بيبدأ عند ٨٦+٦٢ من تحت، فبنحجز ١٥٦ ونسيب ٨ فاضيين. */
-.room-compose{position:fixed;left:0;right:0;bottom:156px;z-index:58;padding:.35rem .6rem .45rem;background:var(--bg,#fff);border-top:1px solid rgba(127,127,127,.2);box-shadow:0 -4px 12px rgba(0,0,0,.08)}
-.room-panel{padding-bottom:132px} /* الشريط السفلي ثابت، فبنسب مساحة تحته عشان ما يغطّيش مربع الكتابة */
-.room-bar{position:fixed;bottom:86px;inset-inline:0;display:flex;justify-content:space-around;align-items:center;gap:.2rem;padding:.5rem .4rem;min-height:62px;background:var(--bg,#0b1220);border-top:1px solid rgba(127,127,127,.22);box-shadow:0 -6px 16px rgba(0,0,0,.18);z-index:60}
+.room-compose{position:fixed;left:0;right:0;bottom:calc(160px + env(safe-area-inset-bottom));z-index:58;padding:.35rem .6rem .45rem;background:var(--bg,#fff);border-top:1px solid rgba(127,127,127,.2);box-shadow:0 -4px 12px rgba(0,0,0,.08)}
+.room-panel{padding-bottom:calc(16px + env(safe-area-inset-bottom))} /* الشريط السفلي ثابت، فبنسب مساحة تحته عشان ما يغطّيش مربع الكتابة */
+.room-bar{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom));inset-inline:0;display:flex;justify-content:space-around;align-items:center;gap:.2rem;padding:.5rem .4rem;min-height:62px;background:var(--bg,#0b1220);border-top:1px solid rgba(127,127,127,.22);box-shadow:0 -6px 16px rgba(0,0,0,.18);z-index:60}
 .room-act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent;border:0;color:inherit;font:inherit;font-size:.68rem;line-height:1.1;padding:.2rem .45rem;border-radius:10px;cursor:pointer;min-width:62px}
 .room-act.off{color:#f87171}
 .room-act.on{color:var(--accent,#2563eb)}
 .room-act.danger{color:#f87171}
-.room-reacts{position:fixed;bottom:148px;inset-inline:0;display:flex;justify-content:center;gap:.4rem;z-index:41}
+.room-reacts{position:fixed;bottom:calc(152px + env(safe-area-inset-bottom));inset-inline:0;display:flex;justify-content:center;gap:.4rem;z-index:41}
 .room-react-pop{position:absolute;top:-6px;font-size:1.3rem;animation:roomFloat 1.6s ease-out forwards;pointer-events:none}
 @keyframes roomFloat{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
 
