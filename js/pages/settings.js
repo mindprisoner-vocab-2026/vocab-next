@@ -3,7 +3,7 @@ import { speak, getVoicePref, setVoicePref, deviceVoices } from '../../services/
 import { arNum } from '../utils.js';
 import { icon } from '../../components/icons.js';
 import { h, notice, clear } from '../dom.js';
-import { getSettings, saveSettings, exportAll, importAll, validateBackup, resetAll, getLists, termsOfLists, getWord, kvGet, kvSet } from '../store.js';
+import { getSettings, saveSettings, exportAll, importAll, validateBackup, resetAll, getLists, termsOfLists, getWord, kvGet, kvSet, worldSettings } from '../store.js';
 import { downloadText, todayKey } from '../utils.js';
 import { confirmDialog } from '../../components/modal.js';
 import { busyCount } from '../../services/busyCount.js';
@@ -112,7 +112,19 @@ export async function render(host) {
     } catch (e) { msg.append(notice(e.message?.startsWith('الملف ده') || e.message?.startsWith('نسخة احتياطية') ? e.message : t('st.bad_file'), 'error')); }
     file.value = '';
   });
-  const accentSel = h('select', { class: 'input', 'aria-label': t('st.accent'), onchange: async (e) => { await saveSettings({ accent: e.target.value }); speak('hello', e.target.value, {}); } }, [['us', t('st.accent_us')], ['uk', t('st.accent_uk')], ['au', t('st.accent_au')]].map(([v, l]) => h('option', { value: v, selected: (s.accent || 'us') === v }, l)));
+  // لهجات كل عالم لوحده: الإنجليزي (أمريكي/بريطاني/أسترالي)، والألماني فيه de-DE بس دلوقتي.
+  const isDeWorld = s.world === 'de';
+  // المستخدم قال «حط الألماني المتاح»: de-DE هو الصوت الألماني الوحيد اللي جوجل بيرجّعه دلوقتي. النمساوي والسويسري بعدين.
+  const ACC_DE = [['de-DE', t('st.accent_de')]];
+  const ACC_OPTS = isDeWorld
+    ? ACC_DE
+    : [['us', t('st.accent_us')], ['uk', t('st.accent_uk')], ['au', t('st.accent_au')]];
+  const curAcc = isDeWorld ? (s.accentDe || 'de-DE') : (s.accent || 'us');
+  const accentSel = h('select', { class: 'input', 'aria-label': t('st.accent'), onchange: async (e) => {
+    if (isDeWorld) { await saveSettings({ accentDe: e.target.value }); speak('hallo', e.target.value, {}); }
+    else { await saveSettings({ accent: e.target.value }); speak('hello', e.target.value, {}); }
+  } }, ACC_OPTS.map(([v, l]) => h('option', { value: v, selected: curAcc === v }, l)));
+  const accentRow = ACC_OPTS.length ? h('label', {}, t('st.accent'), accentSel) : null;
   const thr = h('input', { class: 'input', type: 'number', min: 1, max: 10, value: s.learnThreshold, 'aria-label': t('st.thr_aria'), onchange: (e) => saveSettings({ learnThreshold: Math.max(1, +e.target.value || 3) }) });
   const wc = s.wotd || { on: false, time: '09:00' }; const wmsg = h('p', { class: 'muted small', role: 'status' });
   const wTime = h('input', { class: 'input', type: 'time', lang: 'ar-EG', value: wc.time || '09:00', 'aria-label': t('st.time_aria'), onchange: async (e) => { const cur = (await getSettings()).wotd || {}; await saveSettings({ wotd: { ...cur, time: e.target.value || '09:00', lastFired: '' } }); } });
@@ -212,6 +224,16 @@ export async function render(host) {
     return box;
   };
   const mig = h('section', { class: 'card', dir: 'rtl', hidden: true });
+  // ---- العالم: بيغيّر لغة الواجهة والإعدادات مع بعض، وكل عالم ليه مفاتيحه ----
+  const worldCard = h('section', { class: 'card' }, h('h2', {}, [icon('grid'), t('st.world')]),
+    h('p', { class: 'muted small' }, t('st.world_lead')),
+    h('div', { class: 'row gap wrap', role: 'radiogroup', 'aria-label': t('st.world') },
+      [['ar', 'العربية', 'rtl'], ['en', 'English', 'ltr'], ['de', 'Deutsch', 'ltr']].map(([id, name, dir]) => h('button', {
+        class: 'btn' + (s.world === id ? ' primary' : ''), type: 'button', role: 'radio', 'aria-checked': String(s.world === id), lang: id, dir,
+        onclick: async () => { await saveSettings({ world: id }); setLang(id); },
+      }, name))),
+    h('p', { class: 'muted small' }, t('st.world_note')));
+
   import('../../services/migrate.js').then(async (M) => { const sum = await M.readOldSummary().catch(() => null); if (!sum || !(sum.words || sum.lists)) return; mig.hidden = false;
     mig.append(h('h2', {}, t('st.migrate_title')), h('p', { class: 'muted' }, t('st.migrate_body', { l: arNum(sum.lists), w: arNum(sum.words) })),
       h('button', { class: 'btn primary', onclick: async (e) => { e.target.disabled = true; try { const n = await M.copyFromOld(); toast(n ? t('st.migrated') : t('st.nothing_to_move'), 'success'); } catch { toast(t('st.migrate_fail'), 'error'); } e.target.disabled = false; } }, t('st.migrate_btn'))); }).catch(() => {});
@@ -237,8 +259,8 @@ export async function render(host) {
     }
   } }, [icon('share'), t('st.share_btn')]);
   try { if (navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'a.json', { type: 'application/json' })] })) shareBtn.style.display = ''; } catch { /* old browser: keep it hidden */ }
-    host.append(h('h1', {}, [icon('settings'), t('st.title')]), mig, dataSavingCard(),
-    h('section', { class: 'card' }, h('h2', {}, t('st.sound_colors')), h('label', {}, t('st.accent'), accentSel),
+    host.append(h('h1', {}, [icon('settings'), t('st.title')]), mig, worldCard, dataSavingCard(),
+    h('section', { class: 'card' }, h('h2', {}, t('st.sound_colors')), ...(accentRow ? [accentRow] : []),
       h('p', { class: 'muted small' }, t('st.theme_lead')), h('button', { class: 'btn primary', type: 'button', onclick: () => document.getElementById('theme-btn')?.click() }, [icon('palette'), t('st.open_theme')])),
     voiceCard(),
     h('section', { class: 'card' }, h('h2', {}, [icon('bell'), t('st.wotd_title')]), h('p', { class: 'muted' }, t('st.wotd_lead')), wotdRow),
@@ -302,10 +324,11 @@ function voiceCard() {
 
 // لغة المعاني: تتبع لغة الواجهة (الافتراضي) أو عربي دائمًا. العربي احتياطي في الحالتين، فمفيش كارت فاضي.
 function meaningLangCard(s) {
-  const cur = s.meaningLang === 'ar' ? 'ar' : 'ui';
+  const wde = worldSettings(s).world === 'de';
+  const cur = worldSettings(s).meaningLang === 'ar' ? 'ar' : 'ui';
   const opts = [{ id: 'ui', label: t('st.mean_ui') }, { id: 'ar', label: t('st.mean_ar') }];
   const btns = opts.map((o) => h('button', { class: 'btn' + (o.id === cur ? ' primary' : ''), type: 'button', role: 'radio', 'aria-checked': String(o.id === cur), onclick: async () => {
-    await saveSettings({ meaningLang: o.id });
+    await saveSettings(wde ? { meaningLangDe: o.id } : { meaningLang: o.id });
     btns.forEach((b, k) => { const on = opts[k].id === o.id; b.classList.toggle('primary', on); b.setAttribute('aria-checked', String(on)); });
     toast(t('st.saved'), 'success');
   } }, o.label));
