@@ -1240,6 +1240,7 @@ export default {
   'cm.confirm_delete_help': "Gib deinen Benutzernamen ({u}) zur Bestätigung ein",
   'cm.rank_score': "{n}/5",
   'cm.ev_challenge': "hat {score}/{total} in der Wort-Challenge ({sec} s)",
+  'cm.ev_challenge_vs': "Hat deine Herausforderung angenommen: {s} gegen {v} für {who}.",
   'cm.ev_list': "hat die Liste „{name}“ geteilt ({n} Wörter)",
   'cm.sec_requests': "Folge-Anfragen ({n})",
   'cm.sec_pending_out': "Warten auf sie ({n})",
