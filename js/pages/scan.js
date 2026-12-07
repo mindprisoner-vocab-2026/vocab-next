@@ -384,6 +384,14 @@ export async function render(host, ctx = {}) {
     if (ra) raStop(false); stopPlayer(); stopSpeaking();
     startDocRead(lines, { onDone: (skipped) => { if (skipped) toast(tr('doc.skipped'), 'info', 3000); else toast(tr('doc.done'), 'success', 1600); } });
   } }, [icon('volume'), tr('doc.read')]);
+  // «صوت الجهاز»: نفس القراية بس بصوت الموبايل، من غير تحميل ملفات صوت.
+  const docDevBtn = h('button', { type: 'button', class: 'tb-btn', id: 'doc-read-dev', title: tr('doc.read_device_hint'), onclick: () => {
+    if (isDocReading()) { stopDocRead(); return; }
+    const lines = docLines();
+    if (!lines.length) { toast(tr('doc.nothing'), 'info'); return; }
+    if (ra) raStop(false); stopPlayer(); stopSpeaking();
+    startDocRead(lines, { device: true, onDone: (skipped) => { if (skipped) toast(tr('doc.skipped'), 'info', 3000); else toast(tr('doc.done'), 'success', 1600); } });
+  } }, [icon('volume'), tr('doc.read_device')]);
   const docBar = h('div', { class: 'doc-bar', dir: 'rtl', hidden: true });
   function docLines() { return [...textHost.children].map((el) => ({ el, text: el.textContent || '' })).filter((x) => x.text.trim()); }
   function drawDocBar(st) {
@@ -405,6 +413,7 @@ export async function render(host, ctx = {}) {
     h('span', { class: 'tb-sep', 'aria-hidden': 'true' }),
     raBtn,
     docReadBtn,
+    docDevBtn,
     h('label', { class: 'tb-sel' }, accentSel, icon('chevron')),
     h('span', { class: 'tb-sep', 'aria-hidden': 'true' }),
     h('button', { type: 'button', class: 'tb-btn', id: 'write-mode', onclick: () => { if (ra?.active) raStop(true); stopPlayer(); stopSpeaking(); import('../../components/writingMode.js').then((m) => m.openWritingMode(lastText)); } }, [icon('edit'), tr('scan.writing')]),
