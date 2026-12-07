@@ -3,7 +3,7 @@
 export function createWordPopover(d) {
   const { h, clear, icon, tr, toast, getLang, isOnline, isBlocked, speak, getAccent, docHint, textLang, langForText,
     prefetchRemote, translateToArabic, translateToEnglish, lookupWord, lemmaCandidates, openAddToList, addContext,
-    shortDef, deDict, deLemma, posLabel, sentenceFor, textHost, speakMaybe, noVoiceMsg, raStop, closeSheet, markKnown, isDocReading, stopDocRead, isReadAloudActive } = d;
+    shortDef, deDict, deLemma, deLookup, posLabel, sentenceFor, textHost, speakMaybe, noVoiceMsg, raStop, closeSheet, markKnown, isDocReading, stopDocRead, isReadAloudActive } = d;
   let activeTok = null;
 const pop = h('div', { class: 'word-pop', role: 'status', hidden: true }); document.body.append(pop);
 const hidePop = () => { pop.hidden = true; clear(pop); activeTok?.classList.remove('active'); activeTok = null; };
@@ -47,7 +47,17 @@ async function readWord(tok, opts = {}) {
       if (activeTok !== tok) return;
       const hit = dict && (dict.get(w.toLowerCase()) || dict.get(w) || deLemma(dict, w));
       if (hit) { gl.textContent = hit.mt ? hit.ar + ' · ' + tr('wc.mt_gloss') : hit.ar; placePop(tok); return; }
-      // الكلمة مش في قاموس الأوفلاين: بنقول ده صريح. مفيش ترجمة أونلاين للكلمة (de|ar من MyMemory بترجّع كلام غلط).
+      // مش في قاموس الأوفلاين: بنجيبها بالمسار المحوري ألماني→إنجليزي→عربي وبنخزّنها.
+      if (!isOnline()) { gl.textContent = dict ? tr('scan.de_miss') : tr('scan.de_no_dict'); placePop(tok); return; }
+      gl.textContent = '…';
+      let piv = null; try { piv = await deLookup(w); } catch { piv = null; }
+      if (activeTok !== tok) return;
+      if (piv && piv.ar) {
+        const enPart = piv.en && piv.en.toLowerCase() !== w.toLowerCase() ? piv.en + ' · ' : '';
+        gl.textContent = enPart + piv.ar;
+        placePop(tok); return;
+      }
+      if (piv && piv.en) { gl.textContent = piv.en; placePop(tok); return; }
       gl.textContent = dict ? tr('scan.de_miss') : tr('scan.de_no_dict');
       placePop(tok); return;
     }
