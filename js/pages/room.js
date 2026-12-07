@@ -21,8 +21,9 @@ const WARNINGS = () => ['rm.w1', 'rm.w2', 'rm.w3', 'rm.w4', 'rm.w5'].map((k) => 
 // ---- عضوية الروم على السيرفر: السقف ٦ والبان والحظر بيتفرضوا هناك، والواجهة بتعرض النتيجة بس ----
 let hbTimer = null;
 let curSlug = '';
+let curPublic = null;
 function stopHb() { if (hbTimer) { clearInterval(hbTimer); hbTimer = null; } }
-function serverLeave() { const s = curSlug; curSlug = ''; stopHb(); if (s) { C.rpc('room_leave', { p_slug: s }).catch(() => { /* الروم ممكن يكون اتقفل */ }); } }
+function serverLeave() { const s = curSlug; curSlug = ''; curPublic = null; stopHb(); if (s) { C.rpc('room_leave', { p_slug: s }).catch(() => { /* الروم ممكن يكون اتقفل */ }); } }
 function startHb(onClosed) {
   stopHb();
   hbTimer = setInterval(async () => {
@@ -80,7 +81,7 @@ export async function render(host, { params }) {
   const startBtn = h('button', { class: 'btn primary big', onclick: async () => {
     startBtn.disabled = true;
     const disp = (me.display_name || me.username || '') || null;
-    try { await C.rpc('room_join', { p_slug: room, p_display: disp }); curSlug = room; }
+    try { const j = await C.rpc('room_join', { p_slug: room, p_display: disp }); curSlug = room; curPublic = !!(j && j.is_public); }
     catch (e) {
       // روم قديم اتفتح من اللوبي (مش في جدول rooms): نكمّل بالطريقة القديمة زي ما هي.
       const m = String((e && (e.message || e.msg)) || '');
@@ -154,7 +155,7 @@ export async function render(host, { params }) {
     // ---------- شريط علوي ----------
     const topCount = h('span', { class: 'badge' }, t('rm.only_you'));
     const topAdmin = h('span', { class: 'badge' }, t('rm.admin') + ': —');
-    const topType = h('span', { class: 'badge' }, t('rm.private'));
+    const topType = h('span', { class: 'badge' }, t(curPublic === true ? 'rm.public' : 'rm.private'));
     const linkBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(location.href); toast(t('rm.link_copied'), 'success'); } catch { prompt(t('rm.copy_prompt'), location.href); } } }, [icon('share'), ' ' + t('rm.link')]);
     const leaveBtnTop = h('button', { class: 'btn danger', type: 'button', onclick: () => leaveNow() }, t('rm.leave'));
 
