@@ -2,6 +2,7 @@
 import { icon } from './icons.js';
 import { h, clear } from '../js/dom.js';
 import { speak, say as sayTts, prewarm } from '../services/speechService.js';
+import { stop as busStop, registerAudio } from '../services/audioBus.js';
 import { lemmaCandidates } from '../services/lemma.js';
 import { isOnline } from '../services/network.js';
 import { arNum, iso } from '../js/utils.js';
@@ -101,7 +102,7 @@ export function pronunciationCompare(entry, accent = 'us') {
     for (let x = 0; x < canvas.width; x++) { let max = 0; for (let i = 0; i < step; i++) max = Math.max(max, Math.abs(d[x * step + i] || 0)); const hgt = Math.max(1, max * canvas.height); ctx.fillRect(x, (canvas.height - hgt) / 2, 1, hgt); }
     canvas.hidden = false;
   }
-  const playMine = () => new Promise((res) => { if (!mine) return res(); const a = new Audio(mine.url); a.onended = res; a.onerror = res; a.play().catch(res); });
+  const playMine = () => new Promise((res) => { if (!mine) return res(); busStop(); const a = registerAudio(new Audio(mine.url)); a.onended = res; a.onerror = res; a.play().catch(res); });
   myBtn.addEventListener('click', playMine);
   bothBtn.addEventListener('click', async () => { speak(entry.term, accent, entry.audio || {}); await new Promise((r) => setTimeout(r, 1800)); await playMine(); });
   function finish() {
