@@ -102,6 +102,7 @@ label{display:block;font-weight:600;margin:10px 0 4px}label .input,label select{
 .wrong-row{align-items:center;padding:.5rem 0;border-bottom:1px solid var(--border)}
 .wrong-row:last-child{border-bottom:0}
 .card.results .row.gap.wrap{margin-top:.6rem;justify-content:center}
+.card.results{margin-bottom:5rem} /* مساحة تسكرول تحت الكارت عشان أزرار النتيجة تبان فوق الشريط السفلي */
 .ocr-text{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;font-size:1.1rem;line-height:2.2;-webkit-user-select:text;user-select:text;margin:10px 0}.ocr-line{margin:0 0 4px}
 .tok{font:inherit;border:0;background:none;color:inherit;padding:2px 0;margin:0;border-radius:8px;cursor:pointer;outline:1px dashed transparent;outline-offset:-1px}.tok:hover{outline-color:var(--primary)}.tok.sel{background:var(--primary);color:#fff;outline-style:solid;outline-color:var(--primary)}
 .hide-short .tok[data-short="1"]{opacity:.35}
