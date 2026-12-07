@@ -8,6 +8,7 @@ import { speak } from '../../services/speechService.js';
 import { createGrammarCoach, buildResult, pronHint } from '../../services/grammarCoach.js';
 import { askExplain, askCorrect } from '../../services/askAI.js';
 import { isOnline } from '../../services/network.js';
+import { saveProofreadCards } from '../../services/sentenceCards.js';
 
 const T = (k, d) => { try { const s = tr(k); return s && s !== k ? s : d; } catch { return d; } };
 const EXAMPLES = [
@@ -169,6 +170,14 @@ function paint(out, original, res, config) {
     }, T('wr.explain', 'اشرحلي الغلط'))] : []),
     h('button', { class: 'btn small', onclick: () => speak(fixed) }, T('wr.play_sentence', 'اسمع الجملة')),
     h('button', { class: 'btn small', onclick: () => navigator.clipboard?.writeText(fixed).then(() => toast(T('wr.copied', 'اتنسخت'))) }, T('wr.copy', 'انسخ')),
+    ...(r.mistakes.length ? [h('button', { class: 'btn small', onclick: async (e) => {
+      const btn = e.currentTarget; if (btn.disabled) return; btn.disabled = true;
+      try {
+        const n = await saveProofreadCards({ original, fixed, mistakes: r.mistakes });
+        toast(n ? T('wr.saved_cards', 'اتحفظت {n} كروت').replace('{n}', num(n)) : T('wr.saved_none', 'الكروت دي محفوظة عندك بالفعل'), 'success');
+      } catch (err) { toast(T('wr.save_fail', 'مش قدرنا نحفظ الكروت') + ': ' + err.message, 'error'); }
+      finally { btn.disabled = false; }
+    } }, T('wr.save_cards', 'احفظها ككارت'))] : []),
     ...(Number.isFinite(res.wallMs) ? [h('span', { class: 'muted' }, `${T('wr.time', 'الوقت')}:\u00a0${num((res.wallMs / 1000).toFixed(2)).replace('.', '٫')}\u00a0${T('wr.sec', 'ث')}`)] : []),
   ));
   box.append(aiBox);
