@@ -6,7 +6,8 @@ import { t as tr, num } from '../i18n.js';
 import { toast } from '../../components/toast.js';
 import { speak } from '../../services/speechService.js';
 import { createGrammarCoach, buildResult, pronHint } from '../../services/grammarCoach.js';
-import { askExplain } from '../../services/askAI.js';
+import { askExplain, askCorrect } from '../../services/askAI.js';
+import { isOnline } from '../../services/network.js';
 
 const T = (k, d) => { try { const s = tr(k); return s && s !== k ? s : d; } catch { return d; } };
 const EXAMPLES = [
@@ -57,7 +58,7 @@ export function render(host, ctx) {
   let modelOn = false;
   try { const s2 = JSON.parse(localStorage.getItem('kalima-offline-items') || 'null'); modelOn = !!(s2 && s2.onnx); } catch { /* ignore */ }
   if (!modelOn) {
-    status.textContent = 'التصحيح الذكي محتاج تنزيل الموديل من «تنزيل أوفلاين» في الإعدادات. مش هينزل لوحده.';
+    status.textContent = isOnline() ? 'التصحيح شغال أونلاين. لو عايزه من غير نت، فعّل تنزيل الموديل من «تنزيل أوفلاين» في الإعدادات.' : 'التصحيح الذكي محتاج نت أو تفعيل تنزيل الموديل من الإعدادات.';
     loadLine.hidden = true;
   } else if (!coach) coach = createGrammarCoach({
     onProgress: (pct) => {
@@ -77,16 +78,24 @@ export function render(host, ctx) {
   go.onclick = async () => {
     const text = input.value.trim();
     if (!text) return;
-    if (!coach) { toast('فعّل تنزيل الموديل من الإعدادات الأول عشان التصحيح يشتغل'); return; }
-    if (!ready) { toast(T('wr.not_ready', 'المصحّح لسه بينزّل، ثانية واحدة…')); return; }
+    if (!coach && !isOnline()) { toast('التصحيح الأونلاين محتاج نت، أو فعّل تنزيل الموديل من الإعدادات'); return; }
+    if (coach && !ready) { toast(T('wr.not_ready', 'المصحّح لسه بينزّل، ثانية واحدة…')); return; }
     go.disabled = true;
     go.setAttribute('aria-busy', 'true');
     out.setAttribute('aria-busy', 'true');
     // مؤشر فوري: التصحيح بياخد ثواني، ومن غير سطر ظاهر المستخدم بيحس إن الزرار مش شغال.
     out.replaceChildren(spinner(T('wr.busy', 'بيصحّح…')));
     try {
-      const res = await coach.correct(text);
-      paint(out, text, res, coach.config);
+      let res;
+      let cfg = coach ? coach.config : null;
+      if (coach) res = await coach.correct(text);
+      else {
+        // الموديل مقفول: التصحيح أونلاين عن طريق نفس الـworker بتاع «اشرحلي».
+        res = await askCorrect(text);
+        if (!cfg) { try { cfg = await (await fetch(new URL('../../data/ai-config.json', import.meta.url), { cache: 'no-cache' })).json(); } catch { cfg = null; } }
+        if (!res.corrected) throw new Error('no answer');
+      }
+      paint(out, text, res, cfg);
       // النتيجة بتبني تحت الشاشة: بنوّدي المستخدم لأول نتيجة بدل ما يدوّر عليها.
       (out.firstElementChild || out).scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
