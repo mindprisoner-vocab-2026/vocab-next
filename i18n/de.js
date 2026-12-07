@@ -1747,6 +1747,7 @@ export default {
   "rm.reconnecting": "Die Verbindung ist weg, wir versuchen zurückzukommen…",
   "rm.reconnected": "Wir sind wieder da.",
   "rm.reconnect_dead": "Die Verbindung kam nicht zurück. Verlass den Raum und komm neu rein.",
+  "rm.retry_now": "Nochmal versuchen",
   "rm.s_connecting": "Verbindung wird aufgebaut…",
   "rm.someone": "Jemand im Raum",
   "rm.shared_toast": "{who} hat ein Dokument gezeigt.",
