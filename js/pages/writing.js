@@ -166,7 +166,7 @@ function paint(out, original, res, config) {
     }, T('wr.explain', 'اشرحلي الغلط'))] : []),
     h('button', { class: 'btn small', onclick: () => speak(fixed) }, T('wr.play_sentence', 'اسمع الجملة')),
     h('button', { class: 'btn small', onclick: () => navigator.clipboard?.writeText(fixed).then(() => toast(T('wr.copied', 'اتنسخت'))) }, T('wr.copy', 'انسخ')),
-    h('span', { class: 'muted' }, `${T('wr.time', 'الوقت')}:\u00a0${num((res.wallMs / 1000).toFixed(2)).replace('.', '٫')}\u00a0${T('wr.sec', 'ث')}`),
+    ...(Number.isFinite(res.wallMs) ? [h('span', { class: 'muted' }, `${T('wr.time', 'الوقت')}:\u00a0${num((res.wallMs / 1000).toFixed(2)).replace('.', '٫')}\u00a0${T('wr.sec', 'ث')}`)] : []),
   ));
   box.append(aiBox);
   out.replaceChildren(box);
