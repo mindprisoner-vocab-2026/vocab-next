@@ -443,6 +443,7 @@ export default {
   "wn.ok": "Alles klar",
   "pr.goal_title": "Tagesziel",
   "pr.goal_count": "{done} von {goal} Wörtern heute geübt",
+  "pr.goal_count_over": "{done} Wörter (Ziel: {goal})",
   "pr.goal_per_day": "Wörter pro Tag",
   "pr.goal_target_label": "Langfristiges Ziel",
   "pr.goal_proj": "Mit deinem Tempo der letzten zwei Wochen ({pace} Wörter pro Tag) erreichst du {target} Wörter etwa im {date}.",
