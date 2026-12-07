@@ -40,7 +40,7 @@ function sentenceFor(tok, host) {
 const COMPOUND_MEANING = { form: 'شكل', fuss: 'قدم', fuß: 'قدم', wohn: 'سكن', kocher: 'غلاية', handlung: 'متجر', hof: 'فناء', holz: 'خشب', stein: 'حجر', schmuck: 'زينة', tier: 'حيوان', wasser: 'ماء', kind: 'طفل', zeit: 'وقت' };
 function deParts(dict, w) {
   const t = String(w || '').toLowerCase().replace(/[^a-zäöüß]/g, '');
-  if (!dict || t.length < 8) return null;
+  if (!dict || t.length < 6) return null;
   const MIN = 3;
   const arOf = (s) => { const e = dict.get(s); return COMPOUND_MEANING[s] || (e && e.ar) || null; };
   // حروف الوصل: arbeits+zimmer، lebens+mittel، sonnen+blume
