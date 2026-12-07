@@ -771,6 +771,8 @@ export default {
   "scan.no_words": "Keine Wörter in diesem Text.",
   "scan.read_aloud": "Vorlesen",
   "doc.read": "Vorlesen",
+  "doc.read_device": "Gerätestimme",
+  "doc.read_device_hint": "Liest mit der Stimme deines Telefons - schneller, ohne Audio-Downloads.",
   "doc.pause": "Pause",
   "doc.resume": "Weiter",
   "doc.stop": "Vorlesen beenden",
