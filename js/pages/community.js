@@ -285,7 +285,7 @@ async function addByName(u, done, say) {
 
 async function feedTab(box, me) {
   box.append(spinner(tr('cm.loading_feed')));
-  let ev, fr; try { [ev, fr] = await Promise.all([C.feed(), C.following()]); } catch (e) { clear(box); box.append(notice(msg(e), 'error')); return; }
+  let ev, fr; try { [ev, fr] = await Promise.all([C.feedPage({ limit: 20 }), C.following()]); } catch (e) { clear(box); box.append(notice(msg(e), 'error')); return; }
   clear(box); postWeekly(me);
   // Drop repeated events for the same action (same user, kind and payload within a minute).
   const seen = new Set();
@@ -298,15 +298,38 @@ async function feedTab(box, me) {
   for (const e of ev) if (e.kind === 'challenge' && new Date(e.created_at) >= week) { const k = e.user_id; const s = e.payload?.score || 0; if (!best.has(k) || s > best.get(k).s) best.set(k, { s, p: e.profile }); }
   if (best.size > 1) box.append(h('div', { class: 'card' }, h('h3', {}, tr('cm.week_rank')), [...best.values()].sort((a, b) => b.s - a.s).slice(0, 5).map((x, i) => h('div', { class: 'k-row' }, h('span', { class: 'k-rank' }, arNum(i + 1)), av(x.p), h('span', { class: 'grow' }, nm(x.p)), h('strong', {}, tr('cm.rank_score', { n: x.s }))))));
   if (!fr.length && !ev.length) { box.append(h('div', { class: 'card empty' }, h('h3', {}, tr('cm.no_feed')), h('p', { class: 'muted' }, tr('cm.no_feed_lead')), h('button', { class: 'btn primary', onclick: () => copy(inviteLink(me.username), tr('cm.invite_copied2')) }, [icon('share'), tr('cm.copy_invite2')]))); return; }
-  for (const e of ev) {
+  const card = (e) => {
     const t = e.kind === 'challenge' ? tr('cm.ev_challenge', { score: num(e.payload.score), total: num(e.payload.total || 5), sec: num(e.payload.sec) })
       : e.kind === 'learned' ? tr('cm.ev_learned', { n: e.payload.n })
       : e.kind === 'list' ? tr('cm.ev_list', { name: String(e.payload.name || '').slice(0, 60), n: e.payload.n })
       : tr('cm.ev_new');
     const mine = (e.cheers || []).some((c) => c.user_id === me.id); let n = (e.cheers || []).length; let on = mine; const cnt = h('span', {}, n || '');
     const btn = h('button', { class: 'k-cheer', 'aria-pressed': on, 'aria-label': tr('cm.cheer'), onclick: async () => { try { on ? await C.uncheer(e.id) : await C.cheer(e.id); on = !on; n += on ? 1 : -1; btn.setAttribute('aria-pressed', on); cnt.textContent = n || ''; } catch (x) { toast(msg(x), 'error'); } } }, icon('heart'), cnt);
-    box.append(h('div', { class: 'card k-ev' }, av(e.profile, false, e.user_id), h('div', { class: 'grow' }, h('div', {}, h('strong', {}, e.user_id === me.id ? tr('cm.you') : nm(e.profile)), ' ', t), h('div', { class: 'muted small' }, ago(e.created_at))), btn));
-  }
+    return h('div', { class: 'card k-ev' }, av(e.profile, false, e.user_id), h('div', { class: 'grow' }, h('div', {}, h('strong', {}, e.user_id === me.id ? tr('cm.you') : nm(e.profile)), ' ', t), h('div', { class: 'muted small' }, ago(e.created_at))), btn);
+  };
+  const list = h('div', {});
+  for (const e of ev) list.append(card(e));
+  box.append(list);
+  // تحميل تدريجي: صفحة ٢٠ عنصر، والباقي لما المستخدم ينزل لتحت أو يدوس «المزيد».
+  let oldest = ev.length ? ev[ev.length - 1].created_at : null;
+  let busy = false, done = ev.length < 20;
+  const more = h('button', { class: 'btn wide', type: 'button' }, tr('cm.more'));
+  const loadMore = async () => {
+    if (busy || done || !oldest) return;
+    busy = true; more.disabled = true; more.textContent = tr('cm.loading_feed');
+    try {
+      const next = await C.feedPage({ before: oldest, limit: 20 });
+      const fresh = next.filter((e) => { const k = e.id; if (seen.has(k)) return false; seen.add(k); return true; });
+      for (const e of fresh) list.append(card(e));
+      if (next.length) oldest = next[next.length - 1].created_at;
+      if (next.length < 20) { done = true; more.remove(); }
+    } catch (e) { toast(msg(e), 'error'); }
+    finally { busy = false; if (!done && more.isConnected) { more.disabled = false; more.textContent = tr('cm.more'); } }
+  };
+  if (done) return;
+  more.addEventListener('click', loadMore);
+  box.append(more);
+  try { const io = new IntersectionObserver((ents) => { if (ents.some((x) => x.isIntersecting)) loadMore(); }, { rootMargin: '300px' }); io.observe(more); } catch { /* مش مدعوم */ }
 }
 async function postWeekly(me) {
   try { const last = await kvGet('kWeeklyPost'); if (last && Date.now() - last < 864e5) return; const wk = Date.now() - 7 * 864e5; const n = (await getAllStates()).filter((s) => s.status === 'learned' && s.learnedAt >= wk).length; if (n > 0 && (await C.postEvent('learned', { n }))) await kvSet('kWeeklyPost', Date.now()); } catch { /* ignore */ }
