@@ -128,6 +128,9 @@ export async function render(host, { params }) {
       const connected = lastPeers.some((p) => p.state === 'connected');
       const weak = lastPeers.some((p) => p.state === 'disconnected' || p.state === 'failed');
       statusLine.textContent = curStatus === 'denied' ? t('rm.s_denied')
+        : curStatus === 'dead' ? t('rm.reconnect_dead')
+        : curStatus === 'reconnecting' ? t('rm.reconnecting')
+        : curStatus === 'back' ? t('rm.reconnected')
         : curStatus === 'offline' || curStatus === 'ice-fail' ? t('rm.s_offline')
         : connected ? (noMic ? t('rm.s_online_nomic') : t('rm.s_online'))
         : weak ? t('rm.sound_weak')
@@ -531,6 +534,8 @@ export async function render(host, { params }) {
           if (s !== 'peer-ok' && s !== 'ice-fail') curStatus = s;
           if (s === 'ice-fail') curStatus = 'ice-fail';
           paintStatus();
+          // «رجعنا» بتفضل ٤ ثواني وبعدها الحالة العادية.
+          if (s === 'back') setTimeout(() => { if (curStatus === 'back') { curStatus = 'online'; paintStatus(); } }, 4000);
         },
         onData: (d) => {
           if (d.t === 'doc' && d.id) {
