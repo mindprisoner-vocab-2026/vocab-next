@@ -70,6 +70,21 @@ export async function askWord(term, { onToken, signal, config, level = 'A2' } = 
   return askStream({ messages: msgs, onToken, signal, config: cfg });
 }
 
+// تصحيح أونلاين لما موديل الجهاز مقفول: نفس شكل نتيجة المصحّح المحلي (نص مصحّح + أخطاء).
+export async function askCorrect(sentence, { signal, config } = {}) {
+  const cfg = config || await loadCfg();
+  const cb = (cfg.prompt && cfg.prompt.chat_backend) || {};
+  const msgs = [
+    { role: 'system', content: cb.system || 'You are an English writing coach. Fix the sentence. Output one line of JSON only: {"fix":"...","errs":[["wrong","right","type"]],"pron":"word"}' },
+    { role: 'user', content: fill(cb.user || '{sentence}', { sentence }) },
+  ];
+  const out = await askStream({ messages: msgs, signal, config: cfg });
+  let fix = '', errs = [];
+  try { const m = String(out || '').match(/\{[\s\S]*\}/); if (m) { const j = JSON.parse(m[0]); fix = String(j.fix || '').trim(); errs = Array.isArray(j.errs) ? j.errs : []; } } catch { /* مش JSON */ }
+  if (!fix) fix = String(out || '').trim();
+  return { corrected: fix, errs, raw: out };
+}
+
 // 2) اشرحلي الغلط: بياخد الجملة والتصحيح والأخطاء من المصحّح المحلي
 export async function askExplain(original, corrected, mistakes, { onToken, signal, config } = {}) {
   const cfg = config || await loadCfg();
