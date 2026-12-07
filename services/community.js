@@ -352,11 +352,15 @@ export async function createProfileForSession(username, display) {
   const s = load(); if (!s) throw new Error('not signed in');
   // نفس قرار التسجيل: الحساب الجديد بيبدأ خاص افتراضيًا، على أي مسار (جوجل/إيميل/اسم مستخدم).
   // إدخال-أو-تعديل: لو البروفايل موجود أصلاً (بيتعمل تلقائيًا مع بعض المسارات) بنعدّله بدل ما الإدخال يفشل.
-  const patch = { username, display_name: (display || username).slice(0, 40), is_private: true };
-  const upd = await rest('PATCH', `profiles?id=eq.${s.user_id}`, patch, 'return=representation').catch(() => null);
-  if (!upd || !upd.length) {
-    try { await rest('POST', 'profiles', { id: s.user_id, ...patch }, 'return=minimal'); }
-    catch (e) { if (!(e && (e.status === 409 || e.code === '23505'))) throw e; } // موجود بالفعل: تمام
+  // إدخال-أو-تعديل في طلب واحد: مفيش «تعديل فاضي بعدين إدخال» فمفيش حالة وسط تفشل.
+  const row = { id: s.user_id, username, display_name: (display || username).slice(0, 40), is_private: true };
+  try {
+    await rest('POST', 'profiles?on_conflict=id', row, 'resolution=merge-duplicates,return=representation');
+  } catch (e) {
+    // لو البروفايل موجود بالفعل بأي شكل، ده مش خطأ: الحساب جاهز.
+    const st = String((e && e.status) || ''), code = String((e && (e.code || (e.details && e.details.code))) || '');
+    const msg = String((e && (e.message || e.details)) || '');
+    if (!(st === '409' || code === '23505' || /duplicate key|already exists/i.test(msg))) throw e;
   }
   save({ ...s, username });
 }
