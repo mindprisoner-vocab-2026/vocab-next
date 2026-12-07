@@ -43,11 +43,12 @@ function deParts(dict, w) {
   const walk = (rest, acc) => {
     if (!rest) return acc.length >= 2 ? acc : null;
     // آخر جزء ممكن يكون أقصر من حد التقسيم (form في Haustierform) — لو معروف ناخده ونخلص.
-    if (acc.length >= 1 && dict.get(rest)) return [...acc, { part: rest, ar: dict.get(rest).ar }];
+    const tail = dict.get(rest);
+    if (acc.length >= 1 && tail && tail.ar) return [...acc, { part: rest, ar: tail.ar }];
     if (acc.length >= 3) return null;
     for (let i = rest.length - MIN; i >= MIN; i--) {
       const head = rest.slice(0, i);
-      const hit = dict.get(head);
+      const hit0 = dict.get(head); const hit = hit0 && hit0.ar ? hit0 : null;
       if (hit) { const r = walk(rest.slice(i), [...acc, { part: head, ar: hit.ar }]); if (r) return r; }
       if (/[sne]$/.test(head) && dict.get(rest.slice(i + 1))) {
         const r2 = walk(rest.slice(i + 1), [...acc, { part: head, ar: hit ? hit.ar : '' }]);
