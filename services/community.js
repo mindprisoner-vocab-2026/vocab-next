@@ -38,7 +38,8 @@ export async function signUp(username, password, display) {
   const d = await raw('/auth/v1/signup', { method: 'POST', body: { email: emailOf(username), password } });
   if (!d.access_token) throw new Error('no_session');
   save({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000, user_id: d.user.id, username });
-  await rest('POST', 'profiles', { id: d.user.id, username, display_name: (display || username).slice(0, 40) });
+  // الحساب الجديد بيبدأ خاص افتراضيًا (قرار المستخدم في المرحلة ٨).
+  await rest('POST', 'profiles', { id: d.user.id, username, display_name: (display || username).slice(0, 40), is_private: true });
   const code = newCode(); await rpc('save_recovery', { p_hash: await sha(code.replace(/-/g, '')) });
   return code;
 }
@@ -88,10 +89,19 @@ export const followers = async () => {
 export const block = async (id) => { await rest('POST', 'blocks', { blocker: load().user_id, blocked: id }, 'return=minimal').catch(() => {}); };
 export const report = (username, reason) => rest('POST', 'reports', { reporter: load().user_id, target_username: username, reason: String(reason).slice(0, 500) }, 'return=minimal');
 
-export const feed = async () => {
-  const [rows, bl] = await Promise.all([rest('GET', `events?select=id,kind,payload,created_at,user_id,profile:profiles!events_user_id_fkey(${PROF}),cheers(user_id)&order=created_at.desc&limit=40`), blockedIds()]);
+// نسخة خفيفة من بيانات البروفايل للفيد: من غير صورة الأفاتار المخزّنة، عشان الفيد ما يسحبش نت كتير.
+const PROF_LIGHT = 'username,display_name,avatar';
+
+// صفحة واحدة من الفيد. before = وقت آخر عنصر ظاهر، فبنكمل من بعده (تحميل تدريجي).
+export const feedPage = async ({ before = null, limit = 20 } = {}) => {
+  const cur = before ? '&created_at=lt.' + encodeURIComponent(before) : '';
+  const [rows, bl] = await Promise.all([
+    rest('GET', `events?select=id,kind,payload,created_at,user_id,profile:profiles!events_user_id_fkey(${PROF_LIGHT}),cheers(user_id)&order=created_at.desc&limit=${limit}${cur}`),
+    blockedIds(),
+  ]);
   return (rows || []).filter((e) => !bl.includes(e.user_id));
 };
+export const feed = async () => feedPage({ limit: 40 });
 export async function postEvent(kind, payload) {
   if (!signedIn()) return false;
   try { const me = (await rest('GET', `profiles?id=eq.${load().user_id}&select=show_stats`))[0]; if (!me || (!me.show_stats && kind !== 'list')) return false; await rest('POST', 'events', { user_id: load().user_id, kind, payload }, 'return=minimal'); return true; } catch { return false; }
