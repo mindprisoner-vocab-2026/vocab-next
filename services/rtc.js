@@ -54,6 +54,9 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
   let local = null;
 
   const status = (s, detail) => { try { onStatus && onStatus(s, detail); } catch { /* عرض بس */ } };
+  // عدادات تشخيص: QA بيقراها من window.__rtcDebug عشان نعرف رسايل الـICE بتتبعت وبتوصل ولا لأ.
+  const dbg = { me, sent: { offer: 0, answer: 0, ice: 0 }, recv: { offer: 0, answer: 0, ice: 0 }, gathered: {}, added: { ok: 0, err: 0, errMsg: '' }, states: [], statuses: [] };
+  try { window.__rtcDebug = dbg; } catch { /* ignore */ }
   const peersOut = () => { try { onPeers && onPeers([...remote.entries()].map(([id, v]) => ({ id, name: v.name, at: v.at || 0, live: peers.has(id), state: peers.get(id) ? peers.get(id).pc.connectionState : 'new' }))); } catch { /* عرض بس */ } };
 
   async function mic() {
@@ -66,7 +69,13 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     const rec = { pc, stream: null, audio: null };
     peers.set(id, rec);
     if (local) local.getTracks().forEach((t) => pc.addTrack(t, local));
-    pc.onicecandidate = (e) => { if (e.candidate) signal(id, { t: 'ice', cand: e.candidate.toJSON() }); };
+    pc.onicecandidate = (e) => {
+      if (!e.candidate) return;
+      const c = e.candidate;
+      const key = (c.type || 'host') + '/' + (c.protocol || '?');
+      dbg.gathered[key] = (dbg.gathered[key] || 0) + 1;
+      signal(id, { t: 'ice', cand: c.toJSON() });
+    };
     pc.ontrack = (e) => {
       rec.stream = e.streams[0] || new MediaStream([e.track]);
       try { onRemoteStream && onRemoteStream(id, rec.stream); } catch { /* عرض بس */ }
@@ -79,6 +88,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     pc.onconnectionstatechange = () => {
       try { if (pc.connectionState === 'connected' || pc.connectionState === 'completed') { clearTimeout(rec.iceTimer); status('peer-ok', id); } } catch { /* ignore */ }
       if (['failed'].includes(pc.connectionState)) { clearTimeout(rec.iceTimer); status('ice-fail', id); }
+      try { dbg.states.push(id + ':' + pc.connectionState); } catch { /* ignore */ }
       if (['failed', 'closed'].includes(pc.connectionState)) dropPeer(id);
       peersOut();
     };
@@ -94,6 +104,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
   }
 
   function signal(to, body) {
+    try { if (body && body.t && dbg.sent[body.t] != null) dbg.sent[body.t]++; } catch { /* ignore */ }
     send(ws, topic, 'broadcast', { type: 'broadcast', event: 'sig', payload: { from: me, to, name: name || '', ...body } }, ++ref);
   }
 
@@ -121,6 +132,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
   }
 
   async function onSignal(p) {
+    try { if (p && p.t && dbg.recv[p.t] != null) dbg.recv[p.t]++; } catch { /* ignore */ }
     if (!p || p.to !== me || p.from === me) return;
     try {
       if (p.t === 'offer') {
@@ -133,7 +145,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
         if (rec) { await rec.pc.setRemoteDescription(p.sdp); await flushIce(p.from, rec); }
       } else if (p.t === 'ice') {
         const rec = peers.get(p.from);
-        if (rec && rec.pc.remoteDescription) { try { await rec.pc.addIceCandidate(p.cand); } catch { /* مرشح قديم */ } }
+        if (rec && rec.pc.remoteDescription) { try { await rec.pc.addIceCandidate(p.cand); dbg.added.ok++; } catch (err) { dbg.added.err++; dbg.added.errMsg = String((err && err.message) || err).slice(0, 120); } }
         else { if (!pendingIce.has(p.from)) pendingIce.set(p.from, []); pendingIce.get(p.from).push(p.cand); }
       }
     } catch (e) { status('error', (e && e.message) || 'signal'); }
