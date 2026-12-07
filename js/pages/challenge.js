@@ -56,7 +56,12 @@ export async function render(host, { params }) {
       if (over) return; const ok = o.en === q.en; if (ok) score++; else wrong.push(q.en);
       if (q.mine) recordAnswer(q.en, ok);
       area.querySelectorAll('.option').forEach((b) => { b.disabled = true; if (b.textContent.slice(1) === q.en) b.classList.add('right'); }); if (!ok) btn.classList.add('wrongpick');
-      setTimeout(() => { i++; i >= order.length ? finish() : show(); }, ok ? 350 : 800);
+      const next = () => { i++; i >= order.length ? finish() : show(); };
+      if (ok) { setTimeout(next, 1000); return; } // ثانية كاملة للتغذية الراجعة
+      // غلط: مفيش نقل تلقائي — بنستنى المستخدم يدوس «السؤال اللي بعده» (أو يدوس على الكارت).
+      const goNext = h('button', { class: 'btn primary wide', type: 'button', onclick: next }, tr('ch.next'));
+      const qc = area.querySelector('.q-card');
+      if (qc) { qc.append(goNext); qc.addEventListener('click', (e) => { if (e.target === qc) next(); }); }
     }
     async function finish() {
       if (over) return; over = true; clearInterval(timer); const sec = Math.min(SECONDS, Math.round((Date.now() - t0) / 1000)); const total = order.length;
@@ -65,8 +70,17 @@ export async function render(host, { params }) {
       import('../../services/community.js').then((c) => c.signedIn() && !friend && c.postEvent('challenge', { score, total, sec })).catch(() => {});
       const link = location.origin + location.pathname + '#/challenge?p=' + enc({ w: set.words.map((x) => [x.en, x.ar]), d: set.distract.map((x) => [x.en, x.ar]) }) + '&s=' + score + '&t=' + sec;
       let verdict = null; if (friend) { const fs = Number(params.s) || 0, ft = Number(params.t) || 0; verdict = score > fs || (score === fs && sec < ft) ? tr('ch.you_won') : score === fs && sec === ft ? tr('ch.draw') : tr('ch.you_lost'); }
-      clear(area); area.append(h('div', { class: 'card results' }, h('h2', {}, verdict || (score >= 4 ? tr('ch.great') : tr('ch.done'))), h('div', { class: 'stats-grid' }, h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, `${arNum(score)}/${arNum(total)}`), h('div', { class: 'muted' }, tr('ch.score'))), h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, arNum(sec) + tr('ch.sec')), h('div', { class: 'muted' }, tr('ch.time')))),
-        wrong.length ? h('p', { class: 'muted' }, tr('ch.to_review') + [...new Set(wrong)].join(', ')) : null,
+      const arOf = new Map([...set.words, ...set.distract].map((x) => [x.en, x.ar]));
+      const uniq = [...new Set(wrong)];
+      const best = Math.max(0, ...l.filter((x) => !x.friend).map((x) => x.score));
+      const days = new Set(l.filter((x) => !x.friend).map((x) => x.day));
+      let streak = 0; const dd = new Date(); while (days.has(todayKey(dd))) { streak++; dd.setDate(dd.getDate() - 1); }
+      const wrongList = uniq.length ? h('div', { class: 'wrong-list' }, h('p', { class: 'muted small' }, tr('ch.to_review')),
+        ...uniq.map((w) => h('div', { class: 'row between gap wrong-row' },
+          h('div', {}, h('strong', { dir: 'ltr', lang: 'en' }, w), arOf.get(w) ? h('div', { class: 'muted small', dir: 'rtl', lang: 'ar' }, arOf.get(w)) : null),
+          h('a', { class: 'btn small', href: '#/word/' + encodeURIComponent(w) }, tr('ch.open_card'))))) : null;
+      clear(area); area.append(h('div', { class: 'card results' }, h('h2', {}, verdict || (score >= 4 ? tr('ch.great') : tr('ch.done'))), h('div', { class: 'stats-grid' }, h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, `${arNum(score)}/${arNum(total)}`), h('div', { class: 'muted' }, tr('ch.score'))), h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, arNum(sec) + tr('ch.sec')), h('div', { class: 'muted' }, tr('ch.time'))), h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, arNum(best)), h('div', { class: 'muted' }, tr('ch.best'))), h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, arNum(streak)), h('div', { class: 'muted' }, tr('ch.streak')))),
+        wrongList,
         h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: async () => {
           const text = `I scored ${score}/5 in ${sec}s on today's word challenge. Can you beat me?`;
           try { if (navigator.share) { await navigator.share({ title: tr('ch.words_challenge'), text, url: link }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
