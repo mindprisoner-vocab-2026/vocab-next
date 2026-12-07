@@ -3,7 +3,7 @@ const KEY = 'kalima-offline-consent';
 const SEL = 'kalima-offline-items';
 let MAN = null;
 export async function manifest() {
-  if (!MAN) { try { const r = await fetch('data/offline-manifest.json', { cache: 'force-cache' }); MAN = r.ok ? await r.json() : { items: [] }; } catch { MAN = { items: [] }; } }
+  if (!MAN) { try { const r = await fetch('data/offline-manifest.json', { cache: 'no-cache' }); MAN = r.ok ? await r.json() : { items: [] }; } catch { MAN = { items: [] }; } }
   return MAN;
 }
 export function selection() {
