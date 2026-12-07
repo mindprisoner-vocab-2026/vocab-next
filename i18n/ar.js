@@ -1183,6 +1183,7 @@ export default {
   'cm.confirm_delete_help': "اكتب يوزرنيمك ({u}) للتأكيد",
   'cm.rank_score': "{n}/٥",
   'cm.ev_challenge': "جاب {score}/{total} في تحدي الكلمات ({sec} ثانية)",
+  'cm.ev_challenge_vs': "تحداك وانتصر: {s} مقابل {v} لـ{who}.",
   'cm.ev_list': "شارك قايمة «{name}» ({n} كلمة)",
   'cm.sec_requests': "طلبات متابعة ({n})",
   'cm.sec_pending_out': "بانتظار موافقتهم ({n})",
