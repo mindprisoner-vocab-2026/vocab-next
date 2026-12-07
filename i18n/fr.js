@@ -443,6 +443,7 @@ export default {
   "wn.ok": "Compris",
   "pr.goal_title": "Objectif du jour",
   "pr.goal_count": "{done} mots sur {goal} travaillés aujourd'hui",
+  "pr.goal_count_over": "{done} mots (objectif : {goal})",
   "pr.goal_per_day": "mots par jour",
   "pr.goal_target_label": "Objectif à long terme",
   "pr.goal_proj": "À ton rythme des deux dernières semaines ({pace} mots par jour), tu atteins {target} mots vers {date}.",
