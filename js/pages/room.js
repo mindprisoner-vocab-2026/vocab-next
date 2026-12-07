@@ -216,7 +216,10 @@ export async function render(host, { params }) {
       chatIn.value = '';
       askAssistant(q);
     });
-    chatPanel.append(chatList, h('div', { class: 'row gap wrap', style: 'margin-top:.4rem' }, aiChip, vnBtn, aiBtn), h('div', { class: 'row gap', style: 'margin-top:.35rem;align-items:flex-start' }, chatIn, sendBtn));
+    // مربع الكتابة وأزراره مثبتين فوق شريط الروم، عشان ما يختفوش تحته مهما عملت سكرول.
+    chatPanel.append(chatList, h('div', { class: 'room-compose' },
+      h('div', { class: 'row gap wrap' }, aiChip, vnBtn, aiBtn),
+      h('div', { class: 'row gap', style: 'margin-top:.35rem;align-items:flex-start' }, chatIn, sendBtn)));
     const atBottom = () => { try { chatList.scrollTop = chatList.scrollHeight; } catch { /* مش مشكلة */ } };
     const bubble = (who, mine) => h('div', { class: 'room-msg' + (mine ? ' mine' : '') }, h('span', { class: 'room-who' }, who || t('rm.friend')));
     function sendChat() {
