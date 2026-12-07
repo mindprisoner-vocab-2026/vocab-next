@@ -1494,6 +1494,7 @@ export default {
   "aw.27": "World themes",
   "aw.28": "✦ Themes",
   "aw.dep": "▤ Depictions",
+  "aw.dep_t": "Distribution",
   "aw.dep_aria": "Depictions for this shape",
   "aw.29": "World look",
   "aw.30": "Colours",
