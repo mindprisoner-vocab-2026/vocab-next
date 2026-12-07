@@ -241,8 +241,13 @@ async function boot() {
       // مفيش تنزيل تلقائي قبل إذن المستخدم: بنسأله مرة واحدة، ولو قال لأ مفيش warmShell ولا صور ولا باكات.
       navigator.serviceWorker.addEventListener('message', (m) => { if (m.data && m.data.type === 'IMAGES_STATUS') window.__imgStatus = m.data; });
       import('../services/offlinePrefs.js').then((op) => {
-        if (!op.wantsOffline()) { if (!op.wasAsked()) setTimeout(() => { op.askOnce().catch(() => {}); }, 6000); return; }
-        navigator.serviceWorker.ready.then(() => setTimeout(() => { if (navigator.connection?.saveData) return; const go = () => warm(); if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 15000 }); else go(); }, 25000)).catch(() => {});
+        if (!op.wasAsked()) { setTimeout(() => { op.askOnce().catch(() => {}); }, 6000); return; }
+        if (!op.wantsOffline()) return; // ولا عنصر مختار: مفيش أي طلب شبكة
+        navigator.serviceWorker.ready.then(() => setTimeout(async () => {
+          if (navigator.connection?.saveData) return;
+          const man = await op.manifest();
+          for (const it of man.items) if (op.wantsItem(it.id)) op.warmItem(it);
+        }, 25000)).catch(() => {});
       }).catch(() => {});
       try { navigator.storage?.persist?.(); } catch { /* ignore */ }
       reg.update().catch(() => {});
