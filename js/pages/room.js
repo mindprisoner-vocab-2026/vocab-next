@@ -524,7 +524,9 @@ export async function render(host, { params }) {
         onData: (d) => {
           if (d.t === 'doc' && d.id) {
             docTitle.textContent = t('rm.shared_doc_t', { t: d.title || '' });
-            showDoc(d.id);
+            // المحتوى بييجي مع الرسالة نفسها، عشان الطرف التاني مش عضو في المستند
+            // وسياسة القراءة على السيرفر بتمنعه يقرأه لوحده.
+            if (typeof d.body === 'string') { docBody.textContent = d.body || t('rm.doc_empty'); } else showDoc(d.id);
             try { toast(t('rm.shared_toast', { who: d.name || t('rm.someone') }), 'info'); } catch { /* التنبيه مش أساسي */ }
           }
           if (d.t === 'chat' && typeof d.text === 'string') addText(d);
@@ -595,10 +597,12 @@ export async function render(host, { params }) {
     C.myDocs().then((docs) => {
       if (!docs.length) { docPanel.append(h('p', { class: 'muted small' }, t('rm.no_docs'))); return; }
       const sel = h('select', { class: 'input' }, h('option', { value: '' }, t('rm.pick_doc')), ...docs.map((d) => h('option', { value: d.id }, d.title)));
-      const shareBtn = h('button', { class: 'btn primary', onclick: () => {
+      const shareBtn = h('button', { class: 'btn primary', onclick: async () => {
         const id = sel.value;
         if (!id) { toast(t('rm.pick_first'), 'info'); return; }
-        ctrl.send({ t: 'doc', id, title: sel.options[sel.selectedIndex].textContent });
+        let body = '';
+        try { const rows = await C.rest('GET', 'docs?select=body&id=eq.' + encodeURIComponent(id)); body = (rows && rows[0] && rows[0].body) || ''; } catch { /* هنبعت الاسم بس */ }
+        ctrl.send({ t: 'doc', id, title: sel.options[sel.selectedIndex].textContent, body });
         showDoc(id);
       } }, t('rm.share'));
       docPanel.append(h('div', { class: 'row gap', style: 'margin-top:.5rem' }, sel, shareBtn), docBody);
