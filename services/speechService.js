@@ -183,12 +183,11 @@ async function sayOnce(text, lang, rate = 0.92, key = '') {
   const l = lang || 'en';
   const dev = deviceVoiceFor(l);
   // جوجل، أو مفيش صوت جهاز مناسب (زي ما المستخدم اختار صوت مش متسطّب): بنروح لجوجل من غير أي رسالة خطأ.
-  if (vpref.src === 'google' || !dev) {
-    try { const src = await remoteSrc(googleCodeFor(l), text); if (src && await playEl(src, rate, key)) return true; } catch { /* ignore */ }
-    if (dev) return utter(text, dev.lang.replace('_', '-'), rate, dev, key);
-    return false;
-  }
-  return utter(text, dev.lang.replace('_', '-'), rate, dev, key);
+  // صوت الجهاز بس لو المستخدم اختاره بنفسه من الإعدادات.
+  if (vpref.src === 'device') return dev ? utter(text, dev.lang.replace('_', '-'), rate, dev, key) : false;
+  // المسار العادي: مقطع من السيرفر. لو فشل مفيش رجوع لصوت الجهاز (المستخدم رافضه) — بنرجع false والواجهة بتقول الصوت مش متاح.
+  try { const src = await remoteSrc(googleCodeFor(l), text); if (src && await playEl(src, rate, key)) return true; } catch { /* ignore */ }
+  return false;
 }
 export const speechStats = { started: 0 };
 export function say(text, lang = 'en-US', rate = 0.9) {
