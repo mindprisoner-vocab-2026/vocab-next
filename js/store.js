@@ -1,4 +1,4 @@
-import { setAccent } from '../services/speechService.js';
+import { setAccent, setAccentDe } from '../services/speechService.js';
 import { nursingList, orderDue, smartSessionSize, modelBoost } from '../services/reviewOrder.js';
 // Domain logic on top of IndexedDB: lists, learning states, notes, settings, activity, stats, backup.
 import { dbGet, dbAll, dbPut, dbDelete, dbClear, storeNames } from './db.js';
@@ -15,11 +15,13 @@ export const DEFAULT_SETTINGS = {
   preset: '', fontSet: 'system', icons: 'line', bg: 'none', tx: 'smooth', myThemes: [], myId: '',
   radius: 'balanced', density: 'cozy', motion: 'on', knownWordsInText: false,
   reviewSchedules: [], notifications: false, wotd: { on: false, time: '09:00' }, dailyGoalWords: 5, dayOff: null,
-  docTheme: 'default', eye: { dim: 0, warm: 0, paper: false, lh: 'normal', tx: 0 }, meaningLang: 'ui', // 'ui' = لغة المعاني تتبع لغة الواجهة، 'ar' = عربي دائمًا
+  docTheme: 'default', eye: { dim: 0, warm: 0, paper: false, lh: 'normal', tx: 0 }, meaningLang: 'ui',
+  // العالم: كل لغة ليها إعداداتها لوحدها. 'ar' | 'en' | 'de'
+  world: 'ar', accentDe: 'de-DE', docThemeDe: 'default', meaningLangDe: 'ui', worldThemeDe: '', // 'ui' = لغة المعاني تتبع لغة الواجهة، 'ar' = عربي دائمًا
 };
 let settingsCache = null;
 export async function getSettings() {
-  if (!settingsCache) { const row = await dbGet('kv', 'settings'); settingsCache = { ...DEFAULT_SETTINGS, ...(row?.value || {}) }; if (settingsCache.accent === 'in') { settingsCache.accent = 'us'; dbPut('kv', { key: 'settings', value: settingsCache }).catch(() => {}); } setAccent(settingsCache.accent); }
+  if (!settingsCache) { const row = await dbGet('kv', 'settings'); settingsCache = { ...DEFAULT_SETTINGS, ...(row?.value || {}) }; if (settingsCache.accent === 'in') { settingsCache.accent = 'us'; dbPut('kv', { key: 'settings', value: settingsCache }).catch(() => {}); } setAccent(settingsCache.accent); setAccentDe(settingsCache.accentDe || 'de-DE'); }
   return settingsCache;
 }
 // تاب تاني ممكن يكون لسه شايل إعدادات قديمة في الذاكرة ويكتبها فوق الجديدة،
@@ -29,7 +31,13 @@ if (SC) SC.onmessage = (e) => { if (e.data === 'settings') settingsCache = null;
 export async function saveSettings(patch) {
   const stored = (await dbGet('kv', 'settings'))?.value || {};
   const s = { ...DEFAULT_SETTINGS, ...stored, ...patch };
-  settingsCache = s; if (patch.accent) setAccent(patch.accent); await dbPut('kv', { key: 'settings', value: s }); try { SC && SC.postMessage('settings'); } catch { /* ignore */ } notifyChange(); return s;
+  settingsCache = s; if (patch.accent) setAccent(patch.accent); if (patch.accentDe) setAccentDe(patch.accentDe); await dbPut('kv', { key: 'settings', value: s }); try { SC && SC.postMessage('settings'); } catch { /* ignore */ } notifyChange(); return s;
+}
+// إعدادات العالم الحالي: الألماني ليه مفاتيحه، والباقي زي ما هو.
+export const worldOf = (s) => (s && s.world === 'de' ? 'de' : (s && s.world) || 'ar');
+export function worldSettings(s) {
+  if (worldOf(s) === 'de') return { world: 'de', accent: s.accentDe || 'de-DE', docTheme: s.docThemeDe || 'default', meaningLang: s.meaningLangDe || 'ui', worldTheme: s.worldThemeDe || '' };
+  return { world: worldOf(s), accent: s.accent, docTheme: s.docTheme, meaningLang: s.meaningLang, worldTheme: s.worldTheme || '' };
 }
 export const kvGet = async (key) => (await dbGet('kv', key))?.value;
 export const kvSet = (key, value) => dbPut('kv', { key, value });
