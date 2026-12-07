@@ -61,7 +61,7 @@ async function readWord(tok, opts = {}) {
             sb.disabled = true; sb.textContent = '…';
             let out = ''; try { out = await deSentenceToAr(sentence); } catch { /* none */ }
             if (activeTok !== tok) return;
-            if (out) { gl.textContent = gl.textContent + ' — ' + out; sb.remove(); placePop(tok); return; }
+            if (out) { sb.remove(); pop.append(h('div', { class: 'muted small', dir: 'rtl', lang: 'ar', style: 'margin-top:4px' }, out)); placePop(tok); return; }
             sb.textContent = tr('scan.tr_btn'); sb.disabled = false;
           } }, tr('scan.tr_btn'));
           pop.append(h('div', { class: 'row gap wrap', style: 'margin-top:4px' }, sb));
