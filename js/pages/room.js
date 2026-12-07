@@ -78,10 +78,13 @@ export async function render(host, { params }) {
   const startBtn = h('button', { class: 'btn primary big', onclick: async () => {
     startBtn.disabled = true;
     const disp = (me.display_name || me.username || '') || null;
-    try { await C.rpc('room_join', { p_slug: room, p_display: disp }); }
-    catch (e) { startBtn.disabled = false; checkLine.textContent = joinErr(e); return; }
+    try { await C.rpc('room_join', { p_slug: room, p_display: disp }); curSlug = room; }
+    catch (e) {
+      // روم قديم اتفتح من اللوبي (مش في جدول rooms): نكمّل بالطريقة القديمة زي ما هي.
+      const m = String((e && (e.message || e.msg)) || '');
+      if (!m.includes('room_not_found')) { startBtn.disabled = false; checkLine.textContent = joinErr(e); return; }
+    }
     startBtn.disabled = false;
-    curSlug = room;
     enter();
     startHb(() => { serverLeave(); location.hash = '#/rooms'; });
   } }, [icon('users'), ' ' + t('rm.enter').trim()]);
