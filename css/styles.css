@@ -968,7 +968,7 @@ body.atom-lock { overflow: hidden; }
 .atom-hue { width: 100%; accent-color: #fff; height: 1.6rem; background: linear-gradient(90deg,#f55,#fa5,#ee5,#5e5,#5ee,#55f,#e5e,#f55); border-radius: 999px; -webkit-appearance: none; appearance: none; }
 .atom-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; border: 2px solid rgba(0,0,0,.4); }
 .atom-hue::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; border: 2px solid rgba(0,0,0,.4); }
-.atom-depsec { margin-top: .1rem; } /* التصور جوه نفس لوحة الثيمات، وقايمته بتتبدل مع الشكل */
+.atom-depsec { margin-top: .75rem; padding-top: .6rem; border-top: 1px solid rgba(255,255,255,.18); } /* التصور جوه نفس لوحة الثيمات، وقايمته بتتبدل مع الشكل — الفاصل بيفصل أشكال العالم عن أشكال التوزيع */
 
 /* خلفيات العوالم: طبقة لكل ثيم بتتبدل بنعومة */
 .atom-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; transition: filter .6s ease; }
