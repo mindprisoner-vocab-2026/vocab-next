@@ -38,9 +38,22 @@ function swRequest(msg, timeout = 5000) {
     } catch { resolve(null); }
   });
 }
-export async function warmItem(item) { return item ? swRequest({ type: 'WARM_ITEM', id: item.id, files: item.files }, 120000) : null; }
-export async function itemHave(item) { return item ? swRequest({ type: 'ITEM_HAVE', id: item.id, files: item.files }) : null; }
-export async function clearItem(item) { return item ? swRequest({ type: 'CLEAR_ITEM', id: item.id, files: item.files }) : null; }
+// الموديل مش ملفات عندنا: بيتحمّل من سيرفر الموديل عن طريق الـworker، فبنشغّله مرة ونستنى «جاهز».
+async function warmModel(onPct) {
+  const { createGrammarCoach } = await import('./grammarCoach.js');
+  const c = createGrammarCoach({ onProgress: (pct) => { try { onPct && onPct(pct); } catch { /* ignore */ } } });
+  try { await c.ready; return { ok: true }; } catch (e) { return { ok: false, error: String(e && e.message) }; } finally { try { c.destroy(); } catch { /* ignore */ } }
+}
+async function modelHave() {
+  try { const c = await caches.open('kalima-ai-1'); const ks = await c.keys(); return ks.length ? { have: ['model'], bytes: 322 * 1048576 } : { have: [], bytes: 0 }; } catch { return { have: [], bytes: 0 }; }
+}
+export async function warmItem(item, onPct) {
+  if (!item) return null;
+  if (item.kind === 'model' || item.id === 'onnx') return warmModel(onPct);
+  return swRequest({ type: 'WARM_ITEM', id: item.id, files: item.files }, 120000);
+}
+export async function itemHave(item) { if (!item) return null; if (item.kind === 'model' || item.id === 'onnx') return modelHave(); return swRequest({ type: 'ITEM_HAVE', id: item.id, files: item.files }); }
+export async function clearItem(item) { if (!item) return null; if (item.kind === 'model' || item.id === 'onnx') { try { await caches.delete('kalima-ai-1'); } catch { /* ignore */ } return { ok: true }; } return swRequest({ type: 'CLEAR_ITEM', id: item.id, files: item.files }); }
 export async function clearOffline() {
   try {
     const ks = await caches.keys();
@@ -104,7 +117,7 @@ export async function buildPanel({ buttonLabel = 'نزّل المختار', onDo
     setSelection(sel);
     for (const it of man.items) {
       const r = rows.get(it.id);
-      if (sel[it.id]) { r.busy(true); await warmItem(it); r.busy(false); await r.refresh(); }
+      if (sel[it.id]) { r.busy(true); await warmItem(it, (pct) => r.setProgress(pct, 100)); r.busy(false); await r.refresh(); }
       else { await r.refresh(); }
     }
     btn.textContent = old; btn.disabled = false;
