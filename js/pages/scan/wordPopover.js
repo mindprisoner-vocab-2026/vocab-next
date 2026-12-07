@@ -48,7 +48,7 @@ async function readWord(tok, opts = {}) {
       const hit = dict && (dict.get(w.toLowerCase()) || dict.get(w) || deLemma(dict, w));
       if (hit) { gl.textContent = hit.mt ? hit.ar + ' · ' + tr('wc.mt_gloss') : hit.ar; placePop(tok); return; }
       // مش في قاموس الأوفلاين: بنجيبها بالمسار المحوري ألماني→إنجليزي→عربي وبنخزّنها.
-      if (!isOnline()) { gl.textContent = dict ? tr('scan.de_miss') : tr('scan.de_no_dict'); placePop(tok); return; }
+      if (!isOnline()) { gl.textContent = dict ? tr('scan.de_miss') : tr('scan.de_offline_no_dict'); placePop(tok); return; }
       gl.textContent = '…';
       let piv = null; try { piv = await deLookup(w); } catch { piv = null; }
       if (activeTok !== tok) return;
@@ -75,7 +75,7 @@ async function readWord(tok, opts = {}) {
         placePop(tok); return;
       }
       if (piv && piv.en) { gl.textContent = piv.en; placePop(tok); return; }
-      gl.textContent = dict ? tr('scan.de_miss') : tr('scan.de_no_dict');
+      gl.textContent = dict ? tr('scan.de_miss') : (isOnline() ? tr('scan.de_no_dict') : tr('scan.de_offline_no_dict'));
       placePop(tok); return;
     }
     // وضع التوفير: مفيش ترجمة تلقائية للكلمة العربي، فبنحط زرار «ترجم» المستخدم بيدوسه بنفسه.
