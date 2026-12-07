@@ -12,14 +12,31 @@ async function load() { if (cache) return cache; try { cache = (await kvGet(CK))
 async function persist() { try { await kvSet(CK, cache); } catch { /* الكاش مش حرج */ } }
 
 // نداء ترجمة واحد عبر البروكسي (k=gt بيسمح بـ de/en/ar/fr).
+// dt=bd بيجيب كمان معاني القاموس، فبنعرض أكتر من معنى بدل ما نختار واحد غلط
+// (iron لوحدها بترجّع «حديد»؛ القاموس فيه «حديد · مكواة»).
 async function gt(text, sl, tl, timeout = 8000) {
   const q = String(text || '').trim().slice(0, 120);
-  if (!q) return '';
-  const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + sl + '&tl=' + tl + '&dt=t&q=' + encodeURIComponent(q);
+  if (!q) return { main: '', alts: [] };
+  const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + sl + '&tl=' + tl + '&dt=t&dt=bd&q=' + encodeURIComponent(q);
   const j = await fetchJson(url, { timeout });
   const seg = Array.isArray(j) ? j[0] : null;
-  if (!Array.isArray(seg)) return '';
-  return seg.map((x) => (Array.isArray(x) ? x[0] || '' : '')).join('').trim();
+  const main = Array.isArray(seg) ? seg.map((x) => (Array.isArray(x) ? x[0] || '' : '')).join('').trim() : '';
+  const alts = [];
+  const bd = Array.isArray(j) ? j[1] : null;
+  if (Array.isArray(bd)) {
+    for (const grp of bd) {
+      const terms = grp && Array.isArray(grp[1]) ? grp[1] : null;
+      if (!terms) continue;
+      for (const t of terms) {
+        const s = clean(t);
+        if (!s || s.length > 24 || s === main) continue;
+        if (!alts.includes(s)) alts.push(s);
+        if (alts.length >= 2) break;
+      }
+      break; // أول نوع كلمة بس (اسم/فعل) — مش بنخلط الأنواع
+    }
+  }
+  return { main, alts };
 }
 
 const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
@@ -31,11 +48,12 @@ export async function deLookup(word) {
   const c = await load();
   if (c[w] && (c[w].ar || c[w].en)) return { ...c[w], src: 'cache' };
   if (!isOnline()) return null;
-  let en = '';
-  try { en = clean(await gt(w, 'de', 'en')); } catch { en = ''; }
-  let ar = '';
-  if (en) { try { ar = clean(await gt(en, 'en', 'ar')); } catch { ar = ''; } }
-  if (!ar) { try { ar = clean(await gt(w, 'de', 'ar')); } catch { ar = ''; } } // احتياطي: مباشر
+  let en = ''; let ar = '';
+  try { const r1 = await gt(w, 'de', 'en'); en = r1.main; } catch { en = ''; }
+  if (en) {
+    try { const r2 = await gt(en, 'en', 'ar'); ar = [r2.main, ...r2.alts].filter(Boolean).join(' · '); } catch { ar = ''; }
+  }
+  if (!ar) { try { const r3 = await gt(w, 'de', 'ar'); ar = [r3.main, ...r3.alts].filter(Boolean).join(' · '); } catch { ar = ''; } } // احتياطي: مباشر
   if (!ar && !en) return null;
   c[w] = { en, ar, at: Date.now() };
   persist();
