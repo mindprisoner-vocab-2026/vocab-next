@@ -8,6 +8,7 @@ export const wlabUrl = (q) => kUrl('wlab', { q });
 // Maps a known upstream URL to the same call through kproxy. Returns null when the URL is not one we proxy.
 export function proxied(url) {
   let u; try { u = new URL(url); } catch { return null; }
+  if (u.pathname.includes('/functions/v1/kproxy')) return u.href; // نداء بروكسي جاهز: بيعدي زي ما هو (الكاش والحاجز في fetchJson)
   const p = u.searchParams;
   switch (u.hostname) {
     case 'api.dictionaryapi.dev': return kUrl('dict', { q: decodeURIComponent(u.pathname.split('/').pop()) });
