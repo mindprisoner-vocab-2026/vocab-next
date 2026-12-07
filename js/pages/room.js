@@ -23,7 +23,7 @@ let hbTimer = null;
 let curSlug = '';
 let curPublic = null;
 function stopHb() { if (hbTimer) { clearInterval(hbTimer); hbTimer = null; } }
-function serverLeave() { const s = curSlug; curSlug = ''; curPublic = null; stopHb(); if (s) { C.rpc('room_leave', { p_slug: s }).catch(() => { /* الروم ممكن يكون اتقفل */ }); } }
+function serverLeave() { const s = curSlug; curSlug = ''; curPublic = null; stopHb(); try { document.body.classList.remove('room-page'); } catch { /* مش مشكلة */ } if (s) { C.rpc('room_leave', { p_slug: s }).catch(() => { /* الروم ممكن يكون اتقفل */ }); } }
 function startHb(onClosed) {
   stopHb();
   hbTimer = setInterval(async () => {
@@ -59,9 +59,6 @@ export function iceFailNotice() {
 export async function render(host, { params }) {
   const root = h('div', { class: 'room', dir: uiDir(), lang: uiLang() }); host.append(root);
   cleanUp();
-  // في صفحة الروم بنلغي حشوة الصفحة العامة، لأن الروم بيحجز مساحته بنفسه تحت.
-  try { document.body.classList.add('room-page'); } catch { /* مش مشكلة */ }
-  window.addEventListener('hashchange', () => { try { document.body.classList.remove('room-page'); } catch { /* مش مشكلة */ } }, { once: true });
   const room = String((params && params.r) || '').trim();
   if (!C.signedIn()) {
     // الرابط اللي يتفتح وهو مش مسجل: بنحفظ الروم ونرجّعه له بعد ما يسجل.
@@ -120,6 +117,8 @@ export async function render(host, { params }) {
 
   function enter() {
     clear(root);
+    // الحشوة العامة بتتشال بس بعد الدخول الفعلي، مش على شاشة التحذير.
+    try { document.body.classList.add('room-page'); } catch { /* مش مشكلة */ }
     const myName = me.display_name || me.username || '';
     const myAt = Date.now(); // أول واحد في الغرفة هو الأدمن، وبعده اللي بعده
 
@@ -553,6 +552,7 @@ export async function render(host, { params }) {
     );
     root.append(live);
     drawStage();
+
 
     const onGone = () => { serverLeave(); hang(); };
     window.addEventListener('pagehide', onGone);
