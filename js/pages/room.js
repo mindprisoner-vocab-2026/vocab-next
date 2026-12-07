@@ -21,6 +21,13 @@ const first = (name) => { const s = String(name || '').trim(); return s ? s[0] :
 const cleanUp = () => { for (const a of AUDIO.values()) a.remove(); AUDIO.clear(); };
 let active = null; // الغرفة المفتوحة، عشان نقفلها لو المستخدم خرج من الشاشة
 
+// رسالة فشل الاتصال المباشر (من غير TURN): بتتعرض كتنبيه واضح في أول الروم.
+export function iceFailNotice() {
+  const box = notice('مش قادرين نوصّل الصوت مباشرة بين الجهازين على الشبكة دي. الشبكة (شغل أو موبايل مقفول) بتمنع الاتصال المباشر، والتطبيق مبيرحّلش الصوت على سيرفر وسيط (TURN). جرّب واي فاي تاني أو شبكة من غير حجب. الشات والمستند المشترك شغالين عادي.', 'error');
+  box.append(h('div', { class: 'row gap wrap', style: 'margin-top:.6rem' }, h('button', { class: 'btn', type: 'button', onclick: () => location.reload() }, 'جرّب تاني')));
+  return box;
+}
+
 export async function render(host, { params }) {
   const root = h('div', { class: 'room', dir: uiDir(), lang: uiLang() }); host.append(root);
   cleanUp();
@@ -481,10 +488,7 @@ export async function render(host, { params }) {
     let iceShown = false;
     const showIceFail = () => {
       if (iceShown) return; iceShown = true;
-      const box = notice('مش قادرين نوصّل الصوت مباشرة بين الجهازين على الشبكة دي. الشبكة (شغل أو موبايل مقفول) بتمنع الاتصال المباشر، والتطبيق مبيرحّلش الصوت على سيرفر وسيط (TURN). جرّب واي فاي تاني، أو شبكة من غير حجب. الشات والمستند المشترك شغالين عادي.', 'error');
-      const btn = h('button', { class: 'btn', type: 'button', onclick: () => location.reload() }, 'جرّب تاني');
-      box.append(h('div', { class: 'row gap wrap', style: 'margin-top:.6rem' }, btn));
-      try { root.insertBefore(box, root.firstChild); } catch { /* ignore */ }
+      try { root.insertBefore(iceFailNotice(), root.firstChild); } catch { /* ignore */ }
       statusLine.textContent = 'الاتصال المباشر فشل';
     };
 
