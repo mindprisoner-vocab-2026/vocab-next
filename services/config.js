@@ -18,6 +18,14 @@ const isTranslateCall = (u) => { try {
   if (url.pathname.includes('/functions/v1/kproxy')) return PROXY_TRANSLATE_K.includes(url.searchParams.get('k') || '');
   return false;
 } catch { return false; } };
+// كاش الجلسة: نفس الكلمة/الترجمة لو اتطلبت تاني في نفس الجلسة مش بتنزل الشبكة خالص.
+// الكاش بعد الحاجز وبعد تحويل البروكسي، فمش بيخفف أي قيد أمان، وبيمسك الردود الناجحة بس.
+const memCache = new Map();
+const MEM_MAX = 240;
+const memKey = (u) => String(u);
+function memGet(k) { const v = memCache.get(k); if (v === undefined) return undefined; try { return typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v)); } catch { return v; } }
+function memSet(k, v) { try { if (memCache.size >= MEM_MAX) { const first = memCache.keys().next().value; memCache.delete(first); } memCache.set(k, v); } catch { /* الكاش اختياري */ } }
+export const clearSessionCache = () => memCache.clear();
 let netForce = 0;
 export const setNetForce = (on) => { netForce = on ? netForce + 1 : Math.max(0, netForce - 1); };
 export async function fetchJson(url, opts = {}) {
@@ -30,9 +38,14 @@ export async function fetchJson(url, opts = {}) {
       if (blocked) { const e = new Error('translate blocked by saver'); e.code = 'blocked_saver'; throw e; }
     }
     const px = proxied(url); if (!px && /^https?:\/\//.test(url) && new URL(url).origin !== location.origin) throw new Error('blocked host'); // fail closed: nothing leaves except through our proxy
-    const res = await fetch(px || url, { ...opts, signal: ctrl.signal });
+    const target = px || url;
+    const ck = memKey(target);
+    if (!opts.noCache) { const hit = memGet(ck); if (hit !== undefined) return hit; }
+    const res = await fetch(target, { ...opts, signal: ctrl.signal });
     if (!res.ok) { const e = new Error('HTTP ' + res.status); e.status = res.status; throw e; }
-    return await res.json();
+    const data = await res.json();
+    if (!opts.noCache) memSet(ck, data);
+    return data;
   } finally { clearTimeout(t); }
 }
 
