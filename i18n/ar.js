@@ -1694,6 +1694,7 @@ export default {
   "rm.reconnecting": "الاتصال اتقطع، بنحاول نرجع…",
   "rm.reconnected": "رجعنا.",
   "rm.reconnect_dead": "مقدرناش نرجع الاتصال. اخرج من الروم وادخل تاني.",
+  "rm.retry_now": "جرّب تاني",
   "rm.s_connecting": "بنجهز الاتصال…",
   "rm.someone": "حد في الغرفة",
   "rm.shared_toast": "{who} عرض مستند.",
