@@ -57,7 +57,7 @@ export async function render(host, { params }) {
     checkBtn.disabled = true; checkLine.textContent = t('rm.check_try');
     const r = await checkRoom({ room, me: me.id, token: access, roomKey });
     checkBtn.disabled = false;
-    checkLine.textContent = r === 'ok' ? t('rm.check_ok') : t('rm.check_fail');
+    checkLine.textContent = r === 'ok' ? t('rm.check_ok') : r === 'no-ice' ? t('rm.check_noice') : t('rm.check_fail');
   });
   const gate = h('section', { class: 'card' },
     h('h2', { style: 'margin-top:0' }, t('rm.before')),
@@ -148,7 +148,7 @@ export async function render(host, { params }) {
         avatar,
         h('div', { class: 'room-pname' }, (p.name || t('rm.friend')) + (isMe ? ' · ' + t('rm.you') : '')),
         h('div', { class: 'room-pstate muted small' }, isMe
-          ? (mu ? t('rm.muted_badge') : sp ? t('rm.speaking_me') : t('rm.mic_on'))
+          ? (mu || noMic ? t('rm.mic_off') : sp ? t('rm.speaking_me') : t('rm.mic_on'))
           : (sp ? t('rm.speaking') : mu ? t('rm.muted_badge') : (p.state === 'connected' ? t('rm.connected') : t('rm.connecting_peer')))));
     };
 
