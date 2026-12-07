@@ -1,6 +1,7 @@
 // «اقرا لي»: قارئ للمستند كله. بيقرا سطر ورا سطر، بيلوّن السطر اللي بيتقرا، وكل سطر بيتقرا بلغته
 // (عربي/ألماني/إنجليزي). الصوت بييجي من مسارنا الأول، وصوت الجهاز احتياطي بس.
 import { textLang, langForText, pickVoice, speechSupported, accentLang } from './speechService.js';
+import { stop as busStop, registerAudio } from './audioBus.js';
 import { remoteLang, remoteSrc, stopRemote } from './ttsAudio.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -48,7 +49,8 @@ const markUserScroll = () => { if (S) S.lastUser = Date.now(); };
 
 function playClip(src, st) {
   return new Promise((resolve) => {
-    let a; try { a = new Audio(src); } catch { return resolve('fail'); }
+    busStop();
+    let a; try { a = registerAudio(new Audio(src)); } catch { return resolve('fail'); }
     st.audio = a;
     const done = (r) => { try { a.onended = a.onerror = null; a.pause(); } catch { /* ignore */ } if (st.audio === a) st.audio = null; resolve(st.stopped ? 'stopped' : r); };
     a.onended = () => done('ok');
@@ -65,7 +67,7 @@ function deviceSpeak(text, lang, st) {
     else if (lang === 'de') voice = (pickVoice('de-DE') || pickVoice('de'))?.lang || '';
     else voice = accentLang();
     if (!voice) return resolve('none');
-    try { speechSynthesis.cancel(); } catch { /* ignore */ }
+    busStop();
     const u = new SpeechSynthesisUtterance(text); u.lang = voice.replace('_', '-');
     const v = pickVoice(u.lang); if (v) u.voice = v; u.rate = 0.95;
     u.onend = () => resolve(st.stopped ? 'stopped' : 'ok');
