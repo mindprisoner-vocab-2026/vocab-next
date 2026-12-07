@@ -103,25 +103,12 @@ function buildLine() {
 
 function offlineCard() {
   const box = h('section', { class: 'card' }, h('h2', {}, 'تنزيل أوفلاين'));
-  const sizeEl = h('p', { class: 'muted small', style: 'margin:.4rem 0 0' }, 'الواجهة ~٣ ميجا · صور الكلمات ~٢٣ ميجا · قاموس الألماني ٠٫١ ميجا');
-  const stateEl = h('p', { class: 'small', style: 'margin:.4rem 0 0' }, '');
-  const cb = h('input', { type: 'checkbox', role: 'switch' });
-  const paint = async () => {
-    const op = await import('../../services/offlinePrefs.js');
-    cb.checked = op.wantsOffline();
-    const used = await op.usageMb();
-    stateEl.textContent = used == null ? '' : 'اللي اتنزّل فعلاً على الجهاز: ' + arNum(used) + ' ميجا';
-  };
-  cb.addEventListener('change', async () => {
-    const op = await import('../../services/offlinePrefs.js');
-    op.setConsent(cb.checked ? 'yes' : 'no');
-    if (cb.checked) { op.warmNow(); toast('بننزّل الحاجات على الجهاز'); }
-    else { await op.clearOffline(); toast('مسحنا التنزيلات'); }
-    paint();
-  });
-  const clearBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { const op = await import('../../services/offlinePrefs.js'); await op.clearOffline(); toast('مسحنا التنزيلات'); paint(); } }, 'امسح اللي اتنزّل');
-  box.append(h('label', { class: 'row gap' }, cb, ' نزّل حاجات أوفلاين'), sizeEl, stateEl, h('div', { class: 'row gap wrap', style: 'margin-top:.6rem' }, clearBtn));
-  paint();
+  const host = h('div', {}, h('p', { class: 'muted small' }, 'بنحسب…'));
+  box.append(host);
+  import('../../services/offlinePrefs.js').then(async (op) => {
+    clear(host);
+    host.append(await op.buildPanel({ buttonLabel: 'طبّق', onDone: () => toast('تم') }));
+  }).catch(() => { clear(host); host.append(h('p', { class: 'muted small' }, 'مش قادر أحمّل القايمة دلوقتي.')); });
   return box;
 }
 
