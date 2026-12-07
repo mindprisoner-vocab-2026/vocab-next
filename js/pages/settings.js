@@ -73,14 +73,15 @@ function dataSavingCard() {
 }
 
 
-// سطر النسخة: بيقرا نفس مصدر نسخة الصفحة اللي checkForUpdate بيستخدمه (اسم كاش next-*)،
-// ولو مفيش كاش بيرجع لـ sw.js. لو الاتنين مش متاحين السطر بيتشال.
+// سطر النسخة: المصدر الأول هو sw.js نفسه (النسخة الحقيقية المنشورة)، مش اسم كاش الـSW —
+// اسم الكاش بيفضل قديم لحد ما الـSW الجديد ياخد مكانه، فالسطر كان بيوري نسخة قديمة.
+// لو sw.js مش متاح، بنرجع لاسم أحدث كاش next-*، وبعده السطر بيتشال.
 function buildLine() {
   const el = h('p', { class: 'muted small', id: 'build-ver' }, t('st.build') + ' …');
   (async () => {
     let v = '';
-    try { const ks = await caches.keys(); v = ks.find((k) => k.startsWith('next-')) || ''; } catch { /* ignore */ }
-    if (!v) { try { const r = await fetch('./sw.js', { cache: 'no-store' }); const m = /VERSION\s*=\s*'([^']+)'/.exec(await r.text()); v = m ? m[1] : ''; } catch { /* ignore */ } }
+    try { const r = await fetch('./sw.js?ts=' + Date.now(), { cache: 'no-store' }); const m = /VERSION\s*=\s*'([^']+)'/.exec(await r.text()); v = m ? m[1] : ''; } catch { /* ignore */ }
+    if (!v) { try { const ks = await caches.keys(); v = ks.filter((k) => k.startsWith('next-')).sort().pop() || ''; } catch { /* ignore */ } }
     if (v) el.textContent = t('st.build') + ' ' + v; else el.remove();
   })();
   return el;
