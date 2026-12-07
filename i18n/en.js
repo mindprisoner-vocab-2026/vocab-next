@@ -713,6 +713,8 @@ export default {
   "scan.no_words": "No words in this text.",
   "scan.read_aloud": "Read aloud",
   "doc.read": "Read to me",
+  "doc.read_device": "Device voice",
+  "doc.read_device_hint": "Reads with your phone's own voice - faster, no audio downloads.",
   "doc.pause": "Pause",
   "doc.resume": "Resume",
   "doc.stop": "Stop reading",
