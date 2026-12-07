@@ -72,8 +72,8 @@ export async function buildPanel({ buttonLabel = 'نزّل المختار', onDo
     cb.addEventListener('change', () => { sel[it.id] = cb.checked; paintTotal(); });
     const setState = (bytes) => {
       if (!bytes) stateEl.textContent = 'مش متنزّل';
-      else if (bytes < it.bytes) stateEl.textContent = 'جزئي: ' + fmtBytes(bytes) + ' من ' + fmtBytes(it.bytes);
-      else stateEl.textContent = 'اتنزّل: ' + fmtBytes(bytes);
+      else if (bytes >= it.bytes || fmtBytes(bytes) === fmtBytes(it.bytes)) stateEl.textContent = 'اتنزّل: ' + fmtBytes(bytes);
+      else stateEl.textContent = 'جزئي: ' + fmtBytes(bytes) + ' من ' + fmtBytes(it.bytes);
       clearBtn.hidden = !bytes;
     };
     const refresh = async () => {
