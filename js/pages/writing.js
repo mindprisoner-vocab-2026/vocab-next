@@ -53,7 +53,13 @@ export function render(host, ctx) {
     const mins = Math.round(remMs / 60000);
     return mins >= 1 ? T('wr.dl_left', 'فاضل حوالي {m} دقيقة').replace('{m}', num(mins)) : T('wr.dl_soon', 'فاضل أقل من دقيقة');
   };
-  if (!coach) coach = createGrammarCoach({
+  // الموديل ملف ٣٢٢ ميجا: مش بينزل غير لما المستخدم يفعّل تنزيله في الإعدادات.
+  let modelOn = false;
+  try { const s2 = JSON.parse(localStorage.getItem('kalima-offline-items') || 'null'); modelOn = !!(s2 && s2.onnx); } catch { /* ignore */ }
+  if (!modelOn) {
+    status.textContent = 'التصحيح الذكي محتاج تنزيل الموديل من «تنزيل أوفلاين» في الإعدادات. مش هينزل لوحده.';
+    loadLine.hidden = true;
+  } else if (!coach) coach = createGrammarCoach({
     onProgress: (pct) => {
       const p = Math.max(0, Math.min(100, Math.round(pct || 0)));
       maxPct = Math.max(maxPct, p);
@@ -71,6 +77,7 @@ export function render(host, ctx) {
   go.onclick = async () => {
     const text = input.value.trim();
     if (!text) return;
+    if (!coach) { toast('فعّل تنزيل الموديل من الإعدادات الأول عشان التصحيح يشتغل'); return; }
     if (!ready) { toast(T('wr.not_ready', 'المصحّح لسه بينزّل، ثانية واحدة…')); return; }
     go.disabled = true;
     go.setAttribute('aria-busy', 'true');
