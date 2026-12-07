@@ -351,6 +351,12 @@ export async function createProfileForSession(username, display) {
   username = String(username).toLowerCase().trim(); if (!validUsername(username)) throw new Error('bad_username');
   const s = load(); if (!s) throw new Error('not signed in');
   // نفس قرار التسجيل: الحساب الجديد بيبدأ خاص افتراضيًا، على أي مسار (جوجل/إيميل/اسم مستخدم).
-  await rest('POST', 'profiles', { id: s.user_id, username, display_name: (display || username).slice(0, 40), is_private: true });
+  // إدخال-أو-تعديل: لو البروفايل موجود أصلاً (بيتعمل تلقائيًا مع بعض المسارات) بنعدّله بدل ما الإدخال يفشل.
+  const patch = { username, display_name: (display || username).slice(0, 40), is_private: true };
+  const upd = await rest('PATCH', `profiles?id=eq.${s.user_id}`, patch, 'return=representation').catch(() => null);
+  if (!upd || !upd.length) {
+    try { await rest('POST', 'profiles', { id: s.user_id, ...patch }, 'return=minimal'); }
+    catch (e) { if (!(e && (e.status === 409 || e.code === '23505'))) throw e; } // موجود بالفعل: تمام
+  }
   save({ ...s, username });
 }
