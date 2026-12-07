@@ -68,6 +68,8 @@ export async function render(host, { params }) {
   root.append(spinner(t('rm.preparing')));
   let me;
   try { me = await C.myProfile(); } catch (e) { clear(root); root.append(notice(t('rm.acct_fail', { m: ((e && e.message) || '').slice(0, 60) }), 'error')); return; }
+  // حساب مجهول (دخول باللينك من غير تسجيل) مالوش بروفايل: بنكمّل ببيانات فاضية بدل ما الصفحة تقع.
+  if (!me) { const s0 = C.session() || {}; me = { id: s0.user_id || '', username: '', display_name: '' }; }
   clear(root);
   // مفتاح القناة من السيرفر: من غير حساب مسجل مفيش مفتاح، فمفيش دخول للروم.
   let access = ''; let roomKey = '';
