@@ -341,7 +341,7 @@ export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
   const depBox = h('div', { class: 'atom-depsec' }, h('p', { class: 'atom-theme-t' }, tr('aw.dep_t')), depRow);
   const hueIn = h('input', { class: 'atom-hue', type: 'range', min: '0', max: '359', value: '0', 'aria-label': tr('aw.31') });
   const themes = h('div', { class: 'atom-themes', role: 'dialog', 'aria-label': tr('aw.32') },
-    h('div', { class: 'atom-sheet-grip' }), h('p', { class: 'atom-theme-t' }, tr('aw.29')), shapeRow, depBox, h('p', { class: 'atom-theme-t' }, tr('aw.30')), palRow,
+    h('div', { class: 'atom-sheet-grip' }), h('p', { class: 'atom-theme-t' }, tr('aw.29')), shapeRow, depBox, h('div', { class: 'atom-depsec' }, h('p', { class: 'atom-theme-t' }, tr('aw.30')), palRow),
     h('label', { class: 'atom-hue-l' }, h('span', {}, tr('aw.33')), hueIn));
   const armChips = groups.map((g, gi) => { if (!g.terms.length) return null; const nm = String(g.name || '').trim() || tr('aw.34'); const c = h('button', { class: 'arm-chip', type: 'button', 'aria-label': tr('aw.arm_aria', { name: nm }), title: nm }, h('i', { class: 'arm-dot' }), h('span', {}, nm.length > 14 ? nm.slice(0, 13) + '…' : nm)); c.addEventListener('click', (e) => { e.stopPropagation(); focusArm(gi); }); return c; });
   const armBox = h('div', { class: 'arm-chips', 'aria-hidden': 'false' }, armChips.filter(Boolean)); armBox.hidden = true;
