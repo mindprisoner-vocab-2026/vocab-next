@@ -1893,6 +1893,8 @@ export default {
   "rm.public": "Public",
   "rm.private": "Private",
   "rm.speaking": "Speaking",
+  "rm.speaking_me": "You're speaking",
+  "rm.mic_on": "Mic is on",
   "rm.listening": "Listening",
   "rm.muted_badge": "Mic off",
   "rm.alone": "Nobody here yet — send the link to a friend",  "st.notif_ev_follow": "When someone follows you",
