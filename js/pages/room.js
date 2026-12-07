@@ -59,6 +59,9 @@ export function iceFailNotice() {
 export async function render(host, { params }) {
   const root = h('div', { class: 'room', dir: uiDir(), lang: uiLang() }); host.append(root);
   cleanUp();
+  // في صفحة الروم بنلغي حشوة الصفحة العامة، لأن الروم بيحجز مساحته بنفسه تحت.
+  try { document.body.classList.add('room-page'); } catch { /* مش مشكلة */ }
+  window.addEventListener('hashchange', () => { try { document.body.classList.remove('room-page'); } catch { /* مش مشكلة */ } }, { once: true });
   const room = String((params && params.r) || '').trim();
   if (!C.signedIn()) {
     // الرابط اللي يتفتح وهو مش مسجل: بنحفظ الروم ونرجّعه له بعد ما يسجل.
