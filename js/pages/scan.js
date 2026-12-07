@@ -33,6 +33,7 @@ import { getSettings, saveSettings, addContext, addText, kvGet, kvSet, getAllSta
 import { RA_CONTR, RA_NUM, raNorm, raNumVal, raLev, raWordEq, raEntryEq, raHeardStream, raSlots, raFeed, raScore } from './scan/readAloudMatch.js';
 import { shortDef, deDict, deLemma, sentenceFor } from './scan/wordInfo.js';
 import { createWordPopover } from './scan/wordPopover.js';
+import { deLookup } from '../../services/dePivot.js';
 import { createWordSheet } from './scan/wordSheet.js';
 import { createTokenizer } from './scan/tokensInto.js';
 import { parseDocument, DOC_ACCEPT, docKind } from '../../services/docImport.js';
@@ -158,7 +159,7 @@ export async function render(host, ctx = {}) {
     h, clear, icon, tr, toast, getLang, isOnline, isBlocked, speak,
     getAccent: () => accentNow, docHint, textLang, langForText, prefetchRemote,
     translateToArabic, translateToEnglish, lookupWord, lemmaCandidates,
-    openAddToList, addContext, shortDef, deDict, deLemma, posLabel, sentenceFor, textHost, speakMaybe, noVoiceMsg, raStop,
+    openAddToList, addContext, shortDef, deDict, deLemma, deLookup, posLabel, sentenceFor, textHost, speakMaybe, noVoiceMsg, raStop,
     closeSheet, markKnown, isDocReading, stopDocRead,
     isReadAloudActive: () => !!ra?.active,
   });
