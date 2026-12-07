@@ -78,9 +78,11 @@ function deviceSpeak(text, lang, st) {
 }
 
 async function speakSeg(seg, st) {
-  // صوت الجهاز الأول: مفيش تحميل ملفات صوت خالص. البعيد احتياطي لو مفيش صوت مناسب للغة.
-  const dev = await deviceSpeak(seg.text, seg.lang, st);
-  if (dev === 'ok' || dev === 'stopped') return dev;
+  // خيار «صوت الجهاز»: بيتجرّب الأول لما المستخدم يختاره. غير كده السلوك القديم زي ما هو.
+  if (st.device) {
+    const d0 = await deviceSpeak(seg.text, seg.lang, st);
+    if (d0 === 'ok' || d0 === 'stopped') return d0;
+  }
   if (remoteLang(seg.lang)) {
     const src = await remoteSrc(seg.lang, seg.text);
     if (st.stopped) return 'stopped';
@@ -88,9 +90,9 @@ async function speakSeg(seg, st) {
       const r = await playClip(src, st);
       if (r === 'ok' || r === 'stopped') return r;
     }
-    // المقطع مجاش (زحمة/أوفلاين): نرجّع نتيجة صوت الجهاز.
+    // المقطع مجاش (زحمة/أوفلاين): صوت الجهاز احتياطي.
   }
-  return dev;
+  return deviceSpeak(seg.text, seg.lang, st);
 }
 
 async function waitResume(st) { while (st.paused && !st.stopped) await sleep(120); }
@@ -124,7 +126,7 @@ export function startDocRead(lines, opts = {}) {
   if (S) stopDocRead();
   const segs = segmentsFromLines(lines);
   if (!segs.length) return false;
-  S = { segs, i: 0, paused: false, stopped: false, skipped: 0, cur: null, audio: null, onDone: opts.onDone, lastUser: 0 };
+  S = { segs, i: 0, paused: false, stopped: false, skipped: 0, cur: null, audio: null, onDone: opts.onDone, device: !!opts.device, lastUser: 0 };
   addListeners(); emit();
   run(S).catch(() => finish());
   return true;
