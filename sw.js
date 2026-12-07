@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-07111845';
+const VERSION = 'next-07112021';
 const SHELL = ['./', './index.html', './js/i18n.js', './i18n/ar.js', './i18n/en.js', './i18n/de.js', './i18n/fr.js', './manifest.webmanifest', './css/styles.css', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './js/app.js', './js/navBadge.js', './js/boot-mode.js', './js/hard-refresh.js', './js/lang-scroll.js', './js/dom.js', './js/utils.js', './js/db.js', './js/store.js', './js/quizEngine.js',
   './js/pages/home.js', './js/pages/search.js', './js/pages/lists.js', './js/pages/scan.js', './js/pages/scan/readAloudMatch.js', './js/pages/scan/wordInfo.js', './js/pages/scan/wordPopover.js', './js/pages/scan/wordSheet.js', './js/pages/scan/tokensInto.js', './js/pages/quiz.js', './js/pages/review.js', './js/pages/room.js', './js/docThemes.js', './components/docThemePicker.js', './components/eyeComfort.js', './js/pages/listen.js', './js/pages/progress.js', './js/pages/settings.js',
@@ -125,6 +125,18 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method === 'POST' && __u.pathname.endsWith('/share')) { e.respondWith(handleShare(e.request)); return; }
   const req = e.request; if (req.method !== 'GET') return; const url = new URL(req.url);
   if (!/^https?:$/.test(url.protocol)) return; // blob:/data: مش بتاعتنا — لو دخلت هنا الصورة بتتكسر
+  // موديل التصحيح بيتحمّل من سيرفر الموديل (خارج الموقع): بنمرّره على كاشنا (kalima-ai-1) عشان
+  // زرار «امسح» يمسح كل بايت فعلاً، والتحميل التاني يبقى من الجهاز.
+  if (/(^|\.)beinglost2\.workers\.dev$/.test(url.hostname) || /(^|\.)huggingface\.co$/.test(url.hostname) || /cdn-lfs/.test(url.hostname)) {
+    e.respondWith(caches.open(AI_CACHE).then(async (c) => {
+      const hit = await c.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res && res.ok) { try { await c.put(req, res.clone()); } catch { /* الكوتا أو الملف كبير */ } }
+      return res;
+    }).catch(() => fetch(req)));
+    return;
+  }
   if (url.origin === location.origin) {
     if (url.pathname.includes('/models/')) { e.respondWith(caches.open(AI_CACHE).then((c) => c.match(req).then((hit) => hit || fetch(AI_RELEASE + url.pathname.split('/').pop(), { mode: 'cors' }).then((res) => { if (res && res.ok) c.put(req, res.clone()); return res; })))); return; }
     if (url.pathname.includes('/assets/ocr/')) { e.respondWith(caches.open(OCR_CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; })))); return; } // OCR engine + language data: cache after first use so scanning works offline
