@@ -1,4 +1,5 @@
 // إذن التنزيل: كل عنصر بيتنزّل لوحده لما المستخدم يختاره. مفيش أي طلب شبكة لعنصر مقفول.
+import { t, getLang } from '../js/i18n.js';
 const KEY = 'kalima-offline-consent';
 const SEL = 'kalima-offline-items';
 let MAN = null;
@@ -22,10 +23,10 @@ export function wasAsked() { return selection() !== null; }
 export function wantsItem(id) { const s = selection(); return !!(s && s[id]); }
 export function wantsOffline() { const s = selection(); return !!(s && Object.values(s).some(Boolean)); }
 export const fmtBytes = (b) => {
-  const ar = (n) => Number(n).toLocaleString('ar-EG');
-  if (!b) return '٠';
-  if (b >= 1048576) return ar(Math.round((b / 1048576) * 10) / 10) + ' ميجا';
-  return ar(Math.max(1, Math.round(b / 1024))) + ' كيلو';
+  const ar = (n) => Number(n).toLocaleString(getLang() === 'de' ? 'de-DE' : getLang() === 'en' ? 'en-US' : 'ar-EG');
+  if (!b) return ar(0);
+  if (b >= 1048576) return ar(Math.round((b / 1048576) * 10) / 10) + ' ' + t('of.mb');
+  return ar(Math.max(1, Math.round(b / 1024))) + ' ' + t('of.kb');
 };
 function swRequest(msg, timeout = 5000) {
   return new Promise((resolve) => {
@@ -64,7 +65,7 @@ export async function usageMb() {
   try { const e = await navigator.storage?.estimate?.(); if (!e) return null; return Math.round(((e.usage || 0) / 1048576) * 10) / 10; } catch { return null; }
 }
 // نفس القايمة في أول سؤال وفي الإعدادات: كل عنصر سطر فيه الاسم والحجم الحقيقي والـcheckbox وحالته على الجهاز.
-export async function buildPanel({ buttonLabel = 'نزّل المختار', onDone = null } = {}) {
+export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null } = {}) {
   const { h } = await import('../js/dom.js');
   const man = await manifest();
   const sel = selection() || Object.fromEntries(man.items.map((it) => [it.id, !!it.def]));
@@ -73,20 +74,21 @@ export async function buildPanel({ buttonLabel = 'نزّل المختار', onDo
   const totalEl = h('p', { class: 'small', style: 'margin:.7rem 0 0;font-weight:600' }, '');
   const paintTotal = () => {
     const bytes = man.items.filter((it) => sel[it.id]).reduce((n, it) => n + it.bytes, 0);
-    totalEl.textContent = 'المختار: ' + fmtBytes(bytes);
+    totalEl.textContent = t('of.selected', { b: fmtBytes(bytes) });
   };
   for (const it of man.items) {
     const stateEl = h('span', { class: 'muted small', role: 'status', style: 'display:block;margin-top:2px' }, '');
     const fill = h('div', { style: 'height:100%;width:0%;background:#3b82f6;transition:width .2s' });
     const bar = h('div', { hidden: true, style: 'height:6px;border-radius:99px;background:rgba(127,127,127,.22);margin-top:5px;overflow:hidden' }, fill);
-    const cb = h('input', { type: 'checkbox', 'aria-label': it.name });
+    const nm = (getLang() === 'de' && it.nameDe) ? it.nameDe : it.name; // الألماني ليه أسماء حزمه بالألماني
+    const cb = h('input', { type: 'checkbox', 'aria-label': nm });
     cb.checked = !!sel[it.id];
-    const clearBtn = h('button', { class: 'btn small', type: 'button', hidden: true, onclick: async () => { await clearItem(it); await refresh(); } }, 'امسح');
+    const clearBtn = h('button', { class: 'btn small', type: 'button', hidden: true, onclick: async () => { await clearItem(it); await refresh(); } }, t('of.clear'));
     cb.addEventListener('change', () => { sel[it.id] = cb.checked; paintTotal(); });
     const setState = (bytes) => {
-      if (!bytes) stateEl.textContent = 'مش متنزّل';
-      else if (bytes >= it.bytes || fmtBytes(bytes) === fmtBytes(it.bytes)) stateEl.textContent = 'اتنزّل: ' + fmtBytes(bytes);
-      else stateEl.textContent = 'جزئي: ' + fmtBytes(bytes) + ' من ' + fmtBytes(it.bytes);
+      if (!bytes) stateEl.textContent = t('of.not_dl');
+      else if (bytes >= it.bytes || fmtBytes(bytes) === fmtBytes(it.bytes)) stateEl.textContent = t('of.dled', { b: fmtBytes(bytes) });
+      else stateEl.textContent = t('of.partial', { a: fmtBytes(bytes), b: fmtBytes(it.bytes) });
       clearBtn.hidden = !bytes;
     };
     const refresh = async () => {
@@ -100,11 +102,11 @@ export async function buildPanel({ buttonLabel = 'نزّل المختار', onDo
       if (!active) return;
       const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
       bar.hidden = false; fill.style.width = pct + '%';
-      stateEl.textContent = 'جارٍ التنزيل… ' + pct + '٪';
+      stateEl.textContent = t('of.dling_pct', { p: pct });
     };
-    const busy = (on) => { active = !!on; if (on) { bar.hidden = false; fill.style.width = '0%'; stateEl.textContent = 'جارٍ التنزيل…'; } else { bar.hidden = true; fill.style.width = '0%'; } };
+    const busy = (on) => { active = !!on; if (on) { bar.hidden = false; fill.style.width = '0%'; stateEl.textContent = t('of.dling'); } else { bar.hidden = true; fill.style.width = '0%'; } };
     box.append(h('div', { style: 'margin-top:.7rem' },
-      h('label', { class: 'row gap', style: 'align-items:center' }, cb, h('span', { class: 'grow' }, h('strong', {}, it.name), ' ', h('span', { class: 'muted small' }, fmtBytes(it.bytes))), clearBtn),
+      h('label', { class: 'row gap', style: 'align-items:center' }, cb, h('span', { class: 'grow' }, h('strong', {}, nm), ' ', h('span', { class: 'muted small' }, fmtBytes(it.bytes))), clearBtn),
       bar, stateEl));
     rows.set(it.id, { refresh, setProgress, busy });
     refresh();
@@ -113,7 +115,7 @@ export async function buildPanel({ buttonLabel = 'نزّل المختار', onDo
   const onMsg = (e) => { const d = e.data || {}; if (d.type !== 'ITEM_PROGRESS') return; const r = rows.get(d.id); if (r) r.setProgress(d.done, d.total); };
   try { navigator.serviceWorker?.addEventListener('message', onMsg); } catch { /* ignore */ }
   const btn = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
-    btn.disabled = true; const old = btn.textContent; btn.textContent = 'بننزّل…';
+    btn.disabled = true; const old = btn.textContent; btn.textContent = t('of.dling_btn');
     setSelection(sel);
     for (const it of man.items) {
       const r = rows.get(it.id);
@@ -133,15 +135,15 @@ export async function buildPanel({ buttonLabel = 'نزّل المختار', onDo
 export async function askOnce() {
   if (wasAsked()) return wantsOffline();
   const [{ openModal }, { h }] = await Promise.all([import('../components/modal.js'), import('../js/dom.js')]);
-  const panel = await buildPanel({ buttonLabel: 'نزّل المختار' });
+  const panel = await buildPanel({ buttonLabel: t('of.dl_sel') });
   return new Promise((resolve) => {
     let done = false;
     const finish = (v) => { if (done) return; done = true; resolve(v); m.close(); };
-    const body = h('div', {}, h('p', {}, 'عشان التطبيق يشتغل من غير نت، اختار اللي يتنزّل على جهازك:'), panel,
-      h('p', { class: 'muted small' }, 'أي حاجة مش مختارة مش هتتنزّل، والتطبيق بيفضل شغال بالنت.'));
-    const m = openModal({ title: 'تنزّل إيه أوفلاين؟', body, onClose: () => { if (!done) { done = true; resolve(false); } },
-      actions: [h('button', { class: 'btn', onclick: () => { setSelection(Object.fromEntries(Object.keys(panel.__selection()).map((k) => [k, false]))); finish(false); } }, 'لأ'),
-        h('button', { class: 'btn primary', onclick: () => { const sel = panel.__selection(); setSelection(sel); for (const it of Object.keys(sel)) if (sel[it]) warmItemById(it); finish(Object.values(sel).some(Boolean)); } }, 'نزّل')] });
+    const body = h('div', {}, h('p', {}, t('of.pick_lead')), panel,
+      h('p', { class: 'muted small' }, t('of.pick_note')));
+    const m = openModal({ title: t('of.pick_title'), body, onClose: () => { if (!done) { done = true; resolve(false); } },
+      actions: [h('button', { class: 'btn', onclick: () => { setSelection(Object.fromEntries(Object.keys(panel.__selection()).map((k) => [k, false]))); finish(false); } }, t('of.no')),
+        h('button', { class: 'btn primary', onclick: () => { const sel = panel.__selection(); setSelection(sel); for (const it of Object.keys(sel)) if (sel[it]) warmItemById(it); finish(Object.values(sel).some(Boolean)); } }, t('of.dl'))] });
   });
 }
 async function warmItemById(id) { const man = await manifest(); const it = man.items.find((x) => x.id === id); if (it) warmItem(it); }
