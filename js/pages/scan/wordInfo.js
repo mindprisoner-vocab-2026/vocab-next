@@ -36,7 +36,7 @@ function sentenceFor(tok, host) {
 
 // تفكيك الكلمة المركبة: Haustierform = Haus + Tier + Form (كلها من الباك).
 // بيرجّع [{part, ar}] أو null. بيدوّر على أطول جزء معروف الأول.
-export function deParts(dict, w) {
+function deParts(dict, w) {
   const t = String(w || '').toLowerCase().replace(/[^a-zäöüß]/g, '');
   if (!dict || t.length < 8) return null;
   const MIN = 3;
