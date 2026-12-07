@@ -9,7 +9,13 @@
 const SB_URL = 'https://ihuspujnudlrtiafxbyd.supabase.co';
 const SB_KEY = 'sb_publishable_mwgesyWBawvxouUwUVCOqw_ksCQ4iHT';
 
-const STUN = [{ urls: 'stun:stun.l.google.com:19302' }];
+// أكتر من سيرفر STUN مجاني: لو واحد محجوب على شبكة المستخدم، التاني بيرجّع عنوانه العام.
+// كلهم مجانيين ومش بيمروا الصوت — دورهم بس يقول للجهاز عنوانه من بره.
+const STUN = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
+  { urls: 'stun:global.stun.twilio.com:3478' },
+];
 const ICE_WAIT = 8000;
 
 // مبنبعتش على سوكت لسه مقفول: الطلب كان بيرمي استثناء وبياخد رقم ref من غير ما يتبعت،
