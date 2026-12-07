@@ -33,7 +33,7 @@ function busyRow() {
 // ---- حفظ البيانات: حزمة الكلمات على الجهاز (اختياري) + نسبة FrequencyWords ----
 function dataSavingCard() {
   // الحزم بقت في قسم «تنزيل أوفلاين» — مفيش طريقة تنزيل تانية لنفس الحاجة.
-  const packsBtn = h('button', { class: 'btn', type: 'button', onclick: () => { const s = document.getElementById('offline-card'); if (s) { s.scrollIntoView({ block: 'center', behavior: 'smooth' }); s.style.outline = '2px solid currentColor'; setTimeout(() => { s.style.outline = ''; }, 1600); } } }, 'تنزيل الحزم من قسم «تنزيل أوفلاين»');
+  const packsBtn = h('button', { class: 'btn', type: 'button', onclick: () => { const s = document.getElementById('offline-card'); if (s) { s.scrollIntoView({ block: 'center', behavior: 'smooth' }); s.style.outline = '2px solid currentColor'; setTimeout(() => { s.style.outline = ''; }, 1600); } } }, t('of.packs_btn'));
   const out = h('p', { class: 'muted small', role: 'status' }, '');
   // وضعين + أربع مفاتيح بتقفل الطلبات فعلًا، وتحتها سطر بيقول اللي اتمنع النهاردة بالأرقام.
   const modeBtns = [['normal', 'st.ds_normal'], ['saver', 'st.ds_saver']].map(([v, k]) => h('button', { class: 'btn', type: 'button', role: 'radio', 'aria-checked': 'false', onclick: async () => { await setSaver({ mode: v }); draw(); toast(t('st.ds_saved'), 'success', 1200); } }, t(k)));
@@ -88,13 +88,13 @@ function buildLine() {
 }
 
 function offlineCard() {
-  const box = h('section', { class: 'card', id: 'offline-card' }, h('h2', {}, 'تنزيل أوفلاين'));
-  const host = h('div', {}, h('p', { class: 'muted small' }, 'بنحسب…'));
+  const box = h('section', { class: 'card', id: 'offline-card' }, h('h2', {}, t('of.title')));
+  const host = h('div', {}, h('p', { class: 'muted small' }, t('of.calc')));
   box.append(host);
   import('../../services/offlinePrefs.js').then(async (op) => {
     clear(host);
-    host.append(await op.buildPanel({ buttonLabel: 'طبّق', onDone: () => toast('تم') }));
-  }).catch(() => { clear(host); host.append(h('p', { class: 'muted small' }, 'مش قادر أحمّل القايمة دلوقتي.')); });
+    host.append(await op.buildPanel({ buttonLabel: t('of.apply'), onDone: () => toast(t('of.done')) }));
+  }).catch(() => { clear(host); host.append(h('p', { class: 'muted small' }, t('of.fail'))); });
   return box;
 }
 
