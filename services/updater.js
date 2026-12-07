@@ -17,7 +17,8 @@ async function serverVersion() {
   try { const r = await fetch('./sw.js', { cache: 'no-store' }); if (!r.ok) return ''; const m = /VERSION\s*=\s*'([^']+)'/.exec(await r.text()); return m ? m[1] : ''; } catch { return ''; }
 }
 async function pageVersion() {
-  try { const ks = await caches.keys(); return ks.filter((k) => k.startsWith('next-'))[0] || ''; } catch { return ''; }
+  // أحدث كاش هو اللي النسخة الحالية بتستخدمه؛ أول واحد في القايمة ممكن يكون كاش قديم فاضل.
+  try { const ks = await caches.keys(); const mine = ks.filter((k) => k.startsWith('next-')).sort(); return mine[mine.length - 1] || ''; } catch { return ''; }
 }
 const dismissed = (v) => { try { return localStorage.getItem(DISMISS) === v; } catch { return false; } };
 
@@ -71,7 +72,7 @@ function hide() {
 let watch = null;
 function queueUntilDone() {
   waitingApply = true;
-  if (bar) { bar.querySelector('.upd-txt').textContent = t('upd.wait'); }
+  if (bar) { bar.querySelector('.upd-txt').textContent = t('upd.wait'); bar.querySelector('.upd-go').disabled = true; }
   const ready = () => waitingApply && !busy();
   if (!onHash) { onHash = () => { if (ready()) run(); }; window.addEventListener('hashchange', onHash); }
   if (!watch) watch = setInterval(() => { if (ready()) run(); }, 1500); // خلص كتابة أو خرج من التمرين: بنكمّل لوحدنا
