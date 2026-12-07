@@ -13,7 +13,7 @@ const ck = (lang, term, list) => 'mn:v2:' + lang + ':' + String(term || '').toLo
 
 // اللغة اللي المفروض تظهر بيها المعاني دلوقتي. 'ar' = العربي زي ما هو.
 export async function meaningTarget() {
-  try { const s = await getSettings(); if (s && s.meaningLang === 'ar') return 'ar'; } catch { /* settings مش متاحة: نمشي بلغة الواجهة */ }
+  try { const s = await getSettings(); if (s && worldSettings(s).meaningLang === 'ar') return 'ar'; } catch { /* settings مش متاحة: نمشي بلغة الواجهة */ }
   return getLang();
 }
 
