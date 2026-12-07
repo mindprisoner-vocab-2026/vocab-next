@@ -8,7 +8,7 @@ let deDictP = null;
 function deDict() {
   if (!deDictP) deDictP = fetch('data/packs/core-de.json', { cache: 'force-cache' })
     .then((r) => (r.ok ? r.json() : null))
-    .then((d) => { const m = new Map(); for (const e of (d && d.words) || []) if (e && e.ar) m.set(String(e.w).toLowerCase(), { ar: e.ar, mt: e.src === 'mt' }); return m; })
+    .then((d) => { const m = new Map(); for (const e of (d && d.words) || []) if (e && e.ar) m.set(String(e.w).toLowerCase(), { ar: e.ar, mt: e.src === 'mt' || e.src === 'pivot' }); return m; })
     .catch(() => { deDictP = null; return null; });
   return deDictP;
 }
@@ -34,4 +34,28 @@ function sentenceFor(tok, host) {
   return '';
 }
 
-export { shortDef, deDict, deLemma, sentenceFor };
+// تفكيك الكلمة المركبة: Haustierform = Haus + Tier + Form (كلها من الباك).
+// بيرجّع [{part, ar}] أو null. بيدوّر على أطول جزء معروف الأول.
+export function deParts(dict, w) {
+  const t = String(w || '').toLowerCase().replace(/[^a-zäöüß]/g, '');
+  if (!dict || t.length < 8) return null;
+  const MIN = 3;
+  const walk = (rest, acc) => {
+    if (!rest) return acc.length >= 2 ? acc : null;
+    if (acc.length >= 3) return null;
+    for (let i = rest.length - MIN; i >= MIN; i--) {
+      const head = rest.slice(0, i);
+      const hit = dict.get(head);
+      if (hit) { const r = walk(rest.slice(i), [...acc, { part: head, ar: hit.ar }]); if (r) return r; }
+      if (/[sne]$/.test(head) && dict.get(rest.slice(i + 1))) {
+        const r2 = walk(rest.slice(i + 1), [...acc, { part: head, ar: hit ? hit.ar : '' }]);
+        if (r2) return r2;
+      }
+    }
+    return null;
+  };
+  const out = walk(t, []);
+  return out && out.every((x) => x.ar) ? out : null;
+}
+
+export { shortDef, deDict, deLemma, deParts, sentenceFor };
