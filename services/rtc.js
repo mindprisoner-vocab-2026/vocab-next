@@ -34,22 +34,60 @@ export function checkRoom({ room, me, token, roomKey }) {
     const topic = channelOf(room, roomKey);
     let done = false; let ref = 0; let ws = null; let joinRef = null;
     const finish = (r) => { if (done) return; done = true; clearTimeout(timer); try { ws && ws.close(); } catch { /* اتقفل */ } resolve(r); };
-    const timer = setTimeout(() => finish('fail'), 9000);
+    const timer = setTimeout(() => finish('fail'), 16000);
     try { ws = new WebSocket(SB_URL.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + SB_KEY + '&vsn=1.0.0'); } catch { finish('fail'); return; }
     ws.onopen = () => { try { joinRef = String(++ref); send(ws, topic, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key: me }, private: true }, access_token: token || '' }, joinRef); } catch { finish('fail'); } };
+    // الفحص الحقيقي: بنعمل اتصال فعلي وبنستنى المرشحات. من غير كده الفحص كان بيقول «تمام»
+    // وهو ما جربش أي حاجة تخص الصوت.
+    const probe = () => new Promise((res) => {
+      let pc = null, cands = 0;
+      try {
+        pc = new RTCPeerConnection({ iceServers: STUN });
+        try { window.__pcw = pc; } catch { /* ignore */ }
+        pc.onicecandidate = (e) => { if (e.candidate) cands++; };
+        pc.addTransceiver('audio', { direction: 'recvonly' });
+      } catch { res('no-ice'); return; }
+      pc.createOffer().then((o) => pc.setLocalDescription(o)).catch(() => { /* ignore */ });
+      const t0 = Date.now();
+      const iv = setInterval(() => {
+        const done = (cands > 0 && pc.iceGatheringState === 'complete') || Date.now() - t0 > 7000;
+        if (!done) return;
+        clearInterval(iv);
+        try { pc.close(); } catch { /* ignore */ }
+        res(cands > 0 ? 'ok' : 'no-ice');
+      }, 200);
+    });
     ws.onmessage = (ev) => {
       let m = null; try { m = JSON.parse(ev.data); } catch { return; }
-      if (m.event === 'phx_reply' && joinRef !== null && m.ref === joinRef) finish(m.payload && m.payload.status === 'ok' ? 'ok' : 'fail');
+      if (m.event === 'phx_reply' && joinRef !== null && m.ref === joinRef) {
+        if (!(m.payload && m.payload.status === 'ok')) { finish('fail'); return; }
+        probe().then(finish);
+      }
     };
     ws.onerror = () => finish('fail');
-    ws.onclose = () => finish('fail');
+    ws.onclose = () => { if (!done) setTimeout(() => finish('fail'), 50); };
   });
 }
 
 export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatus, onRemoteStream, onData }) {
   const url = SB_URL; const key = SB_KEY;
   const topic = channelOf(room, roomKey);
-  const ws = new WebSocket(url.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + key + '&vsn=1.0.0');
+  let ws = null;
+  let retryTimer = null;
+  let tries = 0;
+  function retry() {
+    if (closed || retryTimer) return;
+    tries++;
+    const wait = Math.min(15000, 1000 * Math.pow(2, Math.min(tries - 1, 4)));
+    status('joining');
+    retryTimer = setTimeout(() => { retryTimer = null; connect(); }, wait);
+  }
+  function connect() {
+    if (closed) return;
+    try { ws = new WebSocket(url.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + key + '&vsn=1.0.0'); } catch { retry(); return; }
+    wire();
+  }
+  function wire() {
   const peers = new Map(); // userId -> { pc, stream, audio, ready }
   const pendingIce = new Map(); // userId -> مرشحين وصلوا قبل ما الطرف يتعرف عليه، عشان ما يضيعوش
   const remote = new Map(); // userId -> { name }
@@ -185,6 +223,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     }
     if (m.event === 'phx_reply' && joinRef !== null && m.ref === joinRef && m.payload && m.payload.status === 'ok') {
       // بعد ما القناة تفتح: نعلن نفسنا ونبعت عرض لكل اللي موجود.
+      tries = 0;
       send(ws, topic, 'presence', { type: 'presence', event: 'track', payload: { user: me, name: name || '', at: Date.now() } }, ++ref);
       status('online');
       for (const id of remote.keys()) if (me < id) offer(id);
@@ -213,8 +252,19 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     }
   };
 
-  ws.onclose = () => { if (!closed) status('offline'); };
-  ws.onerror = () => { status('offline'); };
+  ws.onclose = () => {
+    if (closed) return;
+    // القناة وقعت (شبكة اتقطعت أو السيرفر قفل السوكت): بنفضّي المشاركين ونحاول نرجع لوحدنا.
+    try { clearInterval(hb); } catch { /* ignore */ }
+    for (const id of [...peers.keys()]) dropPeer(id);
+    remote.clear(); pendingIce.clear();
+    status('offline'); peersOut();
+    retry();
+  };
+  ws.onerror = () => { /* onclose هييجي بعدها وبيتعامل معاها */ };
+
+  }
+  connect();
 
   return {
     peers: () => [...remote.keys()],
@@ -225,6 +275,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     mute(on) { if (local) local.getAudioTracks().forEach((t) => { t.enabled = !on; }); },
     leave() {
       closed = true;
+      try { if (retryTimer) clearTimeout(retryTimer); } catch { /* ignore */ }
       try { send(ws, topic, 'presence', { type: 'presence', event: 'untrack', payload: {} }, ++ref); } catch { /* اتقفل */ }
       for (const id of [...peers.keys()]) dropPeer(id);
       if (local) local.getTracks().forEach((t) => t.stop());
