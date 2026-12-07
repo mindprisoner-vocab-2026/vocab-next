@@ -1,3 +1,4 @@
+import { fetchJson } from './config.js';
 import { kUrl, audioUrl } from './proxy.js';
 import { remoteLang, playRemote, stopRemote, remoteSrc, remoteReady, prefetchRemote } from './ttsAudio.js';
 import { isBlocked, noteBlocked } from './dataSaver.js';
@@ -99,9 +100,9 @@ export async function recordedAudio(word) {
   if (navigator.onLine === false) return null;
   let out = null; let failed = false;
   try {
-    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 3500); let r; try { r = await fetch(kUrl('dict', { q: w }), { signal: ac.signal }); } finally { clearTimeout(tm); }
-    if (r.ok) {
-      const j = await r.json(); const urls = j.flatMap((e) => (e.phonetics || []).map((p) => p.audio)).filter(Boolean).map((u) => (u.startsWith('//') ? 'https:' + u : u));
+    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 3500); let j; try { j = await fetchJson(kUrl('dict', { q: w }), { signal: ac.signal }); } finally { clearTimeout(tm); }
+    if (Array.isArray(j)) {
+      const urls = j.flatMap((e) => (e.phonetics || []).map((p) => p.audio)).filter(Boolean).map((u) => (u.startsWith('//') ? 'https:' + u : u));
       out = { us: urls.find((u) => /-us\b|-us\./i.test(u)) || '', uk: urls.find((u) => /-uk\b|-uk\./i.test(u)) || '', any: urls[0] || '' };
       if (!out.us && !out.uk && !out.any) out = null;
     }
