@@ -10,7 +10,13 @@ let pref = 'us';
 const ACCENT_LANGS = { us: 'en-US', uk: 'en-GB', au: 'en-AU' };
 export const setAccent = (a) => { pref = a in ACCENT_LANGS ? a : 'us'; };
 export const getAccent = () => pref;
-export const langFor = (a) => ACCENT_LANGS[a] || 'en-US';
+export const langFor = (a) => ACCENT_LANGS[a] || DE_ACCENTS[a] || 'en-US';
+// لهجات الألماني: مفيش قايمة لسه. المستخدم رفض صوت الجهاز، فالمسألة مستنية مزود TTS عنده أصوات
+// للنمساوي والسويسري. لحد ساعتها الألماني بيمشي على لغته الافتراضية بس (de-DE).
+export const DE_ACCENTS = { 'de-DE': 'de-DE' }; // هتتزود بقايمة المزود
+let prefDe = 'de-DE';
+export const setAccentDe = (a) => { prefDe = a in DE_ACCENTS ? a : 'de-DE'; };
+export const getAccentDe = () => prefDe;
 export const accentLang = () => langFor(pref);
 // Spelling differences between accents fold to one form, so reading "colour" with an American setting still counts.
 const VARIANT_PAIRS = [['colour','color'],['colours','colors'],['colouring','coloring'],['coloured','colored'],['favourite','favorite'],['favourites','favorites'],['honour','honor'],['honours','honors'],['honoured','honored'],['behaviour','behavior'],['neighbour','neighbor'],['neighbours','neighbors'],['flavour','flavor'],['favour','favor'],['labour','labor'],['centre','center'],['centres','centers'],['theatre','theater'],['theatres','theaters'],['metre','meter'],['metres','meters'],['litre','liter'],['litres','liters'],['fibre','fiber'],['grey','gray'],['defence','defense'],['offence','offense'],['licence','license'],['practise','practice'],['travelled','traveled'],['travelling','traveling'],['traveller','traveler'],['cancelled','canceled'],['labelled','labeled'],['organise','organize'],['organised','organized'],['organisation','organization'],['realise','realize'],['realised','realized'],['recognise','recognize'],['recognised','recognized'],['apologise','apologize'],['analyse','analyze'],['paralyse','paralyze'],['catalogue','catalog'],['dialogue','dialog'],['programme','program'],['cheque','check'],['mum','mom'],['mummy','mommy']];
@@ -81,7 +87,7 @@ export function textLang(text) {
 export function langForText(text, hint = '') {
   const l = textLang(text) || hint || 'en';
   if (l === 'ar') { const v = pickVoice('ar-EG') || pickVoice('ar'); return v ? v.lang.replace('_', '-') : ''; }
-  if (l === 'de') { const v = pickVoice('de-DE') || pickVoice('de'); return v ? v.lang.replace('_', '-') : ''; }
+  if (l === 'de') { const v = pickVoice(prefDe) || pickVoice('de-DE') || pickVoice('de'); return v ? v.lang.replace('_', '-') : ''; }
   return accentLang();
 }
 export const voiceReport = () => {
@@ -173,7 +179,7 @@ function utter(text, lang, rate, v, key = '') {
 }
 // نطق واحد حسب الإعدادات: جوجل (المقطع بتاعنا) أو صوت الجهاز. بيرجّع Promise بيتحل لما الصوت يخلص.
 async function sayOnce(text, lang, rate = 0.92, key = '') {
-  const tl = textLang(text); if (tl === 'ar' || tl === 'de') lang = tl;
+  const tl = textLang(text); if (tl === 'ar') lang = tl; else if (tl === 'de') lang = prefDe;
   const l = lang || 'en';
   const dev = deviceVoiceFor(l);
   // جوجل، أو مفيش صوت جهاز مناسب (زي ما المستخدم اختار صوت مش متسطّب): بنروح لجوجل من غير أي رسالة خطأ.
