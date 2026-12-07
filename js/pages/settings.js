@@ -259,6 +259,31 @@ export async function render(host) {
     h('section', { class: 'card' }, h('h2', {}, t('settings.language')), h('div', { class: 'row gap wrap', role: 'radiogroup', 'aria-label': t('settings.language') }, LANGS.map((l) => h('button', { class: 'btn' + (l.id === getLang() ? ' primary' : ''), type: 'button', role: 'radio', 'aria-checked': String(l.id === getLang()), lang: l.id, dir: l.dir, onclick: () => setLang(l.id) }, l.name))), h('p', { class: 'muted small' }, t('settings.language.note'))),
     meaningLangCard(s),
     buildLine(),
+function offlineCard() {
+  const box = h('section', { class: 'card' }, h('h2', {}, 'تنزيل أوفلاين'));
+  const sizeEl = h('p', { class: 'muted small', style: 'margin:.4rem 0 0' }, 'الواجهة ~٣ ميجا · صور الكلمات ~٢٣ ميجا · قاموس الألماني ٠٫١ ميجا');
+  const stateEl = h('p', { class: 'small', style: 'margin:.4rem 0 0' }, '');
+  const cb = h('input', { type: 'checkbox', role: 'switch' });
+  const paint = async () => {
+    const op = await import('../services/offlinePrefs.js');
+    cb.checked = op.wantsOffline();
+    const used = await op.usageMb();
+    stateEl.textContent = used == null ? '' : 'اللي اتنزّل فعلاً على الجهاز: ' + arNum(used) + ' ميجا';
+  };
+  cb.addEventListener('change', async () => {
+    const op = await import('../services/offlinePrefs.js');
+    op.setConsent(cb.checked ? 'yes' : 'no');
+    if (cb.checked) { op.warmNow(); toast('بننزّل الحاجات على الجهاز'); }
+    else { await op.clearOffline(); toast('مسحنا التنزيلات'); }
+    paint();
+  });
+  const clearBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { const op = await import('../services/offlinePrefs.js'); await op.clearOffline(); toast('مسحنا التنزيلات'); paint(); } }, 'امسح اللي اتنزّل');
+  box.append(h('label', { class: 'row gap' }, cb, ' نزّل حاجات أوفلاين'), sizeEl, stateEl, h('div', { class: 'row gap wrap', style: 'margin-top:.6rem' }, clearBtn));
+  paint();
+  return box;
+}
+
+    offlineCard(),
     h('section', { class: 'card' }, h('h2', {}, t('st.legal')), h('p', { class: 'small' }, h('a', { href: './privacy.html', target: '_blank', rel: 'noopener' }, t('st.privacy')), ' · ', h('a', { href: './terms.html', target: '_blank', rel: 'noopener' }, t('st.terms')), h('span', { class: 'muted' }, ' (عربي · English · Deutsch · Français)'))),
     h('section', { class: 'card' }, h('h2', {}, t('st.danger')), h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog(t('st.wipe_title'), t('st.wipe_body'), t('st.wipe_btn'), true)) { await resetAll(); toast(t('st.wiped')); } } }, [icon('trash'), t('st.wipe_all_btn')])));
 }
