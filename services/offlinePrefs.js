@@ -64,7 +64,7 @@ export async function buildPanel({ buttonLabel = 'نزّل المختار', onDo
   };
   for (const it of man.items) {
     const stateEl = h('span', { class: 'muted small', role: 'status', style: 'display:block;margin-top:2px' }, '');
-    const fill = h('div', { style: 'height:100%;width:0%;background:currentColor;transition:width .2s' });
+    const fill = h('div', { style: 'height:100%;width:0%;background:#3b82f6;transition:width .2s' });
     const bar = h('div', { hidden: true, style: 'height:6px;border-radius:99px;background:rgba(127,127,127,.22);margin-top:5px;overflow:hidden' }, fill);
     const cb = h('input', { type: 'checkbox', 'aria-label': it.name });
     cb.checked = !!sel[it.id];
