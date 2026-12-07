@@ -4,6 +4,7 @@
 // + تابين (شات / اللي جوه) + شريط تحكم ثابت تحت.
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
+import { stop as busStop } from '../../services/audioBus.js';
 import * as C from '../../services/community.js';
 import { joinVoiceRoom, checkRoom } from '../../services/rtc.js';
 import { openLobby, CAP as PUB_CAP } from '../../services/lobby.js';
@@ -348,7 +349,7 @@ export async function render(host, { params }) {
       if (!sents.length) { toast(t('rm.read_empty'), 'info'); return; }
       if (!('speechSynthesis' in window)) { toast(t('rm.read_unsupported'), 'error'); return; }
       const raw = docOrig !== null ? docOrig : docBody.textContent;
-      stopReading();
+      stopReading(); busStop();
       docOrig = raw;
       const spans = paintSentences(sents);
       let i = 0; let dead = false;
