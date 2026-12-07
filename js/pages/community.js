@@ -287,6 +287,19 @@ async function feedTab(box, me) {
   box.append(spinner(tr('cm.loading_feed')));
   let ev, fr; try { [ev, fr] = await Promise.all([C.feedPage({ limit: 20 }), C.following()]); } catch (e) { clear(box); box.append(notice(msg(e), 'error')); return; }
   clear(box); postWeekly(me);
+  // رجوع للتاب = الفيد يتحدّث من غير reload: لو حد قفل «نشاطك» أو بقى خاص، كروته تختفي.
+  if (!box.__feedWired) {
+    box.__feedWired = true;
+    let lastAt = Date.now();
+    const onBack = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (!box.isConnected) { document.removeEventListener('visibilitychange', onBack); window.removeEventListener('focus', onBack); return; }
+      if (Date.now() - lastAt < 8000) return;
+      lastAt = Date.now(); feedTab(box, me);
+    };
+    document.addEventListener('visibilitychange', onBack);
+    window.addEventListener('focus', onBack);
+  }
   // Drop repeated events for the same action (same user, kind and payload within a minute).
   const seen = new Set();
   ev = ev.filter((e) => {
