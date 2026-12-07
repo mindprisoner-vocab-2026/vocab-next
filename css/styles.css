@@ -928,6 +928,9 @@ body.atom-lock { overflow: hidden; }
   background: linear-gradient(135deg, rgba(110,160,255,.38), rgba(150,110,255,.34)); border: 1px solid rgba(255,255,255,.22);
   box-shadow: 0 10px 32px -10px rgba(90,130,255,.7), inset 0 1px 0 rgba(255,255,255,.25); backdrop-filter: blur(12px); transition: transform .2s ease, opacity .18s ease; }
 .atom-wrap.sheet-open .atom-enter { opacity: 0; pointer-events: none; }
+/* خلفية الشيت: دوسة برّه بتقفله، وده اللي المستخدم بيتوقعه من bottom sheet. */
+.atom-bd { position: absolute; inset: 0; z-index: 7; background: rgba(4,8,16,.52); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+.atom-bd.on { opacity: 1; pointer-events: auto; }
 .atom-enter:active { transform: scale(.96); }
 .atom-enter-ring { width: .7rem; height: .7rem; border-radius: 50%; background: #9cc6ff; box-shadow: 0 0 0 0 rgba(156,198,255,.7); animation: atom-pulse 2s ease-out infinite; }
 @keyframes atom-pulse { 0% { box-shadow: 0 0 0 0 rgba(156,198,255,.65); } 100% { box-shadow: 0 0 0 .9rem rgba(156,198,255,0); } }
@@ -954,8 +957,8 @@ body.atom-lock { overflow: hidden; }
 .atom-themebtn { position: absolute; z-index: 6; display: none; inset-block-end: max(.7rem, env(safe-area-inset-bottom)); inset-inline-end: .7rem; font: inherit; font-size: .78rem; font-weight: 600;
   padding: .45rem .8rem; border-radius: 999px; color: #eaf1fb; cursor: pointer; background: rgba(9,15,26,.6); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(10px); }
 .atom-wrap .atom-themebtn { display: block; } /* ثيمات العالم متاحة من الكارت نفسه، مش جوه العالم بس */
-.atom-themes { position: absolute; z-index: 8; inset-inline: .7rem; inset-block-end: calc(max(.7rem, env(safe-area-inset-bottom)) + 4.4rem); max-width: 460px; max-height: calc(100% - 6.9rem); overflow-y: auto; overscroll-behavior: contain; margin-inline: auto; padding: .4rem .8rem 1.1rem;
-  border-radius: 22px; color: #eaf1fb; background: rgba(9,15,26,.82); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(18px); box-shadow: 0 20px 60px -20px #000;
+.atom-themes { position: absolute; z-index: 8; inset-inline: 0; inset-block-end: 0; max-width: none; max-height: 78%; overflow-y: auto; overscroll-behavior: contain; margin-inline: auto; padding: .5rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0; color: #eaf1fb; background: rgba(9,15,26,.82); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(18px); box-shadow: 0 20px 60px -20px #000;
   transform: translateY(120%); opacity: 0; pointer-events: none; transition: transform .4s cubic-bezier(.2,.9,.2,1), opacity .25s ease; }
 .atom-themes.on { transform: none; opacity: 1; pointer-events: auto; }
 .atom-theme-t { margin: .26rem 0 .18rem; font-size: .72rem; opacity: .7; }
