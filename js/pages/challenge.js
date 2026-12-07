@@ -61,7 +61,7 @@ export async function render(host, { params }) {
       // غلط: مفيش نقل تلقائي — بنستنى المستخدم يدوس «السؤال اللي بعده» (أو يدوس على الكارت).
       const goNext = h('button', { class: 'btn primary wide', type: 'button', onclick: next }, tr('ch.next'));
       const qc = area.querySelector('.q-card');
-      if (qc) { qc.append(goNext); qc.addEventListener('click', (e) => { if (e.target === qc) next(); }); }
+      if (qc) { qc.append(goNext); qc.addEventListener('click', (e) => { if (e.target.closest('button, a, .option, input, label')) return; next(); }); } // أي دوسة على الكارت بعد الغلط بتنقل، ما عدا الزراير والخيارات
     }
     async function finish() {
       if (over) return; over = true; clearInterval(timer); const sec = Math.min(SECONDS, Math.round((Date.now() - t0) / 1000)); const total = order.length;
