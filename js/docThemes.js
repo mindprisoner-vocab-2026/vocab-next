@@ -2,7 +2,7 @@
 // الكلمة القابلة للضغط، كارت الكلمة، ونافذة اختيار المعنى كلهم بياخدوا نفس المتغيرات لأنهم جوه body.
 // الخط: لو المستخدم اختار خط بنفسه من «المظهر» (خط التطبيق أو العربي) خطه هو اللي يمشي على نص المستند، وإلا بياخد خط الثيم.
 import { mixHex, contrast, hexA, readableOn } from '../components/themeChooser.js';
-import { getSettings } from './store.js';
+import { getSettings, worldSettings } from './store.js';
 import { eyeTint } from '../components/eyeComfort.js';
 
 const SERIF = 'Georgia,"Times New Roman","Noto Naskh Arabic",serif';
@@ -47,6 +47,6 @@ export function applyDocTheme(id, userFont, settings) {
 export async function syncDocTheme(routeName) {
   if (!DOC_ROUTES.has(routeName)) { clearDocTheme(); return; }
   const s = await getSettings(); const userFont = (s.font && s.font !== 'system') || (s.fontAr && s.fontAr !== 'system');
-  applyDocTheme(s.docTheme || 'default', userFont, s);
+  applyDocTheme(worldSettings(s).docTheme || 'default', userFont, s);
 }
 export const themeStats = () => DOC_THEMES.map((th) => ({ id: th.id, text: contrast(th.text, th.bg), muted: contrast(th.muted, th.bg), primary: contrast(th.p, th.surface) }));
