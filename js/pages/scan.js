@@ -1,6 +1,5 @@
 import { icon } from '../../components/icons.js';
-import { docThemeButton } from '../../components/docThemePicker.js';
-import { eyeButton } from '../../components/eyeComfort.js';
+import { textLookButton } from '../../components/textLook.js';
 import { t as tr, num, getLang } from '../i18n.js';
 import { h, clear, spinner, notice } from '../dom.js';
 import { confirmDialog } from '../../components/modal.js';
@@ -446,7 +445,7 @@ export async function render(host, ctx = {}) {
     (accentWrap = h('label', { class: 'tb-sel' }, accentSel, icon('chevron'))),
     h('span', { class: 'tb-sep', 'aria-hidden': 'true' }),
     h('button', { type: 'button', class: 'tb-btn', id: 'write-mode', onclick: () => { if (ra?.active) raStop(true); stopPlayer(); stopSpeaking(); import('../../components/writingMode.js').then((m) => m.openWritingMode(lastText)); } }, [icon('edit'), tr('scan.writing')]),
-    docThemeButton('tb-btn'), eyeButton('tb-btn'),
+    textLookButton('tb-btn'),
     h('button', { type: 'button', class: 'tb-btn tb-quiet', id: 'mute-all', title: tr('scan.mute_all_aria'), onclick: () => { stopPlayer(); setPlaying(false); try { stopSpeaking(); } catch { /* ignore */ } toast(tr('scan.muted_toast'), 'info', 1200); } }, [icon('x'), tr('scan.mute')]));
   // ---- Read-aloud practice: the learner reads the text out loud; the browser's speech recognition follows along and marks each word. ----
   const raOut = h('div', { class: 'ra-out', dir: 'rtl', hidden: true });
@@ -626,7 +625,7 @@ export async function render(host, ctx = {}) {
 const onPick = (input) => { const f = input.files && input.files[0]; if (!f) return; Promise.resolve(handleFile(f)).finally(() => { try { input.value = ''; } catch { /* ignore */ } }); };
   camera.addEventListener('change', () => onPick(camera)); gallery.addEventListener('change', () => onPick(gallery));
   const pasteCard = h('section', { class: 'card paste-card' }, h('h2', {}, [icon('keyboard'), tr('scan.paste_or_type')]), h('p', { class: 'muted small' }, tr('scan.paste_lead')), paste,
-      h('div', { class: 'row gap wrap bar' }, h('button', { class: 'btn primary', onclick: () => runPaste() }, [icon('search'), tr('scan.show_words')]), docThemeButton('btn'), eyeButton('btn'), h('button', { class: 'btn', type: 'button', onclick: () => docInput.click() }, [icon('doc'), tr('scan.open_doc')]), docInput, h('button', { class: 'btn', onclick: () => { paste.value = ''; lastText = ''; kvSet('docDraft', null); modeBar.hidden = true; clear(textHost); clear(status); clear(sentOut); sentBar.hidden = true; tools.hidden = true; preview.hidden = true; preview.removeAttribute('src'); selected.clear(); update(); paste.focus(); } }, tr('scan.clear_text'))));
+      h('div', { class: 'row gap wrap bar' }, h('button', { class: 'btn primary', onclick: () => runPaste() }, [icon('search'), tr('scan.show_words')]), textLookButton('btn'), h('button', { class: 'btn', type: 'button', onclick: () => docInput.click() }, [icon('doc'), tr('scan.open_doc')]), docInput, h('button', { class: 'btn', onclick: () => { paste.value = ''; lastText = ''; kvSet('docDraft', null); modeBar.hidden = true; clear(textHost); clear(status); clear(sentOut); sentBar.hidden = true; tools.hidden = true; preview.hidden = true; preview.removeAttribute('src'); selected.clear(); update(); paste.focus(); } }, tr('scan.clear_text'))));
   // Article by link: read the page text through a free reader service, then optionally pick the hard words.
   const linkIn = h('input', { class: 'input', type: 'url', dir: 'ltr', placeholder: tr('scan.link_ph'), 'aria-label': tr('scan.article_link'), inputmode: 'url' }); const linkOut = h('div', {});
   const stripMd = (t) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/[*_`>|]+/g, '').replace(/\n{3,}/g, '\n\n').trim();
