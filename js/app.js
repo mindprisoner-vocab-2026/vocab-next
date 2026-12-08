@@ -6,7 +6,7 @@ import { initBgMotion } from './bgMotion.js';
 import { initPwaInstall } from './pwa.js';
 import { applyEye, eyeTint } from '../components/eyeComfort.js';
 import { icon } from '../components/icons.js';
-import { initI18n, t, getLang } from './i18n.js';
+import { initI18n, t, getLang, i18nLoaded } from './i18n.js';
 document.querySelectorAll('i[data-i]').forEach((el) => el.replaceWith(icon(el.dataset.i)));
 import { h, clear, spinner, notice } from './dom.js';
 import { mountCounterBar } from '../components/counterBar.js';
@@ -232,10 +232,27 @@ function bootWatchdog() {
     location.reload();
   }, 12000);
 }
+// كل نص ثابت في الـHTML معاه نصه العربي جاهز. لو القاموس لسه ما وصلش بنسيب العربي زي ما هو، مش بنكتب المفتاح الخام (nav.home) في الشاشة.
+function translateStatics() {
+  document.querySelectorAll('[data-t]').forEach((el) => { const v = t(el.dataset.t); if (v !== el.dataset.t) el.textContent = v; });
+  document.querySelectorAll('[data-t-aria]').forEach((el) => { const v = t(el.dataset.tAria); if (v !== el.dataset.tAria) el.setAttribute('aria-label', v); });
+}
+// نصوص بتتبني من t() وقت الرسم: العدادات، شريط الحالة، سطر التحميل، والصفحة الحالية. بتتعاد كلها لو القاموس وصل بعد ما الإقلاع كمّل.
+function relabelAll() {
+  translateStatics();
+  const c = document.getElementById('counter');
+  if (c && c.childElementCount) { clear(c); try { mountCounterBar(c); } catch { /* ignore */ } }
+  const ns = document.getElementById('net-status');
+  if (ns) { const on = isOnline(); const v = on ? t('net.on') : t('net.off'); ns.textContent = v; ns.setAttribute('aria-label', v); }
+  if (window.__kalimaBooted) { try { route(); } catch { /* ignore */ } }
+}
 async function boot() {
   bootWatchdog();
-  await withTimeout(initI18n(), 5000); document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
-  document.querySelectorAll('[data-t-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.tAria)); });
+  // الترجمة بتستنى القاموس يوصل فعلاً، مش سباق مع مؤقت. السقف موجود بس عشان شبكة ميتة ما تقفلش التطبيق، ولو عدّاه بنصلّح أول ما يوصل.
+  const i18nP = initI18n().catch(() => null);
+  await withTimeout(i18nP, 8000);
+  if (i18nLoaded()) translateStatics();
+  else i18nP.then(() => { if (i18nLoaded()) relabelAll(); });
   installErrorSurface();
   const s0 = await withTimeout(getSettings(), 2500);
   // العالم المختار بيحكم لغة الواجهة: لو المحفوظ مختلف عن اللغة الحالية، بنبدّل ونعمل reload مرة واحدة.
