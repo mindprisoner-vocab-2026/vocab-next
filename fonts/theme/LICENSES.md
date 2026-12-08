@@ -11,6 +11,7 @@
 | KArNaskh | Noto Naskh Arabic | OFL 1.1 | github.com/google/fonts/ofl/notonaskharabic |
 | KArKufi | Reem Kufi | OFL 1.1 | github.com/google/fonts/ofl/reemkufi |
 | KArAmiri | Amiri | OFL 1.1 | github.com/google/fonts/ofl/amiri |
+| KArNastaliq | Noto Nastaliq Urdu | OFL 1.1 | github.com/google/fonts/ofl/notonastaliqurdu |
 | KEnSerif | Crimson Text | OFL 1.1 | github.com/google/fonts/ofl/crimsontext |
 | KEnSans | Lato | OFL 1.1 | github.com/google/fonts/ofl/lato |
 | KEnSlab | Bitter | OFL 1.1 | github.com/google/fonts/ofl/bitter |
