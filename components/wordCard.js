@@ -87,12 +87,12 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   });
   // الشرح العربي: كلمة إنجليزي في واجهة عربي لازم شرحها عربي. لو مفيش تعريف مترجم، بنترجمه مرة واحدة
   // بنفس نداء الأمثلة (طلب واحد، بيتخزن مع الكلمة)، ولو فشل بنسيب الشرح الإنجليزي ونسجّل السبب.
-  let arDefBusy = false;
+  let arDefBusy = false; let arDefTried = false;
   async function ensureArDef() {
     if (arDefBusy || explainLang !== 'ar' || !isOnline()) return;
     const m0 = entry.meanings.find((x) => x.common) || entry.meanings[0];
     if (!m0 || !m0.def_en || hasArDef(m0)) return;
-    arDefBusy = true;
+    arDefBusy = true; arDefTried = true;
     try {
       const n = await fillMore(entry, { limit: 6 });
       if (n) { await saveEntry(entry); if (root.isConnected) draw(); }
@@ -270,6 +270,8 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
         (first.arUser && first.short_ar) ? h('p', { class: 'pick-mine', dir: 'auto' }, tr('wc.pick_yours', { w: first.short_ar })) : null,
         (first.def_en && (explainLang === 'en' || (explainLang === 'ar' && !hasArDef(first)))) ? h('div', { class: 'def-pair' }, h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en), (mDef(first) && mDef(first) !== mShort(first) && String(mDef(first)).trim() !== String(first.def_en || '').trim()) ? h('p', { class: 'ar-def def-tr', dir: isArabicText(mDef(first)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, tr('wc.def_tr')), arText(mDef(first))) : null) : null,
         (explainLang === 'ar' && hasArDef(first)) ? h('p', { class: 'ar-def def-tr', dir: isArabicText(mDef(first)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, tr('wc.def_ar')), arText(mDef(first))) : null,
+        // الترجمة مش جاية (داتا سيفر أو المزوّدين فشلوا): الشرح الإنجليزي بيفضل ظاهر، وبنقول للمستخدم ليه.
+        (explainLang === 'ar' && !hasArDef(first) && arDefTried) ? h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_def_na')) : null,
         null) : null, pickHost,
       entry.arabicPending && isOnline() ? (entry.meanings.some((m) => m.def_ar || m.short_ar) ? null : isBlocked('translate') ? h('p', { class: 'muted small' }, tr('st.ds_translate_note') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => startFill() }, tr('scan.tr_btn'))) : serviceBusyMs() > 0 ? h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_missing')) : arFailed && mmPaused() ? h('p', { class: 'muted small', role: 'status' }, tr('wc.defs_paused')) : arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => startFill() }, tr('wc.retry'))) : h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_loading'))) : null,
       common.map((m, i) => meaningBlock(m, i)),
