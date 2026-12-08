@@ -2108,5 +2108,8 @@ export default {
   "fm.verbs": "Verbs",
   "fm.pronouns": "Pronouns",
   "fm.words": "Words",
-  "fm.grammar": "Grammar",
+  "fm.grammar": "Grammar",,
+  "st.font_title": "Heading font",
+  "st.font_lead": "This font is for headings and the word only. Explanations and examples keep their reading font.",
+  "st.font_reset": "Back to default"
 };
