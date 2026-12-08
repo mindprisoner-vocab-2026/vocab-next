@@ -16,7 +16,7 @@ import { openAddToList } from './addToList.js';
 import { isSensitiveTerm } from '../data/sensitive.js';
 import { worldDefs } from '../services/worldDefs.js';
 import { langOf, accentOf } from '../services/wordLang.js';
-import { setWL } from '../js/wlang.js';
+import { setWL, markManualWL } from '../js/wlang.js';
 import { openModal } from './modal.js';
 import { toast } from './toast.js';
 import { practiceBlock } from './practice.js';
@@ -123,7 +123,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       const body = h('div', { class: 'row gap wrap', role: 'group', 'aria-label': tr('wc.word_lang') });
       const m = openModal({ title: tr('wc.word_lang'), body });
       for (const code of ['de', 'fr', 'en', 'ar']) {
-        body.append(h('button', { type: 'button', class: 'btn pick-opt' + (code === wl ? ' primary' : ''), 'aria-pressed': code === wl ? 'true' : 'false', onclick: () => { setWL(entry.term, code); wl = code; m.close(); toast(names[code], 'success'); draw(); } }, names[code]));
+        body.append(h('button', { type: 'button', class: 'btn pick-opt' + (code === wl ? ' primary' : ''), 'aria-pressed': code === wl ? 'true' : 'false', onclick: () => { setWL(entry.term, code); markManualWL(entry.term); wl = code; m.close(); toast(names[code], 'success'); draw(); } }, names[code]));
       }
     };
     return btn;
