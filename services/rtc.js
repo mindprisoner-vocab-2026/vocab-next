@@ -200,11 +200,14 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
 
   async function offer(id) {
     await iceReady;
+    // عرض جديد = اتصال جديد من الأول: لو فيه اتصال قديم لنفس الطرف بنقفله الأول،
+    // وإلا الطرف التاني بيفضل على الـpeer القديم والـICE بيفشل بعد أي إعادة اتصال.
+    if (peers.has(id)) dropPeer(id);
     const rec = makePeer(id);
     const o = await rec.pc.createOffer({ offerToReceiveAudio: true });
     await rec.pc.setLocalDescription(o);
     try { dbg.sdp.offer = (rec.pc.localDescription.sdp || '').length; } catch { /* ignore */ }
-    signal(id, { t: 'offer', sdp: rec.pc.localDescription });
+    signal(id, { t: 'offer', sdp: rec.pc.localDescription, fresh: true });
     setTimeout(() => { try { dbg.gather.offer = rec.pc.iceGatheringState; } catch { /* ignore */ } }, 1500);
   }
 
@@ -215,7 +218,8 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     try {
       const o = await rec.pc.createOffer();
       await rec.pc.setLocalDescription(o);
-      signal(id, { t: 'offer', sdp: rec.pc.localDescription });
+      // مش عرض جديد: نفس الـpeer، فمفيش داعي الطرف التاني يبني اتصال من الأول.
+      signal(id, { t: 'offer', sdp: rec.pc.localDescription, fresh: false });
     } catch { /* مش قادر، الاتصال هيكمّل زي ما هو */ }
   }
 
@@ -243,6 +247,9 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     if (!p || p.to !== me || p.from === me) return;
     try {
       if (p.t === 'offer') {
+        // عرض جديد من جهاز بنى اتصاله من الأول (مثلًا بعد إعادة اتصال): لازم نبني احنا كمان
+        // اتصال جديد، لأن الـpeer القديم بيبقى على مفاتيح ICE قديمة والاتصال بيفشل.
+        if (p.fresh && peers.has(p.from)) dropPeer(p.from);
         await answer(p.from, p.sdp);
         // اللي بيعرض هو اللي بيبدأ، والرد بيوصله على نفس القناة.
         if (!remote.has(p.from) || (p.name && remote.get(p.from).name !== p.name)) { remote.set(p.from, { name: p.name || (remote.get(p.from) || {}).name || '', at: (remote.get(p.from) || {}).at || Date.now() }); peersOut(); }
