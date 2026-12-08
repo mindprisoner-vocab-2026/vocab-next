@@ -71,7 +71,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const arText = (x) => { if (typeof x !== 'string') return x; return isArabicText(x) ? ar(dedupeGloss(x)) : x; };
   meaningTarget().then(async (lang) => { ml = lang; if (lang === 'ar') return; const b = await meaningBundle(entry.term, entry.meanings, lang).catch(() => null); if (b) { gb = b; if (root.isConnected) draw(); } }).catch(() => {});
   langOf(entry.term).then((l) => { if (l && l !== wl) { wl = l; if (root.isConnected) draw(); } }).catch(() => {});
-  getSettings().then((s) => { world = worldSettings(s).world; accent = world === 'de' ? 'de-DE' : world === 'fr' ? 'fr-FR' : s.accent; draw(); if (world !== 'de' && world !== 'fr') prewarm(entry.term, accent, entry.audio || {}); else worldDefs(entry.term, world).then((d) => { if (!d) return; wdef = d; if (root.isConnected) draw(); }).catch(() => {}); });
+  getSettings().then((s) => { world = worldSettings(s).world; accent = world === 'de' ? 'de-DE' : world === 'fr' ? 'fr-FR' : s.accent; draw(); if (world !== 'de' && world !== 'fr') langOf(entry.term).then((l) => { if (l === 'en') prewarm(entry.term, accent, entry.audio || {}); }).catch(() => {}); else worldDefs(entry.term, world).then((d) => { if (!d) return; wdef = d; if (root.isConnected) draw(); }).catch(() => {}); });
   const onSet = () => { if (!root.isConnected) return bus.removeEventListener('change', onSet); getSettings().then((s) => { if (s.accent !== accent) { accent = s.accent; draw(); } }); }; bus.addEventListener('change', onSet);
 
   const blockedImg = isSensitiveTerm(entry.term);
@@ -82,7 +82,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
 
   // لغة الكلمة: أربع لغات، والاختيار بيتخزن مع الكلمة نفسها وبيغيّر لغة النطق فورًا.
   function langButton() {
-    const names = { de: tr('accent.de'), fr: tr('accent.fr'), en: tr('home.3'), ar: tr('home.4') };
+    const names = { de: tr('accent.de'), fr: tr('accent.fr'), en: tr('accent.en'), ar: tr('accent.ar') };
     const btn = h('button', { class: 'btn pill', type: 'button', 'aria-label': tr('wc.word_lang'), title: tr('wc.word_lang') },
       tr('wc.word_lang') + ': ' + (names[wl] || names.en));
     btn.onclick = () => {
