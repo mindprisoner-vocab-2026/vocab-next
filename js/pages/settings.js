@@ -260,7 +260,7 @@ export async function render(host) {
   } }, [icon('share'), t('st.share_btn')]);
   try { if (navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'a.json', { type: 'application/json' })] })) shareBtn.style.display = ''; } catch { /* old browser: keep it hidden */ }
     host.append(h('h1', {}, [icon('settings'), t('st.title')]), mig, worldCard, dataSavingCard(),
-    ...(isDeWorld ? [h('section', { class: 'card' }, h('h2', {}, [icon('book'), t('lt.title')]), h('p', { class: 'muted small' }, t('lt.lead')), h('a', { class: 'btn primary', href: '#/letters' }, t('lt.open')))] : []),
+    ...(isDeWorld ? [h('section', { class: 'card' }, h('h2', {}, [icon('type'), t('lt.title')]), h('p', { class: 'muted small' }, t('lt.lead')), h('a', { class: 'btn primary', href: '#/letters' }, t('lt.open')))] : []),
     h('section', { class: 'card' }, h('h2', {}, t('st.sound_colors')), ...(accentRow ? [accentRow] : []),
       h('p', { class: 'muted small' }, t('st.theme_lead')), h('button', { class: 'btn primary', type: 'button', onclick: () => document.getElementById('theme-btn')?.click() }, [icon('palette'), t('st.open_theme')])),
     voiceCard(),
