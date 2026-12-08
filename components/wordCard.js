@@ -87,11 +87,10 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       tr('wc.word_lang') + ': ' + (names[wl] || names.en));
     btn.onclick = () => {
       const body = h('div', { class: 'row gap wrap', role: 'group', 'aria-label': tr('wc.word_lang') });
-      let closeModal = null;
+      const m = openModal({ title: tr('wc.word_lang'), body });
       for (const code of ['de', 'fr', 'en', 'ar']) {
-        body.append(h('button', { type: 'button', class: 'btn pick-opt' + (code === wl ? ' primary' : ''), 'aria-pressed': code === wl ? 'true' : 'false', onclick: () => { setWL(entry.term, code); wl = code; if (closeModal) closeModal(); toast(names[code], 'success'); draw(); } }, names[code]));
+        body.append(h('button', { type: 'button', class: 'btn pick-opt' + (code === wl ? ' primary' : ''), 'aria-pressed': code === wl ? 'true' : 'false', onclick: () => { setWL(entry.term, code); wl = code; m.close(); toast(names[code], 'success'); draw(); } }, names[code]));
       }
-      closeModal = openModal({ title: tr('wc.word_lang'), body });
     };
     return btn;
   }
