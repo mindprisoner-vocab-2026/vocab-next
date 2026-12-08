@@ -122,4 +122,7 @@ export async function mountFloatMenu() {
   addEventListener('resize', () => place(false));
   try { const s = await getSettings(); world = worldSettings(s).world; } catch { world = 'ar'; }
   restore();
+  // الترجمة بتتحمّل بعد البوت، فاللابل بيتظبط أول ما القاموس يبقى جاهز.
+  const relabel = () => { btn.setAttribute('aria-label', tr('fm.open')); btn.title = tr('fm.open'); };
+  relabel(); let n = 0; const iv = setInterval(() => { relabel(); if (++n >= 25 || btn.getAttribute('aria-label') !== 'fm.open') clearInterval(iv); }, 100);
 }
