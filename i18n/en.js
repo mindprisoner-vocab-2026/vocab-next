@@ -1037,6 +1037,8 @@ export default {
   "lists.remove_one_note": "Remove «{w}» from this list? It stays in your dictionary.",
   "lists.removed_toast": "Removed {n}.",
   "search.long_retry": "Try again",
+  "search.de_nf": "Word not found",
+  "search.de_nf_hint": "Try the English spelling, or check the letters.",
   'st.busy_label': "Times the translator was busy:",
   'st.busy_note': "a number on this device only",
   'search.long_fail_other': "I couldn't translate this text. Try again.",
