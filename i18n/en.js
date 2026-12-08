@@ -2083,4 +2083,12 @@ export default {
   "ai.explain_err": "I cannot reach the explanation right now. Try again shortly.",
   "ai.explain_empty": "No clear answer. Try rewording it.",
   "ai.after_lead": "Finished the review? Continue with one of these:",
+  "fm.open": "Learning sections",
+  "fm.title": "Learning sections",
+  "fm.letters": "Letters",
+  "fm.phonetics": "Sounds",
+  "fm.verbs": "Verbs",
+  "fm.pronouns": "Pronouns",
+  "fm.words": "Words",
+  "fm.grammar": "Grammar",
 };
