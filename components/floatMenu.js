@@ -42,7 +42,7 @@ export async function mountFloatMenu() {
   const style = document.createElement('style'); style.id = 'kf-css'; style.textContent = CSS; document.head.append(style);
 
   // حرف مزخرف لكل عالم: ß فراكترا · ç سكريبت · ض رقعة · th سيريف (SVG مسار، مفيش خط محمّل)
-  const glyph = h('span', { class: 'kf-glyph', 'aria-hidden': 'true', style: 'width:30px;height:30px;display:block' });
+  const glyph = h('span', { class: 'kf-glyph', 'aria-hidden': 'true', style: 'width:34px;height:34px;display:block' });
   const btn = h('button', { id: 'kf-btn', class: 'kf-btn', type: 'button', 'aria-label': tr('fm.open'), 'aria-haspopup': 'dialog' }, glyph);
   document.body.append(btn);
 
