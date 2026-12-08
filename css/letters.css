@@ -1,0 +1,15 @@
+/* قسم الحروف والصوتيات: شبكة حروف بسيطة، بدون صور، وخفيفة على الموبايل. */
+.lt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:.55rem;margin:.4rem 0 1rem}
+.lt-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:.6rem .35rem;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:inherit;cursor:pointer;line-height:1.15;text-align:center}
+.lt-tile:active{transform:scale(.97)}
+.lt-big{font-size:1.6rem;font-weight:800}
+.lt-small{font-size:.95rem;opacity:.7}
+.lt-name{font-size:.72rem;opacity:.85;font-weight:600}
+.lt-ex{font-size:.66rem;opacity:.6;direction:ltr}
+.lt-sounds{display:grid;gap:.6rem}
+.lt-sound{padding:.75rem .85rem}
+.lt-sound-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.lt-sound-head h3{margin:0;font-size:1rem}
+.lt-sound p{margin:.35rem 0 .5rem}
+.lt-sound .badge.link{font-size:.9rem}
+@media (prefers-reduced-motion: reduce){.lt-tile:active{transform:none}}
