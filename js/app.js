@@ -244,6 +244,7 @@ function mountShellText() {
   const c = document.getElementById('counter');
   if (c) { clear(c); try { mountCounterBar(c); } catch { /* ignore */ } }
   try { mountNetworkIndicator(); } catch { /* ignore */ }
+  try { window.dispatchEvent(new Event('resize')); } catch { /* ignore */ } // ارتفاع العدادات بيتحسب من جديد لو ركّبناها متأخر
 }
 // أي نص اتبني من t() قبل ما القاموس يوصل بيتترجم تاني، والصفحة الحالية بتترسم من جديد لو كانت ظهرت بمفاتيح.
 function relabelAll() {
