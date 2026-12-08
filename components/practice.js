@@ -8,6 +8,9 @@ import { isOnline } from '../services/network.js';
 import { arNum, iso } from '../js/utils.js';
 import { kUrl } from '../services/proxy.js';
 import { t as tr } from '../js/i18n.js';
+import { langOf } from '../services/wordLang.js';
+import { saveProofreadCards } from '../services/sentenceCards.js';
+import { toast } from './toast.js';
 
 const words = (s) => (String(s).toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g) || []);
 function usesTerm(sentence, term) {
@@ -29,10 +32,11 @@ function ltArabic(g) {
   if (m.includes('capital')) return LT_KIND.casing;
   return tr('pq.12');
 }
-async function languageTool(text) {
+const LT_LANG = { en: 'en-US', de: 'de-DE', fr: 'fr', ar: 'ar' };
+async function languageTool(text, lang = 'en') {
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 9000);
   try {
-    const r = await fetch(kUrl('lt'), { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ language: 'en-US', text }) });
+    const r = await fetch(kUrl('lt'), { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ language: LT_LANG[lang] || 'en-US', text }) });
     if (!r.ok) throw new Error('http ' + r.status); const j = await r.json();
     // LanguageTool sends every replacement for the exact span. Some are odd splits of the same fix
     // ('ap played' for 'applayed'), so prefer a candidate whose word count matches the original.
@@ -43,7 +47,7 @@ async function languageTool(text) {
       const score = (v) => Math.abs((v.match(/\s+/g) || []).length - want) * 10 + (v === bad ? 5 : 0) + v.length * 0.001;
       return [list.slice().sort((a, b) => score(a) - score(b))[0]];
     };
-    return (j.matches || []).map((m) => { const bad = text.slice(m.offset, m.offset + m.length); return { msg: m.message, bad, fix: pickFix(bad, m.replacements), kind: m.rule && m.rule.issueType }; });
+    return (j.matches || []).map((m) => { const bad = text.slice(m.offset, m.offset + m.length); return { msg: m.message, bad, fix: pickFix(bad, m.replacements), kind: m.rule && m.rule.issueType, offset: m.offset, length: m.length }; });
   } finally { clearTimeout(timer); }
 }
 
@@ -51,6 +55,8 @@ export function sentenceCheck(entry, accent = 'us') {
   const term = entry.term;
   const ta = h('textarea', { class: 'input', rows: 2, placeholder: tr('pq.write_ph', { term: iso(term) }), 'aria-label': tr('pq.write_aria', { term: iso(term) }) });
   const out = h('div', { class: 'check-out', role: 'status', 'aria-live': 'polite' });
+  let wl = 'en'; // لغة الكلمة: التصحيح بيتظبط عليها (إنجليزي/ألماني/فرنساوي/عربي)
+  langOf(term).then((l) => { if (l) wl = l; }).catch(() => {});
   const btn = h('button', { class: 'btn primary', type: 'button' }, [icon('check'), tr('pq.14')]);
   btn.addEventListener('click', async () => {
     const text = ta.value.trim(); clear(out);
@@ -58,11 +64,11 @@ export function sentenceCheck(entry, accent = 'us') {
     const issues = []; const good = [];
     if (usesTerm(text, term)) good.push(tr('pq.good_term', { term: iso(term) })); else issues.push(tr('pq.bad_term', { term: iso(term) }));
     if (words(text).length < 4) issues.push(tr('pq.16'));
-    if (/^[a-z]/.test(text)) issues.push(tr('pq.17'));
+    if (wl !== 'ar' && /^[a-z]/.test(text)) issues.push(tr('pq.17'));
     if (!/[.!?]["”']?$/.test(text)) issues.push(tr('pq.end_period'));
-    if (/\bi\b/.test(text)) issues.push('Write “I” with a capital letter.');
+    if (wl === 'en' && /\bi\b/.test(text)) issues.push(tr('pq.42'));
     let online = null; btn.disabled = true; btn.textContent = tr('pq.18');
-    if (isOnline()) { try { online = await languageTool(text); } catch { online = null; } }
+    if (isOnline()) { try { online = await languageTool(text, wl); } catch { online = null; } }
     btn.disabled = false; clear(btn); btn.append(icon('check'), tr('pq.14'));
     const grammar = online || [];
     const ok = !issues.length && !grammar.length;
@@ -71,7 +77,20 @@ export function sentenceCheck(entry, accent = 'us') {
     for (const i of issues) out.append(h('p', {}, '• ' + i));
     for (const g of grammar) out.append(h('p', {}, '• ' + ltArabic(g), g.fix.length && g.bad ? tr('pq.suggest', { fix: iso(g.fix[0]), bad: iso(g.bad) }) : ''));
     if (online === null && isOnline()) out.append(h('p', { class: 'muted small' }, tr('pq.22')));
-    if (!isOnline()) out.append(h('p', { class: 'muted small' }, 'Offline: only the basic checks ran.'));
+    if (!isOnline()) out.append(h('p', { class: 'muted small' }, tr('pq.43')));
+    // الجملة الصح بعد تطبيق التصحيحات (من الآخر للأول عشان المواضع ما تتزحلقش)
+    let fixed = text;
+    const fixes = grammar.filter((g) => g.fix && g.fix.length && Number.isFinite(g.offset)).sort((a, b) => b.offset - a.offset);
+    for (const g of fixes) fixed = fixed.slice(0, g.offset) + g.fix[0] + fixed.slice(g.offset + (g.length || g.bad.length));
+    if (grammar.length && fixed !== text) out.append(h('p', { class: 'muted small' }, tr('pq.fixed', { t: iso(fixed) })));
+    if (grammar.length) out.append(h('button', { class: 'btn small', type: 'button', onclick: async (ev) => {
+      const b = ev.currentTarget; if (b.disabled) return; b.disabled = true;
+      try {
+        const n = await saveProofreadCards({ original: text, fixed, mistakes: grammar.map((g) => ({ wrong: g.bad, right: (g.fix && g.fix[0]) || '', msg: ltArabic(g) })) });
+        toast(n ? tr('pq.saved', { n }) : tr('pq.saved_none'), 'success');
+      } catch { toast(tr('pq.save_fail'), 'error'); }
+      finally { b.disabled = false; }
+    } }, tr('pq.save_card')));
     if (ok || (usesTerm(text, term) && !grammar.length)) out.append(h('button', { class: 'btn small', type: 'button', onclick: () => speak(text, accent, {}) }, [icon('volume'), tr('pq.23')]));
   });
   return h('div', { class: 'practice-box' }, h('div', { class: 'lbl' }, tr('pq.24')), ta, h('div', { class: 'row gap' }, btn), out);
