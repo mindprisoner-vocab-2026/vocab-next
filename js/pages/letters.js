@@ -69,7 +69,7 @@ export async function render(host) {
   };
 
   host.append(
-    h('h1', {}, [icon('book'), tr('lt.title')]),
+    h('h1', {}, [icon('type'), tr('lt.title')]),
     h('p', { class: 'muted' }, tr('lt.lead')),
     tabs, progress, audioNote, letterGrid, soundList);
   paintProgress(); paint();
