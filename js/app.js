@@ -203,7 +203,28 @@ async function installErrorSurface() {
   window.addEventListener('error', (e) => show(e.message)); window.addEventListener('unhandledrejection', (e) => show(e.reason?.message || e.reason));
 }
 // حارس التحميل: لو الشاشة علقت على التحضير (تحديث نصّه واقع أو شبكة اتأخرت) بنعمل إعادة تحميل واحدة بس.
+// أي انتظار في الإقلاع له سقف: IndexedDB متعطّلة أو متعارضة ما ينفعش تقفل التطبيق على السبلاش للأبد.
+const withTimeout = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((r) => setTimeout(() => r(null), ms))]);
 function bootWatchdog() {
+  // الزائر الجديد مالهوش service worker controller، فالحارس القديم كان بيرجع على طول ويسيب السبلاش للأبد.
+  // دلوقتي بعد ١٥ ثانية بنشيل السبلاش ونعرض رسالة وزرار «جرّب تاني» بدل انتظار مفتوح.
+  setTimeout(() => {
+    if (window.__kalimaBooted) return;
+    const app = document.getElementById('app'); if (!app) return;
+    if (app.querySelector('.boot-fail')) return;
+    const box = document.createElement('div');
+    box.className = 'boot-fail';
+    box.setAttribute('role', 'alert');
+    box.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 18px;text-align:center';
+    const p = document.createElement('p');
+    p.style.cssText = 'margin:0;font-size:1rem';
+    p.textContent = t('app.boot_fail');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn primary'; b.textContent = t('app.boot_retry');
+    b.addEventListener('click', () => location.reload());
+    box.append(p, b);
+    app.replaceChildren(box);
+  }, 15000);
   setTimeout(() => {
     if (window.__kalimaBooted) return;
     if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return; // أول زيارة: مفيش نسخة قديمة نحاول نفلت منها
@@ -213,13 +234,13 @@ function bootWatchdog() {
 }
 async function boot() {
   bootWatchdog();
-  await initI18n(); document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  await withTimeout(initI18n(), 5000); document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
   document.querySelectorAll('[data-t-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.tAria)); });
   installErrorSurface();
-  const s0 = await getSettings();
+  const s0 = await withTimeout(getSettings(), 2500);
   // العالم المختار بيحكم لغة الواجهة: لو المحفوظ مختلف عن اللغة الحالية، بنبدّل ونعمل reload مرة واحدة.
   if (s0 && s0.world && s0.world !== getLang()) { const m = await import('./i18n.js'); m.setLang(s0.world); return; }
-  await applyTheme(); import('../components/premiumLook.js').then((m) => m.mountPremiumLook()).catch(() => {}); initBgMotion(); initPwaInstall(); await refreshSaver().catch(() => {}); probeRoute().catch(() => {}); mountCounterBar(document.getElementById('counter')); mountNetworkIndicator(); initNavAutoHide(); startScheduler(); import('../components/themePicker.js').then((m) => { m.mountThemePicker(applyTheme); import('../components/eyeComfort.js').then((e) => e.mountEyeButton()).catch(() => {}); }).catch(() => {});
+  await withTimeout(applyTheme(), 3000); import('../components/premiumLook.js').then((m) => m.mountPremiumLook()).catch(() => {}); initBgMotion(); initPwaInstall(); await refreshSaver().catch(() => {}); probeRoute().catch(() => {}); mountCounterBar(document.getElementById('counter')); mountNetworkIndicator(); initNavAutoHide(); startScheduler(); import('../components/themePicker.js').then((m) => { m.mountThemePicker(applyTheme); import('../components/eyeComfort.js').then((e) => e.mountEyeButton()).catch(() => {}); }).catch(() => {});
   // لينك الدخول على الإيميل: التوكنات بترجع في الـhash (أو code/token_hash في الـquery). بنخزن الجلسة وننضّف العنوان.
   if (/access_token=|refresh_token=|[?&](code|token_hash|token|error)=/.test(location.href)) { try { const C = await import('../services/community.js'); const r = await C.emailLinkFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('cm.link_failed'), 'error'); } } catch { /* ignore */ } }
   if (/[?&](code|error)=/.test(location.search)) { try { const C = await import('../services/community.js'); const r = await C.googleFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('err.google'), 'error'); } } catch { /* ignore */ } }
