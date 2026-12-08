@@ -235,7 +235,8 @@
    },
    "bytes": 2184894,
    "def": true,
-   "nameDe": "App-Oberfläche"
+   "nameDe": "App-Oberfläche",
+   "nameFr": "Interface de l’app"
   },
   {
    "id": "images",
@@ -1059,7 +1060,8 @@
    },
    "bytes": 23617860,
    "def": false,
-   "nameDe": "Wörterbilder"
+   "nameDe": "Wörterbilder",
+   "nameFr": "Images des mots"
   },
   {
    "id": "de",
@@ -1073,7 +1075,8 @@
    },
    "bytes": 104135,
    "def": false,
-   "nameDe": "Deutsches Wörterbuch"
+   "nameDe": "Deutsches Wörterbuch",
+   "nameFr": "Dictionnaire allemand"
   },
   {
    "id": "fr",
@@ -1102,7 +1105,8 @@
    },
    "bytes": 33678,
    "def": false,
-   "nameDe": "Paket „2.000 Wörter“"
+   "nameDe": "Paket „2.000 Wörter“",
+   "nameFr": "Paquet « 2 000 mots »"
   },
   {
    "id": "bigpack",
@@ -1116,7 +1120,8 @@
    },
    "bytes": 335500,
    "def": false,
-   "nameDe": "Großes Paket (20.000)"
+   "nameDe": "Großes Paket (20.000)",
+   "nameFr": "Grand paquet (20 000)"
   },
   {
    "id": "model",
@@ -1132,7 +1137,8 @@
    },
    "bytes": 879824,
    "def": false,
-   "nameDe": "Bibliothek für die Textkorrektur"
+   "nameDe": "Bibliothek für die Textkorrektur",
+   "nameFr": "Bibliothèque de correction"
   },
   {
    "id": "onnx",
@@ -1143,7 +1149,8 @@
    "bytes": 337641472,
    "def": false,
    "kind": "model",
-   "nameDe": "Korrekturmodell (322 MB)"
+   "nameDe": "Korrekturmodell (322 MB)",
+   "nameFr": "Modèle de correction (322 Mo)"
   }
  ]
 }
