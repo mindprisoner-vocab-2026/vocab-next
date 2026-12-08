@@ -1041,6 +1041,8 @@ export default {
   "search.long_retry": "Try again",
   "search.de_nf": "Word not found",
   "search.de_nf_hint": "Try the English spelling, or check the letters.",
+  "search.fr_nf": "Word not found",
+  "search.fr_nf_hint": "Try the English spelling, or check the letters.",
   'st.busy_label': "Times the translator was busy:",
   'st.busy_note': "a number on this device only",
   'search.long_fail_other': "I couldn't translate this text. Try again.",
