@@ -1,0 +1,6 @@
+/* إصلاحات تخطيط صغيرة (مش جزء من styles.css عشان ما نلمسش كود الغرفة اللي مستني موافقة).
+   صف الشرائح (counter-row) في الهيدر كان بيفضل سطر واحد ويتجاوز عرض الشاشة عند ٣٢٠ في الألماني/الفرنساوي. */
+@media (max-width: 400px) {
+  .counter-row { flex-wrap: wrap; row-gap: 6px; }
+  .counter-row .expand-btn { margin-inline-start: auto; }
+}
