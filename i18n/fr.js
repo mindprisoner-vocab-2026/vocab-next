@@ -125,7 +125,7 @@ export default {
   "home.10": "Je t’écoute… dis le mot",
   "home.11": "Ça n’a pas marché. Écris plutôt le mot.",
   "home.12": "Impossible d’ouvrir le microphone.",
-  "home.13": "Écris un mot en anglais ou en arabe…",
+  "home.13": "Écris un mot en anglais ou en français…",
   "home.14": "Rechercher un mot ou une phrase",
   "home.15": "Chercher",
   "home.16": "Mot du jour",
