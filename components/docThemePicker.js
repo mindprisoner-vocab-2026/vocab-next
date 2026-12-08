@@ -7,7 +7,7 @@ import { getSettings, saveSettings } from '../js/store.js';
 import { DOC_THEMES, syncDocTheme } from '../js/docThemes.js';
 import { worldSettings } from '../js/store.js';
 
-export async function openDocThemePicker(routeName = 'scan') {
+export async function buildDocThemeList(routeName = 'scan') {
   const s = await getSettings(); const wde = worldSettings(s).world === 'de'; let cur = worldSettings(s).docTheme || 'default';
   const rows = [{ id: 'default', bg: 'var(--bg)', text: 'var(--text)', p: 'var(--primary)', border: 'var(--border)' }, ...DOC_THEMES.map((x) => ({ id: x.id, bg: x.bg, text: x.text, p: x.p, border: x.border, font: x.font }))];
   const list = h('div', { class: 'dt-list', role: 'radiogroup', 'aria-label': t('dt.title') });
@@ -19,6 +19,11 @@ export async function openDocThemePicker(routeName = 'scan') {
     list.append(row);
   }
   paint();
+  return list;
+}
+
+export async function openDocThemePicker(routeName = 'scan') {
+  const list = await buildDocThemeList(routeName);
   const m = openModal({ title: t('dt.title'), body: h('div', {}, h('p', { class: 'muted small' }, t('dt.lead')), list), actions: [h('button', { class: 'btn primary', type: 'button', onclick: () => m.close() }, t('common.done'))] });
 }
 export const docThemeButton = (cls = 'btn', routeName = 'scan') => h('button', { type: 'button', class: cls, onclick: () => openDocThemePicker(routeName) }, [icon('palette'), t('dt.btn')]);
