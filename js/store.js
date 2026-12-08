@@ -1,5 +1,7 @@
 import { setAccent, setAccentDe } from '../services/speechService.js';
 import { nursingList, orderDue, smartSessionSize, modelBoost } from '../services/reviewOrder.js';
+import { getWL, setWL } from './wlang.js';
+import { detectLang } from '../services/wordLang.js';
 // Domain logic on top of IndexedDB: lists, learning states, notes, settings, activity, stats, backup.
 import { dbGet, dbAll, dbPut, dbDelete, dbClear, storeNames } from './db.js';
 import { isSensitiveTerm, hasSensitive } from '../data/sensitive.js';
@@ -190,6 +192,7 @@ export async function addTermsToList(id, terms) {
   for (const raw of terms) {
     const t = normalizeTerm(raw); if (!t) continue;
     if (!l.terms.includes(t)) { l.terms.push(t); added++; }
+    if (!getWL(t)) setWL(t, await detectLang(t)); // لغة الكلمة تتخزن معاها وقت الإضافة
     await ensureState(t);
   }
   await dbPut('lists', l);
