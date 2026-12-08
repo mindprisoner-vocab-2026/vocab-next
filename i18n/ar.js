@@ -2083,4 +2083,12 @@ export default {
   "ai.explain_err": "مش قادر أوصل للشرح دلوقتي. جرّب تاني بعد شوية.",
   "ai.explain_empty": "مفيش رد واضح. جرّب صياغة تانية.",
   "ai.after_lead": "خلصت المراجعة؟ كمّل بأداة من دول:",
+  "fm.open": "أقسام التعلم",
+  "fm.title": "أقسام التعلم",
+  "fm.letters": "الحروف",
+  "fm.phonetics": "الصوتيات",
+  "fm.verbs": "الأفعال",
+  "fm.pronouns": "الضماير",
+  "fm.words": "الكلمات",
+  "fm.grammar": "القواعد",
 };
