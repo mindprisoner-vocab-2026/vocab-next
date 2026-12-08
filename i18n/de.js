@@ -125,7 +125,7 @@ export default {
   "home.10": "Ich höre dich … sag das Wort",
   "home.11": "Das hat nicht geklappt. Tippe das Wort stattdessen ein.",
   "home.12": "Das Mikrofon konnte nicht geöffnet werden.",
-  "home.13": "Englisches oder arabisches Wort eingeben …",
+  "home.13": "Englisches oder deutsches Wort eingeben …",
   "home.14": "Nach einem Wort oder Satz suchen",
   "home.15": "Suchen",
   "home.16": "Wort des Tages",
