@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-08051700';
+const VERSION = 'next-08051900';
 const SHELL = ['./', './index.html', './js/i18n.js', './i18n/ar.js', './i18n/en.js', './i18n/de.js', './i18n/fr.js', './manifest.webmanifest', './css/styles.css', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './js/app.js', './js/navBadge.js', './js/boot-mode.js', './js/hard-refresh.js', './js/lang-scroll.js', './js/dom.js', './js/utils.js', './js/db.js', './js/store.js', './js/quizEngine.js',
   './js/pages/home.js', './js/pages/search.js', './js/pages/lists.js', './js/pages/scan.js', './js/pages/scan/readAloudMatch.js', './js/pages/scan/wordInfo.js', './js/pages/scan/wordPopover.js', './js/pages/scan/wordSheet.js', './js/pages/scan/tokensInto.js', './js/pages/quiz.js', './js/pages/review.js', './js/pages/room.js', './js/docThemes.js', './components/docThemePicker.js', './components/eyeComfort.js', './js/pages/listen.js', './js/pages/progress.js', './js/pages/settings.js',
@@ -44,7 +44,7 @@ async function warmImages() {
 // A page can ask a waiting worker to take over straight away.
 self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); if (e.data && e.data.type === 'WARM_IMAGES') e.waitUntil(warmShell().catch(() => {}).then(() => warmImages())); });
 // عناصر التنزيل الاختياري: كل عنصر ليه كاش، والتحميل والمسح بيتموا هنا.
-function itemCache(id) { return id === 'images' ? IMG_CACHE : (id === 'de' || id === 'pack2000' || id === 'bigpack') ? PACK_CACHE : VERSION; }
+function itemCache(id) { return id === 'images' ? IMG_CACHE : (id === 'de' || id === 'fr' || id === 'pack2000' || id === 'bigpack') ? PACK_CACHE : VERSION; } // fr لازم في نفس كاش الحزم: كاش النسخة بيتمسح مع كل تحديث
 const relOf = (u) => String(u).replace(self.registration.scope, '');
 self.addEventListener('message', (e) => {
   const d = e.data || {}; const port = d.port;
