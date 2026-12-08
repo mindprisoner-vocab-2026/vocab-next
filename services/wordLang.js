@@ -23,15 +23,18 @@ async function worldNow() { try { const { getSettings, worldSettings } = await i
 export async function detectLang(term) {
   const w = String(term || '').trim(); if (!w) return 'en';
   if (/[\u0600-\u06FF]/.test(w)) return 'ar';
-  // مش بنخمّن ألماني/فرنساوي غير في عالمهم: أي كلمة في العالم الإنجليزي أو العربي = إنجليزي،
-  // إلا لو المستخدم غيّرها بنفسه من الپيل. (كان أي كلمة في core-fr بتطلع فرنساوي، زي pain و table.)
-  const world = await worldNow();
-  if (world !== 'de' && world !== 'fr') return 'en';
   const k = w.toLowerCase();
+  const world = await worldNow();
   const inDe = await (await setOf('de')).has(k);
   const inFr = await (await setOf('fr')).has(k);
+  const inEn = (await enWords()).has(k);
+  // قاموس العالم الأول: لو الكلمة في قاموس عالمك، هي بتاعته.
   if (world === 'de' && inDe) return 'de';
   if (world === 'fr' && inFr) return 'fr';
+  // وبعدين قاموس اللغة نفسها: bonjour و maison في core-fr ومش في باك الإنجليزي، فبتتعرف فرنساوي
+  // حتى لو اتضافت وإنت في عالم تاني. pain و table في باك الإنجليزي فبيفضلوا إنجليزي.
+  if (inDe && !inEn) return 'de';
+  if (inFr && !inEn) return 'fr';
   return 'en';
 }
 
@@ -52,13 +55,14 @@ async function enWords() {
 }
 
 export async function repairLangs() {
-  const world = await worldNow();
-  if (world === 'de' || world === 'fr') return 0;
   const en = await enWords();
   if (!en.size) return 0; // لو الباك مش متاح، ما نلمسش حاجة بدل ما نمسح اختيارات صح
   let n = 0;
+  // أي قيمة مخزّنة مش اختيار يدوي بتتراجع من القاموس، فالقيمة الافتراضية اللي اتخدت من العالم وقت الإضافة بتتصحح.
   for (const [k, v] of Object.entries(allWL())) {
-    if ((v === 'de' || v === 'fr') && !isManualWL(k) && en.has(k)) { setWL(k, 'en'); n++; }
+    if (isManualWL(k)) continue;
+    const l = await detectLang(k);
+    if (l !== v) { setWL(k, l); n++; }
   }
   return n;
 }
@@ -66,8 +70,12 @@ export async function repairLangs() {
 // لغة الكلمة: المخزّنة، وإلا نطابق ونخزّن (ترحيل مرة واحدة للكلمات القديمة).
 export async function langOf(term) {
   const w = String(term || '').trim(); if (!w) return 'en';
-  const known = getWL(w); if (known) return known;
-  const l = await detectLang(w); setWL(w, l); return l;
+  const known = getWL(w);
+  // الاختيار اليدوي بس هو اللي بيثبت؛ أي قيمة تانية القاموس بيصحّحها.
+  if (known && isManualWL(w)) return known;
+  const l = await detectLang(w);
+  if (l !== known) setWL(w, l);
+  return l;
 }
 
 export const accentOf = (lang) => (lang === 'de' ? 'de-DE' : lang === 'fr' ? 'fr-FR' : lang === 'ar' ? 'ar-EG' : 'en-US');
