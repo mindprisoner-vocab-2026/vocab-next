@@ -14,6 +14,7 @@ transition:left .18s ease,top .18s ease,transform .12s ease}
 .kf-btn:active{transform:scale(.96)}
 .kf-btn svg{width:${Math.round(SIZE * 0.6)}px;height:${Math.round(SIZE * 0.6)}px}
 .kf-glyph{display:block;line-height:0}
+body{padding-bottom:calc(84px + ${SIZE + 24}px)}
 .kf-ov{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);opacity:0;transition:opacity .18s ease}
 .kf-ov.on{opacity:1}
 .kf-sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;background:var(--card,#fff);color:inherit;border-radius:18px 18px 0 0;
@@ -60,7 +61,7 @@ export async function mountFloatMenu() {
   const restore = () => {
     let v = null; try { v = JSON.parse(localStorage.getItem(key()) || 'null'); } catch { v = null; }
     if (v && (v.side === 'l' || v.side === 'r') && typeof v.top === 'number') { side = v.side; top = v.top; }
-    else { side = 'r'; top = Math.round(innerHeight - tabsH() - SIZE - 90); } // افتراضي: جنب الحرف وعلى ارتفاع ~٩٠px فوق الشريط، مش نص الشاشة
+    else { side = 'r'; top = Math.round(innerHeight * 0.45); } // افتراضي: عند ~٤٥٪ من ارتفاع الشاشة، بعيد عن أزرار الكارت اللي تحت
     place(false);
   };
 
