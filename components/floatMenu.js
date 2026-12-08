@@ -15,6 +15,8 @@ transition:left .18s ease,top .18s ease,transform .12s ease}
 .kf-btn svg{width:${Math.round(SIZE * 0.6)}px;height:${Math.round(SIZE * 0.6)}px}
 .kf-glyph{display:block;line-height:0}
 body{padding-bottom:calc(84px + ${SIZE + 24}px)}
+/* مساحة تحت كل صفحة عشان مفيش محتوى يعدي تحت الزرار العائم: ارتفاع الزرار + المسافة فوق شريط التنقل. */
+body:not(.room-page) main{padding-bottom:calc(var(--fab-pad, ${SIZE + 180}px) + env(safe-area-inset-bottom))!important}
 .kf-ov{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);opacity:0;transition:opacity .18s ease}
 .kf-ov.on{opacity:1}
 .kf-sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;background:var(--card,#fff);color:inherit;border-radius:18px 18px 0 0;
@@ -54,6 +56,12 @@ export async function mountFloatMenu() {
     btn.style.transition = animate ? '' : 'none';
     btn.style.left = (side === 'l' ? EDGE : innerWidth - SIZE - EDGE) + 'px';
     btn.style.top = Math.min(Math.max(top, VGAP), maxTop()) + 'px';
+    // المساحة السفلية بتتحسب من مكان الزرار الفعلي: المسافة من تحت الشاشة لفوقه + ٨px، ومحدودة عشان ما تبقاش صفحة فاضية.
+    try {
+      const t = parseFloat(btn.style.top) || 0;
+      const pad = Math.min(280, Math.max(160, Math.round(innerHeight - t + 8)));
+      document.documentElement.style.setProperty('--fab-pad', pad + 'px');
+    } catch { /* ignore */ }
     if (!animate) requestAnimationFrame(() => { btn.style.transition = ''; });
   };
   const key = () => 'kalima-float:' + world;
