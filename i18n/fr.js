@@ -596,6 +596,7 @@ export default {
   "of.kb": "ko",
   "of.dl_sel": "Télécharger la sélection",
   "of.selected": "Sélection : {b}",
+  "of.none": "Rien de sélectionné",
   "pwa.title": "Installer l'application",
   "pwa.lead": "Gardez Kalima sur votre écran d'accueil et ouvrez-la comme une application.",
   "pwa.install": "Installer sur l'écran d'accueil",
