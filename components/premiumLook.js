@@ -20,16 +20,20 @@ export function premiumHeadFont(lang) { return HEAD[lang] || ''; }
 export function mountPremiumLook() {
   if (!FLAGS.premiumLook) return false;
   const lang = document.documentElement.lang || 'ar';
-  if (!document.getElementById('premium-fonts')) {
-    const s = document.createElement('style');
+  const RULES = {
+    de: "html[lang=\"de\"] .word-title{font-family:'KFraktur',Georgia,serif}",
+    fr: "html[lang=\"fr\"] .word-title{font-family:'KScript','Segoe Script',Georgia,serif}",
+    // قواعد styles.css للعربي بتاخد --ar-font-head، و applyTheme بيمسحه مع كل رسمة، فبنحط القاعدة بنفسها بعد الملف
+    ar: "html[lang=\"ar\"] .word-title,[dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3,.ar h1,.ar h2,.ar h3{font-family:'KRuqaa','Aref Ruqaa',Georgia,serif}",
+  };
+  let s = document.getElementById('premium-fonts');
+  if (!s) {
+    s = document.createElement('style');
     s.id = 'premium-fonts';
-    s.textContent = FONTS + `
-html[lang="de"] .word-title{font-family:'KFraktur',Georgia,serif}
-html[lang="fr"] .word-title{font-family:'KScript','Segoe Script',Georgia,serif}
-html[lang="ar"] .word-title{font-family:'KRuqaa','Aref Ruqaa',Georgia,serif}
-`;
     document.head.append(s);
   }
+  const css = FONTS + (RULES[lang] || '');
+  if (s.dataset.lang !== lang) { s.textContent = css; s.dataset.lang = lang; }
   const f = HEAD[lang];
   if (f) {
     // العربي بياخد خط العناوين من --ar-font-head (قاعدة [dir=rtl] في styles.css)، واللاتيني من --app-font-head.
