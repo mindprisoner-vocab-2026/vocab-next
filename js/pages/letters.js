@@ -16,10 +16,10 @@ function ensureCss() {
   document.head.append(l);
 }
 
-export async function render(host) {
+export async function render(host, ctx) {
   ensureCss();
   const seen = new Set((await kvGet(KEY)) || []);
-  let tab = 'letters';
+  let tab = ctx && ctx.arg === 'sounds' ? 'sounds' : 'letters'; // #/letters/sounds يفتح تبويب الصوتيات
   const saveSeen = () => { kvSet(KEY, [...seen]); };
 
   // الصوت بيتحمّل عند الطلب بس (مفيش تحميل مسبق لكل الحروف)، ولو السيرفر رفض بنقول للمستخدم بدل ما نحوّله لصوت الجهاز.
