@@ -532,6 +532,7 @@ export default {
   "st.bad_file": "Diese Datei kann ich nicht lesen. Wähle die JSON-Datei, die du aus der App heruntergeladen hast.",
   "st.accent": "Aussprache-Akzent",
   "st.accent_de": "Deutsch (Deutschland)",
+  "st.accent_fr": "Französisch (Frankreich)",
   "lt.title": "Buchstaben & Laute",
   "lt.lead": "Höre jeden Buchstaben und jeden Laut. Der Ton kommt vom Server, nicht vom Gerät.",
   "lt.tab_letters": "Buchstaben",
