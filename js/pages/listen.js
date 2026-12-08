@@ -3,7 +3,7 @@
 // وفيه مقطع صامت شغال في الخلفية عشان المتصفح يعتبر الصفحة "بتشغّل صوت" وما يجمّدهاش وهو مقفول.
 import { icon } from '../../components/icons.js';
 import { h, clear, notice } from '../dom.js';
-import { getLists, termsOfLists, getWord } from '../store.js';
+import { getLists, termsOfLists, getWord, getSettings, worldSettings } from '../store.js';
 import { speechSupported, say, stopSpeaking, accentLang, speechStats, getVoicePref } from '../../services/speechService.js';
 // رسالة فشل الصوت بتتحمّل لوحدها: لو الملف ده اتأخر أو ماوصلش، صفحة «اسمع» تفضل شغالة بدل ما تقع كلها.
 let showAudioFail = () => {};
@@ -43,6 +43,9 @@ export async function render(host, { params } = {}) {
   if (!speechSupported()) { area.append(notice(tr('ls.need_audio'), 'warn')); return; }
 
   let playing = false, stopped = false, idx = 0, items = [], listName = '';
+  // لغة الصوت = لغة العالم (ألماني/فرنسي/إنجليزي)، مش لهجة الإنجليزي دايمًا.
+  let voiceLang = accentLang();
+  getSettings().then((s2) => { const w = worldSettings(s2).world; if (w === 'de') voiceLang = 'de-DE'; else if (w === 'fr') voiceLang = 'fr-FR'; }).catch(() => {});
   let withExamples = true;
   let voiceChecked = false, noVoice = false;
   let gen = 0;          // كل تشغيل بياخد رقم، والتشغيل القديم بيقف أول ما الرقم يتغيّر
@@ -93,7 +96,7 @@ export async function render(host, { params } = {}) {
       const it = items[idx];
       draw(); meta(it);
       const st0 = speechStats.started, t0 = Date.now();
-      await say(it.term, accentLang(), 0.9);
+      await say(it.term, voiceLang, 0.9);
       if (!playing || my !== gen) break;
       if (!voiceChecked) { // أول كلمة خلصت من غير ما الصوت يبدأ وبسرعة مش معقولة = الجهاز مالوش صوت
         voiceChecked = true;
@@ -101,7 +104,7 @@ export async function render(host, { params } = {}) {
       }
       await wait(550); if (!playing || my !== gen) break;
       if (it.ar) { await say(it.ar, 'ar', 0.95); if (!playing || my !== gen) break; await wait(250); }
-      if (withExamples && it.ex) { if (!playing || my !== gen) break; await say(it.ex, accentLang(), 0.95); if (!playing || my !== gen) break; await wait(350); }
+      if (withExamples && it.ex) { if (!playing || my !== gen) break; await say(it.ex, voiceLang, 0.95); if (!playing || my !== gen) break; await wait(350); }
       if (my !== gen) break;
       idx++;
     }
