@@ -1510,6 +1510,7 @@ export default {
   "pq.why_case": "Groß- oder Kleinschreibung steht falsch.",
   "pq.why_dup": "Ein Wort wird ohne Grund wiederholt.",
   "pq.why_style": "Der Ausdruck könnte klarer sein.",
+  "pq.why_other": "Die Form ist hier nicht richtig.",
   "pq.42": "Dieses Handy hat keine arabische Stimme, daher erscheinen die Bedeutungen nur am Bildschirm, ohne Ton.",
   "pq.write_ph": "Schreib einen Satz mit „{term}“…",
   "pq.write_aria": "Dein Satz mit {term}",
