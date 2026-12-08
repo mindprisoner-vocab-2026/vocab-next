@@ -80,7 +80,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     if (world === 'de' || world === 'fr') {
       return h('div', { class: 'row gap wrap', role: 'group', 'aria-label': tr('wc.pron_aria') },
         listen, sayItButton(),
-        h('button', { class: 'btn pill', 'aria-pressed': 'true', onclick: () => speak(entry.term, accent, entry.audio, spHint()) }, tr(world === 'de' ? 'accent.de' : 'accent.fr')));
+        h('button', { class: 'btn pill', 'aria-pressed': 'true', onclick: () => speak(entry.term, accent, entry.audio, spHint()) }, world === 'de' ? 'Deutsch' : 'Français')); // اسم اللغة بلغتها نفسها، ومش معتمد على توقيت تبديل ترجمة الواجهة
     }
     return h('div', { class: 'row gap wrap', role: 'group', 'aria-label': tr('wc.pron_aria') },
       listen, sayItButton(),
