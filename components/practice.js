@@ -22,6 +22,18 @@ function usesTerm(sentence, term) {
 }
 // LanguageTool answers in English. Map the issue types people actually hit to one short Arabic line.
 const LT_KIND = { spelling: tr('pq.1'), misspelling: tr('pq.1'), grammar: tr('pq.2'), punctuation: tr('pq.3'), typography: tr('pq.4'), style: tr('pq.5'), duplication: tr('pq.6'), typo: tr('pq.7'), casing: tr('pq.8'), whitespace: tr('pq.9'), redundancy: tr('pq.10'), colloquialisms: tr('pq.11') };
+// سبب مختصر بالعربي: المستخدم لازم يعرف إيه الغلط وليه، مش بس «الصح كذا».
+function whyFor(g) {
+  const k = String(g.kind || '').toLowerCase();
+  const m = String(g.msg || '').toLowerCase();
+  if (k === 'misspelling' || k === 'spelling' || k === 'typo' || m.includes('spell')) return tr('pq.why_spell');
+  if (k === 'grammar') return tr('pq.why_grammar');
+  if (k === 'punctuation' || k === 'typography') return tr('pq.why_punct');
+  if (k === 'casing') return tr('pq.why_case');
+  if (k === 'duplication' || k === 'redundancy') return tr('pq.why_dup');
+  if (k === 'style') return tr('pq.why_style');
+  return '';
+}
 function ltArabic(g) {
   const kind = LT_KIND[String(g.kind || '').toLowerCase()];
   if (kind) return kind;
@@ -75,7 +87,7 @@ export function sentenceCheck(entry, accent = 'us') {
     out.append(h('div', { class: 'notice ' + (ok ? 'success' : 'info') }, ok ? [icon('check'), online ? tr('pq.19') : tr('pq.20')] : tr('pq.21')));
     for (const g of good) out.append(h('p', { class: 'muted small' }, '✓ ' + g));
     for (const i of issues) out.append(h('p', {}, '• ' + i));
-    for (const g of grammar) out.append(h('p', {}, '• ' + ltArabic(g), g.fix.length && g.bad ? tr('pq.suggest', { fix: iso(g.fix[0]), bad: iso(g.bad) }) : ''));
+    for (const g of grammar) out.append(h('p', {}, '• ' + ltArabic(g), whyFor(g) ? ' — ' + whyFor(g) : '', g.fix.length && g.bad ? tr('pq.suggest', { fix: iso(g.fix[0]), bad: iso(g.bad) }) : ''));
     if (online === null && isOnline()) out.append(h('p', { class: 'muted small' }, tr('pq.22')));
     if (!isOnline()) out.append(h('p', { class: 'muted small' }, tr('pq.43')));
     // الجملة الصح بعد تطبيق التصحيحات (من الآخر للأول عشان المواضع ما تتزحلقش)
