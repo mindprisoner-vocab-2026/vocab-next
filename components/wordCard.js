@@ -13,6 +13,7 @@ import { worldSettings, getSettings, saveSettings, getNote, saveNote, getContext
 import { dbAll } from '../js/db.js';
 import { openAddToList } from './addToList.js';
 import { isSensitiveTerm } from '../data/sensitive.js';
+import { worldDefs } from '../services/worldDefs.js';
 import { openModal } from './modal.js';
 import { toast } from './toast.js';
 import { practiceBlock } from './practice.js';
@@ -64,7 +65,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const anyAr = () => (entry.meanings || []).some((x) => x && x.short_ar);
   const arText = (x) => { if (typeof x !== 'string') return x; return isArabicText(x) ? ar(dedupeGloss(x)) : x; };
   meaningTarget().then(async (lang) => { ml = lang; if (lang === 'ar') return; const b = await meaningBundle(entry.term, entry.meanings, lang).catch(() => null); if (b) { gb = b; if (root.isConnected) draw(); } }).catch(() => {});
-  getSettings().then((s) => { world = worldSettings(s).world; accent = world === 'de' ? 'de-DE' : world === 'fr' ? 'fr-FR' : s.accent; draw(); if (world !== 'de' && world !== 'fr') prewarm(entry.term, accent, entry.audio || {}); });
+  getSettings().then((s) => { world = worldSettings(s).world; accent = world === 'de' ? 'de-DE' : world === 'fr' ? 'fr-FR' : s.accent; draw(); if (world !== 'de' && world !== 'fr') prewarm(entry.term, accent, entry.audio || {}); else worldDefs(entry.term, world).then((d) => { if (!d) return; wdef = d; if (root.isConnected) draw(); }).catch(() => {}); });
   const onSet = () => { if (!root.isConnected) return bus.removeEventListener('change', onSet); getSettings().then((s) => { if (s.accent !== accent) { accent = s.accent; draw(); } }); }; bus.addEventListener('change', onSet);
 
   const blockedImg = isSensitiveTerm(entry.term);
@@ -127,6 +128,17 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
 const stemAr = (x) => String(x || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/^ال/, '').trim();
 const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short || sh.length < 3 || !/[\u0600-\u06FF]/.test(sh) || /\s/.test(sh)) return false; return String(def).split(/[\s،,.؛:()«»"]+/).map(stemAr).some((w) => w === sh || w.replace(/^[وبلكف]/, '') === sh || (sh.length >= 4 && w.includes(sh))); };
   const CRUDE = /f+u+c+k|shit|cunt|\bdick|\bcock|pussy|bitch|bastard|\bass(hole)?\b|\barse|piss|whore|slut|prick|twat|wank|bollock|nigg|\bfag|retard|bugger/i;
+  // تعريف ومثالين بلغة العالم — صغير، بيتحمّل عند الفتح، ومخزّن على الجهاز.
+  function wdefBlock() {
+    if (!wdef || !wdef.defs.length) return null;
+    const st = { fontSize: '.85rem', lineHeight: '1.5', opacity: '.85', margin: '2px 0' };
+    return h('section', { class: 'wdef', style: 'margin-top:10px;padding-top:8px;border-top:1px solid rgba(128,128,128,.25)' },
+      h('h3', { style: 'font-size:.8rem;margin:0 0 6px;opacity:.7;font-weight:600' }, world === 'de' ? 'Erklärung auf Deutsch' : 'Explication en français'),
+      ...wdef.defs.map((x) => h('p', { dir: 'ltr', lang: world, style: st }, x)),
+      wdef.exs.length ? h('ul', { style: 'margin:6px 0 0;padding-inline-start:18px' }, wdef.exs.map((x) => h('li', { dir: 'ltr', lang: world, style: { fontSize: '.8rem', lineHeight: '1.45', opacity: '.75' } }, x))) : null,
+      h('a', { href: 'https://' + world + '.wiktionary.org/wiki/' + encodeURIComponent(entry.term), target: '_blank', rel: 'noopener', style: 'display:inline-block;margin-top:6px;font-size:.7rem;opacity:.6' }, 'Wiktionary · CC BY-SA'));
+  }
+
   function meaningBlock(m, i) {
     const isFirst = m === (entry.meanings.find((x) => x.common) || entry.meanings[0]); // its Arabic + English are already in the summary above
     // الرقم بيدل على إن فيه معاني تانية؛ لما يبقى فيه معنى واحد مفيش رقم بيوعد بحاجة مش موجودة
@@ -218,7 +230,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
         if (showAll && isOnline() && rest.some((m) => !m.def_ar)) { await fillMore(entry); await saveEntry(entry); draw(); }
       } }, showAll ? tr('wc.show_less') : tr('wc.show_more', { n: rest.length })) : null,
       h('div', { class: 'actions-row' }, actionsBlock()),
-      contextBlock(), seenBlock(), (practiceEl ||= practiceBlock(entry, accent)), noteBlock());
+      contextBlock(), seenBlock(), (practiceEl ||= practiceBlock(entry, accent)), wdefBlock(), noteBlock());
   }
 
   const statusHost = h('span', { class: 'row gap status-host' });
