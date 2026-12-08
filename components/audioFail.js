@@ -19,3 +19,5 @@ export function showAudioFail(retry) {
   timer = setTimeout(() => { box.hidden = true; }, 9000);
 }
 export function hideAudioFail() { clearTimeout(timer); if (el) el.hidden = true; }
+
+// (نشر تاني: نفس الكود، بس لإصلاح نسخة الـCDN اللي كانت بترجع فاضية)
