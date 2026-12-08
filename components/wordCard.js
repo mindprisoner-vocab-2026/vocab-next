@@ -4,6 +4,7 @@ import { speak, prewarm, listenSupported, listenOnce, pronScore, pronDiff, langF
 import { TYPE_LABELS } from '../services/phraseClassifier.js';
 import { t as tr, num, getLang } from '../js/i18n.js';
 import { fillArabic, fillMore, saveEntry, lookupWord } from '../services/dictionaryService.js';
+import { setForceTranslate } from '../services/translationService.js';
 import { getMainImageUrl, imageCredit } from '../services/imageService.js';
 import { isOnline } from '../services/network.js';
 import { meaningTarget, meaningBundle, glossAt, defAt, isArabicText, langName } from '../services/meaningLang.js';
@@ -96,7 +97,10 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     if (!m0 || !m0.def_en || hasArDef(m0)) return;
     arDefBusy = true; arDefTried = true;
     try {
-      const n = await fillMore(entry, { limit: 6 });
+      // توفير البيانات بيقلل الصور والصوت، مش نص ترجمة بكايلوبايتات: شرح الكلمة بييجي حتى في وضع التوفير.
+      setForceTranslate(true);
+      let n = 0;
+      try { n = await fillMore(entry, { limit: 6 }); } finally { setForceTranslate(false); }
       if (n) { await saveEntry(entry); if (root.isConnected) draw(); }
       else console.warn('[wc] تعريف عربي فاضي', entry.term);
     } catch (e) { console.warn('[wc] فشل ترجمة التعريف', entry.term, e && e.message); }
