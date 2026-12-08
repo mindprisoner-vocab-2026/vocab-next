@@ -13,6 +13,7 @@ export async function openTextLook(routeName = 'scan') {
     h('h3', {}, t('look.theme_h')), h('p', { class: 'muted small' }, t('dt.lead')), theme,
     h('h3', { style: 'margin-top:1.2rem' }, t('look.eye_h')), h('p', { class: 'muted small' }, t('eye.lead')), eye);
   const m = openModal({ title: t('look.title'), body, actions: [h('button', { class: 'btn primary', type: 'button', onclick: () => m.close() }, t('common.done'))] });
+  m.dialog.classList.add('modal-look');
 }
 
 export const textLookButton = (cls = 'btn', routeName = 'scan') => h('button', { type: 'button', class: cls, 'aria-haspopup': 'dialog', onclick: () => openTextLook(routeName) }, [icon('palette'), t('look.btn')]);
