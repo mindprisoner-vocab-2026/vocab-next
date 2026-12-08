@@ -13,12 +13,19 @@ import { speak } from '../../services/speechService.js';
 
 // Optional voice input (Web Speech API). English / Arabic toggle; always stops itself; clear message when the browser has no support.
 function voiceButton(input, submit) {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let lang = 'en-US'; let rec = null; let timer;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null; let timer;
+  // اللغتين اللي المربع بيقبلهم فعلًا: الإنجليزي + لغة العالم الحالي. الليبل بيوريهم الاتنين، والضغط بيبدّل النشِط.
+  const wl = (document.documentElement.lang || 'en').slice(0, 2);
+  const alt = wl === 'de' ? ['de-DE', tr('accent.de')] : wl === 'fr' ? ['fr-FR', tr('accent.fr')] : ['ar-EG', tr('home.4')];
+  const pairs = [['en-US', tr('home.3')], alt];
+  let pick = 0; let lang = pairs[0][0];
   const note = h('div', { class: 'voice-note muted small', role: 'status', 'aria-live': 'polite' });
   const mic = h('button', { class: 'btn big mic-btn', type: 'button', 'aria-label': tr('home.1') }, icon('mic'));
-  const tog = h('button', { class: 'btn big lang-toggle', type: 'button', 'aria-label': tr('home.2') }, tr('home.3'));
+  const tog = h('button', { class: 'btn big lang-toggle', type: 'button' }, '');
+  const paintLang = () => { const a = pairs[pick]; const b = pairs[(pick + 1) % 2]; lang = a[0]; tog.textContent = a[1] + ' · ' + b[1]; };
   const stop = () => { clearTimeout(timer); try { rec?.stop(); } catch { /* already stopped */ } rec = null; mic.classList.remove('listening'); mic.textContent = 'Mic'; };
-  tog.onclick = () => { lang = lang === 'en-US' ? 'ar-EG' : 'en-US'; tog.textContent = lang === 'en-US' ? tr('home.3') : tr('home.4'); tog.setAttribute('aria-label', (lang === 'en-US' ? tr('home.6') : tr('home.7'))); };
+  paintLang();
+  tog.onclick = () => { pick = (pick + 1) % 2; paintLang(); };
   mic.onclick = () => {
     if (!SR) { note.textContent = 'Voice input is not supported in this browser. Try Chrome on Android, or type the word.'; return; }
     if (rec) { stop(); note.textContent = ''; return; }
