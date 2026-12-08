@@ -2111,5 +2111,11 @@ export default {
   "fm.grammar": "القواعد",
   "st.font_title": "خط العناوين",
   "st.font_lead": "الخط ده على العناوين والكلمة بس. الشرح والأمثلة بيفضلوا بخطهم المقروء.",
-  "st.font_reset": "رجوع للأصلي"
+  "st.font_reset": "رجوع للأصلي",
+  "look.btn": "شكل النص",
+  "look.title": "شكل النص",
+  "look.theme_h": "شكل المستند",
+  "look.eye_h": "راحة العين",
+  "app.boot_fail": "التطبيق ماقدرش يفتح. جرّب تاني.",
+  "app.boot_retry": "جرّب تاني"
 };
