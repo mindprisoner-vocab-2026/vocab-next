@@ -1,46 +1,71 @@
-// الشكل الفخم: خط عناوين لكل عالم، محمّل من ملفات محفوظة مع التطبيق (رخصة OFL معاها في fonts/theme).
-// مفتاح واحد في services/flags.js — لما نيجي نخليه مدفوع، بيتقفل بسطر واحد (premiumLook: false).
-// الخطوط للعناوين والكلمة نفسها بس، مش لنص الشرح ولا الأمثلة.
+// خطوط العناوين: لكل عالم قايمة خطوط يختار منها، والاختيار بيتحفظ لكل عالم لوحده.
+// الخطوط ملفات محفوظة جوه التطبيق (رخصة OFL معاها في fonts/theme) — مفيش تحميل من النت وقت التشغيل.
+// مفتاح واحد في services/flags.js: premiumLook:false بيقفل القايمة والشكل الفخم مع بعض.
 import { FLAGS } from '../services/flags.js';
 
-const FONTS = `
-@font-face{font-family:'KFraktur';src:url('fonts/theme/unifrakturmaguntia-UnifrakturMaguntia-Book.ttf') format('truetype');font-display:swap;font-weight:400;font-style:normal}
-@font-face{font-family:'KScript';src:url('fonts/theme/parisienne-Parisienne-Regular.ttf') format('truetype');font-display:swap;font-weight:400;font-style:normal}
-@font-face{font-family:'KRuqaa';src:url('fonts/theme/arefruqaa-ArefRuqaa-Regular.ttf') format('truetype');font-display:swap;font-weight:400;font-style:normal}
-`;
+const KKEY = (lang) => 'kalima-head-font-' + lang;
 
-const HEAD = {
-  de: "'KFraktur', Georgia, 'Times New Roman', serif",
-  fr: "'KScript', 'Segoe Script', Georgia, serif",
-  ar: "'KRuqaa', 'Aref Ruqaa', Georgia, serif",
+// label بلغة العالم نفسه، لأنه هو اللي بيشوفها في إعداداته.
+export const FONTS = {
+  ar: [
+    { key: 'ruqaa', label: 'رقعة', family: 'KArRuqaa', path: 'fonts/theme/k-ruqaa.ttf', stack: "'KArRuqaa','Aref Ruqaa',Georgia,serif" },
+    { key: 'naskh', label: 'نسخ', family: 'KArNaskh', path: 'fonts/theme/k-naskh.ttf', stack: "'KArNaskh','Noto Naskh Arabic',Georgia,serif" },
+    { key: 'kufi', label: 'كوفي', family: 'KArKufi', path: 'fonts/theme/k-kufi.ttf', stack: "'KArKufi','Reem Kufi',Georgia,serif" },
+    { key: 'amiri', label: 'أميري', family: 'KArAmiri', path: 'fonts/theme/k-amiri.ttf', stack: "'KArAmiri','Amiri',Georgia,serif" },
+  ],
+  en: [
+    { key: 'serif', label: 'Serif', family: 'KEnSerif', path: 'fonts/theme/k-serif_en.ttf', stack: "'KEnSerif','Crimson Text',Georgia,serif" },
+    { key: 'sans', label: 'Sans', family: 'KEnSans', path: 'fonts/theme/k-sans_en.ttf', stack: "'KEnSans','Lato',system-ui,sans-serif" },
+    { key: 'slab', label: 'Slab', family: 'KEnSlab', path: 'fonts/theme/k-slab_en.ttf', stack: "'KEnSlab','Bitter',Georgia,serif" },
+  ],
+  de: [
+    { key: 'gothic', label: 'Gotisch', family: 'KDeGothic', path: 'fonts/theme/k-gothic_de.ttf', stack: "'KDeGothic','UnifrakturMaguntia',Georgia,serif" },
+    { key: 'modern', label: 'Modern', family: 'KDeModern', path: 'fonts/theme/k-modern_de.ttf', stack: "'KDeModern','Playfair Display',Georgia,serif" },
+    { key: 'sans', label: 'Sans', family: 'KDeSans', path: 'fonts/theme/k-sans_de.ttf', stack: "'KDeSans','Jost',system-ui,sans-serif" },
+  ],
+  fr: [
+    { key: 'script', label: 'Script', family: 'KFrScript', path: 'fonts/theme/k-script_fr.ttf', stack: "'KFrScript','Parisienne',Georgia,serif" },
+    { key: 'serif', label: 'Serif', family: 'KFrSerif', path: 'fonts/theme/k-serif_fr.ttf', stack: "'KFrSerif','EB Garamond',Georgia,serif" },
+    { key: 'sans', label: 'Sans', family: 'KFrSans', path: 'fonts/theme/k-sans_fr.ttf', stack: "'KFrSans',system-ui,sans-serif" },
+  ],
 };
 
-export function premiumHeadFont(lang) { return HEAD[lang] || ''; }
+// الافتراضي = اللي كان شغال قبل القايمة.
+const DEFAULT = { ar: 'ruqaa', en: 'serif', de: 'gothic', fr: 'script' };
 
-export function mountPremiumLook() {
+export const fontList = (lang) => (FONTS[lang] || []).slice();
+export const fontDefault = (lang) => DEFAULT[lang] || '';
+export const fontByKey = (lang, key) => (FONTS[lang] || []).find((f) => f.key === key) || null;
+
+export function currentFont(lang) {
+  try { const v = localStorage.getItem(KKEY(lang)); if (v && fontByKey(lang, v)) return v; } catch { /* ignore */ }
+  return fontDefault(lang);
+}
+
+export function setFont(lang, key) {
+  try {
+    if (key && fontByKey(lang, key)) localStorage.setItem(KKEY(lang), key);
+    else localStorage.removeItem(KKEY(lang));
+  } catch { /* ignore */ }
+  return applyHeadFont();
+}
+export const resetFont = (lang) => setFont(lang, '');
+
+let lastCss = '';
+// بيحطّ الخط على العناوين والكلمة بس. الشرح والأمثلة بيفضلوا بخط النص العادي.
+export function applyHeadFont() {
   if (!FLAGS.premiumLook) return false;
   const lang = document.documentElement.lang || 'ar';
-  const RULES = {
-    de: "html[lang=\"de\"] .word-title{font-family:'KFraktur',Georgia,serif}",
-    fr: "html[lang=\"fr\"] .word-title{font-family:'KScript','Segoe Script',Georgia,serif}",
-    // قواعد styles.css للعربي بتاخد --ar-font-head، و applyTheme بيمسحه مع كل رسمة، فبنحط القاعدة بنفسها بعد الملف
-    ar: "html[lang=\"ar\"] .word-title,[dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3,.ar h1,.ar h2,.ar h3{font-family:'KRuqaa','Aref Ruqaa',Georgia,serif}",
-  };
+  const list = FONTS[lang] || [];
+  const cur = fontByKey(lang, currentFont(lang)) || list[0];
+  if (!cur) return false;
+  const faces = list.map((f) => "@font-face{font-family:'" + f.family + "';src:url('" + f.path + "') format('truetype');font-display:swap;font-weight:400;font-style:normal}").join('\n');
+  const css = faces + '\nhtml h1,html h2,html h3,html .word-title{font-family:' + cur.stack + '!important}';
   let s = document.getElementById('premium-fonts');
-  if (!s) {
-    s = document.createElement('style');
-    s.id = 'premium-fonts';
-    document.head.append(s);
-  }
-  const css = FONTS + (RULES[lang] || '');
-  if (s.dataset.lang !== lang) { s.textContent = css; s.dataset.lang = lang; }
-  const f = HEAD[lang];
-  if (f) {
-    // العربي بياخد خط العناوين من --ar-font-head (قاعدة [dir=rtl] في styles.css)، واللاتيني من --app-font-head.
-    // applyTheme بيكتبهم inline عادي، فبنكتبهم important عشان ما يتلغوش.
-    const v = lang === 'ar' ? '--ar-font-head' : '--app-font-head';
-    document.documentElement.style.setProperty(v, f, 'important');
-    document.documentElement.dataset.premium = '1';
-  }
+  if (!s) { s = document.createElement('style'); s.id = 'premium-fonts'; document.head.append(s); }
+  if (lastCss !== css) { s.textContent = css; lastCss = css; }
+  document.documentElement.dataset.premium = '1';
   return true;
 }
+
+export function mountPremiumLook() { return applyHeadFont(); }
