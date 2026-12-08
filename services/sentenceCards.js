@@ -20,7 +20,8 @@ export async function saveProofreadCards({ original, fixed, mistakes = [] }) {
   let added = 0;
   const words = [];
   for (const m of mistakes) {
-    const right = String((m && m.right) || '').replace(/[^A-Za-z' -]/g, '').trim();
+    // أي حرف من أي لغة (Straße · café · منزل)، مع المسافات والشرطة والفواصل العليا. الفلتر القديم كان لاتيني بس فكان بيرمي الألماني/الفرنساوي/العربي.
+    const right = String((m && m.right) || '').replace(/[^\p{L}\p{M}'’\- ]/gu, '').trim();
     const term = normalizeTerm(right);
     if (!term || term.includes(' ')) continue; // الكارت للكلمة الواحدة بس
     words.push({ term, right, wrong: String((m && m.wrong) || '') });
