@@ -1,6 +1,6 @@
 // لغة الكلمة نفسها للنطق: المخزّنة مع الكلمة الأول، وبعدين مطابقة القاموس للكلمات القديمة.
 // القاعدة: في core-de بس → de، في core-fr بس → fr، في الاتنين → en (مش هنخمّن)، غير كده en.
-import { getWL, setWL } from '../js/wlang.js';
+import { getWL, setWL, isManualWL, allWL, markManualWL } from '../js/wlang.js';
 
 let deSet = null, frSet = null, deP = null, frP = null;
 async function pack(id) {
@@ -17,14 +17,34 @@ const setOf = async (id) => {
   frP = frP || pack('fr'); frSet = frSet || await frP; return frSet;
 };
 
+// عالم التطبيق الحالي: بنقراه بشكل مؤجل عشان مايحصلش استيراد دائري مع store.
+async function worldNow() { try { const { getSettings, worldSettings } = await import('../js/store.js'); return worldSettings(await getSettings()).world || 'ar'; } catch { return 'ar'; } }
+
 export async function detectLang(term) {
   const w = String(term || '').trim(); if (!w) return 'en';
   if (/[\u0600-\u06FF]/.test(w)) return 'ar';
+  // مش بنخمّن ألماني/فرنساوي غير في عالمهم: أي كلمة في العالم الإنجليزي أو العربي = إنجليزي،
+  // إلا لو المستخدم غيّرها بنفسه من الپيل. (كان أي كلمة في core-fr بتطلع فرنساوي، زي pain و table.)
+  const world = await worldNow();
+  if (world !== 'de' && world !== 'fr') return 'en';
   const k = w.toLowerCase();
-  const [inDe, inFr] = [await (await setOf('de')).has(k), await (await setOf('fr')).has(k)];
-  if (inDe && !inFr) return 'de';
-  if (inFr && !inDe) return 'fr';
+  const inDe = await (await setOf('de')).has(k);
+  const inFr = await (await setOf('fr')).has(k);
+  if (world === 'de' && inDe) return 'de';
+  if (world === 'fr' && inFr) return 'fr';
   return 'en';
+}
+
+// مسحة تصليح: القيم المخزّنة الغلط (de/fr في عالم مش ألماني/فرنساوي) بترجع إنجليزي،
+// إلا اللي المستخدم اختاره بنفسه من الپيل.
+export async function repairLangs() {
+  const world = await worldNow();
+  if (world === 'de' || world === 'fr') return 0;
+  let n = 0;
+  for (const [k, v] of Object.entries(allWL())) {
+    if ((v === 'de' || v === 'fr') && !isManualWL(k)) { setWL(k, 'en'); n++; }
+  }
+  return n;
 }
 
 // لغة الكلمة: المخزّنة، وإلا نطابق ونخزّن (ترحيل مرة واحدة للكلمات القديمة).
@@ -38,6 +58,7 @@ export const accentOf = (lang) => (lang === 'de' ? 'de-DE' : lang === 'fr' ? 'fr
 
 // ترحيل قايمات المستخدم القديمة مرة واحدة.
 export async function migrateLangs() {
+  try { await repairLangs(); } catch { /* ignore */ }
   try {
     const { getLists } = await import('../js/store.js');
     const lists = await getLists();
