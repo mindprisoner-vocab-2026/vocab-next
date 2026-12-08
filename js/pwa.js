@@ -23,6 +23,10 @@ export function isIos() {
   if (/iPad|iPhone|iPod/.test(ua)) return true;
   return navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1; // آيباد الجديد بيقول MacIntel
 }
+export function isAndroidChrome() {
+  const ua = navigator.userAgent || '';
+  return /Android/.test(ua) && /Chrome\//.test(ua) && !/EdgA|OPR|SamsungBrowser/.test(ua);
+}
 export async function promptInstall() {
   if (!deferred) return 'unavailable';
   const ev = deferred; deferred = null;
