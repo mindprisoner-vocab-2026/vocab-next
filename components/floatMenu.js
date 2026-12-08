@@ -58,12 +58,20 @@ export async function mountFloatMenu() {
   };
   const key = () => 'kalima-float:' + world;
   const save = () => { try { localStorage.setItem(key(), JSON.stringify({ side, top })); } catch { /* ignore */ } };
+  // الافتراضي بيتحدد حسب الصفحة: كارت الكلمة ٤٥٪ (بعيد عن پيلات اللهجة و«قولها»)،
+  // الرئيسية والبحث والقاموس ٦٢٪ (فوق زرار البحث)، وأي صفحة تانية ٤٥٪.
+  const defaultPct = () => {
+    const seg = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
+    return (seg === '' || seg === 'home' || seg === 'search' || seg === 'dictionary') ? 0.62 : 0.45;
+  };
+  const saved = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch { return null; } };
   const restore = () => {
-    let v = null; try { v = JSON.parse(localStorage.getItem(key()) || 'null'); } catch { v = null; }
+    const v = saved();
     if (v && (v.side === 'l' || v.side === 'r') && typeof v.top === 'number') { side = v.side; top = v.top; }
-    else { side = 'r'; top = Math.round(innerHeight * 0.45); } // افتراضي: عند ~٤٥٪ من ارتفاع الشاشة، بعيد عن أزرار الكارت اللي تحت
+    else { side = 'r'; top = Math.round(innerHeight * defaultPct()); } // المكان المحفوظ للمستخدم بيغلب الافتراضي
     place(false);
   };
+  window.addEventListener('hashchange', () => { if (!saved()) restore(); });
 
   // سحب بالإصبع: الفرق بين السحب والضغط ٨px.
   let drag = null;
