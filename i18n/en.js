@@ -1453,6 +1453,7 @@ export default {
   "pq.why_case": "A capital or small letter is in the wrong place.",
   "pq.why_dup": "A word is repeated for no reason.",
   "pq.why_style": "The wording could be clearer.",
+  "pq.why_other": "The form here is not right.",
   "pq.42": "This phone has no Arabic voice, so meanings appear on screen only, without audio.",
   "pq.write_ph": "Write a sentence with “{term}”…",
   "pq.write_aria": "Your sentence with {term}",
