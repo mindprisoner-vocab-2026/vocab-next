@@ -63,9 +63,9 @@ export async function render(host, ctx) {
   // ── ٢. أنواع الأفعال
   const verbTypeCards = VERB_TYPES.map((v) => h('section', { class: 'card gr-card' },
     h('h2', {}, label(v)),
-    h('p', {}, rule(v)),
+    h('p', { dir: ml === 'ar' ? 'rtl' : 'ltr', lang: ml === 'ar' ? 'ar' : 'de' }, rule(v)),
     h('p', { class: 'gr-marker' }, h('span', { class: 'muted small' }, tr('gr.marker') + ': '), h('b', { dir: 'ltr', lang: 'de' }, v.markerDe)),
-    h('div', { class: 'row gap wrap' }, ...v.ex.map((e) => h('button', { class: 'badge link', type: 'button', onclick: () => play(e) }, e)))));
+    h('div', { class: 'row gap wrap' }, ...v.ex.map((e) => h('button', { class: 'badge link', dir: 'ltr', lang: 'de', type: 'button', onclick: () => play(e) }, e)))));
 
   // ── ٣. التصريف
   const conjCards = VERBS.map((v) => h('section', { class: 'card gr-card' },
