@@ -2087,4 +2087,12 @@ export default {
   "ai.explain_err": "Explication indisponible pour le moment. Réessaie.",
   "ai.explain_empty": "Pas de réponse claire. Reformule.",
   "ai.after_lead": "Révision terminée ? Continue avec ça :",
+  "fm.open": "Sections d’apprentissage",
+  "fm.title": "Sections d’apprentissage",
+  "fm.letters": "Lettres",
+  "fm.phonetics": "Sons",
+  "fm.verbs": "Verbes",
+  "fm.pronouns": "Pronoms",
+  "fm.words": "Mots",
+  "fm.grammar": "Grammaire",
 };
