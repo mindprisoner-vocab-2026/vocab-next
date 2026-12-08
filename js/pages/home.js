@@ -167,7 +167,7 @@ export async function render(host) {
   // ---- migrate + tips ----
   const migHost = h('section', { class: 'card', hidden: true });
   (async () => { if ((await getLists()).length) return; const M = await import('../../services/migrate.js'); const sum = await M.readOldSummary().catch(() => null); if (!sum || !(sum.words || sum.lists)) return; migHost.hidden = false;
-    migHost.append(h('strong', {}, tr('home.71')), h('p', { class: 'muted small' }, tr('home.mig_body', { lists: arNum(sum.lists), words: arNum(sum.words) })), h('a', { class: 'btn primary', href: '#/settings' }, tr('home.72'))); })().catch(() => {});
+    migHost.append(h('strong', {}, tr('home.71')), h('p', { class: 'muted small' }, tr('home.mig_body', { lists: tr('u.list', { n: sum.lists }), words: tr('u.word', { n: sum.words }) })), h('a', { class: 'btn primary', href: '#/settings' }, tr('home.72'))); })().catch(() => {});
   const tipsHost = h('section', { class: 'card quick-start', hidden: true });
   kvGet('tipsSeen').then((seen) => { if (seen) return; tipsHost.hidden = false;
     tipsHost.append(h('h2', {}, tr('home.73')), h('ol', {}, h('li', {}, tr('home.74')), h('li', {}, tr('home.75')), h('li', {}, tr('home.76')), h('li', {}, tr('home.77'))),
