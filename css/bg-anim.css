@@ -85,13 +85,36 @@ html[data-bg-static] body::after { animation: none !important; }
 
 /* الوضع اللايت: northern وbokeh كانوا ناعمين لدرجة مش محسوسة — رفعنا الشدة ~٤٠٪ في اللايت بس.
    الطريقة: تشبّع أعلى + لمحة غمقان بسيطة، والطبقة كاملة الظهور. الدارك زي ما هو. */
-html[data-theme="light"][data-bg="northern"] body::before { opacity: 1; filter: saturate(1.45) brightness(.965); }
-html[data-theme="light"][data-bg="northern"] body::after { opacity: .58; filter: saturate(1.45); }
+/* northern لايت: شريط شفق واضح من أول نظرة — شريط أمامي بنواة قوية + شريط خلفي أفتح للعمق، وحركة مسافة كبيرة */
+html[data-theme="light"][data-bg="northern"] body::before {
+  opacity: 1;
+  filter: saturate(1.7) brightness(.93);
+  background:
+    radial-gradient(46vmax 13vmax at 46% 10%, var(--amb1), transparent 72%),
+    radial-gradient(74vmax 24vmax at 54% 16%, var(--amb2), transparent 74%),
+    radial-gradient(62vmax 20vmax at 38% 86%, var(--amb3), transparent 76%);
+  animation: bgNorthStrong 38s ease-in-out infinite alternate;
+}
+html[data-theme="light"][data-bg="northern"] body::after {
+  opacity: .8;
+  filter: saturate(1.6);
+  background: linear-gradient(112deg, transparent 22%, var(--amb2) 42%, var(--amb1) 52%, transparent 76%);
+  background-size: 240% 100%;
+  animation: bgSheenStrong 17s linear infinite;
+}
+@keyframes bgNorthStrong {
+  from { transform: translate3d(-15%, -5%, 0) scale(1.06) rotate(-3deg); }
+  to { transform: translate3d(15%, 7%, 0) scale(1.24) rotate(3deg); }
+}
+@keyframes bgSheenStrong {
+  from { background-position: -85% 0; }
+  to { background-position: 205% 0; }
+}
 html[data-theme="light"][data-bg="bokeh"] body::before { opacity: 1; filter: saturate(1.45) brightness(.96); }
 html[data-theme="light"][data-bg="bokeh"] body::after { opacity: .6; filter: saturate(1.45); }
 @media (prefers-color-scheme: light) {
-  html:not([data-theme="dark"])[data-bg="northern"] body::before { opacity: 1; filter: saturate(1.45) brightness(.965); }
-  html:not([data-theme="dark"])[data-bg="northern"] body::after { opacity: .58; filter: saturate(1.45); }
+  html:not([data-theme="dark"])[data-bg="northern"] body::before { opacity: 1; filter: saturate(1.7) brightness(.93); background: radial-gradient(46vmax 13vmax at 46% 10%, var(--amb1), transparent 72%), radial-gradient(74vmax 24vmax at 54% 16%, var(--amb2), transparent 74%), radial-gradient(62vmax 20vmax at 38% 86%, var(--amb3), transparent 76%); animation: bgNorthStrong 38s ease-in-out infinite alternate; }
+  html:not([data-theme="dark"])[data-bg="northern"] body::after { opacity: .8; filter: saturate(1.6); background: linear-gradient(112deg, transparent 22%, var(--amb2) 42%, var(--amb1) 52%, transparent 76%); background-size: 240% 100%; animation: bgSheenStrong 17s linear infinite; }
   html:not([data-theme="dark"])[data-bg="bokeh"] body::before { opacity: 1; filter: saturate(1.45) brightness(.96); }
   html:not([data-theme="dark"])[data-bg="bokeh"] body::after { opacity: .6; filter: saturate(1.45); }
 }
