@@ -12,6 +12,7 @@ background:var(--accent,#7a5c2e);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.28
 transition:left .18s ease,top .18s ease,transform .12s ease}
 .kf-btn:active{transform:scale(.96)}
 .kf-btn svg{width:24px;height:24px}
+.kf-glyph{font-weight:800;line-height:1;display:block;font-size:28px;letter-spacing:-.5px}
 .kf-ov{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);opacity:0;transition:opacity .18s ease}
 .kf-ov.on{opacity:1}
 .kf-sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;background:var(--card,#fff);color:inherit;border-radius:18px 18px 0 0;
@@ -39,7 +40,10 @@ export async function mountFloatMenu() {
   if (document.getElementById('kf-btn')) return;
   const style = document.createElement('style'); style.id = 'kf-css'; style.textContent = CSS; document.head.append(style);
 
-  const btn = h('button', { id: 'kf-btn', class: 'kf-btn', type: 'button', 'aria-label': tr('fm.open'), 'aria-haspopup': 'dialog' }, icon('grid'));
+  // حرف مميز لكل عالم: ß ألماني · ç فرنساوي · ض عربي · th إنجليزي
+  const LETTERS = { ar: 'ض', en: 'th', de: 'ß', fr: 'ç' };
+  const glyph = h('span', { class: 'kf-glyph', 'aria-hidden': 'true' }, 'ض');
+  const btn = h('button', { id: 'kf-btn', class: 'kf-btn', type: 'button', 'aria-label': tr('fm.open'), 'aria-haspopup': 'dialog' }, glyph);
   document.body.append(btn);
 
   let world = 'ar'; let side = 'r'; let top = 0;
@@ -123,6 +127,7 @@ export async function mountFloatMenu() {
   try { const s = await getSettings(); world = worldSettings(s).world; } catch { world = 'ar'; }
   restore();
   // الترجمة بتتحمّل بعد البوت، فاللابل بيتظبط أول ما القاموس يبقى جاهز.
-  const relabel = () => { btn.setAttribute('aria-label', tr('fm.open')); btn.title = tr('fm.open'); };
+  const setGlyph = () => { const L = LETTERS[world] || 'ض'; glyph.textContent = L; glyph.style.fontSize = L.length > 1 ? '21px' : '28px'; };
+  const relabel = () => { btn.setAttribute('aria-label', tr('fm.open')); btn.title = tr('fm.open'); setGlyph(); };
   relabel(); let n = 0; const iv = setInterval(() => { relabel(); if (++n >= 25 || btn.getAttribute('aria-label') !== 'fm.open') clearInterval(iv); }, 100);
 }
