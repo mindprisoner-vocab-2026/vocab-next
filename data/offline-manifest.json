@@ -548,6 +548,16 @@
    "bytes": 91583
   },
   {
+   "id": "bigde",
+   "name": "ألماني موثّق (٥٢١٦ كلمة)",
+   "cache": "packs",
+   "bytes": 294007,
+   "def": false,
+   "files": [
+    "data/packs/big-de.json"
+   ]
+  },
+  {
    "id": "pack2000",
    "name": "باك الـ٢٠٠٠ كلمة",
    "cache": "packs",
