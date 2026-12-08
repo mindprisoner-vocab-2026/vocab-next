@@ -5,7 +5,9 @@ import { icon } from '../../components/icons.js';
 import { h, clear, notice } from '../dom.js';
 import { getLists, termsOfLists, getWord } from '../store.js';
 import { speechSupported, say, stopSpeaking, accentLang, speechStats, getVoicePref } from '../../services/speechService.js';
-import { showAudioFail } from '../../components/audioFail.js';
+// رسالة فشل الصوت بتتحمّل لوحدها: لو الملف ده اتأخر أو ماوصلش، صفحة «اسمع» تفضل شغالة بدل ما تقع كلها.
+let showAudioFail = () => {};
+import('../../components/audioFail.js').then((m) => { showAudioFail = m.showAudioFail; }).catch(() => {});
 import { t as tr, num } from '../i18n.js';
 
 // مقطع صامت قصير بيلف على نفسه: دوره إنه يخلّي المتصفح شايف إن في صوت شغال.
