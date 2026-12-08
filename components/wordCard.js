@@ -82,8 +82,24 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
       if (explainLang === 'en') prewarm(entry.term, accent, entry.audio || {});
       if (explainLang === 'de' || explainLang === 'fr') worldDefs(entry.term, explainLang).then((d) => { if (!d) return; wdef = d; if (root.isConnected) draw(); }).catch(() => {});
       if (root.isConnected) draw();
+      ensureArDef();
     }).catch(() => {});
   });
+  // الشرح العربي: كلمة إنجليزي في واجهة عربي لازم شرحها عربي. لو مفيش تعريف مترجم، بنترجمه مرة واحدة
+  // بنفس نداء الأمثلة (طلب واحد، بيتخزن مع الكلمة)، ولو فشل بنسيب الشرح الإنجليزي ونسجّل السبب.
+  let arDefBusy = false;
+  async function ensureArDef() {
+    if (arDefBusy || explainLang !== 'ar' || !isOnline()) return;
+    const m0 = entry.meanings.find((x) => x.common) || entry.meanings[0];
+    if (!m0 || !m0.def_en || hasArDef(m0)) return;
+    arDefBusy = true;
+    try {
+      const n = await fillMore(entry, { limit: 6 });
+      if (n) { await saveEntry(entry); if (root.isConnected) draw(); }
+      else console.warn('[wc] تعريف عربي فاضي', entry.term);
+    } catch (e) { console.warn('[wc] فشل ترجمة التعريف', entry.term, e && e.message); }
+    finally { arDefBusy = false; }
+  }
   const onSet = () => { if (!root.isConnected) return bus.removeEventListener('change', onSet); getSettings().then((s) => { if (s.accent !== accent) { accent = s.accent; draw(); } }); }; bus.addEventListener('change', onSet);
 
   const blockedImg = isSensitiveTerm(entry.term);
