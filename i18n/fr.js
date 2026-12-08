@@ -390,6 +390,7 @@ export default {
   "wc.image_credit": "Image : {c}",
   "wc.def_en": "Explication en anglais",
   "wc.def_ar": "Explication en arabe",
+  "wc.ar_def_na": "Traduction indisponible pour le moment ; l’explication anglaise est ci-dessous.",
   "wc.def_tr": "traduction de la définition",
   "wc.ar_loading": "Chargement du sens arabe…",
   "wc.ar_busy": "Le service de traduction est occupé. Nouvelle tentative dans un instant…",
