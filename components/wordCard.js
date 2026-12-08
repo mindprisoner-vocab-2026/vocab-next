@@ -2,7 +2,7 @@ import { icon, dot } from './icons.js';
 import { h, ar, clear, spinner, notice } from '../js/dom.js';
 import { speak, prewarm, listenSupported, listenOnce, pronScore, pronDiff, langFor } from '../services/speechService.js';
 import { TYPE_LABELS } from '../services/phraseClassifier.js';
-import { t as tr, num } from '../js/i18n.js';
+import { t as tr, num, getLang } from '../js/i18n.js';
 import { fillArabic, fillMore, saveEntry, lookupWord } from '../services/dictionaryService.js';
 import { getMainImageUrl, imageCredit } from '../services/imageService.js';
 import { isOnline } from '../services/network.js';
@@ -50,6 +50,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   let wdef = null; // تعريف ومثالين بلغة العالم // عالم الألماني/الفرنسي بينطق بلغته، مش بالإنجليزي
   let wl = ''; // لغة الكلمة نفسها، للنطق
   const wAccent = () => (wl ? accentOf(wl) : accent);
+  let explainLang = 'en'; // لغة الشرح والأمثلة (تتبع لغة الكلمة)
   const spHint = () => (wl === 'de' ? 'de' : wl === 'fr' ? 'fr' : ''); let imgUrl = null; let translated = false; let arBusy = false; let arFailed = false; let practiceEl = null; let credit = '';
   // لغة المعاني: 'ar' = العربي زي ما هو. غير كده بنجيب ترجمة الكلمة للغة دي مرة واحدة ونحفظها.
   let ml = 'ar'; let gb = null;
@@ -71,7 +72,16 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const arText = (x) => { if (typeof x !== 'string') return x; return isArabicText(x) ? ar(dedupeGloss(x)) : x; };
   meaningTarget().then(async (lang) => { ml = lang; if (lang === 'ar') return; const b = await meaningBundle(entry.term, entry.meanings, lang).catch(() => null); if (b) { gb = b; if (root.isConnected) draw(); } }).catch(() => {});
   langOf(entry.term).then((l) => { if (l && l !== wl) { wl = l; if (root.isConnected) draw(); } }).catch(() => {});
-  getSettings().then((s) => { world = worldSettings(s).world; accent = world === 'de' ? 'de-DE' : world === 'fr' ? 'fr-FR' : s.accent; draw(); if (world !== 'de' && world !== 'fr') langOf(entry.term).then((l) => { if (l === 'en') prewarm(entry.term, accent, entry.audio || {}); }).catch(() => {}); else worldDefs(entry.term, world).then((d) => { if (!d) return; wdef = d; if (root.isConnected) draw(); }).catch(() => {}); });
+  // لغة الشرح = لغة الكلمة، والاستثناء الوحيد: كلمة إنجليزي + واجهة عربي ← الشرح عربي.
+  const explainOf = (l) => ((l === 'en' || !l) && getLang() === 'ar') ? 'ar' : (l || 'en');
+  getSettings().then((s) => { world = worldSettings(s).world; accent = world === 'de' ? 'de-DE' : world === 'fr' ? 'fr-FR' : s.accent; draw();
+    langOf(entry.term).then((l) => {
+      explainLang = explainOf(l);
+      if (explainLang === 'en') prewarm(entry.term, accent, entry.audio || {});
+      if (explainLang === 'de' || explainLang === 'fr') worldDefs(entry.term, explainLang).then((d) => { if (!d) return; wdef = d; if (root.isConnected) draw(); }).catch(() => {});
+      if (root.isConnected) draw();
+    }).catch(() => {});
+  });
   const onSet = () => { if (!root.isConnected) return bus.removeEventListener('change', onSet); getSettings().then((s) => { if (s.accent !== accent) { accent = s.accent; draw(); } }); }; bus.addEventListener('change', onSet);
 
   const blockedImg = isSensitiveTerm(entry.term);
@@ -153,10 +163,10 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
     if (!wdef || !wdef.defs.length) return null;
     const st = { fontSize: '.85rem', lineHeight: '1.5', opacity: '.85', margin: '2px 0' };
     return h('section', { class: 'wdef', style: 'margin-top:10px;padding-top:8px;border-top:1px solid rgba(128,128,128,.25)' },
-      h('h3', { style: 'font-size:.8rem;margin:0 0 6px;opacity:.7;font-weight:600' }, world === 'de' ? 'Erklärung auf Deutsch' : 'Explication en français'),
-      ...wdef.defs.map((x) => h('p', { dir: 'ltr', lang: world, style: st }, x)),
-      wdef.exs.length ? h('ul', { style: 'margin:6px 0 0;padding-inline-start:18px' }, wdef.exs.map((x) => h('li', { dir: 'ltr', lang: world, style: { fontSize: '.8rem', lineHeight: '1.45', opacity: '.75' } }, x))) : null,
-      h('a', { href: 'https://' + world + '.wiktionary.org/wiki/' + encodeURIComponent(entry.term), target: '_blank', rel: 'noopener', style: 'display:inline-block;margin-top:6px;font-size:.7rem;opacity:.6' }, 'Wiktionary · CC BY-SA'));
+      h('h3', { style: 'font-size:.8rem;margin:0 0 6px;opacity:.7;font-weight:600' }, explainLang === 'de' ? 'Erklärung auf Deutsch' : 'Explication en français'),
+      ...wdef.defs.map((x) => h('p', { dir: 'ltr', lang: explainLang, style: st }, x)),
+      wdef.exs.length ? h('ul', { style: 'margin:6px 0 0;padding-inline-start:18px' }, wdef.exs.map((x) => h('li', { dir: 'ltr', lang: explainLang, style: { fontSize: '.8rem', lineHeight: '1.45', opacity: '.75' } }, x))) : null,
+      h('a', { href: 'https://' + explainLang + '.wiktionary.org/wiki/' + encodeURIComponent(entry.term), target: '_blank', rel: 'noopener', style: 'display:inline-block;margin-top:6px;font-size:.7rem;opacity:.6' }, 'Wiktionary · CC BY-SA'));
   }
 
   function meaningBlock(m, i) {
@@ -167,13 +177,13 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
     return h('section', { class: 'meaning', 'aria-label': mTitle },
       h('div', { class: 'meaning-head' }, h('h3', {}, mTitle), (m.pos && posAr(m.pos)) ? h('span', { class: 'badge' }, posAr(m.pos)) : null, i > 0 ? h('span', { class: 'badge diff' }, tr('wc.other_meaning')) : null),
       isFirst ? null : (mShort(m) ? h('div', { class: 'short-ar', dir: isArabicText(mShort(m)) ? 'rtl' : 'ltr' }, arText(mShort(m)), m.arSrc && m.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr(m.arSrc === 'unsure' ? 'wc.unsure_gloss' : 'wc.mt_gloss')) : null) : (ml !== 'ar' || anyAr() || serviceBusyMs() > 0 || isBlocked('translate') ? null : h('div', { class: 'muted small' }, entry.arV === 2 ? tr('wc.no_ar_reliable') : (arFailed ? tr('wc.ar_failed') : tr('wc.ar_loading'))))),
-      ((isFirst && !(ml === 'ar' && selfRef(mDef(m), mShort(m)))) || !m.def_en) ? null : h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.en')), m.def_en),
+      ((isFirst && !(ml === 'ar' && selfRef(mDef(m), mShort(m)))) || !m.def_en || explainLang !== 'en') ? null : h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.en')), m.def_en),
       // الليبل بيتبع النص اللي بيتعرض فعلاً، مش لغة الواجهة: لو رجعنا للعربي يبان «عربي» مش «DEUTSCH».
       (!isFirst && mDef(m) && mDef(m) !== mShort(m) && String(mDef(m)).trim() !== String(m.def_en || '').trim()) ? h('p', { class: 'ar-def', dir: isArabicText(mDef(m)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, (ml === 'ar' || isArabicText(mDef(m))) ? tr('wc.ar') : langName(ml)), arText(mDef(m)), (ml === 'ar' && selfRef(mDef(m), mShort(m))) ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : null) : null,
       // الأمثلة الفاضية (نص إنجليزي وعربي فاضيين) ما تتعرضش: هيدر «أمثلة (١)» من غير نص عيب ظاهر.
       (() => { const exs = (m.examples || []).filter((ex) => String((ex && ex.en) || '').trim() || String((ex && ex.ar) || '').trim());
       // مثال المعنى الأساسي مفتوح افتراضياً: المثال هو اللي بيثبّت المعنى، ومكانه مش مخفي ورا ضغطة.
-      return exs.length ? h('details', { class: 'examples fold', ...(isFirst ? { open: '' } : {}) }, h('summary', {}, tr('wc.examples', { n: exs.length })), exs.map((ex) => h('div', { class: 'example' },
+      return (exs.length && explainLang === 'en') ? h('details', { class: 'examples fold', ...(isFirst ? { open: '' } : {}) }, h('summary', {}, tr('wc.examples', { n: exs.length })), exs.map((ex) => h('div', { class: 'example' },
         h('button', { class: 'icon-btn', 'aria-label': tr('wc.listen_example'), onclick: () => speak(ex.en, accent, {}) }, icon('volume')),
         h('div', {}, h('div', { class: 'ex-en' }, ex.en), ex.ar ? h('div', { class: 'ex-ar' }, ar(ex.ar)) : null)))) : (ctxSent ? h('div', { class: 'example' }, h('div', { class: 'ex-en', dir: 'ltr', lang: 'en' }, ctxSent), h('p', { class: 'muted small' }, tr('wc.from_your_sentence'))) : (isFirst ? null : h('p', { class: 'muted small' }, tr('wc.no_example')))); })(),
       (() => { const syn = (m.synonyms || []).filter((x) => !CRUDE.test(x)); if (!syn.length) return null;
@@ -240,7 +250,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
         mShort(first) ? h('div', { class: 'short-ar big pickable', role: 'button', tabindex: '0', 'aria-label': tr('wc.pick_title'), dir: isArabicText(mShort(first)) ? 'rtl' : 'ltr', onclick: () => openPicker(first), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(first); } } }, arText(mShort(first)), first.arSrc === 'mt' ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : (first.arCands && first.arCands.length <= 1 && first.arSrc !== 'dict') ? h('span', { class: 'badge dot', 'aria-hidden': 'true' }) : null) : null,
         (mShort(first) && first.arSrc === 'mt') ? h('button', { class: 'link-btn small', type: 'button', onclick: async (ev) => { ev.stopPropagation(); try { const C = await import('../services/community.js'); const me = await C.myProfile(); if (!me) { toast(tr('wc.tr_report_signin'), 'error'); return; } await C.report(me.username, 'ترجمة: ' + entry.term + ' | ' + mShort(first) + ' | ' + (first.arSrc || 'auto')); toast(tr('wc.tr_reported'), 'success'); } catch (e) { toast(tr('wc.tr_report_fail'), 'error'); } } }, tr('wc.tr_wrong')) : null,
         (first.arUser && first.short_ar) ? h('p', { class: 'pick-mine', dir: 'auto' }, tr('wc.pick_yours', { w: first.short_ar })) : null,
-        first.def_en ? h('div', { class: 'def-pair' }, h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en), (mDef(first) && mDef(first) !== mShort(first) && String(mDef(first)).trim() !== String(first.def_en || '').trim()) ? h('p', { class: 'ar-def def-tr', dir: isArabicText(mDef(first)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, tr('wc.def_tr')), arText(mDef(first))) : null) : null,
+        (first.def_en && explainLang === 'en') ? h('div', { class: 'def-pair' }, h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en), (mDef(first) && mDef(first) !== mShort(first) && String(mDef(first)).trim() !== String(first.def_en || '').trim()) ? h('p', { class: 'ar-def def-tr', dir: isArabicText(mDef(first)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, tr('wc.def_tr')), arText(mDef(first))) : null) : null,
         null) : null, pickHost,
       entry.arabicPending && isOnline() ? (entry.meanings.some((m) => m.def_ar || m.short_ar) ? null : isBlocked('translate') ? h('p', { class: 'muted small' }, tr('st.ds_translate_note') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => startFill() }, tr('scan.tr_btn'))) : serviceBusyMs() > 0 ? h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_missing')) : arFailed && mmPaused() ? h('p', { class: 'muted small', role: 'status' }, tr('wc.defs_paused')) : arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => startFill() }, tr('wc.retry'))) : h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_loading'))) : null,
       common.map((m, i) => meaningBlock(m, i)),
