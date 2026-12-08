@@ -39,7 +39,8 @@ export function registerTranslationProvider(id, provider) { providers[id] = prov
 // حد MyMemory اليومي (بتاع kproxy كله، مش جهاز واحد): أول ما يرد 429 أو رسالة «استخدمت كل الترجمات» نوقف النداء له ساعتين ونحفظ الوقفة على الجهاز، فمفيش إعادة محاولة ولا صرف حروف.
 let mmUntil = 0;
 kvGet('mmPause').then((v) => { if (Number(v) > mmUntil) mmUntil = Number(v); }).catch(() => {});
-const pauseMM = () => { mmUntil = Date.now() + 2 * 3600e3; kvSet('mmPause', mmUntil).catch(() => {}); };
+// وقفة المزوّد لوحده وبمدة قصيرة: ١٠ دقايق وبعدها بنجرب تاني. مش وقفة للاتنين ومش لحد ما الصفحة تتعاد.
+const pauseMM = () => { mmUntil = Date.now() + 10 * 60e3; kvSet('mmPause', mmUntil).catch(() => {}); };
 export const mmPaused = () => Date.now() < mmUntil;
 /* الخدمة مشغولة: البروكسي بيرجّع 429 لما حد الترجمة يخلص (ونافذة جوجل قصيرة، حوالي ٢٠ ثانية).
    بنعلّم الحالة فورًا وبنوقف النداءات لـ٦٠ ثانية، بدل ما الشاشة تستنى ١٥-٣٠ ثانية على محاولات فاشلة. */
