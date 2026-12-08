@@ -43,7 +43,7 @@ let enSet = null;
 async function enWords() {
   if (enSet) return enSet;
   try {
-    const r = await fetch('data/packs/core-2000.json', { cache: 'force-cache' });
+    const r = await fetch('data/packs/big-20k.json', { cache: 'force-cache' });
     const d = await r.json(); const arr = (d && d.words) || []; const s = new Set();
     for (const e of arr) { const w = Array.isArray(e) ? e[0] : (e && (e.w || e.word)); if (w) s.add(String(w).toLowerCase()); }
     enSet = s;
