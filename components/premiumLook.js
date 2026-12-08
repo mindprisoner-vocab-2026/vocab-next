@@ -32,8 +32,10 @@ html[lang="ar"] .word-title{font-family:'KRuqaa','Aref Ruqaa',Georgia,serif}
   }
   const f = HEAD[lang];
   if (f) {
-    // applyTheme بيكتب المتغير inline عادي، فبنكتبه important عشان ما يتلغيش
-    document.documentElement.style.setProperty('--app-font-head', f, 'important');
+    // العربي بياخد خط العناوين من --ar-font-head (قاعدة [dir=rtl] في styles.css)، واللاتيني من --app-font-head.
+    // applyTheme بيكتبهم inline عادي، فبنكتبهم important عشان ما يتلغوش.
+    const v = lang === 'ar' ? '--ar-font-head' : '--app-font-head';
+    document.documentElement.style.setProperty(v, f, 'important');
     document.documentElement.dataset.premium = '1';
   }
   return true;
