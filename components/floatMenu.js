@@ -12,7 +12,7 @@ const CSS = `
 background:var(--accent,#7a5c2e);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.28);touch-action:none;cursor:grab;padding:0;
 transition:left .18s ease,top .18s ease,transform .12s ease}
 .kf-btn:active{transform:scale(.96)}
-.kf-btn svg{width:24px;height:24px}
+.kf-btn svg{width:${Math.round(SIZE * 0.6)}px;height:${Math.round(SIZE * 0.6)}px}
 .kf-glyph{display:block;line-height:0}
 .kf-ov{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);opacity:0;transition:opacity .18s ease}
 .kf-ov.on{opacity:1}
