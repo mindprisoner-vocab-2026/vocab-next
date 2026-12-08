@@ -1,0 +1,97 @@
+/* خلفيات متحركة «بريميوم» — ملف مستقل عشان ما نلمسش css/styles.css.
+   كل الحركة transform/opacity بس (GPU، مفيش repaint للخلفية)، والألوان من متغيرات الثيم --amb1/2/3.
+   الاحترام: [data-motion="off"] و prefers-reduced-motion بيتلغوا الحركة من styles.css،
+   و[data-bg-static] (وضع توفير البيانات) و[data-bg-paused] (التاب مش ظاهر) من هنا. */
+
+/* ١) northern: شفق شمالي — تلات هالات بتزحف بسرعات مختلفة + لمعة بتمر بالعرض */
+[data-bg="northern"] body::before {
+  opacity: .95;
+  background:
+    radial-gradient(42vmax 30vmax at 20% 8%, var(--amb1), transparent 60%),
+    radial-gradient(38vmax 28vmax at 82% 18%, var(--amb2), transparent 62%),
+    radial-gradient(52vmax 34vmax at 48% 96%, var(--amb3), transparent 66%);
+  animation: bgNorth 44s ease-in-out infinite alternate;
+}
+[data-bg="northern"] body::after {
+  opacity: .45;
+  background: linear-gradient(112deg, transparent 32%, var(--amb1) 50%, transparent 68%);
+  background-size: 220% 100%;
+  animation: bgSheen 26s linear infinite;
+}
+@keyframes bgNorth {
+  from { transform: translate3d(-2%, -1%, 0) scale(1.02) rotate(-1deg); }
+  to { transform: translate3d(3%, 2%, 0) scale(1.12) rotate(1.5deg); }
+}
+@keyframes bgSheen {
+  from { background-position: -60% 0; }
+  to { background-position: 160% 0; }
+}
+
+/* ٢) silk: شرايط حرير — أشرطة عريضة بتزحف بهدوء + تدرّج بيلمع */
+[data-bg="silk"] body::before {
+  opacity: .85;
+  background: repeating-linear-gradient(115deg,
+    transparent 0 20vmax,
+    var(--amb2) 20vmax 27vmax,
+    transparent 27vmax 48vmax);
+  animation: bgSilk 52s linear infinite;
+}
+[data-bg="silk"] body::after {
+  opacity: .55;
+  background: linear-gradient(200deg, transparent 22%, var(--amb1) 55%, transparent 80%);
+  background-size: 180% 180%;
+  animation: bgSilk2 36s ease-in-out infinite alternate;
+}
+@keyframes bgSilk {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-16%, 7%, 0); }
+}
+@keyframes bgSilk2 {
+  from { background-position: 0% 0%; }
+  to { background-position: 100% 100%; }
+}
+
+/* ٣) bokeh: دوائر ضوء ناعمة بتطفو لفوق وتكبر سنة سنة */
+[data-bg="bokeh"] body::before {
+  opacity: .8;
+  background-image:
+    radial-gradient(circle at 22% 28%, var(--amb1) 0 6vmax, transparent 6.3vmax),
+    radial-gradient(circle at 74% 62%, var(--amb2) 0 4.4vmax, transparent 4.7vmax),
+    radial-gradient(circle at 44% 88%, var(--amb3) 0 5.2vmax, transparent 5.5vmax),
+    radial-gradient(circle at 88% 12%, var(--amb2) 0 3.2vmax, transparent 3.5vmax);
+  animation: bgBokeh 34s ease-in-out infinite alternate;
+}
+[data-bg="bokeh"] body::after {
+  opacity: .45;
+  background: linear-gradient(180deg, transparent 40%, var(--amb1) 100%);
+  animation: bgBokehFade 20s ease-in-out infinite alternate;
+}
+@keyframes bgBokeh {
+  from { transform: translate3d(0, 2%, 0) scale(1); }
+  to { transform: translate3d(-2%, -3%, 0) scale(1.08); }
+}
+@keyframes bgBokehFade {
+  from { opacity: .25; }
+  to { opacity: .55; }
+}
+
+/* التاب مش ظاهر: وقّف الحركة (توفير بطارية) */
+html[data-bg-paused] body::before,
+html[data-bg-paused] body::after { animation-play-state: paused; }
+
+/* وضع توفير البيانات: نفس الشكل بدون أي حركة */
+html[data-bg-static] body::before,
+html[data-bg-static] body::after { animation: none !important; }
+
+/* الوضع اللايت: northern وbokeh كانوا ناعمين لدرجة مش محسوسة — رفعنا الشدة ~٤٠٪ في اللايت بس.
+   الطريقة: تشبّع أعلى + لمحة غمقان بسيطة، والطبقة كاملة الظهور. الدارك زي ما هو. */
+html[data-theme="light"][data-bg="northern"] body::before { opacity: 1; filter: saturate(1.45) brightness(.965); }
+html[data-theme="light"][data-bg="northern"] body::after { opacity: .58; filter: saturate(1.45); }
+html[data-theme="light"][data-bg="bokeh"] body::before { opacity: 1; filter: saturate(1.45) brightness(.96); }
+html[data-theme="light"][data-bg="bokeh"] body::after { opacity: .6; filter: saturate(1.45); }
+@media (prefers-color-scheme: light) {
+  html:not([data-theme="dark"])[data-bg="northern"] body::before { opacity: 1; filter: saturate(1.45) brightness(.965); }
+  html:not([data-theme="dark"])[data-bg="northern"] body::after { opacity: .58; filter: saturate(1.45); }
+  html:not([data-theme="dark"])[data-bg="bokeh"] body::before { opacity: 1; filter: saturate(1.45) brightness(.96); }
+  html:not([data-theme="dark"])[data-bg="bokeh"] body::after { opacity: .6; filter: saturate(1.45); }
+}
