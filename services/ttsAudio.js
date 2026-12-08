@@ -6,7 +6,7 @@ import { isBlocked, noteBlocked } from './dataSaver.js';
 const PREFIX = 'tts3:';
 const CAP = 120; // أقصى عدد مقاطع محفوظة على الجهاز (المقطع ≈ ١٥ كيلوبايت)
 const MEM = new Map();
-const OK = { ar: 'ar', de: 'de', en: 'en' };
+const OK = { ar: 'ar', de: 'de', en: 'en', fr: 'fr' }; // الفرنسي كمان: البروكسي بيرجّع مقطع fr (اتأكد بطلب حقيقي)
 // كود اللغة لوحده (en) أو مع لهجة (en-GB): دي أصوات جوجل المتاحة. أي حاجة تانية بترجع ''.
 export const remoteLang = (lang) => {
   const m = /^([a-z]{2})(?:-([a-z]{2}))?$/i.exec(String(lang || '').trim());
