@@ -29,7 +29,9 @@ export async function detectLang(term) {
   const inFr = await (await setOf('fr')).has(k);
   // دليل الإنجليزي = أول ٢٠٠٠ كلمة إنجليزي (اللي المتعلّم بيستعملها فعلاً)، مش باك الـ٢٠ ألف،
   // لأن باك الـ٢٠ ألف فيه كلمات أجنبية قليلة التكرار زي bonjour.
-  const inEn = (await enCore()).has(k);
+  // دليل الإنجليزي: الكلمة في أول ٢٠٠٠ كلمة إنجليزي، أو تكرارها في باك الـ٢٠ ألف عالي (٤٠٠٠+).
+  // bonjour تكرارها ٢٥٧٤ فالفرنساوي بياخدها، وchat وimage وrelation تكرارهم عالي فبيفضلوا إنجليزي.
+  const inEn = (await enCore()).has(k) || ((await enFreq()).get(k) || 0) >= 4000;
   // قاموس العالم الأول: لو الكلمة في قاموس عالمك، هي بتاعته.
   if (world === 'de' && inDe) return 'de';
   if (world === 'fr' && inFr) return 'fr';
@@ -45,6 +47,22 @@ export async function detectLang(term) {
 // الباج كان بيحسب أي كلمة في core-fr إنها فرنساوي؛ فبنتعامل بس مع الكلمات اللي هي أصلًا
 // كلمات إنجليزي شائعة (في باك الإنجليزي). كلمة زي haus أو maison (ألماني/فرنساوي حقيقي)
 // بتفضل زي ما هي، وأي لغة المستخدم اختارها بإيده من الپيل عمرها ما بتتلمس.
+let freqMap = null;
+async function enFreq() {
+  if (freqMap) return freqMap;
+  try {
+    const r = await fetch('data/packs/big-20k.json', { cache: 'force-cache' });
+    const d = await r.json(); const arr = (d && d.words) || []; const m2 = new Map();
+    for (const e of arr) {
+      const w = Array.isArray(e) ? e[0] : (e && (e.w || e.word));
+      const f = Array.isArray(e) ? e[1] : (e && e.f) || 0;
+      if (w) m2.set(String(w).toLowerCase(), Number(f) || 0);
+    }
+    freqMap = m2;
+  } catch { freqMap = new Map(); }
+  return freqMap;
+}
+
 let enSet = null;
 async function enCore() {
   if (enSet) return enSet;
@@ -58,7 +76,7 @@ async function enCore() {
 }
 
 export async function repairLangs() {
-  const en = await enCore();
+  const en = await enFreq();
   if (!en.size) return 0; // لو الباك مش متاح، ما نلمسش حاجة بدل ما نمسح اختيارات صح
   let n = 0;
   // أي قيمة مخزّنة مش اختيار يدوي بتتراجع من القاموس، فالقيمة الافتراضية اللي اتخدت من العالم وقت الإضافة بتتصحح.
