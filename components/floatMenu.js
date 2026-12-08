@@ -9,7 +9,7 @@ import { worldGlyph } from '../js/worldGlyphs.js';
 const SIZE = 56, EDGE = 16, VGAP = 8, TAP = 8;
 const CSS = `
 .kf-btn{position:fixed;z-index:60;width:${SIZE}px;height:${SIZE}px;border-radius:50%;border:0;display:grid;place-items:center;
-background:var(--accent,#7a5c2e);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.28);touch-action:none;cursor:grab;padding:0;
+background:var(--primary,#7a5c2e);color:var(--on-primary,#fff);box-shadow:0 6px 18px rgba(0,0,0,.28);touch-action:none;cursor:grab;padding:0;
 transition:left .18s ease,top .18s ease,transform .12s ease}
 .kf-btn:active{transform:scale(.96)}
 .kf-btn svg{width:${Math.round(SIZE * 0.6)}px;height:${Math.round(SIZE * 0.6)}px}
