@@ -110,6 +110,15 @@ import { registerAudio } from './audioBus.js';
 
 let playing = null;
 export const stopRemote = () => { try { playing?.pause(); } catch { /* ignore */ } playing = null; };
+// iOS/Safari: التشغيل بعد انتظار الشبكة بيتقفل لو مفيش عنصر صوت اتفتح جوه دوسة المستخدم.
+// بنفتح عنصر واحد صامت أول دوسة وبعدها بنعيد استخدامه، فالتشغيل يبقى مسموح.
+const SILENT = 'data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEyLjEwMwAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAykAWlpaWlpaWlpaWlpaWlpaWnt7e3t7e3t7e3t7e3t7e3t7nJycnJycnJycnJycnJycnL29vb29vb29vb29vb29vb293t7e3t7e3t7e';
+let playerEl = null;
+export function unlockAudio() {
+  if (playerEl) return;
+  try { playerEl = new Audio(SILENT); playerEl.preload = 'auto'; playerEl.play().catch(() => {}); } catch { playerEl = null; }
+}
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
 
 // بيشغّل المقطع ويورجّع true لو الصوت بدأ فعلًا.
 export async function playRemote(text, lang) {
@@ -117,7 +126,9 @@ export async function playRemote(text, lang) {
   if (!src) return false;
   try {
     stopRemote();
-    const a = registerAudio(new Audio(src)); playing = a;
+    const a = playerEl || new Audio(); playerEl = a;
+    try { a.src = src; a.currentTime = 0; } catch { /* ignore */ }
+    registerAudio(a); playing = a;
     await a.play();
     return true;
   } catch { emit('failed', { lang: l }); return false; }
