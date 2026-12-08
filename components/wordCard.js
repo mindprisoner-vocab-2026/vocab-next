@@ -183,7 +183,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
       // الأمثلة الفاضية (نص إنجليزي وعربي فاضيين) ما تتعرضش: هيدر «أمثلة (١)» من غير نص عيب ظاهر.
       (() => { const exs = (m.examples || []).filter((ex) => String((ex && ex.en) || '').trim() || String((ex && ex.ar) || '').trim());
       // مثال المعنى الأساسي مفتوح افتراضياً: المثال هو اللي بيثبّت المعنى، ومكانه مش مخفي ورا ضغطة.
-      return (exs.length && explainLang === 'en') ? h('details', { class: 'examples fold', ...(isFirst ? { open: '' } : {}) }, h('summary', {}, tr('wc.examples', { n: exs.length })), exs.map((ex) => h('div', { class: 'example' },
+      return exs.length ? h('details', { class: 'examples fold', ...(isFirst ? { open: '' } : {}) }, h('summary', {}, tr('wc.examples', { n: exs.length })), exs.map((ex) => h('div', { class: 'example' },
         h('button', { class: 'icon-btn', 'aria-label': tr('wc.listen_example'), onclick: () => speak(ex.en, accent, {}) }, icon('volume')),
         h('div', {}, h('div', { class: 'ex-en' }, ex.en), ex.ar ? h('div', { class: 'ex-ar' }, ar(ex.ar)) : null)))) : (ctxSent ? h('div', { class: 'example' }, h('div', { class: 'ex-en', dir: 'ltr', lang: 'en' }, ctxSent), h('p', { class: 'muted small' }, tr('wc.from_your_sentence'))) : (isFirst ? null : h('p', { class: 'muted small' }, tr('wc.no_example')))); })(),
       (() => { const syn = (m.synonyms || []).filter((x) => !CRUDE.test(x)); if (!syn.length) return null;
