@@ -75,13 +75,15 @@
   to { opacity: .55; }
 }
 
-/* التاب مش ظاهر: وقّف الحركة (توفير بطارية) */
+/* التاب مش ظاهر: وقّف الحركة (توفير بطارية).
+   !important ضروري: قواعد الوضع اللايت بتعيد تعريف animation (الاختصار بيرجّع play-state لـrunning)،
+   والقاعدة دي لازم تكسب مهما كانت الـspecificity. */
 html[data-bg-paused] body::before,
-html[data-bg-paused] body::after { animation-play-state: paused; }
+html[data-bg-paused] body::after { animation-play-state: paused !important; }
 
 /* وضع توفير البيانات: نفس الشكل بدون أي حركة */
 html[data-bg-static] body::before,
-html[data-bg-static] body::after { animation: none !important; }
+html[data-bg-static] body::after { animation: none !important; animation-play-state: paused !important; }
 
 /* الوضع اللايت: northern وbokeh كانوا ناعمين لدرجة مش محسوسة — رفعنا الشدة ~٤٠٪ في اللايت بس.
    الطريقة: تشبّع أعلى + لمحة غمقان بسيطة، والطبقة كاملة الظهور. الدارك زي ما هو. */
