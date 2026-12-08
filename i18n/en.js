@@ -1702,6 +1702,7 @@ export default {
   "cm.room_copy": "Copy room link",
   "cm.room_copied": "Room link copied. Send it to your friend.",
   "cm.room_note": "The link is the room key: whoever has it can join. Do not send it to someone you do not want listening.",
+  "cm.link_failed": "That link did not work or has expired.",
   "as.toomany_asks": "You asked a lot today. Try again tomorrow.",
   "as.toomany_answers": "You answered a lot in a short time. Wait a bit.",
   "as.offline": "No internet.",
@@ -1971,6 +1972,8 @@ export default {
   "wr.ask_fail": "Questions are unavailable right now: ",
   "wr.mic": "Speak",
   "wr.no_mic": "Recording is not supported in this browser",
+  "wr.fixed_so_far": "Errors fixed",
+  "wr.partial": "The model only corrected part of the sentence. These words still need fixing: ",
   "scan.near": "close to “{w}”",
   "scan.hard_picked": "Picked {n} hard words — remove the ones you know, then tap Add to list.",
   "scan.hard_none": "No hard words in this text.",
@@ -2045,6 +2048,8 @@ export default {
   "rm.read_empty": "Open a document first",
 
   "st.ds_switches_hint": "Tick an item to stop it — ✔ means “stopped”, not “on”.",
+  "st.busy_label": "Translator busy:",
+  "st.busy_note": "no text, nothing identifying",
 
   "upd.new": "A new version is ready",
   "upd.btn": "Update",
