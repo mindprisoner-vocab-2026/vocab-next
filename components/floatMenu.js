@@ -130,5 +130,20 @@ export async function mountFloatMenu() {
   // الترجمة بتتحمّل بعد البوت، فاللابل بيتظبط أول ما القاموس يبقى جاهز.
   const setGlyph = () => { glyph.innerHTML = worldGlyph(world); };
   const relabel = () => { btn.setAttribute('aria-label', tr('fm.open')); btn.title = tr('fm.open'); setGlyph(); };
+  // الزرار العائم بيختفي لما كارت الكلمة يبقى مفتوح: الكارت عنده أزراره وقافله،
+  // والشريط الثابت كان بيقع بالظبط على صف «اسمع / قولها / لغة الكلمة».
+  let hid = false, pend = false;
+  const syncFab = () => {
+    const open = !!document.querySelector('.wc-head');
+    if (open === hid) return;
+    hid = open;
+    btn.style.display = open ? 'none' : '';
+    if (open) closeSheet();
+  };
+  const queueFab = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; syncFab(); }); };
+  try { new MutationObserver(queueFab).observe(document.body, { childList: true, subtree: true }); } catch { /* ignore */ }
+  addEventListener('hashchange', queueFab);
+  syncFab();
+
   relabel(); let n = 0; const iv = setInterval(() => { relabel(); if (++n >= 25 || btn.getAttribute('aria-label') !== 'fm.open') clearInterval(iv); }, 100);
 }
