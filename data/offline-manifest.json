@@ -1076,6 +1076,21 @@
    "nameDe": "Deutsches Wörterbuch"
   },
   {
+   "id": "fr",
+   "name": "قاموس الفرنساوي",
+   "cache": "packs",
+   "files": [
+    "data/packs/core-fr.json"
+   ],
+   "sizes": {
+    "data/packs/core-de.json": 104135
+   },
+   "bytes": 99990,
+   "def": false,
+   "nameDe": "Deutsches Wörterbuch",
+   "nameFr": "Dictionnaire français"
+  },
+  {
    "id": "pack2000",
    "name": "باك الـ٢٠٠٠ كلمة",
    "cache": "packs",
