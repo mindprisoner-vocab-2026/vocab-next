@@ -44,7 +44,7 @@ export function applyEye(s) {
   document.documentElement.dataset.paper = e.paper ? '1' : '';
 }
 const reapply = () => { try { window.__reapplyTheme?.(); } catch { /* ignore */ } };
-export async function openEyeComfort() {
+export async function buildEyePanel() {
   const s = await getSettings(); let e = { ...EYE_DEFAULT, ...(s.eye || {}) }; let fs = +s.fs || 100;
   const live = async () => { const cur = await getSettings(); cur.eye = e; reapply(); }; // معاينة فورية من غير كتابة على القرص
   const save = async (patch) => { e = { ...e, ...patch }; await saveSettings({ eye: e }); reapply(); };
@@ -69,18 +69,24 @@ export async function openEyeComfort() {
   const fsVal = h('b', {}, num(fs) + '%'); const fsIn = h('input', { type: 'range', min: 85, max: 140, step: 5, value: fs, class: 'ap-range', 'aria-label': t('eye.size') });
   fsIn.addEventListener('input', () => { fs = +fsIn.value; fsVal.textContent = num(fs) + '%'; document.documentElement.style.fontSize = (16 * fs / 100) + 'px'; });
   fsIn.addEventListener('change', () => saveSettings({ fs }));
-  const reset = h('button', { type: 'button', class: 'btn', onclick: async () => {
-    e = { ...EYE_DEFAULT }; fs = 100; document.documentElement.style.fontSize = '16px'; await saveSettings({ eye: e, fs: 100 }); reapply();
-    m.close(); openEyeComfort();
-  } }, t('eye.reset'));
-  const m = openModal({ title: t('eye.title'), body: h('div', { class: 'ec-panel' }, h('p', { class: 'muted small' }, t('eye.lead')),
+  const box = h('div', { class: 'ec-panel' },
     slider('dim', t('eye.dim'), t('eye.dim_d')), slider('warm', t('eye.warm'), t('eye.warm_d')),
     h('label', { class: 'ec-row ec-check', for: 'ec-paper' }, paper, h('span', {}, h('strong', {}, t('eye.paper')), h('br'), h('span', { class: 'muted small' }, t('eye.paper_d')))),
     txSlider(),
     h('div', { class: 'ec-row' }, h('strong', {}, t('eye.lh')), lhRow),
     h('div', { class: 'ec-row' }, h('div', { class: 'row between' }, h('strong', {}, t('eye.size')), fsVal), fsIn),
-    h('p', { class: 'muted small' }, t('eye.note'))),
-    actions: [reset, h('button', { class: 'btn primary', type: 'button', onclick: () => m.close() }, t('common.done'))] });
+    h('p', { class: 'muted small' }, t('eye.note')));
+  const reset = h('button', { type: 'button', class: 'btn', onclick: async () => {
+    e = { ...EYE_DEFAULT }; fs = 100; document.documentElement.style.fontSize = '16px'; await saveSettings({ eye: e, fs: 100 }); reapply();
+    const fresh = await buildEyePanel(); box.replaceWith(fresh);
+  } }, t('eye.reset'));
+  box.append(h('div', { class: 'row gap wrap' }, reset));
+  return box;
+}
+
+export async function openEyeComfort() {
+  const panel = await buildEyePanel();
+  const m = openModal({ title: t('eye.title'), body: h('div', {}, h('p', { class: 'muted small' }, t('eye.lead')), panel), actions: [h('button', { class: 'btn primary', type: 'button', onclick: () => m.close() }, t('common.done'))] });
 }
 export function mountEyeButton() {
   const bar = document.querySelector('.topbar'); if (!bar || document.getElementById('eye-btn')) return;
