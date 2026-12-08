@@ -106,24 +106,24 @@ export function pronunciationCompare(entry, accent = 'us') {
   myBtn.addEventListener('click', playMine);
   bothBtn.addEventListener('click', async () => { speak(entry.term, accent, entry.audio || {}); await new Promise((r) => setTimeout(r, 1800)); await playMine(); });
   function finish() {
-    clearTimeout(stopTimer); try { sr?.stop(); } catch { /* ignore */ } stream?.getTracks().forEach((t) => t.stop()); label('Record again'); recBtn.classList.add('primary'); recBtn.dataset.state = '';
+    clearTimeout(stopTimer); try { sr?.stop(); } catch { /* ignore */ } stream?.getTracks().forEach((t) => t.stop()); label(tr('pq.41')); recBtn.classList.add('primary'); recBtn.dataset.state = '';
   }
   recBtn.addEventListener('click', async () => {
     if (recBtn.dataset.state === 'rec') { try { rec.stop(); } catch { finish(); } return; }
     clear(out);
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { out.append(h('p', { class: 'notice error' }, 'This browser cannot record audio. Try Chrome or Safari.')); return; }
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { out.append(h('p', { class: 'notice error' }, tr('pq.33'))); return; }
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch { out.append(h('p', { class: 'notice error' }, 'The microphone is blocked. Allow the microphone for this site in the browser settings, then try again.')); return; }
+    catch { out.append(h('p', { class: 'notice error' }, tr('pq.34'))); return; }
     const chunks = []; rec = new MediaRecorder(stream);
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    rec.onerror = () => { out.append(h('p', { class: 'notice error' }, 'Recording failed. Please try again.')); finish(); };
+    rec.onerror = () => { out.append(h('p', { class: 'notice error' }, tr('pq.35'))); finish(); };
     rec.onstop = async () => {
       const secs = ((Date.now() - t0) / 1000).toFixed(1); finish();
-      const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); if (blob.size < 500) { out.append(h('p', { class: 'notice error' }, 'Nothing was recorded. Speak after pressing Record.')); return; }
+      const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); if (blob.size < 500) { out.append(h('p', { class: 'notice error' }, tr('pq.36'))); return; }
       if (mine?.url) URL.revokeObjectURL(mine.url); mine = { url: URL.createObjectURL(blob) };
-      myBtn.hidden = false; bothBtn.hidden = false; out.append(h('p', { class: 'muted small' }, `Recorded ${secs}s. Listen to the dictionary, then to yourself, and match the stress and rhythm.`));
+      myBtn.hidden = false; bothBtn.hidden = false; out.append(h('p', { class: 'muted small' }, tr('pq.37', { s: arNum(Number(secs)) })));
       const sc = h('p', { class: 'pron-score muted small' }); out.append(sc);
-      if (sr || heard) Promise.race([srEnd, new Promise((r) => setTimeout(r, 1800))]).then(() => { const r = scoreHeard(entry.term, heard); clear(sc); if (r) sc.append(h('strong', {}, `Approximate score: ${r.score}/100`), ` · I heard “${r.text}”. This is a rough guide only.`); else sc.append('No score this time. I could not hear a clear word.'); });
+      if (sr || heard) Promise.race([srEnd, new Promise((r) => setTimeout(r, 1800))]).then(() => { const r = scoreHeard(entry.term, heard); clear(sc); if (r) sc.append(h('strong', {}, tr('pq.38', { n: r.score })), tr('pq.39', { t: r.text })); else sc.append(tr('pq.40')); });
       try { const AC = window.AudioContext || window.webkitAudioContext; const ctx = new AC(); drawWave(await ctx.decodeAudioData(await blob.arrayBuffer())); ctx.close(); } catch { /* waveform is optional */ }
       playMine();
     };
