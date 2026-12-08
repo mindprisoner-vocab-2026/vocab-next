@@ -9,6 +9,8 @@ import { confirmDialog } from '../../components/modal.js';
 import { busyCount } from '../../services/busyCount.js';
 import { toast } from '../../components/toast.js';
 import { applyTheme } from '../app.js';
+import { FLAGS } from '../../services/flags.js';
+import { fontList, fontDefault, currentFont, setFont, resetFont } from '../../components/premiumLook.js';
 import { WHATS_NEW } from '../../services/features.js';
 import { saverState, setSaver, blockedToday, refreshSaver, KINDS } from '../../services/dataSaver.js';
 import { notifSupport, notifSettings, syncPrefs } from '../../services/notifyCenter.js';
@@ -300,11 +302,13 @@ export async function render(host) {
     }
   } }, [icon('share'), t('st.share_btn')]);
   try { if (navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'a.json', { type: 'application/json' })] })) shareBtn.style.display = ''; } catch { /* old browser: keep it hidden */ }
+    const fCard = fontCard();
     host.append(h('h1', {}, [icon('settings'), t('st.title')]), mig, worldCard, dataSavingCard(),
     ...(isDeWorld ? [h('section', { class: 'card' }, h('h2', {}, [icon('type'), t('lt.title')]), h('p', { class: 'muted small' }, t('lt.lead')), h('a', { class: 'btn primary', href: '#/letters' }, t('lt.open')))] : []),
     ...(isDeWorld ? [h('section', { class: 'card' }, h('h2', {}, [icon('note'), t('gr.title')]), h('p', { class: 'muted small' }, t('gr.card_lead')), h('a', { class: 'btn primary', href: '#/grammar' }, t('gr.open')))] : []),
     h('section', { class: 'card' }, h('h2', {}, t('st.sound_colors')), ...(accentRow ? [accentRow] : []),
       h('p', { class: 'muted small' }, t('st.theme_lead')), h('button', { class: 'btn primary', type: 'button', onclick: () => document.getElementById('theme-btn')?.click() }, [icon('palette'), t('st.open_theme')])),
+    ...(fCard ? [fCard] : []),
     voiceCard(),
     h('section', { class: 'card' }, h('h2', {}, [icon('bell'), t('st.wotd_title')]), h('p', { class: 'muted' }, t('st.wotd_lead')), wotdRow),
     notifCard(),
@@ -325,6 +329,27 @@ export async function render(host) {
     installCard(),
     h('section', { class: 'card' }, h('h2', {}, t('st.legal')), h('p', { class: 'small' }, h('a', { href: './privacy.html', target: '_blank', rel: 'noopener' }, t('st.privacy')), ' · ', h('a', { href: './terms.html', target: '_blank', rel: 'noopener' }, t('st.terms')), h('span', { class: 'muted' }, ' (عربي · English · Deutsch · Français)'))),
     h('section', { class: 'card' }, h('h2', {}, t('st.danger')), h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog(t('st.wipe_title'), t('st.wipe_body'), t('st.wipe_btn'), true)) { await resetAll(); toast(t('st.wiped')); } } }, [icon('trash'), t('st.wipe_all_btn')])));
+}
+
+// خطوط العناوين: قايمة قصيرة للعالم اللي إنت فيه، والاختيار بيتحفظ لوحده لكل عالم.
+function fontCard() {
+  if (!FLAGS.premiumLook) return null;
+  const lang = document.documentElement.lang || 'ar';
+  const list = fontList(lang);
+  if (!list.length) return null;
+  const box = h('section', { class: 'card' }, h('h2', {}, [icon('type'), t('st.font_title')]), h('p', { class: 'muted small' }, t('st.font_lead')));
+  const row = h('div', { class: 'row gap wrap', role: 'radiogroup', 'aria-label': t('st.font_title') });
+  const reset = h('button', { type: 'button', class: 'btn', onclick: () => { resetFont(lang); draw(); } }, t('st.font_reset'));
+  const draw = () => {
+    row.replaceChildren(...list.map((f) => {
+      const on = currentFont(lang) === f.key;
+      return h('button', { type: 'button', class: 'btn' + (on ? ' primary' : ''), role: 'radio', 'aria-checked': String(on), style: 'font-family:' + f.stack, onclick: () => { setFont(lang, f.key); draw(); } }, f.label);
+    }));
+    reset.classList.toggle('visually-hidden', currentFont(lang) === fontDefault(lang));
+  };
+  box.append(row, h('div', { class: 'row gap wrap' }, reset));
+  draw();
+  return box;
 }
 
 // الصوت: مصدر الصوت (جوجل أو صوت الجهاز) والصوت المختار. الاختيار بيتحفظ في المتصفح فبيفضل بعد الريفريش.
