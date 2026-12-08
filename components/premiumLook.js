@@ -12,6 +12,7 @@ export const FONTS = {
     { key: 'naskh', label: 'نسخ', family: 'KArNaskh', path: 'fonts/theme/k-naskh.ttf', stack: "'KArNaskh','Noto Naskh Arabic',Georgia,serif" },
     { key: 'kufi', label: 'كوفي', family: 'KArKufi', path: 'fonts/theme/k-kufi.ttf', stack: "'KArKufi','Reem Kufi',Georgia,serif" },
     { key: 'amiri', label: 'أميري', family: 'KArAmiri', path: 'fonts/theme/k-amiri.ttf', stack: "'KArAmiri','Amiri',Georgia,serif" },
+    { key: 'nastaliq', label: 'نستعليق', family: 'KArNastaliq', path: 'fonts/theme/k-nastaliq.ttf', stack: "'KArNastaliq','Noto Nastaliq Urdu',Georgia,serif" },
   ],
   en: [
     { key: 'serif', label: 'Serif', family: 'KEnSerif', path: 'fonts/theme/k-serif_en.ttf', stack: "'KEnSerif','Crimson Text',Georgia,serif" },
