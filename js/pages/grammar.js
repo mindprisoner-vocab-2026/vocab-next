@@ -16,7 +16,7 @@ function ensureCss() {
   document.head.append(l);
 }
 
-export async function render(host) {
+export async function render(host, ctx) {
   ensureCss();
   const s = await getSettings();
   const ml = worldSettings(s).meaningLang === 'ar' ? 'ar' : 'de'; // لغة الشرح
@@ -169,7 +169,7 @@ export async function render(host) {
     nouns: h('div', {}, ...nounsTab),
     ueben: practicePane,
   };
-  let tab = 'pron';
+  let tab = ctx && ctx.arg === 'verbs' ? 'verbs' : 'pron'; // #/grammar/verbs يفتح تبويب الأفعال، غير كده الضماير
   const chip = (id, label) => h('button', {
     class: 'gr-chip' + (tab === id ? ' on' : ''), type: 'button', 'aria-pressed': tab === id ? 'true' : 'false',
     onclick: () => { tab = id; paint(); },
