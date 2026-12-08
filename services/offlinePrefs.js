@@ -72,8 +72,10 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
   const box = h('div', {});
   const rows = new Map();
   const totalEl = h('p', { class: 'small', style: 'margin:.7rem 0 0;font-weight:600' }, '');
+  const realBytes = new Map(); // الحجم الحقيقي اللي على الجهاز لكل عنصر (من الكاش)، والمانيفست تقدير للمش متنزّل
+  const bytesOf = (it) => { const real = realBytes.get(it.id) || 0; return real > 0 ? real : it.bytes; };
   const paintTotal = () => {
-    const bytes = man.items.filter((it) => sel[it.id]).reduce((n, it) => n + it.bytes, 0);
+    const bytes = man.items.filter((it) => sel[it.id]).reduce((n, it) => n + bytesOf(it), 0);
     totalEl.textContent = t('of.selected', { b: fmtBytes(bytes) });
   };
   for (const it of man.items) {
@@ -95,7 +97,10 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
       const have = await itemHave(it);
       let bytes = 0;
       if (have && Array.isArray(have.have)) for (const u of have.have) bytes += (it.sizes && it.sizes[u]) || 0;
+      if (have && typeof have.bytes === 'number') bytes = have.bytes; // الحقيقي من الكاش
+      realBytes.set(it.id, bytes);
       setState(bytes);
+      paintTotal();
     };
     let active = false; // رسالة تقدّم متأخرة مايصحّ تتكتب فوق الحالة النهائية
     const setProgress = (done, total) => {
