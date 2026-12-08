@@ -599,6 +599,7 @@ export default {
   "of.kb": "KB",
   "of.dl_sel": "Auswahl herunterladen",
   "of.selected": "Ausgewählt: {b}",
+  "of.none": "Nichts ausgewählt",
   "pwa.title": "App installieren",
   "pwa.lead": "Lege Kalima auf den Startbildschirm und öffne sie wie jede andere App.",
   "pwa.install": "Zum Startbildschirm hinzufügen",
