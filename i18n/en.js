@@ -2127,5 +2127,13 @@ export default {
   "rm.ice_nocand": "Your device can't find any way out of this network. Try another Wi-Fi, turn off any VPN, or switch networks. Chat and the shared document still work.",
   "rm.ice_nopath": "The two sides can't find a shared route for audio. This happens on locked-down work or mobile networks. Try another network; if it keeps failing, the call needs a relay server (TURN).",
   "rm.ice_retry": "Try the connection again",
-  "rm.only_listening": "(you're listening only)"
+  "rm.only_listening": "(you're listening only)",
+  "rm.diag_rtt": "Data round-trip time",
+  "rm.diag_loss": "Audio lost out of all that arrived",
+  "rm.diag_drops": "Connection drops",
+  "rm.diag_back": "Last reconnect took",
+  "rm.diag_none": "—",
+  "rm.diag_hint": "Tap this line to show or hide the call numbers",
+  "rm.diag_wait": "measuring…",
+  "rm.ms": "ms"
 };

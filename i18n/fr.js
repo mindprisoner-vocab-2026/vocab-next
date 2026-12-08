@@ -2131,5 +2131,13 @@ export default {
   "rm.ice_nocand": "Votre appareil ne trouve aucune sortie sur ce réseau. Essayez un autre Wi-Fi, coupez tout VPN ou changez de réseau. Le chat et le document partagé fonctionnent toujours.",
   "rm.ice_nopath": "Les deux côtés ne trouvent pas de chemin commun pour le son. Cela arrive sur les réseaux d'entreprise ou mobiles verrouillés. Essayez un autre réseau ; si ça persiste, l'appel a besoin d'un serveur relais (TURN).",
   "rm.ice_retry": "Réessayer la connexion",
-  "rm.only_listening": "(vous écoutez seulement)"
+  "rm.only_listening": "(vous écoutez seulement)",
+  "rm.diag_rtt": "Temps aller-retour des données",
+  "rm.diag_loss": "Son perdu sur tout ce qui est arrivé",
+  "rm.diag_drops": "Coupures de connexion",
+  "rm.diag_back": "Dernière reconnexion en",
+  "rm.diag_none": "—",
+  "rm.diag_hint": "Touchez cette ligne pour afficher ou masquer les chiffres de l'appel",
+  "rm.diag_wait": "mesure…",
+  "rm.ms": "ms"
 };

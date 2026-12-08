@@ -206,6 +206,58 @@ export async function render(host, { params }) {
       try { micRetryBtn.hidden = !micErr; } catch { /* ignore */ }
     };
 
+    // ---------- أرقام المكالمة على الشاشة ----------
+    // بتظهر لوحدها بعد ٦٠ ثانية، أو بالضغط على سطر الحالة. كل رقم جنبه كلامه، والألوان
+    // بتقول الرقم وحش ولا كويس، عشان المستخدم يقراها من موبايله من غير كونسول.
+    const diag = h('div', { class: 'room-diag', style: 'display:none;max-width:34rem;margin:.5rem auto 0;font-size:.85rem;line-height:1.85' });
+    const diagRows = {};
+    const diagRow = (key, label) => {
+      const v = h('span', { style: 'font-weight:700' }, t('rm.diag_none'));
+      diagRows[key] = v;
+      return h('div', { style: 'display:flex;justify-content:space-between;gap:.75rem;padding:.12rem 0;border-bottom:1px solid rgba(127,127,127,.18)' },
+        h('span', { style: 'opacity:.75' }, label), v);
+    };
+    const tone = (ms, good, ok) => (ms == null ? 'inherit' : ms <= good ? '#1a7f37' : ms <= ok ? '#a15c00' : '#b42318');
+    diag.append(
+      diagRow('rtt', t('rm.diag_rtt')),
+      diagRow('loss', t('rm.diag_loss')),
+      diagRow('drops', t('rm.diag_drops')),
+      diagRow('back', t('rm.diag_back')),
+      h('div', { class: 'muted', style: 'font-size:.78rem;margin-top:.35rem' }, t('rm.diag_hint')),
+    );
+    let diagOn = false; let diagTimer = null; let diagPoll = null;
+    const paintDiag = async () => {
+      let st = null;
+      try { st = await (active && active.stats ? active.stats() : null); } catch { st = null; }
+      if (!st) { diagRows.rtt.textContent = t('rm.diag_wait'); return; }
+      const peer = (st.peers || [])[0] || {};
+      const rttMs = typeof peer.rtt === 'number' ? Math.round(peer.rtt * 1000) : null;
+      const recv = typeof peer.recv === 'number' ? peer.recv : 0;
+      const lost = typeof peer.lost === 'number' ? peer.lost : null;
+      const lossPct = lost == null ? null : (lost + recv > 0 ? (lost / (lost + recv)) * 100 : 0);
+      const drops = typeof st.drops === 'number' ? st.drops : 0;
+      const back = (st.reconnectMs && st.reconnectMs.length) ? st.reconnectMs[st.reconnectMs.length - 1] : null;
+      diagRows.rtt.textContent = rttMs == null ? t('rm.diag_none') : rttMs + ' ' + t('rm.ms');
+      diagRows.rtt.style.color = tone(rttMs, 150, 300);
+      diagRows.loss.textContent = lossPct == null ? t('rm.diag_none') : lossPct.toFixed(1) + '٪';
+      diagRows.loss.style.color = lossPct == null ? 'inherit' : lossPct < 1 ? '#1a7f37' : lossPct < 3 ? '#a15c00' : '#b42318';
+      diagRows.drops.textContent = String(drops);
+      diagRows.drops.style.color = drops === 0 ? '#1a7f37' : drops <= 2 ? '#a15c00' : '#b42318';
+      diagRows.back.textContent = back == null ? t('rm.diag_none') : Math.round(back) + ' ' + t('rm.ms');
+      diagRows.back.style.color = tone(back, 3000, 8000);
+    };
+    const showDiag = (on) => {
+      diagOn = on;
+      diag.style.display = on ? 'block' : 'none';
+      try { clearInterval(diagPoll); } catch { /* ignore */ }
+      diagPoll = null;
+      if (on) { paintDiag(); diagPoll = setInterval(paintDiag, 5000); }
+    };
+    statusLine.addEventListener('click', () => showDiag(!diagOn));
+    statusLine.style.cursor = 'pointer';
+    statusLine.title = t('rm.diag_hint');
+    diagTimer = setTimeout(() => { if (!diagOn) showDiag(true); }, 60000);
+
     const tile = (p) => {
       const isMe = p.id === me.id;
       const sp = !!speaking.get(p.id);
@@ -549,6 +601,7 @@ export async function render(host, { params }) {
 
     let pubStop = null; // بتتظبط لما الغرفة تبقى عامة، عشان الإعلان يتشال مع الخروج
     const hang = () => {
+      try { clearTimeout(diagTimer); clearInterval(diagPoll); } catch { /* ignore */ }
       try { if (pubStop) pubStop(); } catch { /* اتقفل */ }
       try { if (active) active.leave(); } catch { /* اتقفل */ }
       try { if (AC && AC.state !== 'closed') AC.close(); } catch { /* اتقفل */ }
@@ -564,6 +617,7 @@ export async function render(host, { params }) {
         h('div', { class: 'row gap wrap' }, linkBtn, leaveBtnTop)),
       stage,
       statusLine,
+      diag,
       h('div', { class: 'row gap', style: 'justify-content:center' }, retryBtn, micRetryBtn),
       h('div', { class: 'room-tabs', role: 'tablist' }, tabChat, tabPeople),
       chatPanel,

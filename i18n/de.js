@@ -2131,5 +2131,13 @@ export default {
   "rm.ice_nocand": "Dein Gerät findet aus diesem Netz keinen Weg nach draußen. Versuche ein anderes WLAN, schalte ein VPN aus oder wechsle das Netz. Chat und Dokument funktionieren weiter.",
   "rm.ice_nopath": "Beide Seiten finden keinen gemeinsamen Weg für den Ton. Das passiert in gesperrten Firmen- oder Mobilfunknetzen. Versuche ein anderes Netz; bleibt es dabei, braucht der Anruf einen Relay-Server (TURN).",
   "rm.ice_retry": "Verbindung erneut versuchen",
-  "rm.only_listening": "(du hörst nur zu)"
+  "rm.only_listening": "(du hörst nur zu)",
+  "rm.diag_rtt": "Umlaufzeit der Daten",
+  "rm.diag_loss": "Verlorener Ton von allem Angekommenen",
+  "rm.diag_drops": "Verbindungsabbrüche",
+  "rm.diag_back": "Letztes Wiederverbinden dauerte",
+  "rm.diag_none": "—",
+  "rm.diag_hint": "Tippe auf diese Zeile, um die Anrufwerte ein- oder auszublenden",
+  "rm.diag_wait": "wird gemessen…",
+  "rm.ms": "ms"
 };
