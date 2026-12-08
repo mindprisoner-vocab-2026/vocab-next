@@ -1037,6 +1037,8 @@ export default {
   "lists.remove_one_note": "هتشيل «{w}» من القايمة دي؟ هتفضل في قاموسك.",
   "lists.removed_toast": "اتشال {n}.",
   "search.long_retry": "جرب تاني",
+  "search.de_nf": "مفيش نتيجة للكلمة دي",
+  "search.de_nf_hint": "جرّب تكتبها بالإنجليزي، أو راجع الحروف.",
   'st.busy_label': "مرات إن المترجم كان مشغول:",
   'st.busy_note': "رقم على الجهاز ده بس",
   'search.long_fail_other': "معرفتش أترجم النص ده. جرب تاني.",
