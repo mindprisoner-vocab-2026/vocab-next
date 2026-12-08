@@ -80,7 +80,7 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
     const stateEl = h('span', { class: 'muted small', role: 'status', style: 'display:block;margin-top:2px' }, '');
     const fill = h('div', { style: 'height:100%;width:0%;background:#3b82f6;transition:width .2s' });
     const bar = h('div', { hidden: true, style: 'height:6px;border-radius:99px;background:rgba(127,127,127,.22);margin-top:5px;overflow:hidden' }, fill);
-    const nm = (getLang() === 'de' && it.nameDe) ? it.nameDe : it.name; // الألماني ليه أسماء حزمه بالألماني
+    const nm = (getLang() === 'de' && it.nameDe) ? it.nameDe : (getLang() === 'fr' && it.nameFr) ? it.nameFr : it.name; // الألماني ليه أسماء حزمه بالألماني
     const cb = h('input', { type: 'checkbox', 'aria-label': nm });
     cb.checked = !!sel[it.id];
     const clearBtn = h('button', { class: 'btn small', type: 'button', hidden: true, onclick: async () => { await clearItem(it); await refresh(); } }, t('of.clear'));
