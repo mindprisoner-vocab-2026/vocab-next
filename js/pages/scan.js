@@ -16,7 +16,8 @@ import { normalizeTerm, arNum } from '../utils.js';
 import { translateToArabic, translateToEnglish } from '../../services/translationService.js';
 import { articleText } from '../../services/articleText.js';
 import { lemmaCandidates } from '../../services/lemma.js';
-import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor, isArabicText, textLang, langForText } from '../../services/speechService.js';
+import { speak, prewarm, speakSequence, stopSpeaking, accentFold, egSkel, langFor, isArabicText, textLang, langForText, getVoicePref } from '../../services/speechService.js';
+import { showAudioFail } from '../../components/audioFail.js';
 import { remoteLang } from '../../services/ttsAudio.js';
 import { buildScript, play as playPodcast, stop as stopPodcast, estimateMinutes } from '../../services/podcast.js';
 import { onTts, prefetchRemote } from '../../services/ttsAudio.js';
@@ -53,19 +54,33 @@ export async function render(host, ctx = {}) {
   const pickCount = h('strong', {}, '0');
   // نطق مع رسالة واضحة: لو الجهاز مفيهوش صوت للغة النص، بنقولها بدل ما نقرأ عربي أو ألماني بصوت إنجليزي.
   const docHint = () => textLang(String(lastText || '').slice(0, 4000));
-  const noVoiceMsg = (text) => { const l = textLang(text) || docHint(); return l === 'ar' ? tr('tts.no_ar_voice') : l === 'de' ? tr('tts.no_de_voice') : tr('scan.tts_unavailable'); };
+  // صوت الجهاز بقى اختيار صريح من الإعدادات. على مسار السيرفر أي فشل بيتقال إن الصوت مش متاح دلوقتي،
+  // وممنوع نقول للمستخدم ينزّل صوت من إعدادات الجهاز.
+  const devicePref = () => getVoicePref().src === 'device';
+  const noVoiceMsg = (text) => {
+    if (!devicePref()) return tr('tts.unavailable');
+    const l = textLang(text) || docHint();
+    return l === 'ar' ? tr('tts.no_ar_voice') : l === 'de' ? tr('tts.no_de_voice') : tr('scan.tts_unavailable');
+  };
   // تنبيه الصوت جوه البوب-أب نفسه: توست عايم كان بيغطي تلت الكارت.
+  let lastSpoken = '';
   const speakMaybe = (text, audio) => {
+    lastSpoken = text;
     const ok = speak(text, accentNow, audio || {}, docHint());
     if (!ok) {
-      const m = noVoiceMsg(text);
-      if (popover && !popover.el.hidden) popover.note(m); else toast(m, 'info', 3400);
+      if (devicePref()) { const m = noVoiceMsg(text); if (popover && !popover.el.hidden) popover.note(m); else toast(m, 'info', 3400); }
+      else showAudioFail(() => speakMaybe(text, audio));
     }
     return ok;
   };
   // ملاحظة ثابتة فوق المستند: لو المستند بلغة مفيهاش صوت على الجهاز، بنقولها قبل ما يدوس.
   // لو مسار الصوت مردّش (الخدمة مزنوقة أو مفيش نت) بنقولها بدل ما الدوسة تبقى ميتة.
-  onTts((ev) => { if (ev === 'blocked') toast(tr('tts.cooldown'), 'info', 3400); else if (ev === 'failed') toast(tr('tts.unavailable'), 'info', 3400); });
+  // فشل السيرفر: رسالة واحدة + زرار محاولة. ممنوع أي كلام عن صوت الجهاز على المسار ده.
+  onTts((ev) => {
+    if (ev !== 'blocked' && ev !== 'failed') return;
+    if (devicePref()) { toast(ev === 'blocked' ? tr('tts.cooldown') : tr('tts.unavailable'), 'info', 3400); return; }
+    showAudioFail(() => { if (lastSpoken) speakMaybe(lastSpoken); });
+  });
   const voiceNote = h('div', { class: 'doc-note muted small', id: 'doc-no-voice', hidden: true });
   // صوتنا (جوجل) بيقرا العربي والألماني على أي جهاز، فالتنبيه ما يظهرش إلا لو مفيش صوت جهاز ولا مسار صوت.
   const refreshVoiceNote = () => { const dl = docHint(); const need = dl === 'ar' || dl === 'de'; const ok = !need || !!langForText('', dl) || !!remoteLang(dl); voiceNote.hidden = ok; voiceNote.textContent = ok ? '' : tr(dl === 'ar' ? 'tts.no_ar_voice' : 'tts.no_de_voice'); };
@@ -159,7 +174,7 @@ export async function render(host, ctx = {}) {
     h, clear, icon, tr, toast, getLang, isOnline, isBlocked, speak,
     getAccent: () => accentNow, docHint, textLang, langForText, prefetchRemote,
     translateToArabic, translateToEnglish, lookupWord, lemmaCandidates,
-    openAddToList, addContext, shortDef, deDict, deLemma, deParts, deLookup, deSentenceToAr, posLabel, sentenceFor, textHost, speakMaybe, noVoiceMsg, raStop,
+    openAddToList, addContext, shortDef, deDict, deLemma, deParts, deLookup, deSentenceToAr, posLabel, sentenceFor, textHost, speakMaybe, noVoiceMsg, raStop, getVoicePref,
     closeSheet, markKnown, isDocReading, stopDocRead,
     isReadAloudActive: () => !!ra?.active,
   });
@@ -541,7 +556,7 @@ export async function render(host, ctx = {}) {
   async function readSentence(btn) {
     const i = +btn.dataset.i; const text = sentences[i]; activeSent = btn; popover.active?.classList.remove('active'); popover.active = null; stopPlayer(); setPlaying(false);
     textHost.querySelectorAll('.sent.speaking').forEach((x) => x.classList.remove('speaking'));
-    if (!ra?.active) { player = speakSequence([text], accentNow, (k) => textHost.querySelectorAll('.sent').forEach((x) => x.classList.toggle('speaking', k >= 0 && +x.dataset.i === i)), docHint()); if (!player.supported) toast(tr('scan.tts_unavailable'), 'info'); else if (player.skipped) toast(noVoiceMsg(text), 'info', 3400); }
+    if (!ra?.active) { player = speakSequence([text], accentNow, (k) => textHost.querySelectorAll('.sent').forEach((x) => x.classList.toggle('speaking', k >= 0 && +x.dataset.i === i)), docHint()); if (!player.supported) { if (devicePref()) toast(tr('scan.tts_unavailable'), 'info'); else showAudioFail(() => raStart()); } else if (player.skipped) { if (devicePref()) toast(noVoiceMsg(text), 'info', 3400); else showAudioFail(() => raStart()); } }
     const arEl = h('div', { class: 'wp-en ar', dir: 'rtl', lang: 'ar' }, '…');
     clear(popover.el); popover.el.hidden = false;
     popover.el.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word' }, tr('scan.sentence')), h('span', { style: 'flex:1' }),
@@ -562,7 +577,7 @@ export async function render(host, ctx = {}) {
     const i = +b.dataset.i;
     readSentence(b); });
   const picked = () => [...sentSel].sort((a, b) => a - b);
-  function listenSent() { const idx = picked(); if (!idx.length) return; stopPlayer(); player = speakSequence(idx.map((i) => sentences[i]), accentNow, (k) => { setPlaying(k >= 0); textHost.querySelectorAll('.sent').forEach((b) => b.classList.toggle('speaking', k >= 0 && +b.dataset.i === idx[k])); }, docHint()); setPlaying(true); if (!player.supported) toast(tr('scan.tts_unavailable'), 'info'); else if (player.skipped === idx.length) toast(noVoiceMsg(sentences[idx[0]]), 'info', 3400); }
+  function listenSent() { const idx = picked(); if (!idx.length) return; stopPlayer(); player = speakSequence(idx.map((i) => sentences[i]), accentNow, (k) => { setPlaying(k >= 0); textHost.querySelectorAll('.sent').forEach((b) => b.classList.toggle('speaking', k >= 0 && +b.dataset.i === idx[k])); }, docHint()); setPlaying(true); if (!player.supported) { if (devicePref()) toast(tr('scan.tts_unavailable'), 'info'); else showAudioFail(() => listenSent()); } else if (player.skipped === idx.length) { if (devicePref()) toast(noVoiceMsg(sentences[idx[0]]), 'info', 3400); else showAudioFail(() => listenSent()); } }
   async function translateSent() {
     const idx = picked(); if (!idx.length) return; if (!isOnline()) { toast(tr('scan.needs_net_tr'), 'error'); return; }
     clear(sentOut); sentOut.append(spinner(tr('scan.translating'))); const rows = [];
@@ -820,7 +835,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     const box = h('div', { class: 'doc-list' }); docPanel.append(box);
     for (const p of picked) box.append(h('div', { class: 'doc-sent', dir: 'ltr', lang: 'en' }, p.x));
     docPanel.append(h('div', { class: 'row gap wrap' },
-      h('button', { class: 'btn small', type: 'button', onclick: () => { try { const pl = speakSequence(picked.map((p) => p.x), accentNow, () => {}, docHint()); if (pl.skipped === picked.length) toast(noVoiceMsg(picked[0].x), 'info', 3400); } catch { toast(tr('scan.tts_unavailable'), 'info'); } } }, [icon('volume'), tr('doc.listen')]),
+      h('button', { class: 'btn small', type: 'button', onclick: () => { try { const pl = speakSequence(picked.map((p) => p.x), accentNow, () => {}, docHint()); if (pl.skipped === picked.length) { if (devicePref()) toast(noVoiceMsg(picked[0].x), 'info', 3400); else showAudioFail(() => {}); } } catch { toast(tr('scan.tts_unavailable'), 'info'); } } }, [icon('volume'), tr('doc.listen')]),
       h('button', { class: 'btn small', type: 'button', onclick: () => { const ws = [...new Set(picked.flatMap((p) => (p.x.toLowerCase().match(/[a-zäöüß']{5,}/g) || [])))].slice(0, 12); if (ws.length) openAddToList(ws); } }, [icon('star'), tr('doc.add_words')])));
   }
 
