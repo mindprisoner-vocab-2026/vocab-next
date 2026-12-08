@@ -2,6 +2,7 @@ import { syncDocTheme } from './docThemes.js';
 import { TX_STYLES } from '../components/themes.js';
 import { probeRoute } from '../services/ttsAudio.js';
 import { refreshSaver } from '../services/dataSaver.js';
+import { initBgMotion } from './bgMotion.js';
 import { applyEye, eyeTint } from '../components/eyeComfort.js';
 import { icon } from '../components/icons.js';
 import { initI18n, t, getLang } from './i18n.js';
@@ -214,7 +215,7 @@ async function boot() {
   const s0 = await getSettings();
   // العالم المختار بيحكم لغة الواجهة: لو المحفوظ مختلف عن اللغة الحالية، بنبدّل ونعمل reload مرة واحدة.
   if (s0 && s0.world && s0.world !== getLang()) { const m = await import('./i18n.js'); m.setLang(s0.world); return; }
-  await applyTheme(); await refreshSaver().catch(() => {}); probeRoute().catch(() => {}); mountCounterBar(document.getElementById('counter')); mountNetworkIndicator(); initNavAutoHide(); startScheduler(); import('../components/themePicker.js').then((m) => { m.mountThemePicker(applyTheme); import('../components/eyeComfort.js').then((e) => e.mountEyeButton()).catch(() => {}); }).catch(() => {});
+  await applyTheme(); initBgMotion(); await refreshSaver().catch(() => {}); probeRoute().catch(() => {}); mountCounterBar(document.getElementById('counter')); mountNetworkIndicator(); initNavAutoHide(); startScheduler(); import('../components/themePicker.js').then((m) => { m.mountThemePicker(applyTheme); import('../components/eyeComfort.js').then((e) => e.mountEyeButton()).catch(() => {}); }).catch(() => {});
   // لينك الدخول على الإيميل: التوكنات بترجع في الـhash (أو code/token_hash في الـquery). بنخزن الجلسة وننضّف العنوان.
   if (/access_token=|refresh_token=|[?&](code|token_hash|token|error)=/.test(location.href)) { try { const C = await import('../services/community.js'); const r = await C.emailLinkFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('cm.link_failed'), 'error'); } } catch { /* ignore */ } }
   if (/[?&](code|error)=/.test(location.search)) { try { const C = await import('../services/community.js'); const r = await C.googleFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('err.google'), 'error'); } } catch { /* ignore */ } }
