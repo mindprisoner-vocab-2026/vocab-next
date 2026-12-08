@@ -13,7 +13,7 @@ export const FONT_SETS = {
   modern: { font: 'rounded', fontAr: 'sans', fontHead: 'rounded', fontArHead: 'sans' },
 };
 export const ICON_STYLES = ['line', 'bold', 'duotone'];
-export const BACKGROUNDS = ['none', 'paper', 'mesh', 'stars', 'aurora', 'waves'];
+export const BACKGROUNDS = ['none', 'paper', 'mesh', 'stars', 'aurora', 'waves', 'northern', 'silk', 'bokeh'];
 export const TX_STYLES = {
   calm: { dur: '180ms', ease: 'ease-out' },
   smooth: { dur: '240ms', ease: 'cubic-bezier(.2,.7,.3,1)' },
