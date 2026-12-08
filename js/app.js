@@ -141,7 +141,7 @@ export async function applyTheme() {
 
 function mountNetworkIndicator() {
   const el = document.getElementById('net-status'); const banner = document.getElementById('offline-banner');
-  const set = (on) => { el.textContent = on ? t('net.on') : t('net.off'); el.className = 'net ' + (on ? 'on' : 'off'); el.setAttribute('aria-label', on ? t('net.on') : t('net.off')); banner.hidden = on; if (on) backfill(); };
+  const set = (on) => { el.style.whiteSpace = 'nowrap'; el.textContent = on ? t('net.on') : t('net.off'); el.className = 'net ' + (on ? 'on' : 'off'); el.setAttribute('aria-label', on ? t('net.on') : t('net.off')); banner.hidden = on; if (on) backfill(); };
   onNetworkChange(set); set(isOnline());
 }
 // Download details for list words that were added while offline.
