@@ -44,7 +44,8 @@ async function repairClipped(entry) {
 }
 export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const root = h('article', { class: 'card word-card', 'aria-label': tr('wc.card_aria', { w: entry.term }) });
-  let showAll = false; let accent = 'us'; let world = 'ar'; // عالم الألماني/الفرنسي بينطق بلغته، مش بالإنجليزي
+  let showAll = false; let accent = 'us'; let world = 'ar';
+  let wdef = null; // تعريف ومثالين بلغة العالم // عالم الألماني/الفرنسي بينطق بلغته، مش بالإنجليزي
   const spHint = () => (world === 'de' ? 'de' : world === 'fr' ? 'fr' : ''); let imgUrl = null; let translated = false; let arBusy = false; let arFailed = false; let practiceEl = null; let credit = '';
   // لغة المعاني: 'ar' = العربي زي ما هو. غير كده بنجيب ترجمة الكلمة للغة دي مرة واحدة ونحفظها.
   let ml = 'ar'; let gb = null;
