@@ -68,11 +68,11 @@ export async function mountFloatMenu() {
   // الافتراضي ما يقعدش فوق أي عنصر تفاعلي (زرار/پيل/حقل): بنقيس اللي تحت الزرار فعلًا وبنزحلقه لأقرب فراغ.
   const freeAt = (t) => {
     btn.style.pointerEvents = 'none';
-    const x = innerWidth - SIZE - EDGE + SIZE / 2;
-    const ok = [t + 6, t + SIZE / 2, t + SIZE - 6].every((y) => {
-      const el = document.elementFromPoint(x, y);
-      return !(el && el.closest('button,a,input,select,textarea,[role="button"],summary'));
-    });
+    const x0 = innerWidth - SIZE - EDGE;
+    const xs = [x0 + 5, x0 + SIZE / 2, x0 + SIZE - 5];
+    const ys = [t + 5, t + SIZE / 2, t + SIZE - 5];
+    let ok = true;
+    for (const x of xs) { for (const y of ys) { const els = document.elementsFromPoint(x, y) || []; for (const el of els) { const it = el.closest && el.closest('button,a,input,select,textarea,[role="button"],summary'); if (it && it.id !== 'kf-btn') { ok = false; break; } } if (!ok) break; } if (!ok) break; }
     btn.style.pointerEvents = '';
     return ok;
   };
