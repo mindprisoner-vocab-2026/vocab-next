@@ -106,7 +106,7 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
     };
     const busy = (on) => { active = !!on; if (on) { bar.hidden = false; fill.style.width = '0%'; stateEl.textContent = t('of.dling'); } else { bar.hidden = true; fill.style.width = '0%'; } };
     box.append(h('div', { style: 'margin-top:.7rem' },
-      h('label', { class: 'row gap', style: 'align-items:center' }, cb, h('span', { class: 'grow' }, h('strong', {}, nm), ' ', h('span', { class: 'muted small' }, fmtBytes(it.bytes))), clearBtn),
+      h('label', { class: 'row gap', style: 'align-items:center' }, cb, h('span', { class: 'grow' }, h('strong', { style: 'display:block' }, nm), h('span', { class: 'muted small', style: 'display:block;margin-top:1px' }, fmtBytes(it.bytes))), clearBtn),
       bar, stateEl));
     rows.set(it.id, { refresh, setProgress, busy });
     refresh();
