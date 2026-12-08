@@ -18,9 +18,9 @@ transition:left .18s ease,top .18s ease,transform .12s ease}
 padding:6px 0 calc(10px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s ease;max-height:80vh;overflow:auto;
 box-shadow:0 -8px 24px rgba(0,0,0,.18)}
 .kf-sheet.on{transform:none}
-.kf-grab{width:44px;height:5px;border-radius:3px;background:currentColor;opacity:.25;margin:8px auto 2px;touch-action:none}
-.kf-h{font-size:1rem;font-weight:700;margin:8px 16px 10px}
-.kf-item{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 16px;background:none;border:0;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.kf-grab{width:44px;height:5px;border-radius:3px;background:currentColor;opacity:.25;margin:6px auto 0;touch-action:none}
+.kf-h{font-size:1rem;font-weight:700;margin:4px 16px 4px}
+.kf-item{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 16px;line-height:1.15;background:none;border:0;font:inherit;color:inherit;text-align:start;cursor:pointer}
 .kf-item:active{background:rgba(0,0,0,.07)}
 .kf-item svg{width:20px;height:20px;opacity:.85;flex:none}
 .kf-item span{font-size:.98rem}
@@ -56,7 +56,7 @@ export async function mountFloatMenu() {
   const restore = () => {
     let v = null; try { v = JSON.parse(localStorage.getItem(key()) || 'null'); } catch { v = null; }
     if (v && (v.side === 'l' || v.side === 'r') && typeof v.top === 'number') { side = v.side; top = v.top; }
-    else { side = 'r'; top = Math.round(maxTop() * 0.55); }
+    else { side = 'r'; top = Math.round(innerHeight - tabsH() - SIZE - 90); } // افتراضي: جنب الحرف وعلى ارتفاع ~٩٠px فوق الشريط، مش نص الشاشة
     place(false);
   };
 
