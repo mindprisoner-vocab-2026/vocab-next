@@ -9,6 +9,8 @@ import { createGrammarCoach, buildResult, pronHint } from '../../services/gramma
 import { askExplain, askCorrect } from '../../services/askAI.js';
 import { isOnline } from '../../services/network.js';
 import { saveProofreadCards } from '../../services/sentenceCards.js';
+import { getSettings, worldSettings } from '../store.js';
+import { checkDe } from '../../services/deGrammar.js';
 
 const T = (k, d) => { try { const s = tr(k); return s && s !== k ? s : d; } catch { return d; } };
 const EXAMPLES = [
@@ -21,7 +23,45 @@ const EXAMPLES = [
 
 let coach = null;
 
+// عالم الألماني: مصحّح بقواعد محدودة (كابيتال الأسماء + der/die/das)، مش موديل.
+function renderDe(host) {
+  const input = h('textarea', { class: 'input', dir: 'ltr', rows: 3, placeholder: T('wr.de_ph', 'اكتب جملة ألماني هنا…') });
+  const go = h('button', { class: 'btn primary' }, T('wr.go', 'صحّح'));
+  const out = h('div', { class: 'col gap' });
+  host.append(h('div', { class: 'col gap' },
+    h('h2', {}, T('wr.title', 'صحّح جملتك')),
+    h('p', { class: 'muted small' }, T('wr.de_sub', 'قواعد محدودة: الأسماء بتبدأ بحرف كبير، وأداة التعريف der/die/das. مش تصحيح شامل.')),
+    input,
+    h('div', { class: 'row gap' }, go),
+    out,
+  ));
+  go.onclick = () => {
+    const text = String(input.value || '').trim();
+    out.replaceChildren();
+    if (!text) { input.focus(); return; }
+    const issues = checkDe(text);
+    const box = h('div', { class: 'col gap' });
+    box.append(h('p', { class: 'muted small' }, T('wr.yours', 'جملتك')), h('div', { class: 'sentence', dir: 'ltr' }, text));
+    if (!issues.length) { box.append(h('p', {}, T('wr.none', 'الجملة سليمة، مفيش أخطاء.'))); out.append(box); return; }
+    box.append(h('p', { class: 'muted small' }, T('wr.mistakes', 'الأخطاء') + ' (' + issues.length + ')'));
+    for (const it of issues) {
+      box.append(h('div', { class: 'card' },
+        h('div', { class: 'row gap small', dir: 'ltr' }, h('span', { class: 'muted' }, it.word), '→', h('strong', {}, it.suggest)),
+        h('p', { class: 'small' }, it.kind === 'capital' ? T('wr.de_cap', 'الاسم في الألماني بيبدأ بحرف كبير') : T('wr.de_art', 'أداة التعريف مش مطابقة لجنس الاسم'))));
+    }
+    out.append(box);
+  };
+}
+
 export function render(host, ctx) {
+  clear(host);
+  getSettings().then((s) => {
+    if (worldSettings(s).world === 'de') renderDe(host);
+    else { clear(host); renderEn(host, ctx); }
+  }).catch(() => renderEn(host, ctx));
+}
+
+function renderEn(host, ctx) {
   clear(host);
   const input = h('textarea', { class: 'input', dir: 'ltr', rows: 3, placeholder: T('wr.ph', 'اكتب جملة إنجليزي هنا…') });
   const go = h('button', { class: 'btn primary' }, T('wr.go', 'صحّح'));
