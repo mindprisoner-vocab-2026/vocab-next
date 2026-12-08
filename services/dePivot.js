@@ -80,3 +80,26 @@ export async function deSentenceToAr(text) {
 }
 
 export const dePivotCacheSize = async () => Object.keys(await load()).length;
+
+// نفس المسار للفرنساوي: fr→ar مباشرة، وبعدها fr→en→ar احتياطي. كاش مستقل.
+const CK_FR = 'frPivotCache1';
+let cacheFr = null;
+async function loadFr() { if (cacheFr) return cacheFr; try { cacheFr = (await kvGet(CK_FR)) || {}; } catch { cacheFr = {}; } return cacheFr; }
+async function persistFr() { try { await kvSet(CK_FR, cacheFr); } catch { /* الكاش مش حرج */ } }
+export async function frLookup(word) {
+  const w = clean(word).toLowerCase();
+  if (!w) return null;
+  const c = await loadFr();
+  if (c[w] && (c[w].ar || c[w].en)) return { ...c[w], src: 'cache' };
+  if (!isOnline()) return null;
+  let en = ''; let ar = '';
+  try { const r0 = await gt(w, 'fr', 'ar'); ar = [r0.main, ...r0.alts].filter(Boolean).join(' · '); } catch { ar = ''; }
+  if (!ar) {
+    try { const r1 = await gt(w, 'fr', 'en'); en = r1.main; } catch { en = ''; }
+    if (en) { try { const r2 = await gt(en, 'en', 'ar'); ar = [r2.main, ...r2.alts].filter(Boolean).join(' · '); } catch { ar = ''; } }
+  }
+  if (!ar && !en) return null;
+  c[w] = { en, ar, at: Date.now() };
+  persistFr();
+  return { en, ar, src: 'pivot' };
+}
