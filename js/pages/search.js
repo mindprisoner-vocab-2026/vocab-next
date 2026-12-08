@@ -29,7 +29,13 @@ async function deSearch(term) {
     const dict = await deDict(); // null لو المستخدم ماوافقش على تنزيل باكدج الأوفلاين
     if (dict) { const hit = dict.get(w) || deLemma(dict, w); if (hit && hit.ar) return { ar: hit.ar, en: '', src: 'offline' }; }
   } catch { /* قاموس الجهاز وقع: نجرب الأونلاين */ }
-  try { const r = await deLookup(w); if (r && (r.ar || r.en)) return { ar: r.ar || '', en: r.en || '', src: 'online' }; } catch { /* أوفلاين أو البروكسي وقع */ }
+  // البحث فعل صريح من المستخدم، فحاجز التوفير مايقفلوش (نفس قاعدة تعريف العربي في الكارت).
+  try {
+    const { setForceTranslate } = await import('../../services/translationService.js');
+    setForceTranslate(true);
+    try { const r = await deLookup(w); if (r && (r.ar || r.en)) return { ar: r.ar || '', en: r.en || '', src: 'online' }; }
+    finally { setForceTranslate(false); }
+  } catch { /* أوفلاين أو البروكسي وقع */ }
   return null;
 }
 
