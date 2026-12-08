@@ -58,6 +58,7 @@ let BUILD = ''; let lastBuildCheck = 0;
 const readBuild = async () => { try { const r = await fetch('./sw.js', { cache: 'no-store' }); if (!r.ok) return ''; const m = /VERSION\s*=\s*'([^']+)'/.exec(await r.text()); return m ? m[1] : ''; } catch { return ''; } };
 readBuild().then((v) => { if (!BUILD) BUILD = v; });
 import('../services/wordLang.js').then((m) => m.migrateLangs()).catch(() => {});
+import('../js/bidi.js').then((m) => m.ensureBidiCss()).catch(() => {}); // عزل النص الأجنبي في واجهة عربية
 import('../components/floatMenu.js').then((m) => m.mountFloatMenu()).catch(() => {}); // الزرار العائم (أقسام التعلم) // ترحيل لغة الكلمات القديمة مرة واحدة
 async function staleBuild() {
   const now = Date.now(); if (!BUILD || now - lastBuildCheck < 2000) return false; lastBuildCheck = now;
