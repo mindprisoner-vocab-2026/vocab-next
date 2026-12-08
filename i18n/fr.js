@@ -609,6 +609,7 @@ export default {
   "pwa.ios_2": "Touchez le bouton Partager dans la barre Safari en bas.",
   "pwa.ios_3": "Choisissez « Sur l'écran d'accueil », puis « Ajouter ».",
   "pwa.hint": "Ce navigateur ne permet pas l'installation par bouton. Ouvrez le site dans Chrome sur Android ou Safari sur iPhone.",
+  "pwa.android_lead": "Ouvrez le menu du navigateur (⋮) et choisissez « Installer l'application » ou « Sur l'écran d'accueil ».",
   "pwa.close": "Terminé",
   "of.clear": "Supprimer",
   "of.not_dl": "Non téléchargé",
