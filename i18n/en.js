@@ -372,6 +372,7 @@ export default {
   "wc.other_meaning": "Different meaning",
   "wc.no_ar_reliable": "No reliable Arabic translation for this meaning.",
   "wc.no_ar_yet": "The Arabic meaning is not available yet.",
+  "wc.word_lang": "Word language",
   "wc.en": "English",
   "wc.ar": "Arabic",
   "wc.examples": "Examples ({n})",
