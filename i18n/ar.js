@@ -334,6 +334,8 @@ export default {
   "accent.us": "أمريكي",
   "accent.uk": "بريطاني",
   "accent.au": "أسترالي",
+  "accent.de": "الألمانية",
+  "accent.fr": "الفرنسية",
   "ap.sample": "معاينة",
   "pos.noun": "اسم",
   "pos.verb": "فعل",
