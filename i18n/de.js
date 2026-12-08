@@ -1102,6 +1102,8 @@ export default {
   "search.long_retry": "Noch einmal versuchen",
   "search.de_nf": "Wort nicht gefunden",
   "search.de_nf_hint": "Versuch es mit der englischen Schreibweise oder prüfe die Buchstaben.",
+  "search.fr_nf": "Wort nicht gefunden",
+  "search.fr_nf_hint": "Versuch es mit der englischen Schreibweise oder prüfe die Buchstaben.",
   'st.busy_label': "Wie oft der Übersetzer ausgelastet war:",
   'st.busy_note': "nur eine Zahl auf diesem Gerät",
   'search.long_fail_other': "Ich konnte diesen Text nicht übersetzen. Versuch es noch einmal.",
