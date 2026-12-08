@@ -49,10 +49,13 @@ const first = (name) => { const s = String(name || '').trim(); return s ? s[0] :
 const cleanUp = () => { for (const a of AUDIO.values()) a.remove(); AUDIO.clear(); };
 let active = null; // الغرفة المفتوحة، عشان نقفلها لو المستخدم خرج من الشاشة
 
-// رسالة فشل الاتصال المباشر (من غير TURN): بتتعرض كتنبيه واضح في أول الروم.
-export function iceFailNotice() {
-  const box = notice('الاتصال المباشر ما اشتغلش. ممكن تكون الشبكة (شغل أو موبايل مقفول) بتمنع الاتصال جهاز لجهاز، وممكن يكون سبب تاني — التطبيق مبيرحّلش الصوت على سيرفر وسيط (TURN). جرّب واي فاي تاني أو شبكة من غير حجب. الشات والمستند المشترك شغالين عادي.', 'error');
-  box.append(h('div', { class: 'row gap wrap', style: 'margin-top:.6rem' }, h('button', { class: 'btn', type: 'button', onclick: () => location.reload() }, 'جرّب تاني')));
+// رسالة فشل الاتصال المباشر: بتقول السبب واللي يعمله المستخدم، والزرار بيعيد المحاولة
+// من غير ما يخرج من الروم أو يعمل ريفريش (الريفريش كان بيضيّع الشات والمستند).
+export function iceFailNotice(reason, onRetry) {
+  const box = notice(reason === 'no-candidates' ? t('rm.ice_nocand') : t('rm.ice_nopath'), 'error');
+  const btn = h('button', { class: 'btn', type: 'button' }, t('rm.ice_retry'));
+  btn.addEventListener('click', () => { box.remove(); try { onRetry && onRetry(); } catch { /* ignore */ } });
+  box.append(h('div', { class: 'row gap wrap', style: 'margin-top:.6rem' }, btn));
   return box;
 }
 
@@ -166,21 +169,41 @@ export async function render(host, { params }) {
     const statusLine = h('p', { class: 'room-status', role: 'status' }, t('rm.s_connecting'));
     // الحالة بتتحسب من حالة الاتصال الحقيقية (connectionState) مش من وجود اليوزر في الغرفة.
     let curStatus = 'connecting';
+    let retryN = 1;      // رقم محاولة إعادة الاتصال الحالية
+    let micErr = false;  // آخر حاجة حصلت للميكروفون كانت مشكلة
+    let micState = '';   // mic-denied / mic-missing / mic-busy / mic-unsupported / mic-failed
     const retryBtn = h('button', { class: 'btn small', type: 'button', hidden: true, onclick: () => { try { active && active.retryNow(); } catch { /* ignore */ } curStatus = 'reconnecting'; paintStatus(); } }, t('rm.retry_now'));
+    // إعادة طلب الميكروفون بعد ما المستخدم يسمح من المتصفح: من غير خروج ودخول.
+    const micRetryBtn = h('button', { class: 'btn small', type: 'button', hidden: true }, t('rm.mic_retry'));
+    micRetryBtn.addEventListener('click', async () => {
+      micRetryBtn.disabled = true;
+      let ok = false;
+      try { ok = await (active && active.retryMic ? active.retryMic() : false); } catch { ok = false; }
+      micRetryBtn.disabled = false;
+      if (ok) { micErr = false; noMic = false; myMuted = false; mutedMap.set(me.id, false); setMicUi(); drawStage(); curStatus = 'online'; }
+      paintStatus();
+    });
     const paintStatus = () => {
       const connected = lastPeers.some((p) => p.state === 'connected');
       const weak = lastPeers.some((p) => p.state === 'disconnected' || p.state === 'failed');
-      statusLine.textContent = curStatus === 'denied' ? t('rm.s_denied')
+      // مشكلة الميكروفون بتتعرض الأول، لأنها اللي المستخدم لازم يعالجها، وبعدها حالة الاتصال.
+      const micMsg = !micErr ? '' : micState === 'mic-denied' ? t('rm.s_mic_denied')
+        : micState === 'mic-missing' ? t('rm.s_mic_missing')
+        : micState === 'mic-busy' ? t('rm.s_mic_busy')
+        : micState === 'mic-unsupported' ? t('rm.s_mic_https')
+        : t('rm.s_nomic');
+      statusLine.textContent = micMsg ? (connected ? micMsg + ' ' + t('rm.only_listening') : micMsg)
+        : curStatus === 'denied' ? t('rm.s_denied')
         : curStatus === 'dead' ? t('rm.reconnect_dead')
-        : curStatus === 'reconnecting' ? t('rm.reconnecting')
+        : curStatus === 'reconnecting' ? (retryN > 1 ? t('rm.reconnecting_n', { n: retryN }) : t('rm.reconnecting'))
         : curStatus === 'back' ? t('rm.reconnected')
         : curStatus === 'offline' || curStatus === 'ice-fail' ? t('rm.s_offline')
         : connected ? (noMic ? t('rm.s_online_nomic') : t('rm.s_online'))
         : weak ? t('rm.sound_weak')
         : lastPeers.length ? t('rm.connecting_peer')
-        : curStatus === 'no-mic' ? t('rm.s_nomic')
         : t('rm.alone');
       try { retryBtn.hidden = curStatus !== 'dead'; } catch { /* ignore */ }
+      try { micRetryBtn.hidden = !micErr; } catch { /* ignore */ }
     };
 
     const tile = (p) => {
@@ -541,7 +564,7 @@ export async function render(host, { params }) {
         h('div', { class: 'row gap wrap' }, linkBtn, leaveBtnTop)),
       stage,
       statusLine,
-      h('div', { class: 'row gap', style: 'justify-content:center' }, retryBtn),
+      h('div', { class: 'row gap', style: 'justify-content:center' }, retryBtn, micRetryBtn),
       h('div', { class: 'room-tabs', role: 'tablist' }, tabChat, tabPeople),
       chatPanel,
       peoplePanel,
@@ -560,9 +583,16 @@ export async function render(host, { params }) {
 
     // الاتصال المباشر مش ممكن على الشبكة دي: رسالة صريحة، مش سطر صغير.
     let iceShown = false;
-    const showIceFail = () => {
+    const showIceFail = (detail) => {
       if (iceShown) return; iceShown = true;
-      try { root.insertBefore(iceFailNotice(), root.firstChild); } catch { /* ignore */ }
+      const reason = (detail && detail.reason) || 'no-path';
+      try {
+        root.insertBefore(iceFailNotice(reason, () => {
+          iceShown = false; curStatus = 'reconnecting'; retryN = 1;
+          try { active && active.retryNow(); } catch { /* ignore */ }
+          paintStatus();
+        }), root.firstChild);
+      } catch { /* ignore */ }
       curStatus = 'ice-fail'; paintStatus();
     };
 
@@ -575,10 +605,15 @@ export async function render(host, { params }) {
         roomKey,
         onPeers: (list) => { lastPeers = list; drawStage(); },
         onStatus: (s, detail) => {
-          if (s === 'no-mic') { noMic = true; myMuted = true; mutedMap.set(me.id, true); setMicUi(); }
+          // حالات الميكروفون بقت مفصّلة: رفض، مفيش جهاز، مشغول، أو الرابط مش https.
+          if (s === 'no-mic' || s.indexOf('mic-') === 0) {
+            if (s === 'mic-ok') { micErr = false; micState = ''; noMic = false; myMuted = false; mutedMap.set(me.id, false); setMicUi(); paintStatus(); return; }
+            micErr = true; micState = s; noMic = true; myMuted = true; mutedMap.set(me.id, true); setMicUi();
+            paintStatus(); return;
+          }
           if (s === 'ice-fail') showIceFail(detail);
+          if (s === 'reconnecting') retryN = typeof detail === 'number' ? detail : retryN + 1;
           if (s !== 'peer-ok' && s !== 'ice-fail') curStatus = s;
-          if (s === 'ice-fail') curStatus = 'ice-fail';
           paintStatus();
           // «رجعنا» بتفضل ٤ ثواني وبعدها الحالة العادية.
           if (s === 'back') setTimeout(() => { if (curStatus === 'back') { curStatus = 'online'; paintStatus(); } }, 4000);
@@ -611,6 +646,8 @@ export async function render(host, { params }) {
         },
       });
       active = ctrl;
+      // مقبض للتشخيص والقياس (window.__roomCtrl.stats())، زي window.__rtcDebug بالظبط.
+      try { window.__roomCtrl = ctrl; } catch { /* ignore */ }
     } catch (e) { statusLine.textContent = t('rm.open_fail', { m: ((e && e.message) || '').slice(0, 60) }); return; }
 
     // الصوت بتاعي كمان بيتحلّل، عشان دايرتي تتحرك لما أتكلم.

@@ -2117,5 +2117,15 @@ export default {
   "look.theme_h": "Document look",
   "look.eye_h": "Eye comfort",
   "app.boot_fail": "The app couldn't open. Try again.",
-  "app.boot_retry": "Try again"
+  "app.boot_retry": "Try again",
+  "rm.s_mic_denied": "The browser blocked the microphone. Press \"Try the microphone\" and choose Allow, or open the site settings in your browser and allow the microphone. You can stay in the room and listen.",
+  "rm.s_mic_missing": "No microphone on this device. Plug in a headset with a mic, or try another device. You can listen only.",
+  "rm.s_mic_busy": "The microphone is busy in another app (a call or a recording). Close that app and press \"Try the microphone\".",
+  "rm.s_mic_https": "The browser only allows the microphone on a secure (https) page. You can listen only.",
+  "rm.mic_retry": "Try the microphone",
+  "rm.reconnecting_n": "The connection dropped, reconnecting… (attempt {n})",
+  "rm.ice_nocand": "Your device can't find any way out of this network. Try another Wi-Fi, turn off any VPN, or switch networks. Chat and the shared document still work.",
+  "rm.ice_nopath": "The two sides can't find a shared route for audio. This happens on locked-down work or mobile networks. Try another network; if it keeps failing, the call needs a relay server (TURN).",
+  "rm.ice_retry": "Try the connection again",
+  "rm.only_listening": "(you're listening only)"
 };

@@ -2121,5 +2121,15 @@ export default {
   "look.theme_h": "Dokument-Look",
   "look.eye_h": "Augenkomfort",
   "app.boot_fail": "Die App konnte nicht öffnen. Versuch es noch mal.",
-  "app.boot_retry": "Erneut versuchen"
+  "app.boot_retry": "Erneut versuchen",
+  "rm.s_mic_denied": "Der Browser hat das Mikrofon blockiert. Tippe auf „Mikrofon erneut versuchen“ und wähle Zulassen, oder erlaube das Mikrofon in den Website-Einstellungen. Du kannst im Raum bleiben und zuhören.",
+  "rm.s_mic_missing": "Auf diesem Gerät gibt es kein Mikrofon. Schließe ein Headset mit Mikrofon an oder nimm ein anderes Gerät. Du kannst nur zuhören.",
+  "rm.s_mic_busy": "Das Mikrofon wird von einer anderen App benutzt (Anruf oder Aufnahme). Schließe die App und tippe auf „Mikrofon erneut versuchen“.",
+  "rm.s_mic_https": "Der Browser erlaubt das Mikrofon nur auf einer sicheren (https) Seite. Du kannst nur zuhören.",
+  "rm.mic_retry": "Mikrofon erneut versuchen",
+  "rm.reconnecting_n": "Die Verbindung ist abgebrochen, neuer Versuch… ({n})",
+  "rm.ice_nocand": "Dein Gerät findet aus diesem Netz keinen Weg nach draußen. Versuche ein anderes WLAN, schalte ein VPN aus oder wechsle das Netz. Chat und Dokument funktionieren weiter.",
+  "rm.ice_nopath": "Beide Seiten finden keinen gemeinsamen Weg für den Ton. Das passiert in gesperrten Firmen- oder Mobilfunknetzen. Versuche ein anderes Netz; bleibt es dabei, braucht der Anruf einen Relay-Server (TURN).",
+  "rm.ice_retry": "Verbindung erneut versuchen",
+  "rm.only_listening": "(du hörst nur zu)"
 };

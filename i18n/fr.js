@@ -2121,5 +2121,15 @@ export default {
   "look.theme_h": "Aspect du document",
   "look.eye_h": "Confort visuel",
   "app.boot_fail": "L'application n'a pas pu s'ouvrir. Réessaie.",
-  "app.boot_retry": "Réessayer"
+  "app.boot_retry": "Réessayer",
+  "rm.s_mic_denied": "Le navigateur a bloqué le micro. Appuyez sur « Réessayer le micro » et choisissez Autoriser, ou autorisez le micro dans les réglages du site. Vous pouvez rester dans la salle et écouter.",
+  "rm.s_mic_missing": "Aucun micro sur cet appareil. Branchez un casque avec micro ou essayez un autre appareil. Vous pouvez seulement écouter.",
+  "rm.s_mic_busy": "Le micro est utilisé par une autre application (appel ou enregistrement). Fermez-la et appuyez sur « Réessayer le micro ».",
+  "rm.s_mic_https": "Le navigateur n'autorise le micro que sur une page sécurisée (https). Vous pouvez seulement écouter.",
+  "rm.mic_retry": "Réessayer le micro",
+  "rm.reconnecting_n": "La connexion a coupé, nouvelle tentative… ({n})",
+  "rm.ice_nocand": "Votre appareil ne trouve aucune sortie sur ce réseau. Essayez un autre Wi-Fi, coupez tout VPN ou changez de réseau. Le chat et le document partagé fonctionnent toujours.",
+  "rm.ice_nopath": "Les deux côtés ne trouvent pas de chemin commun pour le son. Cela arrive sur les réseaux d'entreprise ou mobiles verrouillés. Essayez un autre réseau ; si ça persiste, l'appel a besoin d'un serveur relais (TURN).",
+  "rm.ice_retry": "Réessayer la connexion",
+  "rm.only_listening": "(vous écoutez seulement)"
 };

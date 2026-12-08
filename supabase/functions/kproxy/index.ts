@@ -153,6 +153,27 @@ Deno.serve(async (req) => {
     if (await limited(ip, 'all', 90)) return bad(429, 'slow down', H);
     let out: { r: Response; buf: Uint8Array }; let ct = 'application/json'; let cache = 'public, max-age=3600';
     switch (kind) {
+      case 'ice': {
+        // TURN: المفتاح في إعدادات الوركر (TURN_SECRET) ومش بيوصل للمتصفح.
+        // لو مش متظبّط بنرجّع STUN بس، والتطبيق بيكمّل شغال بدل ما يفشل.
+        // coturn REST: username = <expiry>:<label>، password = base64(HMAC-SHA1(secret, username)).
+        const secret = Deno.env.get('TURN_SECRET') ?? '';
+        const host = Deno.env.get('TURN_HOST') ?? '';
+        const stun = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:global.stun.twilio.com:3478' }];
+        const ttl = 3600;
+        const servers: unknown[] = [...stun];
+        if (secret && host) {
+          const exp = Math.floor(Date.now() / 1000) + ttl;
+          const user = exp + ':kalima';
+          const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+          const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(user)));
+          let bin = ''; for (const b of sig) bin += String.fromCharCode(b);
+          const cred = btoa(bin);
+          const port = Deno.env.get('TURN_PORT') ?? '443';
+          servers.push({ urls: ['turn:' + host + ':' + port + '?transport=udp', 'turn:' + host + ':' + port + '?transport=tcp', 'turns:' + host + ':' + port + '?transport=tcp'], username: user, credential: cred });
+        }
+        return new Response(JSON.stringify({ iceServers: servers, turn: servers.length > stun.length, ttl }), { status: 200, headers: { ...H, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' } });
+      }
       case 'dict': { const w = q(u, 'q', 60); if (!WORD.test(w)) throw new Error('bad q'); out = await up('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(w)); break; }
       case 'wikt': { const w = q(u, 'q', 80); if (!WORD.test(w)) throw new Error('bad q'); out = await up('https://en.wiktionary.org/api/rest_v1/page/definition/' + encodeURIComponent(w.replace(/ /g, '_'))); break; }
       case 'muse': {
