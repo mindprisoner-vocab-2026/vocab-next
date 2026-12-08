@@ -17,7 +17,7 @@ export const DEFAULT_SETTINGS = {
   reviewSchedules: [], notifications: false, wotd: { on: false, time: '09:00' }, dailyGoalWords: 5, dayOff: null,
   docTheme: 'default', eye: { dim: 0, warm: 0, paper: false, lh: 'normal', tx: 0 }, meaningLang: 'ui',
   // العالم: كل لغة ليها إعداداتها لوحدها. 'ar' | 'en' | 'de'
-  world: 'ar', accentDe: 'de-DE', docThemeDe: 'default', meaningLangDe: 'ui', worldThemeDe: '', // 'ui' = لغة المعاني تتبع لغة الواجهة، 'ar' = عربي دائمًا
+  world: 'ar', accentDe: 'de-DE', docThemeDe: 'default', meaningLangDe: 'ui', worldThemeDe: '', accentFr: 'fr-FR', docThemeFr: 'default', meaningLangFr: 'ui', worldThemeFr: '', // 'ui' = لغة المعاني تتبع لغة الواجهة، 'ar' = عربي دائمًا
 };
 let settingsCache = null;
 export async function getSettings() {
@@ -34,9 +34,10 @@ export async function saveSettings(patch) {
   settingsCache = s; if (patch.accent) setAccent(patch.accent); if (patch.accentDe) setAccentDe(patch.accentDe); await dbPut('kv', { key: 'settings', value: s }); try { SC && SC.postMessage('settings'); } catch { /* ignore */ } notifyChange(); return s;
 }
 // إعدادات العالم الحالي: الألماني ليه مفاتيحه، والباقي زي ما هو.
-export const worldOf = (s) => (s && s.world === 'de' ? 'de' : (s && s.world) || 'ar');
+export const worldOf = (s) => (s && (s.world === 'de' || s.world === 'fr') ? s.world : (s && s.world) || 'ar');
 export function worldSettings(s) {
   if (worldOf(s) === 'de') return { world: 'de', accent: s.accentDe || 'de-DE', docTheme: s.docThemeDe || 'default', meaningLang: s.meaningLangDe || 'ui', worldTheme: s.worldThemeDe || '' };
+  if (worldOf(s) === 'fr') return { world: 'fr', accent: s.accentFr || 'fr-FR', docTheme: s.docThemeFr || 'default', meaningLang: s.meaningLangFr || 'ui', worldTheme: s.worldThemeFr || '' };
   return { world: worldOf(s), accent: s.accent, docTheme: s.docTheme, meaningLang: s.meaningLang, worldTheme: s.worldTheme || '' };
 }
 export const kvGet = async (key) => (await dbGet('kv', key))?.value;
