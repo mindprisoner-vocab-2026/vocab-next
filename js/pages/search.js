@@ -5,7 +5,8 @@ import { OfflineError, NotFoundError } from '../../services/network.js';
 import { renderWordCard } from '../../components/wordCard.js';
 import { searchForm } from './home.js';
 import { parseTerms } from '../utils.js';
-import { kvGet, kvSet } from '../store.js';
+import { kvGet, kvSet, getSettings, worldSettings } from '../store.js';
+import { deLookup } from '../../services/dePivot.js';
 import { openAddToList } from '../../components/addToList.js';
 import { lemmaCandidates } from '../../services/lemma.js';
 import { isArabic, translateToEnglish } from '../../services/translationService.js';
@@ -87,6 +88,20 @@ export async function render(host, { arg }) {
     const slot = slots[i]; clear(slot);
     const label = h('span', {}, terms.length > 1 ? tr('search.looking', { w: t }) : tr('search.looking_generic'));
     slot.append(h('div', { class: 'loading', role: 'status', 'aria-live': 'polite' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), label));
+    // الألماني: مسار خاص قبل قاموس الإنجليزي.
+    try {
+      const st = await getSettings();
+      if (worldSettings(st).world === 'de' && !isArabic(t)) {
+        const hit = await deSearch(t);
+        if (hit) {
+          const entry = { term: t, phonetic: '', audio: {}, meanings: [{ pos: '', def_en: hit.en || '', short_ar: hit.ar || '', arSrc: 'dict', common: true }] };
+          const card = renderWordCard(entry, {});
+          slot.replaceWith(card); slots[i] = card; clearTimeout(t1); clearTimeout(t2); return;
+        }
+        const nf = h('div', { class: 'card' }, h('strong', {}, tr('search.de_nf')), h('p', { class: 'muted small' }, tr('search.de_nf_hint')));
+        slot.replaceWith(nf); slots[i] = nf; clearTimeout(t1); clearTimeout(t2); return;
+      }
+    } catch { /* لو حصل خطأ نكمل المسار الإنجليزي العادي */ }
     const t1 = setTimeout(() => (label.textContent = tr('search.fetching')), 1500);
     const t2 = setTimeout(() => (label.textContent = tr('search.slow')), 6000);
     try {
