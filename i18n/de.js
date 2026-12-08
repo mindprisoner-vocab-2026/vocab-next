@@ -1759,6 +1759,7 @@ export default {
   "cm.room_copy": "Raumlink kopieren",
   "cm.room_copied": "Raumlink kopiert. Schick ihn deinem Freund.",
   "cm.room_note": "Der Link ist der Schlüssel zum Raum: Wer ihn hat, kann beitreten. Schick ihn niemandem, der nicht zuhören soll.",
+  "cm.link_failed": "Der Link funktioniert nicht oder ist abgelaufen.",
   "as.toomany_asks": "Du hast heute viel gefragt. Versuch es morgen wieder.",
   "as.toomany_answers": "Du hast in kurzer Zeit viel geantwortet. Warte kurz.",
   "as.offline": "Kein Internet.",
@@ -1985,6 +1986,8 @@ export default {
   "st.ds_state_off": "🚫 {k}: aus",
 
   "st.ds_state_on": "✓ {k}: an",
+  "st.busy_label": "Übersetzer ausgelastet:",
+  "st.busy_note": "kein Text, nichts, was dich identifiziert",
 
   "upd.new": "Eine neue Version ist da",
   "upd.btn": "Aktualisieren",
@@ -2063,6 +2066,8 @@ export default {
   "wr.ask_fail": "Fragen sind gerade nicht verfügbar: ",
   "wr.mic": "Sprechen",
   "wr.no_mic": "Aufnahme wird in diesem Browser nicht unterstützt",
+  "wr.fixed_so_far": "Behobene Fehler",
+  "wr.partial": "Das Modell hat nur einen Teil des Satzes korrigiert. Diese Wörter brauchen noch eine Korrektur: ",
   "scan.near": "Ähnlich wie „{w}“",
   "scan.hard_picked": "Du hast {n} schwere Wörter gewählt – entferne die, die du kennst, und tippe auf „Zur Liste hinzufügen“.",
   "scan.hard_none": "In diesem Text gibt es keine schweren Wörter.",
