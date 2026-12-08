@@ -48,7 +48,7 @@ const LT_LANG = { en: 'en-US', de: 'de-DE', fr: 'fr', ar: 'ar' };
 async function languageTool(text, lang = 'en') {
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 9000);
   try {
-    const r = await fetch(kUrl('lt'), { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ language: LT_LANG[lang] || 'en-US', text }) });
+    const r = await fetch(kUrl('lt'), { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ language: LT_LANG[lang] || 'en-US', level: 'picky', text }) });
     if (!r.ok) throw new Error('http ' + r.status); const j = await r.json();
     // LanguageTool sends every replacement for the exact span. Some are odd splits of the same fix
     // ('ap played' for 'applayed'), so prefer a candidate whose word count matches the original.
