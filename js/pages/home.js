@@ -21,7 +21,7 @@ function voiceButton(input, submit) {
   let pick = 0; let lang = pairs[0][0];
   const note = h('div', { class: 'voice-note muted small', role: 'status', 'aria-live': 'polite' });
   const mic = h('button', { class: 'btn big mic-btn', type: 'button', 'aria-label': tr('home.1') }, icon('mic'));
-  const tog = h('button', { class: 'btn big lang-toggle', type: 'button' }, '');
+  const tog = h('button', { class: 'btn big lang-toggle', type: 'button', style: 'white-space:nowrap;font-size:.85rem;padding-inline:10px' }, '');
   const paintLang = () => { const a = pairs[pick]; const b = pairs[(pick + 1) % 2]; lang = a[0]; tog.textContent = a[1] + ' · ' + b[1]; };
   const stop = () => { clearTimeout(timer); try { rec?.stop(); } catch { /* already stopped */ } rec = null; mic.classList.remove('listening'); mic.textContent = 'Mic'; };
   paintLang();
