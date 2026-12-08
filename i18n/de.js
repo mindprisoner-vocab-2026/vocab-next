@@ -2115,5 +2115,11 @@ export default {
   "fm.grammar": "Grammatik",
   "st.font_title": "Schrift für Überschriften",
   "st.font_lead": "Diese Schrift gilt nur für Überschriften und das Wort. Erklärungen und Beispiele behalten ihre Leseschrift.",
-  "st.font_reset": "Zurück zum Standard"
-}
+  "st.font_reset": "Zurück zum Standard",
+  "look.btn": "Text-Look",
+  "look.title": "Text-Look",
+  "look.theme_h": "Dokument-Look",
+  "look.eye_h": "Augenkomfort",
+  "app.boot_fail": "Die App konnte nicht öffnen. Versuch es noch mal.",
+  "app.boot_retry": "Erneut versuchen"
+};
