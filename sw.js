@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-08052100';
+const VERSION = 'next-08052400';
 const SHELL = ['./', './index.html', './js/i18n.js', './i18n/ar.js', './i18n/en.js', './i18n/de.js', './i18n/fr.js', './manifest.webmanifest', './css/styles.css', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './js/app.js', './js/navBadge.js', './js/boot-mode.js', './js/hard-refresh.js', './js/lang-scroll.js', './js/dom.js', './js/utils.js', './js/db.js', './js/store.js', './js/quizEngine.js',
   './js/pages/home.js', './js/pages/search.js', './js/pages/lists.js', './js/pages/scan.js', './js/pages/scan/readAloudMatch.js', './js/pages/scan/wordInfo.js', './js/pages/scan/wordPopover.js', './js/pages/scan/wordSheet.js', './js/pages/scan/tokensInto.js', './js/pages/quiz.js', './js/pages/review.js', './js/pages/room.js', './js/docThemes.js', './components/docThemePicker.js', './components/eyeComfort.js', './js/pages/listen.js', './js/pages/progress.js', './js/pages/settings.js',
@@ -64,9 +64,10 @@ self.addEventListener('message', (e) => {
   }
   if (d.type === 'ITEM_HAVE' && Array.isArray(d.files)) {
     e.waitUntil((async () => {
-      const c = await caches.open(itemCache(d.id)); const have = [];
-      for (const f of d.files) { try { if (await c.match('./' + relOf(f))) have.push(relOf(f)); } catch { /* ignore */ } }
-      if (port) port.postMessage({ type: 'ITEM_HAVE', id: d.id, have });
+      const c = await caches.open(itemCache(d.id)); const have = []; let bytes = 0;
+      // الحجم الحقيقي من الكاش نفسه، مش من المانيفست
+      for (const f of d.files) { try { const hit = await c.match('./' + relOf(f)); if (hit) { have.push(relOf(f)); bytes += (await hit.clone().arrayBuffer()).byteLength; } } catch { /* ignore */ } }
+      if (port) port.postMessage({ type: 'ITEM_HAVE', id: d.id, have, bytes });
     })()); return;
   }
   if (d.type === 'CLEAR_ITEM' && Array.isArray(d.files)) {
