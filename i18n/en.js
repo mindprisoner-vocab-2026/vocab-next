@@ -595,6 +595,7 @@ export default {
   "of.kb": "KB",
   "of.dl_sel": "Download selected",
   "of.selected": "Selected: {b}",
+  "of.none": "Nothing selected",
   "pwa.title": "Install the app",
   "pwa.lead": "Keep Kalima on your home screen and open it like any app, without hunting for the link.",
   "pwa.install": "Install on home screen",
