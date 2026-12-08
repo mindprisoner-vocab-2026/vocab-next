@@ -23,7 +23,9 @@ export function wasAsked() { return selection() !== null; }
 export function wantsItem(id) { const s = selection(); return !!(s && s[id]); }
 export function wantsOffline() { const s = selection(); return !!(s && Object.values(s).some(Boolean)); }
 export const fmtBytes = (b) => {
-  const ar = (n) => Number(n).toLocaleString(getLang() === 'de' ? 'de-DE' : getLang() === 'en' ? 'en-US' : getLang() === 'fr' ? 'fr-FR' : 'ar-EG');
+  // الفاصلة العشرية العربية (٫) بتبان كأنها مش موجودة على الشاشات الصغيرة — «٢٫٥» بيتقري «٢٥».
+  // بنستخدم نقطة واضحة مع الأرقام العربية عشان الرقم ما يتلخبطش.
+  const ar = (n) => Number(n).toLocaleString(getLang() === 'de' ? 'de-DE' : getLang() === 'en' ? 'en-US' : getLang() === 'fr' ? 'fr-FR' : 'ar-EG').replace('٫', '.');
   if (!b) return ar(0);
   if (b >= 1048576) return ar(Math.round((b / 1048576) * 10) / 10) + ' ' + t('of.mb');
   return ar(Math.max(1, Math.round(b / 1024))) + ' ' + t('of.kb');
