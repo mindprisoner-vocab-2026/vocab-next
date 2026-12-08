@@ -6,7 +6,7 @@ import { renderWordCard } from '../../components/wordCard.js';
 import { searchForm } from './home.js';
 import { parseTerms } from '../utils.js';
 import { kvGet, kvSet, getSettings, worldSettings } from '../store.js';
-import { deLookup } from '../../services/dePivot.js';
+import { deLookup, frLookup } from '../../services/dePivot.js';
 import { deDict, deLemma } from './scan/wordInfo.js';
 import { openAddToList } from '../../components/addToList.js';
 import { lemmaCandidates } from '../../services/lemma.js';
@@ -76,6 +76,22 @@ function longBox(initial, autoRun) {
   return wrap;
 }
 
+
+// عالم الفرنسي: قاموس fr على الجهاز الأول، وبعدها fr→ar أونلاين. نفس فكرة الألماني بالحرف.
+let frMap = null;
+async function frDict() {
+  try { if (localStorage.getItem('kalima-offline-consent') !== 'yes') return null; } catch { return null; }
+  if (frMap) return frMap;
+  try { const r = await fetch('data/packs/core-fr.json', { cache: 'force-cache' }); if (!r || !r.ok) return null; const d = await r.json(); frMap = new Map(); for (const e of (d && d.words) || []) if (e && e.ar) frMap.set(String(e.w).toLowerCase(), { ar: e.ar }); return frMap; } catch { return null; }
+}
+async function frSearch(term) {
+  const w = String(term || '').trim().toLowerCase();
+  if (!w) return null;
+  try { const dict = await frDict(); if (dict) { const hit = dict.get(w); if (hit && hit.ar) return { ar: hit.ar, en: '', src: 'offline' }; } } catch { /* نجرب الأونلاين */ }
+  try { const r = await frLookup(w); if (r && (r.ar || r.en)) return { ar: r.ar || '', en: r.en || '', src: 'online' }; } catch { /* أوفلاين أو البروكسي وقع */ }
+  return null;
+}
+
 export async function render(host, { arg }) {
   const raw = decodeURIComponent(arg || '').trim();
   const terms = parseTerms(raw);
@@ -106,14 +122,15 @@ export async function render(host, { arg }) {
     // الألماني: مسار خاص قبل قاموس الإنجليزي.
     try {
       const st = await getSettings();
-      if (worldSettings(st).world === 'de' && !isArabic(t)) {
-        const hit = await deSearch(t);
+      const wd = worldSettings(st).world;
+      if ((wd === 'de' || wd === 'fr') && !isArabic(t)) {
+        const hit = wd === 'de' ? await deSearch(t) : await frSearch(t);
         if (hit) {
           const entry = { term: t, phonetic: '', audio: {}, meanings: [{ pos: '', def_en: hit.en || '', short_ar: hit.ar || '', arSrc: 'dict', common: true }] };
           const card = renderWordCard(entry, {});
           slot.replaceWith(card); slots[i] = card; clearTimeout(t1); clearTimeout(t2); return;
         }
-        const nf = h('div', { class: 'card' }, h('strong', {}, tr('search.de_nf')), h('p', { class: 'muted small' }, tr('search.de_nf_hint')));
+        const nf = h('div', { class: 'card' }, h('strong', {}, tr(wd === 'de' ? 'search.de_nf' : 'search.fr_nf')), h('p', { class: 'muted small' }, tr(wd === 'de' ? 'search.de_nf_hint' : 'search.fr_nf_hint')));
         slot.replaceWith(nf); slots[i] = nf; clearTimeout(t1); clearTimeout(t2); return;
       }
     } catch { /* لو حصل خطأ نكمل المسار الإنجليزي العادي */ }
