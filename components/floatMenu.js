@@ -58,37 +58,12 @@ export async function mountFloatMenu() {
   };
   const key = () => 'kalima-float:' + world;
   const save = () => { try { localStorage.setItem(key(), JSON.stringify({ side, top })); } catch { /* ignore */ } };
-  // الافتراضي بيتحدد حسب الصفحة: كارت الكلمة ٤٥٪ (بعيد عن پيلات اللهجة و«قولها»)،
-  // الرئيسية والبحث والقاموس ٦٢٪ (فوق زرار البحث)، وأي صفحة تانية ٤٥٪.
-  const defaultPct = () => {
-    const seg = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
-    return (seg === '' || seg === 'home' || seg === 'search' || seg === 'dictionary') ? 0.62 : 0.45;
-  };
   const saved = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch { return null; } };
-  // الافتراضي ما يقعدش فوق أي عنصر تفاعلي (زرار/پيل/حقل): بنقيس اللي تحت الزرار فعلًا وبنزحلقه لأقرب فراغ.
-  const freeAt = (t) => {
-    btn.style.pointerEvents = 'none';
-    const x0 = innerWidth - SIZE - EDGE;
-    const xs = [x0 + 5, x0 + SIZE / 2, x0 + SIZE - 5];
-    const ys = [t + 5, t + SIZE / 2, t + SIZE - 5];
-    let ok = true;
-    for (const x of xs) { for (const y of ys) { const els = document.elementsFromPoint(x, y) || []; for (const el of els) { const it = el.closest && el.closest('button,a,input,select,textarea,[role="button"],summary'); if (it && it.id !== 'kf-btn') { ok = false; break; } } if (!ok) break; } if (!ok) break; }
-    btn.style.pointerEvents = '';
-    return ok;
-  };
-  const avoid = (want) => {
-    if (freeAt(want)) return want;
-    for (let t = want; t <= maxTop(); t += 8) if (freeAt(t)) return t;
-    for (let t = want; t >= VGAP; t -= 8) if (freeAt(t)) return t;
-    return want;
-  };
-  const applyDefault = () => { side = 'r'; top = avoid(Math.round(innerHeight * defaultPct())); place(true); };
   const restore = () => {
     const v = saved();
-    if (v && (v.side === 'l' || v.side === 'r') && typeof v.top === 'number') { side = v.side; top = v.top; place(false); } // المكان المحفوظ للمستخدم بيغلب الافتراضي
-    else applyDefault();
+    if (v && (v.side === 'l' || v.side === 'r') && typeof v.top === 'number') { side = v.side; top = v.top; place(false); return; } // المكان المحفوظ للمستخدم بيغلب الافتراضي
+    side = 'r'; top = Math.round(innerHeight - tabsH() - SIZE - 90); place(false); // الافتراضي: الركن تحت يمين، ~٩٠px فوق شريط التنقل
   };
-  window.addEventListener('hashchange', () => { if (!saved()) { applyDefault(); setTimeout(() => { if (!saved()) applyDefault(); }, 900); } });
 
   // سحب بالإصبع: الفرق بين السحب والضغط ٨px.
   let drag = null;
