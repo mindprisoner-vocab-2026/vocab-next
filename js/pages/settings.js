@@ -13,6 +13,42 @@ import { WHATS_NEW } from '../../services/features.js';
 import { saverState, setSaver, blockedToday, refreshSaver, KINDS } from '../../services/dataSaver.js';
 import { notifSupport, notifSettings, syncPrefs } from '../../services/notifyCenter.js';
 import { pushSupported, pushEnabled, enablePush, disablePush } from '../../services/push.js';
+import { canPrompt, isStandalone, isIos, promptInstall, onInstallState } from '../pwa.js';
+
+
+// تثبيت التطبيق على الشاشة الرئيسية: زرار على أندرويد كروم، وتعليمات على الآيفون.
+function installCard() {
+  const box = h('section', { class: 'card', id: 'install-card' }, h('h2', {}, [icon('download'), t('pwa.title')]));
+  const body = h('div', {});
+  const paint = () => {
+    clear(body);
+    if (isStandalone()) { body.append(h('p', { class: 'muted small' }, t('pwa.done'))); return; }
+    if (canPrompt()) {
+      body.append(h('p', { class: 'muted small' }, t('pwa.lead')),
+        h('button', { class: 'btn primary', type: 'button', onclick: async () => { const r = await promptInstall(); if (r === 'accepted') toast(t('pwa.installing'), 'success'); paint(); } }, t('pwa.install')));
+      return;
+    }
+    if (isIos()) {
+      body.append(h('p', { class: 'muted small' }, t('pwa.ios_lead')),
+        h('button', { class: 'btn', type: 'button', onclick: openIosSheet }, t('pwa.ios_btn')));
+      return;
+    }
+    body.append(h('p', { class: 'muted small' }, t('pwa.hint')));
+  };
+  box.append(body);
+  paint(); onInstallState(paint);
+  return box;
+}
+
+async function openIosSheet() {
+  const { openModal } = await import('../../components/modal.js');
+  const step = (n, txt) => h('div', { class: 'row gap', style: 'align-items:flex-start;margin:.6rem 0' },
+    h('span', { style: 'flex:none;width:1.7rem;height:1.7rem;border-radius:99px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700' }, arNum(n)),
+    h('span', {}, txt));
+  const body = h('div', {}, h('p', { class: 'muted small' }, t('pwa.ios_note')),
+    step(1, t('pwa.ios_1')), step(2, t('pwa.ios_2')), step(3, t('pwa.ios_3')));
+  const m = openModal({ title: t('pwa.ios_title'), body, actions: [h('button', { class: 'btn primary', onclick: () => m.close() }, t('pwa.close'))] });
+}
 
 // A backup nobody takes is the same as no backup, so the page always says when the last one was.
 let lastAt = null;
@@ -285,6 +321,7 @@ export async function render(host) {
     meaningLangCard(s),
     buildLine(),
     offlineCard(),
+    installCard(),
     h('section', { class: 'card' }, h('h2', {}, t('st.legal')), h('p', { class: 'small' }, h('a', { href: './privacy.html', target: '_blank', rel: 'noopener' }, t('st.privacy')), ' · ', h('a', { href: './terms.html', target: '_blank', rel: 'noopener' }, t('st.terms')), h('span', { class: 'muted' }, ' (عربي · English · Deutsch · Français)'))),
     h('section', { class: 'card' }, h('h2', {}, t('st.danger')), h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog(t('st.wipe_title'), t('st.wipe_body'), t('st.wipe_btn'), true)) { await resetAll(); toast(t('st.wiped')); } } }, [icon('trash'), t('st.wipe_all_btn')])));
 }
