@@ -608,6 +608,7 @@ export default {
   "pwa.ios_2": "Tap the Share button in the Safari bar at the bottom.",
   "pwa.ios_3": "Choose \"Add to Home Screen\", then \"Add\".",
   "pwa.hint": "This browser cannot install from a button. Open the site in Chrome on Android or Safari on iPhone.",
+  "pwa.android_lead": "Open the browser menu (⋮) and choose \"Install app\" or \"Add to Home screen\".",
   "pwa.close": "Done",
   "of.clear": "Clear",
   "of.not_dl": "Not downloaded",
