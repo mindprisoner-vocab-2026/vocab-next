@@ -1041,6 +1041,8 @@ export default {
   "search.long_retry": "جرب تاني",
   "search.de_nf": "مفيش نتيجة للكلمة دي",
   "search.de_nf_hint": "جرّب تكتبها بالإنجليزي، أو راجع الحروف.",
+  "search.fr_nf": "مفيش نتيجة للكلمة دي",
+  "search.fr_nf_hint": "جرّب تكتبها بالإنجليزي، أو راجع الحروف.",
   'st.busy_label': "مرات إن المترجم كان مشغول:",
   'st.busy_note': "رقم على الجهاز ده بس",
   'search.long_fail_other': "معرفتش أترجم النص ده. جرب تاني.",
