@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معاينة خطوط العوالم</title>
+<style>
+@font-face{font-family:'KFraktur';src:url('../fonts/theme/unifrakturmaguntia-UnifrakturMaguntia-Book.ttf') format('truetype');font-display:block}
+@font-face{font-family:'KScript';src:url('../fonts/theme/parisienne-Parisienne-Regular.ttf') format('truetype');font-display:block}
+@font-face{font-family:'KRuqaa';src:url('../fonts/theme/arefruqaa-ArefRuqaa-Regular.ttf') format('truetype');font-display:block}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#e9e6f1;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;padding:28px;display:flex;gap:26px;align-items:flex-start}
+.col{width:390px}
+.cap{font-size:13px;color:#4a4458;margin-bottom:8px;text-align:center;line-height:1.5}
+.cap b{color:#2b2438}
+.frame{width:390px;height:844px;background:#f7f5fc;border:1px solid #d8d2e6;border-radius:10px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#fff;border-bottom:1px solid #ece7f5}
+.brand{font-size:15px;font-weight:700;color:#2b2438}
+.brand .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7c3aed;margin-inline-start:6px}
+.ic{width:18px;height:18px;border-radius:50%;border:1.5px solid #b9b2ca}
+.body{padding:18px 16px;display:flex;flex-direction:column;gap:14px;flex:1}
+.search{background:#fff;border:1px solid #e6e1f2;border-radius:12px;padding:11px 14px;color:#8a8399;font-size:13px}
+.card{background:#fff;border:1px solid #e6e1f2;border-radius:16px;padding:18px 16px;display:flex;flex-direction:column;gap:10px}
+.word{font-size:34px;line-height:1.35;color:#1f1b2e;text-align:center}
+.ph{text-align:center;font-size:13px;color:#6b6580;direction:ltr}
+.mean{font-size:15px;line-height:1.85;color:#1f1b2e}
+.mean .lbl{display:block;font-size:11px;color:#8a8399;margin-bottom:4px}
+.ex{font-size:13px;line-height:1.8;color:#4a4458;border-top:1px solid #f0ecf8;padding-top:10px}
+.ex .lbl{display:block;font-size:11px;color:#8a8399;margin-bottom:2px}
+.btns{display:flex;gap:8px;margin-top:2px}
+.btn{flex:1;text-align:center;padding:10px;border-radius:10px;font-size:13px;border:1px solid #ddd6ec;color:#3a3350;background:#fff}
+.btn.p{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.tabs{margin-top:auto;display:flex;justify-content:space-around;padding:10px 6px;border-top:1px solid #ece7f5;background:#fff;font-size:11px;color:#8a8399}
+.tabs b{color:#7c3aed;font-weight:600}
+.ft-arrow{font-family:'KFraktur',serif}
+</style>
+</head>
+<body>
+
+<div class="col">
+  <div class="cap"><b>العربية</b> · العناوين والحرف بخط عربي كلاسيكي (Aref Ruqaa)، الشرح والمثال بخط مقروء</div>
+  <div class="frame">
+    <div class="top"><div class="brand">كلمة<span class="dot"></span></div><div class="ic"></div></div>
+    <div class="body">
+      <div class="search">دوّر على كلمة أو جملة…</div>
+      <div class="card">
+        <div class="word" style="font-family:'KRuqaa',serif;font-size:40px">منزل</div>
+        <div class="ph">/manzil/</div>
+        <div class="mean"><span class="lbl">المعنى</span>مكان بيت أو مسكن، بيت من طابق أو أكتر بتسكنه أسرة.</div>
+        <div class="ex"><span class="lbl">مثال</span>رجعنا المنزل بعد ما خلصنا الشغل.</div>
+        <div class="btns"><div class="btn p">استمع</div><div class="btn">احفظها</div></div>
+      </div>
+    </div>
+    <div class="tabs"><span>الرئيسية</span><span><b>قوايمي</b></span><span>تدريب</span><span>سمع</span></div>
+  </div>
+</div>
+
+<div class="col">
+  <div class="cap"><b>Deutsch</b> · العناوين بخط قوطي (UnifrakturMaguntia)، الشرح والمثال بخط عادي مقروء</div>
+  <div class="frame" dir="ltr" lang="de">
+    <div class="top"><div class="brand">Wort<span class="dot"></span></div><div class="ic"></div></div>
+    <div class="body">
+      <div class="search">Wort oder Satz suchen…</div>
+      <div class="card">
+        <div class="word" style="font-family:'KFraktur',serif;font-size:38px">Haus</div>
+        <div class="ph">/haʊs/</div>
+        <div class="mean"><span class="lbl">Bedeutung</span>Gebäude, in dem Menschen wohnen.</div>
+        <div class="ex"><span class="lbl">Beispiel</span>Wir gehen nach Hause, wenn die Arbeit fertig ist.</div>
+        <div class="btns"><div class="btn p">Anhören</div><div class="btn">Merken</div></div>
+      </div>
+    </div>
+    <div class="tabs"><span><b>Start</b></span><span>Listen</span><span>Üben</span><span>Hören</span></div>
+  </div>
+</div>
+
+<div class="col">
+  <div class="cap"><b>Français</b> · العناوين بخط سكريبت (Parisienne)، الشرح والمثال بخط عادي مقروء</div>
+  <div class="frame" dir="ltr" lang="fr">
+    <div class="top"><div class="brand">Mot<span class="dot"></span></div><div class="ic"></div></div>
+    <div class="body">
+      <div class="search">Chercher un mot ou une phrase…</div>
+      <div class="card">
+        <div class="word" style="font-family:'KScript',cursive;font-size:44px">maison</div>
+        <div class="ph">/mɛ.zɔ̃/</div>
+        <div class="mean"><span class="lbl">Sens</span>Bâtiment où l'on habite.</div>
+        <div class="ex"><span class="lbl">Exemple</span>On rentre à la maison après le travail.</div>
+        <div class="btns"><div class="btn p">Écouter</div><div class="btn">Retenir</div></div>
+      </div>
+    </div>
+    <div class="tabs"><span><b>Accueil</b></span><span>Listes</span><span>Réviser</span><span>Écouter</span></div>
+  </div>
+</div>
+
+</body>
+</html>
