@@ -1493,3 +1493,9 @@ body.room-nonav .room-live{padding-bottom:calc(247px + env(safe-area-inset-botto
 .room-bar.compact .room-act:nth-child(2),.room-bar.compact .room-act:nth-child(3){display:none}
 .room-compose.has-more{padding-top:.1rem}
 .room-compose .room-more{align-self:flex-start;margin:0 0 .15rem}
+
+/* بانل «شكل النص»: العنوان يفضل ثابت فوق والمحتوى هو اللي بيسكرول */
+.modal-look{overflow:hidden;display:flex;flex-direction:column;padding:0}
+.modal-look .modal-head{padding:14px 16px 10px;background:var(--surface);border-bottom:1px solid var(--border);flex:0 0 auto}
+.modal-look .modal-body{overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 16px 6px;flex:1 1 auto;min-height:0}
+.modal-look .modal-actions{flex:0 0 auto;padding:10px 16px 16px;margin-top:0}
