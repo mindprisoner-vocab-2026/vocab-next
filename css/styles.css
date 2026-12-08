@@ -731,7 +731,7 @@ body.sheet-open{overflow:hidden}
 .room-card .btn.big.wide{justify-content:center}
 
 /* RTL bottom bar: home on the right, progress on the left */
-.tabs{direction:rtl}
+.tabs{direction:inherit}
 /* people rows: never squeeze the name column, keep the counts on one line */
 .k-row{align-items:center}
 .k-row .grow{flex:1 1 auto;min-width:0}
@@ -1440,7 +1440,7 @@ body.room-page main{padding-bottom:0!important}
 .upd-bar .upd-go:disabled{opacity:.6}
 .upd-bar .upd-later{border:1px solid rgba(90,67,0,.32);background:none;color:inherit;font:inherit;font-size:.78rem;font-weight:800;padding:4px 10px;border-radius:99px;cursor:pointer;min-height:30px;flex:none;opacity:.9}
 .upd-bar .upd-later:active{transform:scale(.96)}
-.upd-bar .upd-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upd-bar .upd-txt{flex:1 1 auto;min-width:9ch;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
 body.upd-on .topbar{top:var(--upd-h,40px)}
 body.upd-on .counter{top:calc(var(--topbar-h,56px) + var(--upd-h,40px))!important}
 body.upd-on .k-tabs{top:calc(var(--hdr-h,96px) + var(--upd-h,40px) + 4px)}
@@ -1482,3 +1482,14 @@ body.atom-lock .tabs { display: none; }
 .upd-bar .upd-head{flex:1 1 100%;display:flex;align-items:center;gap:8px;min-width:0}
 .upd-bar .upd-list{flex:1 1 100%;margin:3px 0 0;padding:0 16px 0 0;list-style:disc;font-size:.76rem;font-weight:600;line-height:1.4;opacity:.9}
 .upd-bar .upd-list li{margin:1px 0}
+
+/* خيارات الغرفة قيد التجربة (kalima:roomui) — مش شغالة غير لما حد يفعّلها */
+.room-compose{bottom:calc(148px + var(--kb,0px) + env(safe-area-inset-bottom))}
+.room-bar{bottom:calc(86px + var(--kb,0px) + env(safe-area-inset-bottom))}
+body.room-nonav .tabs{display:none}
+body.room-nonav .room-bar{bottom:calc(10px + var(--kb,0px) + env(safe-area-inset-bottom))}
+body.room-nonav .room-compose{bottom:calc(80px + var(--kb,0px) + env(safe-area-inset-bottom))}
+body.room-nonav .room-live{padding-bottom:calc(247px + env(safe-area-inset-bottom))}
+.room-bar.compact .room-act:nth-child(2),.room-bar.compact .room-act:nth-child(3){display:none}
+.room-compose.has-more{padding-top:.1rem}
+.room-compose .room-more{align-self:flex-start;margin:0 0 .15rem}
