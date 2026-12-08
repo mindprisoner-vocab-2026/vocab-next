@@ -35,14 +35,30 @@ export async function detectLang(term) {
   return 'en';
 }
 
-// مسحة تصليح: القيم المخزّنة الغلط (de/fr في عالم مش ألماني/فرنساوي) بترجع إنجليزي،
-// إلا اللي المستخدم اختاره بنفسه من الپيل.
+// مسحة تصليح: القيم المخزّنة الغلط من الباج القديم بترجع إنجليزي.
+// الباج كان بيحسب أي كلمة في core-fr إنها فرنساوي؛ فبنتعامل بس مع الكلمات اللي هي أصلًا
+// كلمات إنجليزي شائعة (في باك الإنجليزي). كلمة زي haus أو maison (ألماني/فرنساوي حقيقي)
+// بتفضل زي ما هي، وأي لغة المستخدم اختارها بإيده من الپيل عمرها ما بتتلمس.
+let enSet = null;
+async function enWords() {
+  if (enSet) return enSet;
+  try {
+    const r = await fetch('data/packs/core-2000.json', { cache: 'force-cache' });
+    const d = await r.json(); const arr = (d && d.words) || []; const s = new Set();
+    for (const e of arr) { const w = Array.isArray(e) ? e[0] : (e && (e.w || e.word)); if (w) s.add(String(w).toLowerCase()); }
+    enSet = s;
+  } catch { enSet = new Set(); }
+  return enSet;
+}
+
 export async function repairLangs() {
   const world = await worldNow();
   if (world === 'de' || world === 'fr') return 0;
+  const en = await enWords();
+  if (!en.size) return 0; // لو الباك مش متاح، ما نلمسش حاجة بدل ما نمسح اختيارات صح
   let n = 0;
   for (const [k, v] of Object.entries(allWL())) {
-    if ((v === 'de' || v === 'fr') && !isManualWL(k)) { setWL(k, 'en'); n++; }
+    if ((v === 'de' || v === 'fr') && !isManualWL(k) && en.has(k)) { setWL(k, 'en'); n++; }
   }
   return n;
 }
