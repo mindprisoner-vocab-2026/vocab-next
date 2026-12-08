@@ -19,7 +19,7 @@ body{padding-bottom:calc(84px + ${SIZE + 24}px)}
 body:not(.room-page) main{padding-bottom:calc(var(--fab-pad, ${SIZE + 180}px) + env(safe-area-inset-bottom))!important}
 .kf-ov{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);opacity:0;transition:opacity .18s ease}
 .kf-ov.on{opacity:1}
-.kf-sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;background:var(--card,#fff);color:inherit;border-radius:18px 18px 0 0;
+.kf-sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;background:var(--surface,#fff);color:var(--text,#161b26);border-radius:18px 18px 0 0;
 padding:6px 0 calc(10px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s ease;max-height:80vh;overflow:auto;
 box-shadow:0 -8px 24px rgba(0,0,0,.18)}
 .kf-sheet.on{transform:none}
