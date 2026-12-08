@@ -144,7 +144,7 @@ export async function render(host) {
     const f = file.files[0]; if (!f) return; h; msg.replaceChildren();
     try {
       const obj = JSON.parse(await f.text()); const info = validateBackup(obj);
-      const ok = await confirmDialog(t('st.restore_title'), t('st.restore_body', { w: arNum(info.words), l: arNum(info.lists), r: arNum(info.results) }), t('st.restore_btn'), true);
+      const ok = await confirmDialog(t('st.restore_title'), t('st.restore_body', { w: t('u.word', { n: info.words }), l: t('u.list', { n: info.lists }), r: arNum(info.results) }), t('st.restore_btn'), true);
       if (!ok) return; await importAll(obj); applyTheme(); msg.append(notice([icon('check'), t('st.restored')], 'success')); toast(t('st.restored'), 'success');
     } catch (e) { msg.append(notice(e.message?.startsWith('الملف ده') || e.message?.startsWith('نسخة احتياطية') ? e.message : t('st.bad_file'), 'error')); }
     file.value = '';
@@ -276,7 +276,7 @@ export async function render(host) {
     h('p', { class: 'muted small' }, t('st.world_note')));
 
   import('../../services/migrate.js').then(async (M) => { const sum = await M.readOldSummary().catch(() => null); if (!sum || !(sum.words || sum.lists)) return; mig.hidden = false;
-    mig.append(h('h2', {}, t('st.migrate_title')), h('p', { class: 'muted' }, t('st.migrate_body', { l: arNum(sum.lists), w: arNum(sum.words) })),
+    mig.append(h('h2', {}, t('st.migrate_title')), h('p', { class: 'muted' }, t('st.migrate_body', { l: t('u.list', { n: sum.lists }), w: t('u.word', { n: sum.words }) })),
       h('button', { class: 'btn primary', onclick: async (e) => { e.target.disabled = true; try { const n = await M.copyFromOld(); toast(n ? t('st.migrated') : t('st.nothing_to_move'), 'success'); } catch { toast(t('st.migrate_fail'), 'error'); } e.target.disabled = false; } }, t('st.migrate_btn'))); }).catch(() => {});
   const shareBtn = h('button', { class: 'btn', type: 'button', style: 'display:none', onclick: async () => {
     try {
@@ -425,7 +425,7 @@ function cloudCard() {
     if (!(await B.cloudAvailable())) { line.textContent = t('st.cloud_need_login'); act.append(h('a', { class: 'btn primary', href: '#/account' }, t('st.signin'))); return; }
     const when = async () => { let ts = null; try { ts = await B.backupTime(); } catch { ts = await kvGet('cloudBackupAt'); } line.textContent = ts ? t('st.cloud_last', { d: new Date(ts).toLocaleString(getLang() === 'ar' ? 'ar-EG' : getLang()) }) : t('st.cloud_none'); };
     await when();
-    const b1 = h('button', { class: 'btn primary', type: 'button', onclick: async () => { b1.disabled = true; try { const r = await B.backupNow(); await when(); toast(t('st.cloud_saved', { l: arNum(r.lists), w: arNum(r.words) }), 'success', 4000); } catch { toast(t('st.cloud_save_fail'), 'error'); } b1.disabled = false; } }, t('st.cloud_save_now'));
+    const b1 = h('button', { class: 'btn primary', type: 'button', onclick: async () => { b1.disabled = true; try { const r = await B.backupNow(); await when(); toast(t('st.cloud_saved', { l: t('u.list', { n: r.lists }), w: t('u.word', { n: r.words }) }), 'success', 4000); } catch { toast(t('st.cloud_save_fail'), 'error'); } b1.disabled = false; } }, t('st.cloud_save_now'));
     const b2 = h('button', { class: 'btn', type: 'button', onclick: async () => {
       b2.disabled = true;
       try {
