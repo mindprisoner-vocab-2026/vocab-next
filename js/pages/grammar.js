@@ -46,7 +46,7 @@ export async function render(host, ctx) {
       const tr1 = h('tr', {}, ...cells.map((c, i) => h(i === 0 ? 'th' : 'td', { class: i === 0 ? 'gr-rowh' : '' }, c)));
       if (exCol === undefined) return tr1;
       const ex = r[exCol];
-      const tr2 = h('tr', { class: 'gr-exrow' }, h('td', { colspan: cells.length }, h('span', { class: 'gr-ex' }, ex), playBtn(ex, 'icon-btn sm')));
+      const tr2 = h('tr', { class: 'gr-exrow' }, h('td', { colspan: cells.length }, h('span', { class: 'gr-ex', dir: 'ltr', lang: 'de' }, ex), playBtn(ex, 'icon-btn sm')));
       return [tr1, tr2];
     }).flat();
     return h('div', { class: 'gr-tw' }, h('table', { class: 'gr-table' },
@@ -78,7 +78,7 @@ export async function render(host, ctx) {
       h('p', {}, h('b', {}, tr('gr.perf') + ': '), h('span', { dir: 'ltr', lang: 'de' }, v.perf)),
       h('p', {}, h('b', {}, tr('gr.fut') + ': '), h('span', { dir: 'ltr', lang: 'de' }, v.fut)),
       h('p', {}, h('b', {}, tr('gr.imp') + ': '), h('span', { dir: 'ltr', lang: 'de' }, v.imp))),
-    h('p', { class: 'gr-ex' }, v.ex)));
+    h('p', { class: 'gr-ex', dir: 'ltr', lang: 'de' }, v.ex)));
 
   // ── ٤. الأدوات
   const artCard = h('section', { class: 'card gr-card' },
