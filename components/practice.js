@@ -29,10 +29,10 @@ function whyFor(g) {
   if (k === 'misspelling' || k === 'spelling' || k === 'typo' || m.includes('spell')) return tr('pq.why_spell');
   if (k === 'grammar') return tr('pq.why_grammar');
   if (k === 'punctuation' || k === 'typography') return tr('pq.why_punct');
-  if (k === 'casing') return tr('pq.why_case');
+  if (k === 'casing' || m.includes('uppercase') || m.includes('lowercase') || m.includes('capital')) return tr('pq.why_case');
   if (k === 'duplication' || k === 'redundancy') return tr('pq.why_dup');
   if (k === 'style') return tr('pq.why_style');
-  return '';
+  return tr('pq.why_other');
 }
 function ltArabic(g) {
   const kind = LT_KIND[String(g.kind || '').toLowerCase()];
@@ -41,7 +41,7 @@ function ltArabic(g) {
   if (m.includes('spell')) return LT_KIND.spelling;
   if (m.includes('punct') || m.includes('comma') || m.includes('period')) return LT_KIND.punctuation;
   if (m.includes('repeat') || m.includes('duplicate')) return LT_KIND.duplication;
-  if (m.includes('capital')) return LT_KIND.casing;
+  if (m.includes('capital') || m.includes('uppercase') || m.includes('lowercase')) return LT_KIND.casing;
   return tr('pq.12');
 }
 const LT_LANG = { en: 'en-US', de: 'de-DE', fr: 'fr', ar: 'ar' };
