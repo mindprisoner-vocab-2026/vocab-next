@@ -114,14 +114,18 @@ export async function render(host) {
   });
   // لهجات كل عالم لوحده: الإنجليزي (أمريكي/بريطاني/أسترالي)، والألماني فيه de-DE بس دلوقتي.
   const isDeWorld = s.world === 'de';
+  const isFrWorld = s.world === 'fr';
   // المستخدم قال «حط الألماني المتاح»: de-DE هو الصوت الألماني الوحيد اللي جوجل بيرجّعه دلوقتي. النمساوي والسويسري بعدين.
   const ACC_DE = [['de-DE', t('st.accent_de')]];
   const ACC_OPTS = isDeWorld
     ? ACC_DE
-    : [['us', t('st.accent_us')], ['uk', t('st.accent_uk')], ['au', t('st.accent_au')]];
-  const curAcc = isDeWorld ? (s.accentDe || 'de-DE') : (s.accent || 'us');
+    : isFrWorld
+      ? [['fr-FR', t('st.accent_fr')]]
+      : [['us', t('st.accent_us')], ['uk', t('st.accent_uk')], ['au', t('st.accent_au')]];
+  const curAcc = isDeWorld ? (s.accentDe || 'de-DE') : isFrWorld ? (s.accentFr || 'fr-FR') : (s.accent || 'us');
   const accentSel = h('select', { class: 'input', 'aria-label': t('st.accent'), onchange: async (e) => {
     if (isDeWorld) { await saveSettings({ accentDe: e.target.value }); speak('hallo', e.target.value, {}); }
+    else if (isFrWorld) { await saveSettings({ accentFr: e.target.value }); speak('bonjour', e.target.value, {}); }
     else { await saveSettings({ accent: e.target.value }); speak('hello', e.target.value, {}); }
   } }, ACC_OPTS.map(([v, l]) => h('option', { value: v, selected: curAcc === v }, l)));
   const accentRow = ACC_OPTS.length ? h('label', {}, t('st.accent'), accentSel) : null;
@@ -228,7 +232,7 @@ export async function render(host) {
   const worldCard = h('section', { class: 'card' }, h('h2', {}, [icon('grid'), t('st.world')]),
     h('p', { class: 'muted small' }, t('st.world_lead')),
     h('div', { class: 'row gap wrap', role: 'radiogroup', 'aria-label': t('st.world') },
-      [['ar', 'العربية', 'rtl'], ['en', 'English', 'ltr'], ['de', 'Deutsch', 'ltr']].map(([id, name, dir]) => h('button', {
+      [['ar', 'العربية', 'rtl'], ['en', 'English', 'ltr'], ['de', 'Deutsch', 'ltr'], ['fr', 'Français', 'ltr']].map(([id, name, dir]) => h('button', {
         class: 'btn' + (s.world === id ? ' primary' : ''), type: 'button', role: 'radio', 'aria-checked': String(s.world === id), lang: id, dir,
         onclick: async () => { await saveSettings({ world: id }); setLang(id); },
       }, name))),
@@ -326,11 +330,12 @@ function voiceCard() {
 
 // لغة المعاني: تتبع لغة الواجهة (الافتراضي) أو عربي دائمًا. العربي احتياطي في الحالتين، فمفيش كارت فاضي.
 function meaningLangCard(s) {
-  const wde = worldSettings(s).world === 'de';
+  const wd = worldSettings(s).world;
+  const wkey = wd === 'de' ? 'meaningLangDe' : wd === 'fr' ? 'meaningLangFr' : 'meaningLang';
   const cur = worldSettings(s).meaningLang === 'ar' ? 'ar' : 'ui';
   const opts = [{ id: 'ui', label: t('st.mean_ui') }, { id: 'ar', label: t('st.mean_ar') }];
   const btns = opts.map((o) => h('button', { class: 'btn' + (o.id === cur ? ' primary' : ''), type: 'button', role: 'radio', 'aria-checked': String(o.id === cur), onclick: async () => {
-    await saveSettings(wde ? { meaningLangDe: o.id } : { meaningLang: o.id });
+    await saveSettings({ [wkey]: o.id });
     btns.forEach((b, k) => { const on = opts[k].id === o.id; b.classList.toggle('primary', on); b.setAttribute('aria-checked', String(on)); });
     toast(t('st.saved'), 'success');
   } }, o.label));
