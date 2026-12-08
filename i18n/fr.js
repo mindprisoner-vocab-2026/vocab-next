@@ -688,6 +688,8 @@ export default {
   "wr.ask_fail": "Les questions ne sont pas disponibles pour le moment : ",
   "wr.mic": "Parler",
   "wr.no_mic": "L'enregistrement n'est pas pris en charge dans ce navigateur",
+  "wr.fixed_so_far": "Erreurs corrigées",
+  "wr.partial": "Le modèle n’a corrigé qu’une partie de la phrase. Ces mots ont encore besoin d’une correction : ",
   "scan.near": "proche de « {w} »",
   "scan.hard_picked": "Tu as choisi {n} mots difficiles — retire ceux que tu connais, puis appuie sur Ajouter à la liste.",
   "scan.hard_none": "Aucun mot difficile dans ce texte.",
@@ -1823,6 +1825,7 @@ export default {
   "cm.room_copy": "Copier le lien du salon",
   "cm.room_copied": "Lien du salon copié. Envoyez-le à votre ami.",
   "cm.room_note": "Le lien est la clé du salon : quiconque l’a peut entrer. Ne l’envoyez pas à quelqu’un que vous ne voulez pas écouter.",
+  "cm.link_failed": "Ce lien ne fonctionne pas ou a expiré.",
   "as.toomany_asks": "Tu as beaucoup demandé aujourd’hui. Réessaie demain.",
   "as.toomany_answers": "Tu as beaucoup répondu en peu de temps. Attends un peu.",
   "as.offline": "Pas d’internet.",
@@ -2049,6 +2052,8 @@ export default {
   "st.ds_state_off": "🚫 {k} : désactivé",
 
   "st.ds_state_on": "✓ {k} : activé",
+  "st.busy_label": "Traducteur occupé :",
+  "st.busy_note": "aucun texte, rien qui t’identifie",
 
   "upd.new": "Une nouvelle version est prête",
   "upd.btn": "Mettre à jour",
