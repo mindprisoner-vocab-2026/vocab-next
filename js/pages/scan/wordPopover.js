@@ -3,7 +3,7 @@
 export function createWordPopover(d) {
   const { h, clear, icon, tr, toast, getLang, isOnline, isBlocked, speak, getAccent, docHint, textLang, langForText,
     translateToArabic, translateToEnglish, lookupWord, lemmaCandidates, openAddToList, addContext,
-    shortDef, deDict, deLemma, deParts, deLookup, deSentenceToAr, posLabel, sentenceFor, textHost, speakMaybe, noVoiceMsg, raStop, closeSheet, markKnown, isDocReading, stopDocRead, isReadAloudActive } = d;
+    shortDef, deDict, deLemma, deParts, deLookup, deSentenceToAr, posLabel, sentenceFor, textHost, speakMaybe, noVoiceMsg, raStop, closeSheet, markKnown, isDocReading, stopDocRead, isReadAloudActive, getVoicePref } = d;
   let activeTok = null;
 const pop = h('div', { class: 'word-pop', role: 'status', hidden: true }); document.body.append(pop);
 const hidePop = () => { pop.hidden = true; clear(pop); activeTok?.classList.remove('active'); activeTok = null; };
@@ -33,7 +33,8 @@ async function readWord(tok, opts = {}) {
     if (wLang === 'ar') {
       // كلمة عربي: نفس popover الإنجليزي — الكلمة + «ضيف لقايمة» + المعنى الإنجليزي،
       // وسطر صغير جواه لو مفيش صوت عربي متثبت (مش banner برّه).
-      const hasArVoice = !!langForText('', 'ar');
+      // صوت العربي بقى جاي من السيرفر، فالملاحظة دي تظهر بس لو المستخدم مختار صوت الجهاز بنفسه.
+      const hasArVoice = getVoicePref().src === 'device' ? !!langForText('', 'ar') : true;
       const addAr = h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.add_word_aria', { w }), onclick: () => openAddToList([w], { onDone: async () => { if (sentence) { await addContext(w, sentence, w); toast(tr('scan.saved_with_sentence'), 'success'); } markKnown(); if (isOnline()) lookupWord(w).catch(() => {}); } }) }, icon('plus'));
       pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word', dir: 'rtl', lang: 'ar' }, w), hasArVoice ? h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again_aria', { w }), onclick: say2 }, icon('volume')) : null, addAr), gl);
       if (!hasArVoice) pop.append(h('div', { class: 'muted small', dir: 'rtl', style: 'margin-top:4px' }, tr('scan.no_ar_voice_note')));
