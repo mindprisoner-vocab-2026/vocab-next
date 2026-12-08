@@ -6,7 +6,7 @@ import { fetchJson } from './config.js';
 import { kvGet, kvSet } from '../js/store.js';
 import { isOnline } from './network.js';
 
-const CK = 'dePivotCache';
+const CK = 'dePivotCache2'; // نسخة جديدة: المسار المباشر بدل المحوري، فالكاش القديم ما يغطيش النتيجة
 let cache = null;
 async function load() { if (cache) return cache; try { cache = (await kvGet(CK)) || {}; } catch { cache = {}; } return cache; }
 async function persist() { try { await kvSet(CK, cache); } catch { /* الكاش مش حرج */ } }
@@ -49,11 +49,14 @@ export async function deLookup(word) {
   if (c[w] && (c[w].ar || c[w].en)) return { ...c[w], src: 'cache' };
   if (!isOnline()) return null;
   let en = ''; let ar = '';
-  try { const r1 = await gt(w, 'de', 'en'); en = r1.main; } catch { en = ''; }
-  if (en) {
-    try { const r2 = await gt(en, 'en', 'ar'); ar = [r2.main, ...r2.alts].filter(Boolean).join(' · '); } catch { ar = ''; }
+  // المباشر الأول: جوجل بيدعم de→ar، والمسار المحوري (de→en→ar) بيفقد معنى الكلمة.
+  try { const r0 = await gt(w, 'de', 'ar'); ar = [r0.main, ...r0.alts].filter(Boolean).join(' · '); } catch { ar = ''; }
+  if (!ar) { // احتياطي: المحور
+    try { const r1 = await gt(w, 'de', 'en'); en = r1.main; } catch { en = ''; }
+    if (en) {
+      try { const r2 = await gt(en, 'en', 'ar'); ar = [r2.main, ...r2.alts].filter(Boolean).join(' · '); } catch { ar = ''; }
+    }
   }
-  if (!ar) { try { const r3 = await gt(w, 'de', 'ar'); ar = [r3.main, ...r3.alts].filter(Boolean).join(' · '); } catch { ar = ''; } } // احتياطي: مباشر
   if (!ar && !en) return null;
   c[w] = { en, ar, at: Date.now() };
   persist();
