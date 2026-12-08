@@ -2115,5 +2115,11 @@ export default {
   "fm.grammar": "Grammaire",
   "st.font_title": "Police des titres",
   "st.font_lead": "Cette police ne s'applique qu'aux titres et au mot. Les explications et les exemples gardent leur police de lecture.",
-  "st.font_reset": "Revenir au défaut"
+  "st.font_reset": "Revenir au défaut",
+  "look.btn": "Aspect du texte",
+  "look.title": "Aspect du texte",
+  "look.theme_h": "Aspect du document",
+  "look.eye_h": "Confort visuel",
+  "app.boot_fail": "L'application n'a pas pu s'ouvrir. Réessaie.",
+  "app.boot_retry": "Réessayer"
 };
