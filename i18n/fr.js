@@ -533,6 +533,7 @@ export default {
   "st.accent": "Accent de prononciation",
   "st.accent_us": "Américain",
   "st.accent_de": "Allemand (Allemagne)",
+  "st.accent_fr": "Français (France)",
   "lt.title": "Lettres et sons",
   "lt.lead": "Écoute chaque lettre et chaque son. L'audio vient du serveur, pas de l'appareil.",
   "lt.tab_letters": "Lettres",
