@@ -6,7 +6,7 @@ import { initBgMotion } from './bgMotion.js';
 import { initPwaInstall } from './pwa.js';
 import { applyEye, eyeTint } from '../components/eyeComfort.js';
 import { icon } from '../components/icons.js';
-import { initI18n, t, getLang, i18nLoaded } from './i18n.js';
+import { initI18n, t, getLang, i18nLoaded, onI18nReady } from './i18n.js';
 document.querySelectorAll('i[data-i]').forEach((el) => el.replaceWith(icon(el.dataset.i)));
 import { h, clear, spinner, notice } from './dom.js';
 import { mountCounterBar } from '../components/counterBar.js';
@@ -237,27 +237,32 @@ function translateStatics() {
   document.querySelectorAll('[data-t]').forEach((el) => { const v = t(el.dataset.t); if (v !== el.dataset.t) el.textContent = v; });
   document.querySelectorAll('[data-t-aria]').forEach((el) => { const v = t(el.dataset.tAria); if (v !== el.dataset.tAria) el.setAttribute('aria-label', v); });
 }
-// نصوص بتتبني من t() وقت الرسم: العدادات، شريط الحالة، سطر التحميل، والصفحة الحالية. بتتعاد كلها لو القاموس وصل بعد ما الإقلاع كمّل.
+// العدادات وشريط الحالة بيتبنوا من t() وقت الرسم. مش بنركّبهم قبل القاموس عشان ما يظهروش بمفاتيح خام لحظة، وبنركّبهم مرة واحدة بس.
+let shellTextMounted = false;
+function mountShellText() {
+  if (shellTextMounted) return; shellTextMounted = true;
+  const c = document.getElementById('counter');
+  if (c) { clear(c); try { mountCounterBar(c); } catch { /* ignore */ } }
+  try { mountNetworkIndicator(); } catch { /* ignore */ }
+}
+// أي نص اتبني من t() قبل ما القاموس يوصل بيتترجم تاني، والصفحة الحالية بتترسم من جديد لو كانت ظهرت بمفاتيح.
 function relabelAll() {
   translateStatics();
-  const c = document.getElementById('counter');
-  if (c && c.childElementCount) { clear(c); try { mountCounterBar(c); } catch { /* ignore */ } }
-  const ns = document.getElementById('net-status');
-  if (ns) { const on = isOnline(); const v = on ? t('net.on') : t('net.off'); ns.textContent = v; ns.setAttribute('aria-label', v); }
+  mountShellText();
   if (window.__kalimaBooted) { try { route(); } catch { /* ignore */ } }
 }
 async function boot() {
   bootWatchdog();
-  // الترجمة بتستنى القاموس يوصل فعلاً، مش سباق مع مؤقت. السقف موجود بس عشان شبكة ميتة ما تقفلش التطبيق، ولو عدّاه بنصلّح أول ما يوصل.
+  // الترجمة بتستنى القاموس يوصل فعلاً، مش سباق مع مؤقت. السقف موجود عشان شبكة ميتة ما تقفلش التطبيق، ولو عدّاه بنصلّح أول ما يوصل.
   const i18nP = initI18n().catch(() => null);
-  await withTimeout(i18nP, 8000);
+  onI18nReady(relabelAll);
+  await withTimeout(i18nP, 6000);
   if (i18nLoaded()) translateStatics();
-  else i18nP.then(() => { if (i18nLoaded()) relabelAll(); });
   installErrorSurface();
   const s0 = await withTimeout(getSettings(), 2500);
   // العالم المختار بيحكم لغة الواجهة: لو المحفوظ مختلف عن اللغة الحالية، بنبدّل ونعمل reload مرة واحدة.
   if (s0 && s0.world && s0.world !== getLang()) { const m = await import('./i18n.js'); m.setLang(s0.world); return; }
-  await withTimeout(applyTheme(), 3000); import('../components/premiumLook.js').then((m) => m.mountPremiumLook()).catch(() => {}); initBgMotion(); initPwaInstall(); await refreshSaver().catch(() => {}); probeRoute().catch(() => {}); mountCounterBar(document.getElementById('counter')); mountNetworkIndicator(); initNavAutoHide(); startScheduler(); import('../components/themePicker.js').then((m) => { m.mountThemePicker(applyTheme); import('../components/eyeComfort.js').then((e) => e.mountEyeButton()).catch(() => {}); }).catch(() => {});
+  await withTimeout(applyTheme(), 3000); import('../components/premiumLook.js').then((m) => m.mountPremiumLook()).catch(() => {}); initBgMotion(); initPwaInstall(); await refreshSaver().catch(() => {}); probeRoute().catch(() => {}); initNavAutoHide(); startScheduler(); import('../components/themePicker.js').then((m) => { m.mountThemePicker(applyTheme); import('../components/eyeComfort.js').then((e) => e.mountEyeButton()).catch(() => {}); }).catch(() => {});
   // لينك الدخول على الإيميل: التوكنات بترجع في الـhash (أو code/token_hash في الـquery). بنخزن الجلسة وننضّف العنوان.
   if (/access_token=|refresh_token=|[?&](code|token_hash|token|error)=/.test(location.href)) { try { const C = await import('../services/community.js'); const r = await C.emailLinkFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('cm.link_failed'), 'error'); } } catch { /* ignore */ } }
   if (/[?&](code|error)=/.test(location.search)) { try { const C = await import('../services/community.js'); const r = await C.googleFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('err.google'), 'error'); } } catch { /* ignore */ } }
