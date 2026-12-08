@@ -2112,5 +2112,8 @@ export default {
   "fm.verbs": "Verben",
   "fm.pronouns": "Pronomen",
   "fm.words": "Wörter",
-  "fm.grammar": "Grammatik",
+  "fm.grammar": "Grammatik",,
+  "st.font_title": "Schrift für Überschriften",
+  "st.font_lead": "Diese Schrift gilt nur für Überschriften und das Wort. Erklärungen und Beispiele behalten ihre Leseschrift.",
+  "st.font_reset": "Zurück zum Standard"
 }
