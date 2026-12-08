@@ -612,6 +612,7 @@ export default {
   "pwa.ios_2": "Tippe unten in der Safari-Leiste auf „Teilen“.",
   "pwa.ios_3": "Wähle „Zum Startbildschirm“ und dann „Hinzufügen“.",
   "pwa.hint": "Dieser Browser kann nicht per Schaltfläche installieren. Öffne die Seite in Chrome auf Android oder Safari auf dem iPhone.",
+  "pwa.android_lead": "Öffne das Browsermenü (⋮) und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.",
   "pwa.close": "Fertig",
   "of.clear": "Löschen",
   "of.not_dl": "Nicht heruntergeladen",
