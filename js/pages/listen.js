@@ -4,7 +4,8 @@
 import { icon } from '../../components/icons.js';
 import { h, clear, notice } from '../dom.js';
 import { getLists, termsOfLists, getWord } from '../store.js';
-import { speechSupported, say, stopSpeaking, accentLang, speechStats } from '../../services/speechService.js';
+import { speechSupported, say, stopSpeaking, accentLang, speechStats, getVoicePref } from '../../services/speechService.js';
+import { showAudioFail } from '../../components/audioFail.js';
 import { t as tr, num } from '../i18n.js';
 
 // مقطع صامت قصير بيلف على نفسه: دوره إنه يخلّي المتصفح شايف إن في صوت شغال.
@@ -108,7 +109,16 @@ export async function render(host, { params } = {}) {
   function draw() {
     syncMini();
     if (!view) return;
-    if (noVoice) { clear(view); view.append(notice(tr('ls.no_voice', { lang: accentLang() }), 'warn'), h('div', { class: 'ls-btns' }, h('button', { class: 'btn', onclick: () => stop() }, tr('ls.exit')))); return; }
+    if (noVoice) {
+      // صوت الجهاز اختيار صريح: على مسار السيرفر بنقول الصوت مش متاح دلوقتي وزرار محاولة، مفيش كلام عن صوت الجهاز.
+      const dev = getVoicePref().src === 'device';
+      clear(view);
+      view.append(notice(dev ? tr('ls.no_voice', { lang: accentLang() }) : tr('tts.unavailable'), dev ? 'warn' : 'info'),
+        h('div', { class: 'ls-btns' },
+          dev ? null : h('button', { class: 'btn primary', onclick: () => { noVoice = false; voiceChecked = false; restart(); } }, tr('tts.retry')),
+          h('button', { class: 'btn', onclick: () => stop() }, tr('ls.exit'))));
+      return;
+    }
     const done = idx >= items.length;
     const it = done ? items[items.length - 1] : items[idx];
     clear(view);
