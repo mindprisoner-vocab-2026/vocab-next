@@ -31,8 +31,9 @@ export const FONTS = {
   ],
 };
 
-// الافتراضي = اللي كان شغال قبل القايمة.
-const DEFAULT = { ar: 'ruqaa', en: 'serif', de: 'gothic', fr: 'script' };
+// الافتراضي = خط عادي مريح للقراءة (نسخ عربي، Sans لاتيني). الخطوط الزخرفية (رقعة/فراكتور/سكريبت)
+// لسه في القايمة وبيختارها اللي عايزها، والاختيار المحفوظ لكل عالم مش بيتلمس.
+const DEFAULT = { ar: 'naskh', en: 'sans', de: 'sans', fr: 'sans' };
 
 export const fontList = (lang) => (FONTS[lang] || []).slice();
 export const fontDefault = (lang) => DEFAULT[lang] || '';
