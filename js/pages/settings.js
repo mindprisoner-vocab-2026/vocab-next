@@ -13,7 +13,7 @@ import { WHATS_NEW } from '../../services/features.js';
 import { saverState, setSaver, blockedToday, refreshSaver, KINDS } from '../../services/dataSaver.js';
 import { notifSupport, notifSettings, syncPrefs } from '../../services/notifyCenter.js';
 import { pushSupported, pushEnabled, enablePush, disablePush } from '../../services/push.js';
-import { canPrompt, isStandalone, isIos, promptInstall, onInstallState } from '../pwa.js';
+import { canPrompt, isStandalone, isIos, isAndroidChrome, promptInstall, onInstallState } from '../pwa.js';
 
 
 // تثبيت التطبيق على الشاشة الرئيسية: زرار على أندرويد كروم، وتعليمات على الآيفون.
@@ -33,6 +33,7 @@ function installCard() {
         h('button', { class: 'btn', type: 'button', onclick: openIosSheet }, t('pwa.ios_btn')));
       return;
     }
+    if (isAndroidChrome()) { body.append(h('p', { class: 'muted small' }, t('pwa.android_lead'))); return; }
     body.append(h('p', { class: 'muted small' }, t('pwa.hint')));
   };
   box.append(body);
