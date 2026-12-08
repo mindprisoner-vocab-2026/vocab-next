@@ -372,6 +372,7 @@ export default {
   "wc.other_meaning": "معنى مختلف",
   "wc.no_ar_reliable": "مفيش ترجمة عربية موثوقة للمعنى ده.",
   "wc.no_ar_yet": "المعنى العربي مش متاح لسه.",
+  "wc.word_lang": "لغة الكلمة",
   "wc.en": "الإنجليزي",
   "wc.ar": "العربية",
   "wc.examples": "أمثلة ({n})",
