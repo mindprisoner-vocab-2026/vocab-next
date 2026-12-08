@@ -5,6 +5,7 @@ import { icon } from '../../components/icons.js';
 import { h, clear, notice } from '../dom.js';
 import { getLists, termsOfLists, getWord, getSettings, worldSettings } from '../store.js';
 import { speechSupported, say, stopSpeaking, accentLang, speechStats, getVoicePref } from '../../services/speechService.js';
+import { langOf, accentOf } from '../../services/wordLang.js';
 // رسالة فشل الصوت بتتحمّل لوحدها: لو الملف ده اتأخر أو ماوصلش، صفحة «اسمع» تفضل شغالة بدل ما تقع كلها.
 let showAudioFail = () => {};
 import('../../components/audioFail.js').then((m) => { showAudioFail = m.showAudioFail; }).catch(() => {});
@@ -96,7 +97,8 @@ export async function render(host, { params } = {}) {
       const it = items[idx];
       draw(); meta(it);
       const st0 = speechStats.started, t0 = Date.now();
-      await say(it.term, voiceLang, 0.9);
+      const vl = accentOf(await langOf(it.term)); // صوت الكلمة بلغتها، مش بلغة الواجهة
+      await say(it.term, vl, 0.9);
       if (!playing || my !== gen) break;
       if (!voiceChecked) { // أول كلمة خلصت من غير ما الصوت يبدأ وبسرعة مش معقولة = الجهاز مالوش صوت
         voiceChecked = true;
@@ -104,7 +106,7 @@ export async function render(host, { params } = {}) {
       }
       await wait(550); if (!playing || my !== gen) break;
       if (it.ar) { await say(it.ar, 'ar', 0.95); if (!playing || my !== gen) break; await wait(250); }
-      if (withExamples && it.ex) { if (!playing || my !== gen) break; await say(it.ex, voiceLang, 0.95); if (!playing || my !== gen) break; await wait(350); }
+      if (withExamples && it.ex) { if (!playing || my !== gen) break; await say(it.ex, vl, 0.95); if (!playing || my !== gen) break; await wait(350); }
       if (my !== gen) break;
       idx++;
     }
