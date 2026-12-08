@@ -40,6 +40,7 @@ const routes = {
   challenge: () => import('./pages/challenge.js').then((m) => m.render),
   gallery: () => import('./pages/gallery.js').then((m) => m.render),
   settings: () => import('./pages/settings.js').then((m) => m.render),
+  letters: () => import('./pages/letters.js').then((m) => m.render),
   writing: () => import('./pages/writing.js').then((m) => m.render),
 };
 const TITLES = {'': 'title.home', home: 'title.home', word: 'title.word', list: 'title.list', lists: 'title.lists', quiz: 'title.quiz', review: 'title.review', practice: 'title.practice', progress: 'title.progress', sessions: 'title.sessions', room: 'title.sessions', rooms: 'title.rooms', listen: 'title.listen', community: 'title.friends', friends: 'title.friends', scan: 'title.text', doc: 'title.text', account: 'title.account', ask: 'title.ask', coach: 'title.coach', challenge: 'title.challenge', appearance: 'title.appearance', gallery: 'title.gallery', help: 'title.help', writing: 'title.writing'};
