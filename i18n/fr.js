@@ -1580,6 +1580,7 @@ export default {
   "pq.why_case": "Une majuscule ou une minuscule est mal placée.",
   "pq.why_dup": "Un mot est répété sans raison.",
   "pq.why_style": "La formulation pourrait être plus claire.",
+  "pq.why_other": "La forme ici n’est pas correcte.",
   "pq.42": "Ce téléphone n'a pas de voix arabe, les sens s'affichent à l'écran seulement, sans audio.",
   "pq.write_ph": "Écris une phrase avec « {term} »…",
   "pq.write_aria": "Ta phrase avec {term}",
