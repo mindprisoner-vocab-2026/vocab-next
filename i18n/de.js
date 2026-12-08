@@ -2087,4 +2087,12 @@ export default {
   "scan.quiz_making": "Fragen werden erstellt…",
   "scan.quiz_none": "Aus diesem Text konnte ich keine Fragen erstellen.",
   "scan.quiz_fail": "Fragen sind gerade nicht verfügbar – versuch es noch mal.",
+  "fm.open": "Lernbereiche",
+  "fm.title": "Lernbereiche",
+  "fm.letters": "Buchstaben",
+  "fm.phonetics": "Laute",
+  "fm.verbs": "Verben",
+  "fm.pronouns": "Pronomen",
+  "fm.words": "Wörter",
+  "fm.grammar": "Grammatik",
 }
