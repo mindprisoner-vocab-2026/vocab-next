@@ -7,6 +7,11 @@ export const LANGS = [
 ];
 const KEY = 'kalima-ui-lang';
 let lang = 'ar'; let dict = {}; let base = {}; let plural = new Intl.PluralRules('ar');
+let loaded = false; let pending = null; const readyFns = [];
+// القاموس وصل فعلاً؟ أي ترجمة بتستنى دي بدل ما تكتب المفتاح الخام في الشاشة.
+export const i18nLoaded = () => loaded;
+// اللي عايز يعرف إن القاموس وصل (ويرسم تاني لو راسم قبل كده).
+export function onI18nReady(fn) { if (loaded) { try { fn(); } catch { /* ignore */ } return; } readyFns.push(fn); }
 const info = () => LANGS.find((l) => l.id === lang) || LANGS[0];
 export const getLang = () => lang;
 export const isRtl = () => info().dir === 'rtl';
@@ -23,8 +28,16 @@ function apply() {
   try { document.title = t('app.name'); } catch { /* ignore */ }
 }
 export async function initI18n() {
-  lang = detect(); base = await load('ar'); dict = lang === 'ar' ? base : await load(lang);
-  plural = new Intl.PluralRules(info().locale); apply();
+  if (loaded) return;
+  if (pending) { await pending; return; }
+  pending = (async () => {
+    lang = detect(); base = await load('ar'); dict = lang === 'ar' ? base : await load(lang);
+    plural = new Intl.PluralRules(info().locale); apply(); loaded = true;
+  })();
+  try { await pending; } catch (e) { pending = null; throw e; } // فشل تحميل: نسيب الباب مفتوح لمحاولة تانية
+  pending = null;
+  for (const fn of readyFns.splice(0)) { try { fn(); } catch { /* ignore */ } }
+  try { document.dispatchEvent(new CustomEvent('i18n:ready')); } catch { /* ignore */ }
 }
 export async function setLang(id) {
   if (!LANGS.some((l) => l.id === id)) return;
