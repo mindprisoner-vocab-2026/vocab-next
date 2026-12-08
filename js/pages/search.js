@@ -7,6 +7,7 @@ import { searchForm } from './home.js';
 import { parseTerms } from '../utils.js';
 import { kvGet, kvSet, getSettings, worldSettings } from '../store.js';
 import { deLookup } from '../../services/dePivot.js';
+import { deDict, deLemma } from './scan/wordInfo.js';
 import { openAddToList } from '../../components/addToList.js';
 import { lemmaCandidates } from '../../services/lemma.js';
 import { isArabic, translateToEnglish } from '../../services/translationService.js';
@@ -20,6 +21,18 @@ import { t as tr, num } from '../i18n.js';
 const MODE_KEY = 'kalima-search-mode';
 
 // The long mode: paste a paragraph or a whole article and translate it all at once.
+// عالم الألماني: القاموس الإنجليزي مش هيلاقي كلمة ألماني. الأوفلاين الأول (core-de على الجهاز) وبعدها الأونلاين de→ar.
+async function deSearch(term) {
+  const w = String(term || '').trim().toLowerCase();
+  if (!w) return null;
+  try {
+    const dict = await deDict(); // null لو المستخدم ماوافقش على تنزيل باكدج الأوفلاين
+    if (dict) { const hit = dict.get(w) || deLemma(dict, w); if (hit && hit.ar) return { ar: hit.ar, en: '', src: 'offline' }; }
+  } catch { /* قاموس الجهاز وقع: نجرب الأونلاين */ }
+  try { const r = await deLookup(w); if (r && (r.ar || r.en)) return { ar: r.ar || '', en: r.en || '', src: 'online' }; } catch { /* أوفلاين أو البروكسي وقع */ }
+  return null;
+}
+
 function longBox(initial, autoRun) {
   const wrap = h('div', { class: 'card' });
   const ta = h('textarea', { class: 'input', rows: 8, dir: 'auto', placeholder: tr('search.long_ph'), 'aria-label': tr('search.long_ph') });
@@ -88,6 +101,8 @@ export async function render(host, { arg }) {
     const slot = slots[i]; clear(slot);
     const label = h('span', {}, terms.length > 1 ? tr('search.looking', { w: t }) : tr('search.looking_generic'));
     slot.append(h('div', { class: 'loading', role: 'status', 'aria-live': 'polite' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), label));
+    const t1 = setTimeout(() => (label.textContent = tr('search.fetching')), 1500);
+    const t2 = setTimeout(() => (label.textContent = tr('search.slow')), 6000);
     // الألماني: مسار خاص قبل قاموس الإنجليزي.
     try {
       const st = await getSettings();
@@ -102,8 +117,6 @@ export async function render(host, { arg }) {
         slot.replaceWith(nf); slots[i] = nf; clearTimeout(t1); clearTimeout(t2); return;
       }
     } catch { /* لو حصل خطأ نكمل المسار الإنجليزي العادي */ }
-    const t1 = setTimeout(() => (label.textContent = tr('search.fetching')), 1500);
-    const t2 = setTimeout(() => (label.textContent = tr('search.slow')), 6000);
     try {
       let word = t, banner = null;
       // An Arabic phrase or sentence: translate it whole first, the word-level lookup is for single words.
