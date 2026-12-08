@@ -2111,5 +2111,11 @@ export default {
   "fm.grammar": "Grammar",
   "st.font_title": "Heading font",
   "st.font_lead": "This font is for headings and the word only. Explanations and examples keep their reading font.",
-  "st.font_reset": "Back to default"
+  "st.font_reset": "Back to default",
+  "look.btn": "Text look",
+  "look.title": "Text look",
+  "look.theme_h": "Document look",
+  "look.eye_h": "Eye comfort",
+  "app.boot_fail": "The app couldn't open. Try again.",
+  "app.boot_retry": "Try again"
 };
