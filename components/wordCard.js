@@ -15,6 +15,7 @@ import { openAddToList } from './addToList.js';
 import { isSensitiveTerm } from '../data/sensitive.js';
 import { worldDefs } from '../services/worldDefs.js';
 import { langOf, accentOf } from '../services/wordLang.js';
+import { setWL } from '../js/wlang.js';
 import { openModal } from './modal.js';
 import { toast } from './toast.js';
 import { practiceBlock } from './practice.js';
@@ -79,17 +80,32 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     imgUrl = (await getMainImageUrl(entry)) || null; credit = imageCredit(entry.term); draw();
   }
 
+  // لغة الكلمة: أربع لغات، والاختيار بيتخزن مع الكلمة نفسها وبيغيّر لغة النطق فورًا.
+  function langButton() {
+    const names = { de: tr('accent.de'), fr: tr('accent.fr'), en: tr('home.3'), ar: tr('home.4') };
+    const btn = h('button', { class: 'btn pill', type: 'button', 'aria-label': tr('wc.word_lang'), title: tr('wc.word_lang') },
+      tr('wc.word_lang') + ': ' + (names[wl] || names.en));
+    btn.onclick = () => {
+      const body = h('div', { class: 'row gap wrap', role: 'group', 'aria-label': tr('wc.word_lang') });
+      let closeModal = null;
+      for (const code of ['de', 'fr', 'en', 'ar']) {
+        body.append(h('button', { type: 'button', class: 'btn pick-opt' + (code === wl ? ' primary' : ''), 'aria-pressed': code === wl ? 'true' : 'false', onclick: () => { setWL(entry.term, code); wl = code; if (closeModal) closeModal(); toast(names[code], 'success'); draw(); } }, names[code]));
+      }
+      closeModal = openModal({ title: tr('wc.word_lang'), body });
+    };
+    return btn;
+  }
+
   function listenButtons() {
     const set = async (a) => { accent = a; await saveSettings({ accent: a }); speak(entry.term, a, entry.audio, spHint()); draw(); };
     const listen = h('button', { class: 'btn primary', 'aria-label': tr('wc.listen_aria'), onclick: () => { if (!speak(entry.term, wAccent(), entry.audio, spHint())) toast(tr('wc.no_speech_api'), 'error'); } }, [icon('volume'), tr('wc.listen')]);
     // عالم الألماني/الفرنسي: لهجة واحدة بس — لغة العالم نفسها. لهجات الإنجليزي مالهاش لازمة هنا.
     if (wl === 'de' || wl === 'fr') {
       return h('div', { class: 'row gap wrap', role: 'group', 'aria-label': tr('wc.pron_aria') },
-        listen, sayItButton(),
-        h('button', { class: 'btn pill', 'aria-pressed': 'true', onclick: () => speak(entry.term, wAccent(), entry.audio, spHint()) }, wl === 'de' ? 'Deutsch' : 'Français')); // اسم اللغة بلغتها نفسها، ومش معتمد على توقيت تبديل ترجمة الواجهة
+        listen, sayItButton(), langButton());
     }
     return h('div', { class: 'row gap wrap', role: 'group', 'aria-label': tr('wc.pron_aria') },
-      listen, sayItButton(),
+      listen, sayItButton(), langButton(),
       h('button', { class: 'btn pill', 'aria-pressed': accent === 'us', onclick: () => set('us') }, tr('accent.us')),
       h('button', { class: 'btn pill', 'aria-pressed': accent === 'uk', onclick: () => set('uk') }, tr('accent.uk')),
       h('button', { class: 'btn pill', 'aria-pressed': accent === 'au', onclick: () => set('au') }, tr('accent.au')));
