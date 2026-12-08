@@ -1168,6 +1168,8 @@ export default {
   "lists.remove_one_note": "Retirer «{w}» de cette liste ? Il reste dans ton dictionnaire.",
   "lists.removed_toast": "{n} retirés.",
   "search.long_retry": "Réessayer",
+  "search.de_nf": "Mot introuvable",
+  "search.de_nf_hint": "Essaie l’orthographe anglaise ou vérifie les lettres.",
   'st.busy_label': "Nombre de fois où le traducteur était occupé :",
   'st.busy_note': "un simple chiffre sur cet appareil",
   'search.long_fail_other': "Je n'ai pas pu traduire ce texte. Réessaie.",
