@@ -2108,7 +2108,7 @@ export default {
   "fm.verbs": "الأفعال",
   "fm.pronouns": "الضماير",
   "fm.words": "الكلمات",
-  "fm.grammar": "القواعد",,
+  "fm.grammar": "القواعد",
   "st.font_title": "خط العناوين",
   "st.font_lead": "الخط ده على العناوين والكلمة بس. الشرح والأمثلة بيفضلوا بخطهم المقروء.",
   "st.font_reset": "رجوع للأصلي"
