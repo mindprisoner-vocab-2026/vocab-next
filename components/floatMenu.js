@@ -65,13 +65,30 @@ export async function mountFloatMenu() {
     return (seg === '' || seg === 'home' || seg === 'search' || seg === 'dictionary') ? 0.62 : 0.45;
   };
   const saved = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch { return null; } };
+  // الافتراضي ما يقعدش فوق أي عنصر تفاعلي (زرار/پيل/حقل): بنقيس اللي تحت الزرار فعلًا وبنزحلقه لأقرب فراغ.
+  const freeAt = (t) => {
+    btn.style.pointerEvents = 'none';
+    const x = innerWidth - SIZE - EDGE + SIZE / 2;
+    const ok = [t + 6, t + SIZE / 2, t + SIZE - 6].every((y) => {
+      const el = document.elementFromPoint(x, y);
+      return !(el && el.closest('button,a,input,select,textarea,[role="button"],summary'));
+    });
+    btn.style.pointerEvents = '';
+    return ok;
+  };
+  const avoid = (want) => {
+    if (freeAt(want)) return want;
+    for (let t = want; t <= maxTop(); t += 8) if (freeAt(t)) return t;
+    for (let t = want; t >= VGAP; t -= 8) if (freeAt(t)) return t;
+    return want;
+  };
+  const applyDefault = () => { side = 'r'; top = avoid(Math.round(innerHeight * defaultPct())); place(true); };
   const restore = () => {
     const v = saved();
-    if (v && (v.side === 'l' || v.side === 'r') && typeof v.top === 'number') { side = v.side; top = v.top; }
-    else { side = 'r'; top = Math.round(innerHeight * defaultPct()); } // المكان المحفوظ للمستخدم بيغلب الافتراضي
-    place(false);
+    if (v && (v.side === 'l' || v.side === 'r') && typeof v.top === 'number') { side = v.side; top = v.top; place(false); } // المكان المحفوظ للمستخدم بيغلب الافتراضي
+    else applyDefault();
   };
-  window.addEventListener('hashchange', () => { if (!saved()) restore(); });
+  window.addEventListener('hashchange', () => { if (!saved()) { applyDefault(); setTimeout(() => { if (!saved()) applyDefault(); }, 900); } });
 
   // سحب بالإصبع: الفرق بين السحب والضغط ٨px.
   let drag = null;
