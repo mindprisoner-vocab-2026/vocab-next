@@ -389,6 +389,7 @@ export default {
   "wc.zoom_hint": "Tap to enlarge",
   "wc.image_credit": "Picture: {c}",
   "wc.def_en": "Explanation in English",
+  "wc.def_ar": "Explanation in Arabic",
   "wc.def_tr": "definition translation",
   "wc.ar_loading": "Getting the Arabic meaning…",
   "wc.ar_busy": "The translation service is busy right now. Trying again in a moment…",
