@@ -2112,5 +2112,8 @@ export default {
   "fm.verbs": "Verbes",
   "fm.pronouns": "Pronoms",
   "fm.words": "Mots",
-  "fm.grammar": "Grammaire",
+  "fm.grammar": "Grammaire",,
+  "st.font_title": "Police des titres",
+  "st.font_lead": "Cette police ne s'applique qu'aux titres et au mot. Les explications et les exemples gardent leur police de lecture.",
+  "st.font_reset": "Revenir au défaut"
 };
