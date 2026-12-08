@@ -9,7 +9,7 @@ import { isOnline } from '../services/network.js';
 import { meaningTarget, meaningBundle, glossAt, defAt, isArabicText, langName } from '../services/meaningLang.js';
 import { glossCandidates, mmPaused, serviceBusyMs } from '../services/translationService.js';
 import { isBlocked, ensureSaver } from '../services/dataSaver.js';
-import { getSettings, saveSettings, getNote, saveNote, getContexts, removeContext, sentencesWith, listsContaining, getState, setStatus, bus, fmtDue, kvGet, kvSet } from '../js/store.js';
+import { worldSettings, getSettings, saveSettings, getNote, saveNote, getContexts, removeContext, sentencesWith, listsContaining, getState, setStatus, bus, fmtDue, kvGet, kvSet } from '../js/store.js';
 import { dbAll } from '../js/db.js';
 import { openAddToList } from './addToList.js';
 import { isSensitiveTerm } from '../data/sensitive.js';
@@ -43,7 +43,8 @@ async function repairClipped(entry) {
 }
 export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const root = h('article', { class: 'card word-card', 'aria-label': tr('wc.card_aria', { w: entry.term }) });
-  let showAll = false; let accent = 'us'; let imgUrl = null; let translated = false; let arBusy = false; let arFailed = false; let practiceEl = null; let credit = '';
+  let showAll = false; let accent = 'us'; let world = 'ar'; // عالم الألماني/الفرنسي بينطق بلغته، مش بالإنجليزي
+  const spHint = () => (world === 'de' ? 'de' : world === 'fr' ? 'fr' : ''); let imgUrl = null; let translated = false; let arBusy = false; let arFailed = false; let practiceEl = null; let credit = '';
   // لغة المعاني: 'ar' = العربي زي ما هو. غير كده بنجيب ترجمة الكلمة للغة دي مرة واحدة ونحفظها.
   let ml = 'ar'; let gb = null;
   const mIdx = (m) => entry.meanings.indexOf(m);
@@ -63,7 +64,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const anyAr = () => (entry.meanings || []).some((x) => x && x.short_ar);
   const arText = (x) => { if (typeof x !== 'string') return x; return isArabicText(x) ? ar(dedupeGloss(x)) : x; };
   meaningTarget().then(async (lang) => { ml = lang; if (lang === 'ar') return; const b = await meaningBundle(entry.term, entry.meanings, lang).catch(() => null); if (b) { gb = b; if (root.isConnected) draw(); } }).catch(() => {});
-  getSettings().then((s) => { accent = s.accent; draw(); prewarm(entry.term, accent, entry.audio || {}); });
+  getSettings().then((s) => { world = worldSettings(s).world; accent = world === 'de' ? 'de-DE' : world === 'fr' ? 'fr-FR' : s.accent; draw(); if (world !== 'de' && world !== 'fr') prewarm(entry.term, accent, entry.audio || {}); });
   const onSet = () => { if (!root.isConnected) return bus.removeEventListener('change', onSet); getSettings().then((s) => { if (s.accent !== accent) { accent = s.accent; draw(); } }); }; bus.addEventListener('change', onSet);
 
   const blockedImg = isSensitiveTerm(entry.term);
@@ -73,10 +74,16 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   }
 
   function listenButtons() {
-    const set = async (a) => { accent = a; await saveSettings({ accent: a }); speak(entry.term, a, entry.audio); draw(); };
+    const set = async (a) => { accent = a; await saveSettings({ accent: a }); speak(entry.term, a, entry.audio, spHint()); draw(); };
+    const listen = h('button', { class: 'btn primary', 'aria-label': tr('wc.listen_aria'), onclick: () => { if (!speak(entry.term, accent, entry.audio, spHint())) toast(tr('wc.no_speech_api'), 'error'); } }, [icon('volume'), tr('wc.listen')]);
+    // عالم الألماني/الفرنسي: لهجة واحدة بس — لغة العالم نفسها. لهجات الإنجليزي مالهاش لازمة هنا.
+    if (world === 'de' || world === 'fr') {
+      return h('div', { class: 'row gap wrap', role: 'group', 'aria-label': tr('wc.pron_aria') },
+        listen, sayItButton(),
+        h('button', { class: 'btn pill', 'aria-pressed': 'true', onclick: () => speak(entry.term, accent, entry.audio, spHint()) }, tr(world === 'de' ? 'accent.de' : 'accent.fr')));
+    }
     return h('div', { class: 'row gap wrap', role: 'group', 'aria-label': tr('wc.pron_aria') },
-      h('button', { class: 'btn primary', 'aria-label': tr('wc.listen_aria'), onclick: () => { if (!speak(entry.term, accent, entry.audio)) toast(tr('wc.no_speech_api'), 'error'); } }, [icon('volume'), tr('wc.listen')]),
-      sayItButton(),
+      listen, sayItButton(),
       h('button', { class: 'btn pill', 'aria-pressed': accent === 'us', onclick: () => set('us') }, tr('accent.us')),
       h('button', { class: 'btn pill', 'aria-pressed': accent === 'uk', onclick: () => set('uk') }, tr('accent.uk')),
       h('button', { class: 'btn pill', 'aria-pressed': accent === 'au', onclick: () => set('au') }, tr('accent.au')));
@@ -89,7 +96,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     const btn = h('button', { class: 'btn', 'aria-label': tr('wc.say_aria'), onclick: async (e) => {
       if (busy) return; busy = true; const old = btn.textContent; btn.textContent = tr('wc.listening'); btn.disabled = true;
       try {
-        const alts = await listenOnce(langFor(accent));
+        const alts = await listenOnce(world === 'de' ? 'de-DE' : world === 'fr' ? 'fr-FR' : langFor(accent));
         const score = pronScore(entry.term, alts);
         const heardText = alts[0]?.transcript || '';
         const heard = heardText ? ` (heard: "${heardText}")` : '';
@@ -187,7 +194,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
     const first = common[0] || entry.meanings[0];
     const pos = [...new Set(entry.meanings.map((m) => m.pos))].slice(0, 4);
     root.append(
-      h('header', { class: 'wc-head' }, h('div', {}, h('h2', { class: 'word-title', role: 'button', tabindex: '0', 'aria-label': tr('wc.listen_aria'), title: tr('wc.listen'), onclick: () => { if (!speak(entry.term, accent, entry.audio)) toast(tr('wc.no_speech_api'), 'error'); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); speak(entry.term, accent, entry.audio); } } }, entry.term),
+      h('header', { class: 'wc-head' }, h('div', {}, h('h2', { class: 'word-title', role: 'button', tabindex: '0', 'aria-label': tr('wc.listen_aria'), title: tr('wc.listen'), onclick: () => { if (!speak(entry.term, accent, entry.audio, spHint())) toast(tr('wc.no_speech_api'), 'error'); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); speak(entry.term, accent, entry.audio, spHint()); } } }, entry.term),
         h('div', { class: 'row gap wrap' }, h('span', { class: 'badge type-' + entry.type }, tr(TYPE_LABELS[entry.type] || 'wc.word')),
           entry.type === 'word' ? pos.filter((p) => p && posAr(p)).map((p) => h('span', { class: 'badge' }, posAr(p))) : null,
           entry.phonetic ? h('span', { class: 'phonetic', 'aria-label': tr('wc.phonetic_aria') }, entry.phonetic) : null)),
