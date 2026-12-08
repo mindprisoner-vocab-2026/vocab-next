@@ -49,6 +49,17 @@ export async function signIn(username, password) {
   save({ access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000, user_id: d.user.id, username });
 }
 export const signOut = () => save(null);
+// دخول ضيف: حساب مجهول من غير إيميل ولا باسورد (مفعّل في إعدادات المشروع).
+// بيستخدمه اللي بيفتح لينك روم من غير حساب، عشان يدخل الغرفة على طول من غير تسجيل.
+export async function signInGuest() {
+  if (signedIn()) return 'have';
+  const d = await raw('/auth/v1/signup', { method: 'POST', body: {} });
+  if (!d || !d.access_token) throw new Error('no_session');
+  const s = store(d); s.username = ''; s.guest = true; save(s);
+  return 'guest';
+}
+export const isGuest = () => { const s = load(); return !!(s && s.guest); };
+
 export async function recover(username, code, newpw) { return rpc('recover_account', { uname: username, p_hash: await sha(String(code).toUpperCase().replace(/[^A-Z0-9]/g, '')), newpw }, true); }
 
 const PROF = 'username,display_name,avatar,avatar_img';

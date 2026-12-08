@@ -1,4 +1,5 @@
 // الغرف العامة: القايمة من الداتابيز (room_public_list) و«افتح روم» بينشئ روم على السيرفر (room_create).
+// القايمة مفتوحة لأي زائر من غير حساب — الدالة نفسها مسموح بيها لـanon وبترجّع الغرف العلنية بس.
 // السقف والحدود كلها على السيرفر — الواجهة بتعرض بس.
 import { icon } from '../../components/icons.js';
 import { h, clear, notice } from '../dom.js';
@@ -20,22 +21,23 @@ function createErr(e) {
 export async function render(host) {
   const root = h('div', { dir: uiDir(), lang: uiLang() });
   host.append(root);
+  const signed = C.signedIn();
   root.append(h('div', { class: 'row between wrap' },
     h('h1', {}, [icon('users'), ' ' + t('rm.pub_title').trim()]),
-    h('a', { class: 'btn', href: '#/friends' }, t('rm.back'))));
-  if (!C.signedIn()) {
-    root.append(notice(t('rm.need_account')), h('a', { class: 'btn primary', href: '#/friends' }, t('rm.open_account')));
-    return;
-  }
+    h('a', { class: 'btn', href: signed ? '#/friends' : '#/' }, t('rm.back'))));
+  // الزائر من غير حساب بيشوف القايمة زي أي حد؛ اللي محتاج حساب هو الدخول أو فتح غرفة.
+  if (!signed) root.append(notice(t('rm.pub_guest')));
 
   const line = h('p', { class: 'muted small', role: 'status' }, t('rm.pub_loading'));
   const listBox = h('div', { class: 'col gap' });
   const formBox = h('div');
-  const openBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => openForm() }, [icon('plus'), ' ' + t('rm.open_room')]);
+  const openBtn = signed
+    ? h('button', { class: 'btn primary', type: 'button', onclick: () => openForm() }, [icon('plus'), ' ' + t('rm.open_room')])
+    : h('a', { class: 'btn primary', href: '#/friends' }, [icon('plus'), ' ' + t('rm.open_room_guest')]);
   root.append(h('div', { class: 'row gap wrap' }, openBtn), formBox, line, listBox);
 
   let me = null;
-  try { me = await C.myProfile(); } catch { me = null; }
+  if (signed) { try { me = await C.myProfile(); } catch { me = null; } }
   const hostName = (me && (me.display_name || me.username)) || '';
 
   function openForm() {
@@ -81,12 +83,12 @@ export async function render(host) {
     if (busy) return;
     busy = true;
     try {
-      const rooms = await C.rpc('room_public_list');
+      const rooms = await C.rpc('room_public_list', {}, true);
       const arr = Array.isArray(rooms) ? rooms : [];
       clear(listBox);
       if (!arr.length) {
         line.textContent = '';
-        listBox.append(h('div', { class: 'card' }, h('p', { class: 'muted', style: 'margin:0' }, t('rm.pub_empty'))));
+        listBox.append(h('div', { class: 'card' }, h('p', { class: 'muted', style: 'margin:0' }, t(signed ? 'rm.pub_empty' : 'rm.pub_empty_guest'))));
       } else {
         line.textContent = t('rm.pub_count', { n: num(arr.length) });
         for (const r of arr) listBox.append(card(r));

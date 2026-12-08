@@ -64,9 +64,16 @@ export async function render(host, { params }) {
   cleanUp();
   const room = String((params && params.r) || '').trim();
   if (!C.signedIn()) {
-    // الرابط اللي يتفتح وهو مش مسجل: بنحفظ الروم ونرجّعه له بعد ما يسجل.
-    if (room) { try { sessionStorage.setItem('kRoom', room); } catch { /* مش مشكلة */ } }
-    root.append(notice(t('rm.need_account')), h('a', { class: 'btn primary', href: '#/friends' }, t('rm.open_account'))); return;
+    // اللي بيفتح لينك روم من غير حساب: بندخله ضيف بحساب مجهول على طول، من غير ما يعدي على تسجيل.
+    root.append(spinner(t('rm.guest_join')));
+    try { await C.signInGuest(); } catch { /* الحساب المجهول مش متاح دلوقتي */ }
+    if (!C.signedIn()) {
+      // مش متاح: بنحفظ الروم ونرجّعه له بعد ما يعمل حساب.
+      if (room) { try { sessionStorage.setItem('kRoom', room); } catch { /* مش مشكلة */ } }
+      clear(root);
+      root.append(notice(t('rm.need_account')), h('a', { class: 'btn primary', href: '#/friends' }, t('rm.open_account'))); return;
+    }
+    clear(root);
   }
   if (!room) { root.append(notice(t('rm.no_code'))); return; }
   root.append(spinner(t('rm.preparing')));
@@ -83,7 +90,7 @@ export async function render(host, { params }) {
 
   const startBtn = h('button', { class: 'btn primary big', onclick: async () => {
     startBtn.disabled = true;
-    const disp = (me.display_name || me.username || '') || null;
+    const disp = (me.display_name || me.username || '') || (C.isGuest() ? t('rm.guest_name') : null);
     try { const j = await C.rpc('room_join', { p_slug: room, p_display: disp }); curSlug = room; curPublic = !!(j && j.is_public); }
     catch (e) {
       // روم قديم اتفتح من اللوبي (مش في جدول rooms): نكمّل بالطريقة القديمة زي ما هي.
