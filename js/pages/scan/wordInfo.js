@@ -7,12 +7,23 @@ const shortDef = (d) => { let t = String(d || '').trim(); const m = t.match(/^\(
 let deDictP = null;
 // قاموس الألماني ملف بينزل على الجهاز: مش بينزل غير لما المستخدم يقول «نزّل» في سؤال الأوفلاين.
 function deDictAllowed() { try { return localStorage.getItem('kalima-offline-consent') === 'yes'; } catch { return false; } }
+// الباك الموثّق بينزل بس لو المستخدم اختاره في قايمة التنزيل، فمش بنطلبه من غير كده.
+function bigDeSelected() { try { const s = JSON.parse(localStorage.getItem('kalima-offline-items') || 'null'); return !!(s && s.bigde); } catch { return false; } }
 function deDict() {
   if (!deDictAllowed()) return Promise.resolve(null);
-  if (!deDictP) deDictP = fetch('data/packs/core-de.json', { cache: 'force-cache' })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((d) => { const m = new Map(); for (const e of (d && d.words) || []) if (e && e.ar) m.set(String(e.w).toLowerCase(), { ar: e.ar, mt: e.src === 'mt' || e.src === 'pivot' }); return m; })
-    .catch(() => { deDictP = null; return null; });
+  if (!deDictP) {
+    const core = fetch('data/packs/core-de.json', { cache: 'force-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const big = bigDeSelected() ? fetch('data/packs/big-de.json', { cache: 'force-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null);
+    deDictP = Promise.all([core, big])
+      // الباك الموثّق الأول وبعده core-de عشان core-de يكسب لو الكلمة موجودة في الاتنين.
+      .then(([c, b]) => {
+        const m = new Map();
+        for (const e of (b && b.words) || []) if (e && e.ar) m.set(String(e.w).toLowerCase(), { ar: e.ar, mt: false });
+        for (const e of (c && c.words) || []) if (e && e.ar) m.set(String(e.w).toLowerCase(), { ar: e.ar, mt: e.src === 'mt' || e.src === 'pivot' });
+        return m;
+      })
+      .catch(() => { deDictP = null; return null; });
+  }
   return deDictP;
 }
 // الكلمة المصرّفة (schläft, beantwortet) مش موجودة زي ما هي: نشيل النهاية أو ge- ونجرب الجذر.
