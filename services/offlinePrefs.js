@@ -75,7 +75,8 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
   const rows = new Map();
   const totalEl = h('p', { class: 'small', style: 'margin:.7rem 0 0;font-weight:600' }, '');
   const realBytes = new Map(); // الحجم الحقيقي اللي على الجهاز لكل عنصر (من الكاش)، والمانيفست تقدير للمش متنزّل
-  const bytesOf = (it) => { const real = realBytes.get(it.id) || 0; return real > 0 ? real : it.bytes; };
+  // في المجموع: المقدّر من المانيفست لحد ما العنصر يخلص تحميل، وبعدها الحقيقي اللي على الجهاز
+  const bytesOf = (it) => { const real = realBytes.get(it.id) || 0; return real >= it.bytes ? real : it.bytes; };
   const paintTotal = () => {
     const chosen = man.items.filter((it) => sel[it.id]);
     if (!chosen.length) { totalEl.textContent = t('of.none'); return; } // جملة كاملة بدل «المختار: ·»
