@@ -190,7 +190,7 @@ function paint(out, original, res, config) {
       h('p', { class: 'small' }, pr.say));
   }
   const aiBox = h('div', { class: 'card', hidden: true });
-  box.append(h('div', { class: 'row gap small' },
+  box.append(h('div', { class: 'row gap small wrap' },
     ...(r.mistakes.length ? [    h('button', {
       class: 'btn small',
       onclick: async (e) => {
