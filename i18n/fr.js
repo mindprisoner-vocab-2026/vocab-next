@@ -2148,5 +2148,14 @@ export default {
   "rm.diag_none": "—",
   "rm.diag_hint": "Touchez cette ligne pour afficher ou masquer les chiffres de l'appel",
   "rm.diag_wait": "mesure…",
-  "rm.ms": "ms"
+  "rm.ms": "ms",
+  "of.missing": "{n} fichiers manquants sur {t}",
+  "of.persist_yes": "Le navigateur s'est engagé à garder les fichiers - il ne les effacera pas tout seul.",
+  "of.persist_no": "Le navigateur ne garantit pas de garder les fichiers - il peut les effacer si l'espace manque.",
+  "pwa.android_btn": "Comment installer sur Android",
+  "pwa.android_title": "Installer sur Android",
+  "pwa.android_note": "Si l'option n'apparaît pas, ouvre Kalima depuis le lien du site dans Chrome, pas dans une autre application.",
+  "pwa.android_1": "Ouvre Kalima dans Chrome sur Android.",
+  "pwa.android_2": "Appuie sur les trois points en haut à droite.",
+  "pwa.android_3": "Choisis « Installer l'application » ou « Ajouter à l'écran d'accueil »."
 };
