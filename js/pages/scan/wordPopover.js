@@ -123,7 +123,13 @@ async function readWord(tok, opts = {}) {
     const old = pop.querySelector('.wp-miss'); if (old) return old;
     const row = h('div', { class: 'wp-miss', dir: 'rtl', lang: 'ar', style: 'display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap' },
       h('span', { class: 'muted small' }, tr('scan.tr_retry')),
-      h('button', { class: 'btn small', type: 'button', onclick: (ev) => { ev.stopPropagation(); pop.querySelector('.wp-miss')?.remove(); readWord(tok, { force: true, silent: true }); } }, tr('net.retry')));
+      h('button', { class: 'btn small', type: 'button', onclick: (ev) => {
+        ev.stopPropagation();
+        pop.querySelector('.wp-miss')?.remove();
+        // في وضع التوفير «الإعادة» معناها نجرب الترجمة نفسها تاني، مش نعيد بناء البوب-أب ونرجع لنفس المكان الفاضي.
+        if (trNow && trNow.isConnected) { trNow.click(); return; }
+        readWord(tok, { force: true, silent: true });
+      } }, tr('net.retry')));
     pop.append(row); return row;
   };
   if (!isOnline()) { arEl.textContent = ''; enEl.textContent = tr('scan.needs_net_tr'); placePop(tok); return; }
