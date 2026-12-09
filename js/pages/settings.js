@@ -140,6 +140,27 @@ function buildLine() {
   return el;
 }
 
+// فحص التحديث عند الطلب: حالة واضحة (بيدوّر / أحدث نسخة / نسخة جديدة جاهزة / مفيش نت)، ومفيش تحديث غصبي.
+function updateCard() {
+  const box = h('section', { class: 'card', id: 'update-card' }, h('h2', {}, [icon('refresh'), t('upd.check_title')]));
+  const line = h('p', { class: 'muted small', id: 'update-state' }, t('upd.check_lead'));
+  const btn = h('button', { class: 'btn', type: 'button' }, [icon('refresh'), t('upd.check_btn')]);
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; line.textContent = t('upd.checking');
+    try {
+      const { checkNow } = await import('../../services/updater.js');
+      const r = await checkNow();
+      if (r.state === 'new') line.textContent = t('upd.check_new', { v: String(r.server || '').replace(/^next-/, '') });
+      else if (r.state === 'same') line.textContent = t('upd.check_same', { v: String(r.page || r.server || '').replace(/^next-/, '') });
+      else if (r.state === 'off') line.textContent = t('upd.check_off');
+      else line.textContent = t('upd.check_lead');
+    } catch { line.textContent = t('upd.check_off'); }
+    btn.disabled = false;
+  });
+  box.append(line, h('div', { class: 'row gap wrap', style: 'margin-top:.6rem' }, btn));
+  return box;
+}
+
 function offlineCard() {
   const box = h('section', { class: 'card', id: 'offline-card' }, h('h2', {}, t('of.title')));
   const host = h('div', {}, h('p', { class: 'muted small' }, t('of.calc')));
@@ -341,6 +362,7 @@ export async function render(host) {
     buildLine(),
     offlineCard(),
     installCard(),
+    updateCard(),
     h('section', { class: 'card' }, h('h2', {}, t('st.legal')), h('p', { class: 'small' }, h('a', { href: './privacy.html', target: '_blank', rel: 'noopener' }, t('st.privacy')), ' · ', h('a', { href: './terms.html', target: '_blank', rel: 'noopener' }, t('st.terms')), h('span', { class: 'muted' }, ' (عربي · English · Deutsch · Français)'))),
     h('section', { class: 'card' }, h('h2', {}, t('st.danger')), h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog(t('st.wipe_title'), t('st.wipe_body'), t('st.wipe_btn'), true)) { await resetAll(); toast(t('st.wiped')); } } }, [icon('trash'), t('st.wipe_all_btn')])));
 }
