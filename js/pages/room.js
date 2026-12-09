@@ -17,6 +17,39 @@ const AUDIO = new Map(); // userId -> audio element
 // سقف الرسالة الصوتية: ١٥٠ كيلو بايت (base64 بيبقى ~٢٠٠ كيلو، وحد قناة البث ٢٥٦ كيلو).
 const VN_MAX_BYTES = 150000;
 
+// ---------- اختصارات شائعة بتتحول إيموجي في الشات ----------
+// دي مش مجموعة إيموجي للاختيار (الاختيار ليه زراره لوحده)، دي اختصارات كتابية زي omg و lol و :)
+// بتظهر إيموجي في نص الرسالة. التحويل بيحصل وقت العرض بس، فالرسالة اللي بتمشي على القناة بتفضل زي ما اتكتبت.
+const EMOJI_WORDS = { omg: '😮', omfg: '😱', lol: '😂', lmao: '🤣', rofl: '🤣', wtf: '😳' };
+const EMOJI_SYMBOLS = {
+  '<3': '❤️',
+  ':)': '🙂', ':-)': '🙂',
+  ':(': '☹️', ':-(': '☹️',
+  ':d': '😄', ':-d': '😄',
+  ';)': '😉', ';-)': '😉',
+  ':p': '😛', ':-p': '😛',
+  ':o': '😮', ':-o': '😮',
+  ":'(": '😢',
+  ':|': '😐',
+  ':/': '😕',
+  ':*': '😘',
+  'xd': '😆',
+};
+const escRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const SYM_RE = new RegExp(Object.keys(EMOJI_SYMBOLS).sort((a, b) => b.length - a.length).map(escRe).join('|'), 'gi');
+const WORD_RE = new RegExp('(^|[^\\p{L}\\p{N}_])(' + Object.keys(EMOJI_WORDS).join('|') + ')(?=$|[^\\p{L}\\p{N}_])', 'giu');
+// اللينكات مش بتتلمس: بنقسّم على اللينك وبنحوّل النص اللي حواليه بس.
+function emojify(text) {
+  const s = String(text || '');
+  if (!s) return s;
+  return s.split(/(https?:\/\/[^\s]+)/g).map((part, i) => {
+    if (i % 2) return part;
+    return part
+      .replace(WORD_RE, (m, pre, w) => pre + (EMOJI_WORDS[w.toLowerCase()] || w))
+      .replace(SYM_RE, (m) => EMOJI_SYMBOLS[m.toLowerCase()] || m);
+  }).join('');
+}
+
 const WARNINGS = () => ['rm.w1', 'rm.w2', 'rm.w3', 'rm.w4', 'rm.w5'].map((k) => t(k));
 // ---- عضوية الروم على السيرفر: السقف ٦ والبان والحظر بيتفرضوا هناك، والواجهة بتعرض النتيجة بس ----
 let hbTimer = null;
@@ -370,7 +403,7 @@ export async function render(host, { params }) {
     }
     function addText(m) {
       const b = bubble(m.name, m.from === me.id);
-      b.append(h('div', { dir: 'auto' }, String(m.text || '').slice(0, 800)));
+      b.append(h('div', { dir: 'auto' }, emojify(String(m.text || '').slice(0, 800))));
       chatList.append(b); atBottom();
     }
     function addVoice(m) {
