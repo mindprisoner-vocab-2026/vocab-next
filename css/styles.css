@@ -1417,6 +1417,13 @@ body.room-page main{padding-bottom:0!important}
 .room-react-pop{position:absolute;top:-6px;font-size:1.3rem;animation:roomFloat 1.6s ease-out forwards;pointer-events:none}
 @keyframes roomFloat{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
 
+/* فوق صورة اللي بعت: الاختصار نفسه (omg) بشكل شيك متحرك، أو الإيموجي زي ما هي — شبه Free4Talk */
+.room-say{position:absolute;top:-8px;left:50%;display:flex;align-items:center;gap:.2rem;pointer-events:none;z-index:3;will-change:transform,opacity;animation:roomSay 2.4s cubic-bezier(.2,.85,.25,1) forwards}
+.room-say-code{font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:.16rem .44rem;border-radius:999px;color:#fff;background:linear-gradient(135deg,#7c5cff,#3b82f6);box-shadow:0 6px 16px -6px rgba(59,130,246,.85)}
+.room-say-emo{font-size:1.6rem;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+@keyframes roomSay{0%{opacity:0;transform:translate(-50%,12px) scale(.55)}16%{opacity:1;transform:translate(-50%,-3px) scale(1.08)}26%{transform:translate(-50%,-5px) scale(1)}74%{opacity:1;transform:translate(-50%,-11px) scale(1)}100%{opacity:0;transform:translate(-50%,-24px) scale(.9)}}
+@media(prefers-reduced-motion:reduce){.room-say{animation-duration:1.8s}}
+
 /* مساعد الغرفة */
 .room-ai-chip{font:inherit;font-size:.72rem;padding:.35rem .55rem;border-radius:999px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}
 .room-ai-chip.on{border-color:#7c5cff;color:#7c5cff;background:rgba(124,92,255,.12)}
