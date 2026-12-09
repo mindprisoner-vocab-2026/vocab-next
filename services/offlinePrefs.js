@@ -1,5 +1,5 @@
 // إذن التنزيل: كل عنصر بيتنزّل لوحده لما المستخدم يختاره. مفيش أي طلب شبكة لعنصر مقفول.
-import { t, getLang } from '../js/i18n.js';
+import { t, getLang, num } from '../js/i18n.js';
 const KEY = 'kalima-offline-consent';
 const SEL = 'kalima-offline-items';
 let MAN = null;
@@ -70,10 +70,17 @@ export async function usageMb() {
 export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null } = {}) {
   const { h } = await import('../js/dom.js');
   const man = await manifest();
-  const sel = selection() || Object.fromEntries(man.items.map((it) => [it.id, !!it.def]));
+  // الافتراضي: كل حاجة متعلمة إلا اللي متحدد صراحة إنه مش افتراضي (الموديل)
+  const sel = selection() || Object.fromEntries(man.items.map((it) => [it.id, it.def !== false]));
   const box = h('div', {});
   const rows = new Map();
   const totalEl = h('p', { class: 'small', style: 'margin:.7rem 0 0;font-weight:600' }, '');
+  // نتيجة طلب تثبيت التخزين: بنقولها زي ما هي، مش بنفترض إنها نجحت.
+  const persistEl = h('p', { class: 'muted small', style: 'margin:.4rem 0 0' }, '');
+  const paintPersist = async () => {
+    try { const p = await navigator.storage?.persisted?.(); persistEl.textContent = p ? t('of.persist_yes') : t('of.persist_no'); } catch { persistEl.textContent = ''; }
+  };
+  paintPersist();
   const realBytes = new Map(); // الحجم الحقيقي اللي على الجهاز لكل عنصر (من الكاش)، والمانيفست تقدير للمش متنزّل
   // في المجموع: المقدّر من المانيفست لحد ما العنصر يخلص تحميل، وبعدها الحقيقي اللي على الجهاز
   const bytesOf = (it) => { const real = realBytes.get(it.id) || 0; return real >= it.bytes ? real : it.bytes; };
@@ -92,11 +99,16 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
     cb.checked = !!sel[it.id];
     const clearBtn = h('button', { class: 'btn small', type: 'button', hidden: true, onclick: async () => { await clearItem(it); await refresh(); } }, t('of.clear'));
     cb.addEventListener('change', () => { sel[it.id] = cb.checked; paintTotal(); });
-    const setState = (bytes) => {
-      if (!bytes) stateEl.textContent = t('of.not_dl');
-      else if (bytes >= it.bytes || fmtBytes(bytes) === fmtBytes(it.bytes)) stateEl.textContent = t('of.dled', { b: fmtBytes(bytes) });
-      else stateEl.textContent = t('of.partial', { a: fmtBytes(bytes), b: fmtBytes(it.bytes) });
-      clearBtn.hidden = !bytes;
+    // الحالة الصادقة: عدد الملفات اللي فعلاً في الكاش، مش تقدير الحجم.
+    const setState = (bytes, haveList) => {
+      const total = it.files.length;
+      const got = Array.isArray(haveList) ? haveList.length : 0;
+      const isModel = it.kind === 'model' || it.id === 'onnx';
+      const complete = isModel ? bytes >= it.bytes : got >= total;
+      if (!bytes && !got) stateEl.textContent = t('of.not_dl');
+      else if (complete) stateEl.textContent = t('of.dled', { b: fmtBytes(bytes) });
+      else stateEl.textContent = t('of.missing', { n: num(Math.max(0, total - got)), t: num(total) });
+      clearBtn.hidden = !(bytes || got);
     };
     const refresh = async () => {
       const have = await itemHave(it);
@@ -104,7 +116,7 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
       if (have && Array.isArray(have.have)) for (const u of have.have) bytes += (it.sizes && it.sizes[u]) || 0;
       if (have && typeof have.bytes === 'number') bytes = have.bytes; // الحقيقي من الكاش
       realBytes.set(it.id, bytes);
-      setState(bytes);
+      setState(bytes, have && have.have);
       paintTotal();
     };
     let active = false; // رسالة تقدّم متأخرة مايصحّ تتكتب فوق الحالة النهائية
@@ -132,11 +144,13 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
       if (sel[it.id]) { r.busy(true); await warmItem(it, (pct) => r.setProgress(pct, 100)); r.busy(false); await r.refresh(); }
       else { await r.refresh(); }
     }
+    try { await navigator.storage?.persist?.(); } catch { /* ignore */ }
+    paintPersist();
     btn.textContent = old; btn.disabled = false;
     paintTotal();
     if (onDone) onDone(sel);
   } }, buttonLabel);
-  box.append(totalEl, h('div', { class: 'row gap wrap', style: 'margin-top:.7rem' }, btn));
+  box.append(totalEl, h('div', { class: 'row gap wrap', style: 'margin-top:.7rem' }, btn), persistEl);
   box.__selection = () => sel;
   box.__refresh = async () => { for (const r of rows.values()) await r.refresh(); };
   return box;
