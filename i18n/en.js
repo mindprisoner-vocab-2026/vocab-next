@@ -2144,5 +2144,14 @@ export default {
   "rm.diag_none": "—",
   "rm.diag_hint": "Tap this line to show or hide the call numbers",
   "rm.diag_wait": "measuring…",
-  "rm.ms": "ms"
+  "rm.ms": "ms",
+  "of.missing": "{n} of {t} files missing",
+  "of.persist_yes": "The browser has agreed to keep the files - it won't clear them on its own.",
+  "of.persist_no": "The browser hasn't guaranteed it will keep the files - it may clear them if space runs low.",
+  "pwa.android_btn": "How to install on Android",
+  "pwa.android_title": "Install on Android",
+  "pwa.android_note": "If the option isn't there, open Kalima from the site link in Chrome, not inside another app.",
+  "pwa.android_1": "Open Kalima in Chrome on Android.",
+  "pwa.android_2": "Tap the three dots at the top right.",
+  "pwa.android_3": "Choose \"Install app\" or \"Add to Home screen\"."
 };
