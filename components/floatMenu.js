@@ -54,7 +54,8 @@ export async function mountFloatMenu() {
   const maxTop = () => Math.max(VGAP, innerHeight - tabsH() - SIZE - VGAP);
   // الزرار العائم ما يقفش فوق منطقة إجابات التمرين ولا رسالة «صح!»: دي بتاخد دوسة الإجابة نفسها.
   // بنقيس مستطيل الخيارات، ولو الزرار هيتداخل معاه بننزّله في المساحة الفاضية تحته، ولو مفيش مكان بنخفيه لحد ما السؤال يخلص.
-  const AVOID = '.options, .feedback, [data-fab-avoid]';
+  // الخيارات ورسالة «صح!» وزرار «التالي» (وكمان زرار الإجابة في السؤال المفتوح) — أي حاجة منها بتاخد دوسة المستخدم.
+  const AVOID = '.options, .feedback, .q-card .btn, #next-btn, [data-fab-avoid]';
   const avoidBand = (left) => {
     let top1 = Infinity, bottom = -Infinity;
     document.querySelectorAll(AVOID).forEach((e) => {
