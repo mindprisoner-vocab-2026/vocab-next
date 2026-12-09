@@ -723,7 +723,7 @@ export default {
   "st.cloud_save_fail": "معرفتش أحفظ. اتأكد إن النت شغال وجرّب تاني.",
   "st.cloud_save_now": "احفظ نسخة دلوقتي",
   "st.cloud_restore_title": "ترجّع النسخة؟",
-  "st.cloud_restore_body": "النسخة فيها {l} و{w}، واتحفظت {d}. القوايم وحالة الكلمات اللي على الجهاز ده هتتبدل بيها.",
+  "st.cloud_restore_body": "النسخة فيها {l} قوايم و{w} كلمة، واتحفظت {d}. القوايم وحالة الكلمات اللي على الجهاز ده هتتبدل بيها.",
   "st.cloud_restore_btn": "رجّع النسخة",
   "st.cloud_restore_mine": "رجّع من حسابي",
   "st.cloud_restore_fail": "معرفتش أرجّع النسخة. جرّب تاني.",
