@@ -2148,5 +2148,14 @@ export default {
   "rm.diag_none": "—",
   "rm.diag_hint": "Tippe auf diese Zeile, um die Anrufwerte ein- oder auszublenden",
   "rm.diag_wait": "wird gemessen…",
-  "rm.ms": "ms"
+  "rm.ms": "ms",
+  "of.missing": "{n} von {t} Dateien fehlen",
+  "of.persist_yes": "Der Browser hat zugesagt, die Dateien zu behalten - er löscht sie nicht von selbst.",
+  "of.persist_no": "Der Browser garantiert nicht, dass er die Dateien behält - bei knappem Speicher kann er sie löschen.",
+  "pwa.android_btn": "So installierst du auf Android",
+  "pwa.android_title": "Installation auf Android",
+  "pwa.android_note": "Wenn die Option fehlt, öffne Kalima über den Website-Link in Chrome, nicht in einer anderen App.",
+  "pwa.android_1": "Öffne Kalima in Chrome auf Android.",
+  "pwa.android_2": "Tippe oben rechts auf die drei Punkte.",
+  "pwa.android_3": "Wähle \"App installieren\" oder \"Zum Startbildschirm hinzufügen\"."
 };
