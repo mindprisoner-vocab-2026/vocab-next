@@ -1,16 +1,24 @@
 // لغة الكلمة نفسها للنطق: المخزّنة مع الكلمة الأول، وبعدين مطابقة القاموس للكلمات القديمة.
-// القاعدة: في core-de بس → de، في core-fr بس → fr، في الاتنين → en (مش هنخمّن)، غير كده en.
+// القاعدة: في القاموس الألماني (core-de + big-de) بس → de، في core-fr بس → fr، في الاتنين → en (مش هنخمّن)، غير كده en.
+// big-de لازم تتحسب: كلمات كتير من عالم الألماني موجودة فيها بس، وكانت بتتوسم إنجليزي.
 import { getWL, setWL, isManualWL, allWL, markManualWL } from '../js/wlang.js';
 
 let deSet = null, frSet = null, deP = null, frP = null;
-async function pack(id) {
+async function packAt(path) {
   try {
-    const r = await fetch('data/packs/core-' + id + '.json', { cache: 'force-cache' });
+    const r = await fetch(path, { cache: 'force-cache' });
     if (!r || !r.ok) return new Set();
     const d = await r.json(); const s = new Set();
-    for (const e of (d && d.words) || []) if (e && e.w) s.add(String(e.w).toLowerCase());
+    for (const e of (d && d.words) || []) { const w = Array.isArray(e) ? e[0] : (e && (e.w || e.word)); if (w) s.add(String(w).toLowerCase()); }
     return s;
   } catch { return new Set(); }
+}
+const pack = (id) => packAt('data/packs/core-' + id + '.json');
+// القاموس الألماني الكبير: بيتحمّل بس لو الكلمة مش في core-de (يعني الحالة اللي كانت بتتوسم غلط).
+let bigDeSet = null, bigDeP = null;
+async function bigDeHas(k) {
+  if (!bigDeSet) { bigDeP = bigDeP || packAt('data/packs/big-de.json'); bigDeSet = await bigDeP; }
+  return bigDeSet.has(k);
 }
 const setOf = async (id) => {
   if (id === 'de') { deP = deP || pack('de'); deSet = deSet || await deP; return deSet; }
@@ -32,14 +40,17 @@ export async function detectLang(term) {
   // دليل الإنجليزي: الكلمة في أول ٢٠٠٠ كلمة إنجليزي، أو تكرارها في باك الـ٢٠ ألف عالي (٤٠٠٠+).
   // bonjour تكرارها ٢٥٧٤ فالفرنساوي بياخدها، وchat وimage وrelation تكرارهم عالي فبيفضلوا إنجليزي.
   const inEn = (await enCore()).has(k) || ((await enFreq()).get(k) || 0) >= 4000;
+  // الألماني = core-de أو big-de. big-de بتتسأل بس لما الكلمة مش في core-de.
+  const inBigDe = inDe ? false : await bigDeHas(k);
+  const inDeAny = inDe || inBigDe;
   // قاموس العالم الأول: لو الكلمة في قاموس عالمك، هي بتاعته.
-  if (world === 'de' && inDe) return 'de';
+  if (world === 'de' && inDeAny) return 'de';
   if (world === 'fr' && inFr) return 'fr';
   if (inEn) return 'en';
   // مش إنجليزي شائع؟ يبقى قاموس اللغة هو اللي بيحددها: bonjour و maison فرنساوي، haus و wasser ألماني.
-  if (inDe && inFr) return 'en';
+  if (inDeAny && inFr) return 'en';
   if (inFr) return 'fr';
-  if (inDe) return 'de';
+  if (inDeAny) return 'de';
   return 'en';
 }
 
