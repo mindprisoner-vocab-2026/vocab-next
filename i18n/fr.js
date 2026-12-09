@@ -797,7 +797,7 @@ export default {
   "st.cloud_save_fail": "L’enregistrement a échoué. Vérifie la connexion et réessaie.",
   "st.cloud_save_now": "Sauvegarder maintenant",
   "st.cloud_restore_title": "Restaurer la sauvegarde ?",
-  "st.cloud_restore_body": "La sauvegarde contient {l} et {w}, enregistrée {d}. Les listes et l’état des mots de cet appareil seront remplacés.",
+  "st.cloud_restore_body": "La sauvegarde contient {l} listes et {w} mots, enregistrée {d}. Les listes et l’état des mots de cet appareil seront remplacés.",
   "st.cloud_restore_btn": "Restaurer",
   "st.cloud_restore_mine": "Restaurer depuis mon compte",
   "st.cloud_restore_fail": "La restauration a échoué. Réessaie.",
