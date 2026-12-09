@@ -102,26 +102,42 @@ export async function mountFloatMenu() {
     }
     return null; // مفيش مكان فاضي في الشاشة: الزرار يختفي بدل ما يمنع دوسة
   };
-  const place = (animate) => {
-    const left = side === 'l' ? EDGE : innerWidth - SIZE - EDGE;
-    const want0 = Math.min(Math.max(top, VGAP), maxTop());
-    const spot = findSpot(left, want0);
-    let hide = spot === null;
-    let want = hide ? want0 : spot;
-    btn.style.transition = animate ? '' : 'none';
+  // آخر مكان اتكتب على الزرار فعلاً. أي كتابة متكررة بنفس القيمة بتبدأ الـtransition من جديد = رعشة،
+  // فبنكتب بس لما المكان يتغير بجد.
+  let applied = { left: null, top: null, hide: null };
+  let padV = null;
+  const setSpot = (left, at, hide, animate) => {
+    if (applied.left === left && applied.top === at && applied.hide === hide) return false;
+    if (!animate) btn.style.transition = 'none';
     btn.style.left = left + 'px';
-    btn.style.top = want + 'px';
+    btn.style.top = at + 'px';
     btn.style.opacity = hide ? '0' : '';
     btn.style.pointerEvents = hide ? 'none' : '';
     btn.tabIndex = hide ? -1 : 0;
     btn.setAttribute('aria-hidden', hide ? 'true' : 'false');
-    // المساحة السفلية بتتحسب من مكان الزرار الفعلي: المسافة من تحت الشاشة لفوقه + ٨px، ومحدودة عشان ما تبقاش صفحة فاضية.
-    try {
-      const t = parseFloat(btn.style.top) || 0;
-      const pad = Math.min(280, Math.max(160, Math.round(innerHeight - t + 8)));
-      document.documentElement.style.setProperty('--fab-pad', pad + 'px');
-    } catch { /* ignore */ }
+    applied = { left, top: at, hide };
     if (!animate) requestAnimationFrame(() => { btn.style.transition = ''; });
+    return true;
+  };
+  const place = (animate) => {
+    const left = side === 'l' ? EDGE : innerWidth - SIZE - EDGE;
+    const want0 = Math.min(Math.max(top, VGAP), maxTop());
+    // لو الزرار واقف في مكانه الحالي والمكان ده لسه فاضي: مايتحركش. الحركة مع السكرول هي الرعشة نفسها،
+    // والزرار بيفضل ثابت لحد ما حاجة قابلة للدوس تيجي تحته وهو واقف.
+    let at = null, hide = false;
+    if (applied.left === left && applied.top !== null && !applied.hide && applied.top <= maxTop() && !blocked(left, applied.top)) at = applied.top;
+    if (at === null) {
+      const spot = findSpot(left, want0);
+      hide = spot === null;
+      at = hide ? want0 : spot;
+    }
+    setSpot(left, at, hide, animate);
+    // المساحة السفلية بتتحسب من مكانه الأساسي (مش المؤقت): لو حسبناها من مكانه الحالي، أي حركة بتغيّر
+    // طول الصفحة، وده بيرجّع سكرول وحركة تانية — حلقة بتفضل ترعش الزرار.
+    try {
+      const pad = Math.min(280, Math.max(160, Math.round(innerHeight - want0 + 8)));
+      if (pad !== padV) { padV = pad; document.documentElement.style.setProperty('--fab-pad', pad + 'px'); }
+    } catch { /* ignore */ }
   };
   const key = () => 'kalima-float:' + world;
   const save = () => { try { localStorage.setItem(key(), JSON.stringify({ side, top })); } catch { /* ignore */ } };
@@ -151,6 +167,7 @@ export async function mountFloatMenu() {
   const endDrag = (open) => {
     if (!drag) return; const d = drag; drag = null; btn.style.transition = '';
     if (!d.moved) { if (open) openSheet(); return; }
+    applied = { left: null, top: null, hide: null }; // مكان جديد من الإصبع: نعيد الحساب من الأول
     const x = typeof d.x === 'number' ? d.x : d.bx;
     side = x + SIZE / 2 < innerWidth / 2 ? 'l' : 'r';
     top = typeof d.y === 'number' ? d.y : d.by;
@@ -197,7 +214,7 @@ export async function mountFloatMenu() {
   let scrollT = 0;
   addEventListener('scroll', () => {
     if (scrollT) return;
-    scrollT = setTimeout(() => { scrollT = 0; if (!drag) { try { place(false); } catch { /* ignore */ } } }, 120);
+    scrollT = setTimeout(() => { scrollT = 0; if (!drag) { try { place(false); } catch { /* ignore */ } } }, 220);
   }, { passive: true });
   // أي تغيير في الصفحة (سؤال جديد، خيارات ظهرت، رسالة «صح!») بيعيد حساب المكان، فمفيش تداخل يفوت.
   window.__fabPlace = () => { try { place(false); } catch { /* ignore */ } };
