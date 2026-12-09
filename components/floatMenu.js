@@ -161,6 +161,13 @@ export async function mountFloatMenu() {
   }
 
   addEventListener('resize', () => place(false));
+  // الزرار ثابت في الشاشة والخيارات بتتحرك مع السكرول: أي سكرول لازم يعيد الحساب،
+  // وإلا زرار «التالي» اللي بيتظبط في الشاشة بعد الإجابة يقدر ييجي تحت الزرار من غير ما حد يحسب تاني.
+  let scrollT = 0;
+  addEventListener('scroll', () => {
+    if (scrollT) return;
+    scrollT = setTimeout(() => { scrollT = 0; if (!drag) { try { place(false); } catch { /* ignore */ } } }, 120);
+  }, { passive: true });
   // أي تغيير في الصفحة (سؤال جديد، خيارات ظهرت، رسالة «صح!») بيعيد حساب المكان، فمفيش تداخل يفوت.
   window.__fabPlace = () => { try { place(false); } catch { /* ignore */ } };
   let moT = null;
