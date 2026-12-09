@@ -520,6 +520,10 @@ export default {
   "st.ds_blocked_none": "Heute noch nichts blockiert — jede Netzanfrage in diesem Modus wird hier gezählt",
   "st.ds_off": "Normalmodus: alles lädt wie gewohnt.",
   "scan.tr_btn": "Übersetzen",
+  "scan.tr_working": "Übersetze…",
+  "scan.tr_done": "Fertig",
+  "scan.tr_failed": "Kommt nicht",
+
   "st.pack_core_dl": "Kernpaket herunterladen (2000 Wörter)",
   "st.pack_big_dl": "Großes Paket (20000 Wörter) — optional",
   "st.pack_on": "Auf deinem Gerät: {n} Wörter",
