@@ -50,8 +50,11 @@ function build(notes) {
     list);
   return bar;
 }
-async function showBar(v) {
-  if (!v || dismissed(v) || shownFor === v) return;
+async function showBar(v, force) {
+  if (!v || shownFor === v) return;
+  // طلب المستخدم صريح: بيتخطى «لاحقًا» اللي اتسجل قبل كده، عشان الفحص يبقى ليه معنى
+  if (!force && dismissed(v)) return;
+  if (force) { try { localStorage.removeItem(DISMISS); } catch { /* ignore */ } }
   shownFor = v;
   const notes = await buildNotes(v);
   build(notes);
@@ -108,6 +111,17 @@ function run() {
     setTimeout(tick, 400);
   };
   tick();
+}
+
+// فحص التحديث بطلب المستخدم من الإعدادات: بيرجّع حالة صريحة، ومابيعملش تحديث لوحده.
+export async function checkNow() {
+  if (isPrev()) return { state: 'prev' };
+  try { if (reg) await reg.update(); } catch { /* ignore */ } // نسأل السيرفس وركر يجيب sw.js من الشبكة
+  const [sv, pv] = await Promise.all([serverVersion(), pageVersion()]);
+  if (!sv) return { state: 'off', page: pv }; // مفيش شبكة: مابنقولش «أنت على أحدث نسخة» وإحنا مش عارفين
+  const waiting = !!(reg && reg.waiting && navigator.serviceWorker.controller);
+  if (sv !== pv || waiting) { showBar(sv || 'waiting', true); return { state: 'new', server: sv, page: pv }; }
+  return { state: 'same', server: sv, page: pv };
 }
 
 export async function checkForUpdate() {
