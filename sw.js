@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-12090915';
+const VERSION = 'next-12090925';
 const SHELL = ['./components/addToList.js', './components/atomWorld.js', './components/audioFail.js', './components/charts.js', './components/counterBar.js',
   './components/dailyGoal.js', './components/depictions.js', './components/docThemePicker.js', './components/eyeComfort.js',
   './components/floatMenu.js', './components/icons.js', './components/longPress.js', './components/modal.js', './components/pdfOriginal.js',
@@ -39,6 +39,9 @@ const CORE = ['./', './index.html', './css/styles.css', './js/app.js', './js/i18
 self.addEventListener('install', (e) => { e.waitUntil((async () => {
   const c = await caches.open(VERSION);
   await Promise.all(CORE.map(async (u) => { try { const r = await fetch(u, { cache: 'no-cache' }); if (r && r.ok) await c.put(u, r); } catch { /* الملف ده هيتجاب وقت الاستخدام */ } }));
+  // النسخة الجديدة بتستلم كاملة: بنحمّل الشل كله هنا قبل ما تتسجّل «جاهزة»،
+  // عشان التحديث مايسيبش المستخدم بنسخة ناقصة لو النت قطع أو التطبيق اتقفل بعد التحديث.
+  try { await warmShell(); } catch { /* اللي ناقص هيتكمّل بعدين */ }
   // مش بنعمل skipWaiting هنا: النسخة الجديدة بتستنى، والتطبيق بيعرض شريط «فيه نسخة جديدة» والمستخدم بيدوس تحديث.
 })()); });
 // بينزّل أي صورة لسه مش على الجهاز (5 ورا بعض). بيتكرر كل ما التطبيق يفتح لحد ما الكل يكتمل، فلو النت قطع النص بيكمّل.
@@ -64,7 +67,11 @@ async function warmImages() {
   (await self.clients.matchAll()).forEach((cl) => cl.postMessage({ type: 'IMAGES_STATUS', have: now, total, added: ok }));
 }
 // A page can ask a waiting worker to take over straight away.
-self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); if (e.data && e.data.type === 'WARM_IMAGES') e.waitUntil(warmShell().catch(() => {}).then(() => warmImages())); });
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (e.data && e.data.type === 'VERSION' && e.data.port) { try { e.data.port.postMessage({ version: VERSION }); } catch { /* ignore */ } }
+  if (e.data && e.data.type === 'WARM_IMAGES') e.waitUntil(warmShell().catch(() => {}).then(() => warmImages()));
+});
 // عناصر التنزيل الاختياري: كل عنصر ليه كاش، والتحميل والمسح بيتموا هنا.
 function itemCache(id) { return id === 'images' ? IMG_CACHE : (id === 'de' || id === 'fr' || id === 'pack2000' || id === 'bigpack') ? PACK_CACHE : VERSION; } // fr لازم في نفس كاش الحزم: كاش النسخة بيتمسح مع كل تحديث
 const relOf = (u) => String(u).replace(self.registration.scope, '');
@@ -100,7 +107,20 @@ self.addEventListener('message', (e) => {
     })()); return;
   }
 });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('nex' + 't-') && k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', (e) => { e.waitUntil((async () => {
+  // مش بنمسح النسخة القديمة غير لما نتأكد إن كاش النسخة الجديدة فيه الشل كله.
+  // لو الجديد ناقص، القديم يفضل مكانه والأوفلاين يفضل شغال بدل ما يبقى فيه فراغ.
+  try {
+    const c = await caches.open(VERSION);
+    const have = new Set((await c.keys()).map((r) => relOf(r.url).replace(/^\.\//, '')));
+    const need = SHELL.filter((u) => u !== './' && u !== './index.html').map((u) => u.replace(/^\.\//, ''));
+    if (need.every((u) => have.has(u))) {
+      const ks = await caches.keys();
+      await Promise.all(ks.filter((k) => k.startsWith('next-') && k !== VERSION).map((k) => caches.delete(k)));
+    }
+  } catch { /* ignore */ }
+  await self.clients.claim();
+})()); });
 // شبكة أولاً بحد أقصى للانتظار: لو الشبكة اتأخرت (أو الصفحة اتحاصرت وقت تحديث) بنرجع للنسخة المخزنة
 // بدل ما نستنى دقيقة كاملة على شاشة «بنحضّر الصفحة».
 const NET_MS = 2500; // لو الشبكة اتأخرت أكتر من كده بنخدم النسخة المخزنة بدل ما نعلّق الشاشة
