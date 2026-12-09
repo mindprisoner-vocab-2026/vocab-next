@@ -77,7 +77,12 @@ export async function mountFloatMenu() {
     btn.style.pointerEvents = 'none';
     let hit = null;
     try {
-      const pts = [[left + SIZE / 2, at + SIZE / 2], [left + INSET, at + INSET], [left + SIZE - INSET, at + INSET], [left + INSET, at + SIZE - INSET], [left + SIZE - INSET, at + SIZE - INSET]];
+      const pts = [
+        [left + SIZE / 2, at + SIZE / 2],
+        [left + INSET, at + INSET], [left + SIZE - INSET, at + INSET], [left + INSET, at + SIZE - INSET], [left + SIZE - INSET, at + SIZE - INSET],
+        // وبرّه الحدود ٣px كمان: عشان الزرار ما يبقاش لازق في حرف زرار تاني بجزء من المليمتر
+        [left - 3, at - 3], [left + SIZE + 3, at - 3], [left - 3, at + SIZE + 3], [left + SIZE + 3, at + SIZE + 3],
+      ];
       for (const [x, y] of pts) {
         const el = document.elementFromPoint(x, y);
         if (!el || btn.contains(el)) continue;
