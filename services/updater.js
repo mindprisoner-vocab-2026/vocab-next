@@ -13,8 +13,16 @@ const busy = () => BUSY_ROUTES.includes(routeName()) || !!window.__listenActive 
 let reg = null, bar = null, shownFor = '', applied = false, reloading = false, waitingApply = false, onHash = null, onResize = null;
 let lastTyping = 0; // آخر مرة المستخدم كتب في خانة: الدوسة على «تحديث» بتشيل الفوكس، فبنفتكر إنه كان بيكتب
 
+// نسخة السيرفر: بنسأل بباراميتر عشوائي عشان السيرفس وركر ما يجاوبش من الكاش بنسخة قديمة،
+// وبنعتبر الجهاز أوفلاين لو المتصفح نفسه بيقول كده — «أنت على أحدث نسخة» وإحنا مش قادرين نسأل = كدب.
 async function serverVersion() {
-  try { const r = await fetch('./sw.js', { cache: 'no-store' }); if (!r.ok) return ''; const m = /VERSION\s*=\s*'([^']+)'/.exec(await r.text()); return m ? m[1] : ''; } catch { return ''; }
+  try {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return '';
+    const r = await fetch('./sw.js?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return '';
+    const m = /VERSION\s*=\s*'([^']+)'/.exec(await r.text());
+    return m ? m[1] : '';
+  } catch { return ''; }
 }
 async function pageVersion() {
   // أحدث كاش هو اللي النسخة الحالية بتستخدمه؛ أول واحد في القايمة ممكن يكون كاش قديم فاضل.
@@ -116,6 +124,7 @@ function run() {
 // فحص التحديث بطلب المستخدم من الإعدادات: بيرجّع حالة صريحة، ومابيعملش تحديث لوحده.
 export async function checkNow() {
   if (isPrev()) return { state: 'prev' };
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return { state: 'off' }; // مفيش شبكة أصلاً
   try { if (reg) await reg.update(); } catch { /* ignore */ } // نسأل السيرفس وركر يجيب sw.js من الشبكة
   const [sv, pv] = await Promise.all([serverVersion(), pageVersion()]);
   if (!sv) return { state: 'off', page: pv }; // مفيش شبكة: مابنقولش «أنت على أحدث نسخة» وإحنا مش عارفين
