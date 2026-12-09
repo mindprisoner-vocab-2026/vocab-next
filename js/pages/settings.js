@@ -35,7 +35,11 @@ function installCard() {
         h('button', { class: 'btn', type: 'button', onclick: openIosSheet }, t('pwa.ios_btn')));
       return;
     }
-    if (isAndroidChrome()) { body.append(h('p', { class: 'muted small' }, t('pwa.android_lead'))); return; }
+    if (isAndroidChrome()) {
+      body.append(h('p', { class: 'muted small' }, t('pwa.android_lead')),
+        h('button', { class: 'btn', type: 'button', onclick: openAndroidSheet }, t('pwa.android_btn')));
+      return;
+    }
     body.append(h('p', { class: 'muted small' }, t('pwa.hint')));
   };
   box.append(body);
@@ -51,6 +55,16 @@ async function openIosSheet() {
   const body = h('div', {}, h('p', { class: 'muted small' }, t('pwa.ios_note')),
     step(1, t('pwa.ios_1')), step(2, t('pwa.ios_2')), step(3, t('pwa.ios_3')));
   const m = openModal({ title: t('pwa.ios_title'), body, actions: [h('button', { class: 'btn primary', onclick: () => m.close() }, t('pwa.close'))] });
+}
+
+async function openAndroidSheet() {
+  const { openModal } = await import('../../components/modal.js');
+  const step = (n, txt) => h('div', { class: 'row gap', style: 'align-items:flex-start;margin:.6rem 0' },
+    h('span', { style: 'flex:none;width:1.7rem;height:1.7rem;border-radius:99px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700' }, arNum(n)),
+    h('span', {}, txt));
+  const body = h('div', {}, h('p', { class: 'muted small' }, t('pwa.android_note')),
+    step(1, t('pwa.android_1')), step(2, t('pwa.android_2')), step(3, t('pwa.android_3')));
+  const m = openModal({ title: t('pwa.android_title'), body, actions: [h('button', { class: 'btn primary', onclick: () => m.close() }, t('pwa.close'))] });
 }
 
 // A backup nobody takes is the same as no backup, so the page always says when the last one was.
