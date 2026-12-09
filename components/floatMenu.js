@@ -219,7 +219,7 @@ export async function mountFloatMenu() {
   // صفحة نتيجة التصحيح بتسكرول على النتيجة بعد الرسم، فممكن زرار ييجي تحت الزرار العائم من غير أي تغيير في DOM.
   addEventListener('scroll', () => {
     if (scrollT) clearTimeout(scrollT);
-    scrollT = setTimeout(() => { scrollT = 0; if (!drag) { try { place(false); } catch { /* ignore */ } } }, 260);
+    scrollT = setTimeout(() => { scrollT = 0; if (!drag) { try { place(true); } catch { /* ignore */ } } }, 260); // بزحلقة مش نقلة فجائية
   }, { passive: true });
   // أي تغيير في الصفحة (سؤال جديد، خيارات ظهرت، رسالة «صح!») بيعيد حساب المكان، فمفيش تداخل يفوت.
   window.__fabPlace = () => { try { place(false); } catch { /* ignore */ } };
