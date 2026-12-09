@@ -723,7 +723,7 @@ export default {
   "st.cloud_save_fail": "I could not save. Check your connection and try again.",
   "st.cloud_save_now": "Back up now",
   "st.cloud_restore_title": "Restore the backup?",
-  "st.cloud_restore_body": "The backup has {l} and {w}, saved {d}. The lists and word states on this device will be replaced.",
+  "st.cloud_restore_body": "The backup has {l} lists and {w} words, saved {d}. The lists and word states on this device will be replaced.",
   "st.cloud_restore_btn": "Restore",
   "st.cloud_restore_mine": "Restore from my account",
   "st.cloud_restore_fail": "I could not restore the backup. Try again.",
