@@ -215,14 +215,25 @@ export async function mountFloatMenu() {
   // السكرول مابيحرّكش الزرار: كل حركة أثناء السكرول بتبان رعشة، والمستخدم بيشوف الزرار بيتنطط.
   // الحماية من التداخل بتحصل وقت ما الصفحة تتغير أو يتظهر فيها حاجة جديدة، ووقت السحب، ووقت الفتح.
   let scrollT = 0;
-  addEventListener('scroll', () => { if (scrollT) clearTimeout(scrollT); scrollT = setTimeout(() => { scrollT = 0; }, 300); }, { passive: true });
+  // الزرار مابيتحركش أثناء السكرول (ده اللي كان بيعمل رعشة)، بس بعد ما السكرول يهدى بنعمل فحص واحد:
+  // صفحة نتيجة التصحيح بتسكرول على النتيجة بعد الرسم، فممكن زرار ييجي تحت الزرار العائم من غير أي تغيير في DOM.
+  addEventListener('scroll', () => {
+    if (scrollT) clearTimeout(scrollT);
+    scrollT = setTimeout(() => { scrollT = 0; if (!drag) { try { place(false); } catch { /* ignore */ } } }, 260);
+  }, { passive: true });
   // أي تغيير في الصفحة (سؤال جديد، خيارات ظهرت، رسالة «صح!») بيعيد حساب المكان، فمفيش تداخل يفوت.
   window.__fabPlace = () => { try { place(false); } catch { /* ignore */ } };
   let moT = null;
   try {
     new MutationObserver(() => {
       if (moT || drag) return;
-      moT = setTimeout(() => { moT = null; try { place(false); } catch { /* ignore */ } }, 150);
+      moT = setTimeout(() => {
+        moT = null;
+        try { place(false); } catch { /* ignore */ }
+        // فحص تاني بعد ما الصفحة تهدى: أزرار كتير بتظهر في DOM قبل ما تاخد مكانها النهائي
+        // (أنيميشن دخول، صف بيلتف)، فالفحص الأول بيشوف المكان فاضي والزرار يفضل فوقها.
+        setTimeout(() => { if (!drag) { try { place(false); } catch { /* ignore */ } } }, 650);
+      }, 150);
     }).observe(document.body, { childList: true, subtree: true });
   } catch { /* ignore */ }
   try { const s = await getSettings(); world = worldSettings(s).world; } catch { world = 'ar'; }
