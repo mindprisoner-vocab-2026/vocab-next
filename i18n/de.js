@@ -727,7 +727,7 @@ export default {
   "st.cloud_save_fail": "Speichern ging nicht. Prüfe die Verbindung und versuch es erneut.",
   "st.cloud_save_now": "Jetzt sichern",
   "st.cloud_restore_title": "Backup zurückspielen?",
-  "st.cloud_restore_body": "Das Backup enthält {l} und {w}, gespeichert {d}. Listen und Wortstände auf diesem Gerät werden ersetzt.",
+  "st.cloud_restore_body": "Das Backup enthält {l} Listen und {w} Wörter, gespeichert {d}. Listen und Wortstände auf diesem Gerät werden ersetzt.",
   "st.cloud_restore_btn": "Zurückspielen",
   "st.cloud_restore_mine": "Aus meinem Konto zurückspielen",
   "st.cloud_restore_fail": "Zurückspielen ging nicht. Versuch es erneut.",
