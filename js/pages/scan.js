@@ -801,26 +801,43 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   const closePanel = () => { clear(docPanel); docPanel.hidden = true; };
   const panelHead = (title) => { clear(docPanel); docPanel.hidden = false; docPanel.append(h('div', { class: 'doc-panel-head' }, h('strong', {}, title), h('button', { class: 'btn small', type: 'button', onclick: closePanel }, tr('common.cancel')))); return docPanel; };
 
+  // صف واحد في «شرح الكلمات». لو المعنى أو ترجمة الجملة مجاش، بنقولها بصراحة ونحط زرار «جرّب تاني»
+  // بيعيد النداء للصف ده لوحده من غير ما يمسح باقي الصفحة. والأخطاء بتتسجل بدل ما تتلاق في catch فاضي.
+  function explainRow(w) {
+    const row = h('div', { class: 'doc-item' }, h('div', { class: 'doc-item-word', dir: 'ltr', lang: 'en' }, w));
+    const body = h('div', {}); row.append(body);
+    const fill = async (force) => {
+      clear(body);
+      let gloss = '', arSent = '';
+      try {
+        const r = await lookupWord(w, force ? { force: true } : undefined);
+        gloss = ((r?.entry?.meanings) || []).map((m) => m.short_ar).filter(Boolean)[0] || '';
+      } catch (e) { console.warn('[explain] lookup failed:', w, (e && (e.message || e.name)) || e); }
+      if (gloss) body.append(h('div', { class: 'doc-gloss' }, h('span', { class: 'doc-tag' }, tr('doc.meaning')), gloss));
+      const sent = sentenceOf(w);
+      if (sent) {
+        body.append(h('div', { class: 'doc-sent', dir: 'ltr', lang: 'en' }, sent));
+        try { arSent = await translateToArabic(sent); } catch (e) { console.warn('[explain] translate failed:', (e && (e.message || e.name)) || e); }
+        if (arSent) body.append(h('div', { class: 'doc-ar' }, h('span', { class: 'doc-tag' }, tr('doc.explained')), arSent));
+      }
+      // الحالة اللي كانت بتسكت: مفيش معنى، أو الجملة موجودة ومفيش ترجمة ليها.
+      const missMsg = !gloss ? tr('scan.tr_retry') : (sent && !arSent ? tr('scan.no_tr_available') : '');
+      if (missMsg) {
+        const again = h('button', { class: 'btn small', type: 'button' }, tr('net.retry'));
+        again.addEventListener('click', async () => { again.disabled = true; again.textContent = '…'; await fill(true); });
+        body.append(h('div', { class: 'row gap wrap', style: 'align-items:center' }, h('span', { class: 'muted small' }, missMsg), again));
+      }
+    };
+    fill(false);
+    return row;
+  }
+
   async function actExplain() {
     const words = selected.size ? [...selected] : await pickHardWords(6);
     if (!words.length) { toast(tr('doc.no_words'), 'info'); return; }
     panelHead(tr('doc.explain'));
     const box = h('div', { class: 'doc-list' }); docPanel.append(box);
-    for (const w of words) {
-      const row = h('div', { class: 'doc-item' }, h('div', { class: 'doc-item-word', dir: 'ltr', lang: 'en' }, w));
-      box.append(row);
-      let gloss = '';
-      try { const r = await lookupWord(w); gloss = ((r?.entry?.meanings) || []).map((m) => m.short_ar).filter(Boolean)[0] || ''; } catch { /* offline */ }
-      if (gloss) row.append(h('div', { class: 'doc-gloss' }, h('span', { class: 'doc-tag' }, tr('doc.meaning')), gloss));
-      const sent = sentenceOf(w);
-      if (sent) {
-        row.append(h('div', { class: 'doc-sent', dir: 'ltr', lang: 'en' }, sent));
-        let ar = '';
-        try { ar = await translateToArabic(sent); } catch { /* offline */ }
-        if (ar) row.append(h('div', { class: 'doc-ar' }, h('span', { class: 'doc-tag' }, tr('doc.explained')), ar));
-      }
-      if (!gloss && !sent) row.append(h('div', { class: 'muted small' }, tr('doc.nothing')));
-    }
+    for (const w of words) box.append(explainRow(w));
   }
 
   async function actSummary() {
