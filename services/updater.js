@@ -24,8 +24,22 @@ async function serverVersion() {
     return m ? m[1] : '';
   } catch { return ''; }
 }
+// نسخة الصفحة = نسخة السيرفس وركر اللي ماسك الصفحة فعلاً. مش أحدث كاش موجود:
+// النسخة الجديدة بتعمل كاشها وهي لسه مستنية، فأحدث كاش ممكن يكون نسخة ماتشغّلش.
+function controllerVersion() {
+  return new Promise((resolve) => {
+    try {
+      const w = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (!w) return resolve('');
+      const ch = new MessageChannel(); const t = setTimeout(() => resolve(''), 1500);
+      ch.port1.onmessage = (e) => { clearTimeout(t); resolve((e.data && e.data.version) || ''); };
+      w.postMessage({ type: 'VERSION', port: ch.port2 }, [ch.port2]);
+    } catch { resolve(''); }
+  });
+}
 async function pageVersion() {
-  // أحدث كاش هو اللي النسخة الحالية بتستخدمه؛ أول واحد في القايمة ممكن يكون كاش قديم فاضل.
+  const v = await controllerVersion();
+  if (v) return v;
   try { const ks = await caches.keys(); const mine = ks.filter((k) => k.startsWith('next-')).sort(); return mine[mine.length - 1] || ''; } catch { return ''; }
 }
 const dismissed = (v) => { try { return localStorage.getItem(DISMISS) === v; } catch { return false; } };
