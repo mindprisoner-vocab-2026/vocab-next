@@ -58,7 +58,8 @@ export async function mountFloatMenu() {
   const avoidBand = (left) => {
     let top1 = Infinity, bottom = -Infinity;
     document.querySelectorAll(AVOID).forEach((e) => {
-      if (!e.offsetParent) return;
+      const cs = getComputedStyle(e);
+      if (cs.visibility === 'hidden' || cs.display === 'none') return;
       const r = e.getBoundingClientRect();
       if (r.height < 8 || r.width < 8) return;
       if (r.right <= left || r.left >= left + SIZE) return; // مش في نفس العمود، مش مشكلة
