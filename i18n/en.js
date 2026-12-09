@@ -2153,5 +2153,12 @@ export default {
   "pwa.android_note": "If the option isn't there, open Kalima from the site link in Chrome, not inside another app.",
   "pwa.android_1": "Open Kalima in Chrome on Android.",
   "pwa.android_2": "Tap the three dots at the top right.",
-  "pwa.android_3": "Choose \"Install app\" or \"Add to Home screen\"."
+  "pwa.android_3": "Choose \"Install app\" or \"Add to Home screen\".",
+  "upd.check_title": "Updates",
+  "upd.check_lead": "Check that you're on the newest version of Kalima.",
+  "upd.check_btn": "Check for updates",
+  "upd.checking": "Checking for an update…",
+  "upd.check_same": "You're on the newest version ({v}).",
+  "upd.check_new": "A new version ({v}) is ready. Tap \"Update\" at the top.",
+  "upd.check_off": "Can't check without a connection. Try again when you're back online."
 };
