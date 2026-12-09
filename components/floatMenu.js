@@ -52,31 +52,57 @@ export async function mountFloatMenu() {
   let world = 'ar'; let side = 'r'; let top = 0;
   const tabsH = () => (document.querySelector('.tabs') || { offsetHeight: 64 }).offsetHeight || 64;
   const maxTop = () => Math.max(VGAP, innerHeight - tabsH() - SIZE - VGAP);
-  // الزرار العائم ما يقفش فوق منطقة إجابات التمرين ولا رسالة «صح!»: دي بتاخد دوسة الإجابة نفسها.
-  // بنقيس مستطيل الخيارات، ولو الزرار هيتداخل معاه بننزّله في المساحة الفاضية تحته، ولو مفيش مكان بنخفيه لحد ما السؤال يخلص.
-  // الخيارات ورسالة «صح!» وزرار «التالي» (وكمان زرار الإجابة في السؤال المفتوح) — أي حاجة منها بتاخد دوسة المستخدم.
-  const AVOID = '.options, .feedback, .q-card .btn, #next-btn, [data-fab-avoid]';
-  const avoidBand = (left) => {
-    let top1 = Infinity, bottom = -Infinity;
-    document.querySelectorAll(AVOID).forEach((e) => {
-      const cs = getComputedStyle(e);
-      if (cs.visibility === 'hidden' || cs.display === 'none') return;
-      const r = e.getBoundingClientRect();
-      if (r.height < 8 || r.width < 8) return;
-      if (r.right <= left || r.left >= left + SIZE) return; // مش في نفس العمود، مش مشكلة
-      top1 = Math.min(top1, r.top); bottom = Math.max(bottom, r.bottom);
-    });
-    return bottom > top1 ? { top: top1, bottom } : null;
+  // قاعدة عامة: الزرار العائم ما يقعدش فوق أي حاجة قابلة للدوس، من غير قايمة استثناءات.
+  // بعد ما يستقر بناخد مستطيله ونجرّب elementFromPoint على الوسط والأركان الأربعة (جوّه الحدود ٦px)؛
+  // لو أي نقطة رجّعت عنصر قابل للدوس (زرار/رابط/حقل/أي حاجة المؤشر عليها pointer) يبقى فيه تداخل:
+  // بندوّر على أقرب مكان فاضي (تحت الأول وبعده فوق)، ولو مفيش مساحة فاضية بنخفيه.
+  // الفحص بيتكرر مع أي سكرول أو تغيير في الصفحة، فأي شاشة جديدة بتتغطى من غير ما نعرف اسمها.
+  const HIT = 'button, a[href], input, select, textarea, summary, label, [role="button"], [role="link"], [role="tab"], [role="switch"], [role="checkbox"], [onclick], [contenteditable="true"]';
+  const STEP = 16, SCAN = 40, INSET = 6;
+  const clickable = (el) => {
+    let n = el, hops = 0;
+    while (n && n !== document.body && hops < 6) {
+      try {
+        if (n.matches && n.matches(HIT)) return true;
+        const cs = getComputedStyle(n);
+        if (cs.cursor === 'pointer' && cs.pointerEvents !== 'none') return true;
+      } catch { /* ignore */ }
+      n = n.parentElement; hops++;
+    }
+    return false;
+  };
+  // فيه حاجة قابلة للدوس تحت الزرار في المكان ده؟ بنلغي دوسات الزرار نفسه وقت الفحص بس.
+  const blocked = (left, at) => {
+    const prev = btn.style.pointerEvents;
+    btn.style.pointerEvents = 'none';
+    let hit = null;
+    try {
+      const pts = [[left + SIZE / 2, at + SIZE / 2], [left + INSET, at + INSET], [left + SIZE - INSET, at + INSET], [left + INSET, at + SIZE - INSET], [left + SIZE - INSET, at + SIZE - INSET]];
+      for (const [x, y] of pts) {
+        const el = document.elementFromPoint(x, y);
+        if (!el || btn.contains(el)) continue;
+        if (clickable(el)) { hit = el; break; }
+      }
+    } catch { /* ignore */ }
+    btn.style.pointerEvents = prev;
+    return hit;
+  };
+  const findSpot = (left, want) => {
+    if (!blocked(left, want)) return want;
+    for (let i = 1; i <= SCAN; i++) {
+      const below = want + i * STEP;
+      if (below <= maxTop() && !blocked(left, below)) return below;
+      const above = want - i * STEP;
+      if (above >= VGAP && !blocked(left, above)) return above;
+    }
+    return null; // مفيش مكان فاضي في الشاشة: الزرار يختفي بدل ما يمنع دوسة
   };
   const place = (animate) => {
     const left = side === 'l' ? EDGE : innerWidth - SIZE - EDGE;
-    let want = Math.min(Math.max(top, VGAP), maxTop());
-    let hide = false;
-    const band = avoidBand(left);
-    if (band && want < band.bottom && want + SIZE > band.top) {
-      const below = Math.round(band.bottom + 8);
-      if (below <= maxTop()) want = below; else hide = true; // مفيش مساحة حرّة: الزرار يختفي بدل ما يمنع الإجابة
-    }
+    const want0 = Math.min(Math.max(top, VGAP), maxTop());
+    const spot = findSpot(left, want0);
+    let hide = spot === null;
+    let want = hide ? want0 : spot;
     btn.style.transition = animate ? '' : 'none';
     btn.style.left = left + 'px';
     btn.style.top = want + 'px';
