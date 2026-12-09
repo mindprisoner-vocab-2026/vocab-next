@@ -294,6 +294,7 @@ export async function render(host, { params }) {
       // الحالة: مفيش حد / الاتصال ضعيف / الصوت واصل
       paintStatus();
       drawPeople();
+      for (const id of [...says.keys()]) paintSay(id);
     };
 
     // ---------- التابات: شات / اللي جوه ----------
@@ -483,6 +484,21 @@ export async function render(host, { params }) {
     // مفيش أي استبدال: نص الرسالة في الشات بيفضل زي ما المستخدم كتبه.
     const SAY_RE = /(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*|\b(?:omfg|lmao|rofl|omg|wtf|lol)\b|<3|:-?\)|:-?\(|:-?d|;-?\)|:-?p|:-?o)/giu;
     const SAY_MS = 2400;
+    const says = new Map(); // id -> { found, until }
+    // بترسم الفقاعة فوق صورة صاحبها. بتتنادى كمان بعد كل إعادة بناء للشريط، عشان الحركة ماتتقصّش
+    // لما حد يتكلم أو يكتم (كل واحدة من دول بتعيد بناء الشريط). التأخير السالب بيكمّل الأنميشن من مكانه.
+    function paintSay(id) {
+      const el = [...stage.querySelectorAll('.room-person')][[me.id, ...lastPeers.map((p) => p.id)].indexOf(id)];
+      if (!el) return;
+      try { el.querySelectorAll('.room-say').forEach((x) => x.remove()); } catch { /* مش مشكلة */ }
+      const v = says.get(id);
+      if (!v || Date.now() >= v.until) return;
+      const elapsed = Math.max(0, SAY_MS - (v.until - Date.now()));
+      const box = h('div', { class: 'room-say', style: 'animation-delay:-' + elapsed + 'ms' }, ...v.found.map((tok) => (/^\p{Extended_Pictographic}/u.test(tok)
+        ? h('span', { class: 'room-say-emo' }, tok)
+        : h('span', { class: 'room-say-code' }, tok))));
+      el.append(box);
+    }
     function showSay(id, text) {
       const s = String(text || '');
       if (!s) return;
@@ -491,13 +507,9 @@ export async function render(host, { params }) {
       let m;
       while ((m = SAY_RE.exec(s)) && found.length < 3) found.push(m[0]);
       if (!found.length) return;
-      const el = [...stage.querySelectorAll('.room-person')][[me.id, ...lastPeers.map((p) => p.id)].indexOf(id)];
-      if (!el) return;
-      const box = h('div', { class: 'room-say' }, ...found.map((tok) => (/^\p{Extended_Pictographic}/u.test(tok)
-        ? h('span', { class: 'room-say-emo' }, tok)
-        : h('span', { class: 'room-say-code' }, tok))));
-      el.append(box);
-      setTimeout(() => { try { box.remove(); } catch { /* راح */ } }, SAY_MS);
+      says.set(id, { found, until: Date.now() + SAY_MS });
+      paintSay(id);
+      setTimeout(() => { says.delete(id); paintSay(id); }, SAY_MS);
     }
 
     // ---------- المستند المشترك ----------
