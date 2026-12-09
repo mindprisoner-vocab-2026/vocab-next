@@ -13,7 +13,6 @@
     "components/charts.js",
     "components/counterBar.js",
     "components/dailyGoal.js",
-    "components/depictionSheet.js",
     "components/depictions.js",
     "components/docThemePicker.js",
     "components/eyeComfort.js",
@@ -158,7 +157,7 @@
     "services/worldDefs.js",
     "vendor/pdf/pdf.min.mjs"
    ],
-   "bytes": 2622104,
+   "bytes": 2617194,
    "def": true
   },
   {
