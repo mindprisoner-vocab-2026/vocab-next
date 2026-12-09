@@ -127,7 +127,10 @@ export async function mountFloatMenu() {
     let at = null, hide = false;
     if (applied.left === left && applied.top !== null && !applied.hide && applied.top <= maxTop() && !blocked(left, applied.top)) at = applied.top;
     if (at === null) {
-      const spot = findSpot(left, want0);
+      // بنبدأ البحث من أقرب نقطة لمكانه الحالي، وبعدها من مكانه الأساسي: أقل حركة ممكنة
+      const from = applied.left === left && applied.top !== null ? applied.top : want0;
+      let spot = findSpot(left, from);
+      if (spot === null && from !== want0) spot = findSpot(left, want0);
       hide = spot === null;
       at = hide ? want0 : spot;
     }
@@ -209,13 +212,10 @@ export async function mountFloatMenu() {
   }
 
   addEventListener('resize', () => place(false));
-  // الزرار ثابت في الشاشة والخيارات بتتحرك مع السكرول: أي سكرول لازم يعيد الحساب،
-  // وإلا زرار «التالي» اللي بيتظبط في الشاشة بعد الإجابة يقدر ييجي تحت الزرار من غير ما حد يحسب تاني.
+  // السكرول مابيحرّكش الزرار: كل حركة أثناء السكرول بتبان رعشة، والمستخدم بيشوف الزرار بيتنطط.
+  // الحماية من التداخل بتحصل وقت ما الصفحة تتغير أو يتظهر فيها حاجة جديدة، ووقت السحب، ووقت الفتح.
   let scrollT = 0;
-  addEventListener('scroll', () => {
-    if (scrollT) return;
-    scrollT = setTimeout(() => { scrollT = 0; if (!drag) { try { place(false); } catch { /* ignore */ } } }, 220);
-  }, { passive: true });
+  addEventListener('scroll', () => { if (scrollT) clearTimeout(scrollT); scrollT = setTimeout(() => { scrollT = 0; }, 300); }, { passive: true });
   // أي تغيير في الصفحة (سؤال جديد، خيارات ظهرت، رسالة «صح!») بيعيد حساب المكان، فمفيش تداخل يفوت.
   window.__fabPlace = () => { try { place(false); } catch { /* ignore */ } };
   let moT = null;
@@ -242,7 +242,7 @@ export async function mountFloatMenu() {
   };
   const queueFab = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; syncFab(); }); };
   try { new MutationObserver(queueFab).observe(document.body, { childList: true, subtree: true }); } catch { /* ignore */ }
-  addEventListener('hashchange', queueFab);
+  addEventListener('hashchange', () => { applied = { left: null, top: null, hide: null }; queueFab(); place(false); });
   syncFab();
 
   relabel(); let n = 0; const iv = setInterval(() => { relabel(); if (++n >= 25 || btn.getAttribute('aria-label') !== 'fm.open') clearInterval(iv); }, 100);
