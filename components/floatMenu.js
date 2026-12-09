@@ -52,10 +52,36 @@ export async function mountFloatMenu() {
   let world = 'ar'; let side = 'r'; let top = 0;
   const tabsH = () => (document.querySelector('.tabs') || { offsetHeight: 64 }).offsetHeight || 64;
   const maxTop = () => Math.max(VGAP, innerHeight - tabsH() - SIZE - VGAP);
+  // الزرار العائم ما يقفش فوق منطقة إجابات التمرين ولا رسالة «صح!»: دي بتاخد دوسة الإجابة نفسها.
+  // بنقيس مستطيل الخيارات، ولو الزرار هيتداخل معاه بننزّله في المساحة الفاضية تحته، ولو مفيش مكان بنخفيه لحد ما السؤال يخلص.
+  const AVOID = '.options, .feedback, [data-fab-avoid]';
+  const avoidBand = (left) => {
+    let top1 = Infinity, bottom = -Infinity;
+    document.querySelectorAll(AVOID).forEach((e) => {
+      if (!e.offsetParent) return;
+      const r = e.getBoundingClientRect();
+      if (r.height < 8 || r.width < 8) return;
+      if (r.right <= left || r.left >= left + SIZE) return; // مش في نفس العمود، مش مشكلة
+      top1 = Math.min(top1, r.top); bottom = Math.max(bottom, r.bottom);
+    });
+    return bottom > top1 ? { top: top1, bottom } : null;
+  };
   const place = (animate) => {
+    const left = side === 'l' ? EDGE : innerWidth - SIZE - EDGE;
+    let want = Math.min(Math.max(top, VGAP), maxTop());
+    let hide = false;
+    const band = avoidBand(left);
+    if (band && want < band.bottom && want + SIZE > band.top) {
+      const below = Math.round(band.bottom + 8);
+      if (below <= maxTop()) want = below; else hide = true; // مفيش مساحة حرّة: الزرار يختفي بدل ما يمنع الإجابة
+    }
     btn.style.transition = animate ? '' : 'none';
-    btn.style.left = (side === 'l' ? EDGE : innerWidth - SIZE - EDGE) + 'px';
-    btn.style.top = Math.min(Math.max(top, VGAP), maxTop()) + 'px';
+    btn.style.left = left + 'px';
+    btn.style.top = want + 'px';
+    btn.style.opacity = hide ? '0' : '';
+    btn.style.pointerEvents = hide ? 'none' : '';
+    btn.tabIndex = hide ? -1 : 0;
+    btn.setAttribute('aria-hidden', hide ? 'true' : 'false');
     // المساحة السفلية بتتحسب من مكان الزرار الفعلي: المسافة من تحت الشاشة لفوقه + ٨px، ومحدودة عشان ما تبقاش صفحة فاضية.
     try {
       const t = parseFloat(btn.style.top) || 0;
@@ -133,6 +159,15 @@ export async function mountFloatMenu() {
   }
 
   addEventListener('resize', () => place(false));
+  // أي تغيير في الصفحة (سؤال جديد، خيارات ظهرت، رسالة «صح!») بيعيد حساب المكان، فمفيش تداخل يفوت.
+  window.__fabPlace = () => { try { place(false); } catch { /* ignore */ } };
+  let moT = null;
+  try {
+    new MutationObserver(() => {
+      if (moT || drag) return;
+      moT = setTimeout(() => { moT = null; try { place(false); } catch { /* ignore */ } }, 150);
+    }).observe(document.body, { childList: true, subtree: true });
+  } catch { /* ignore */ }
   try { const s = await getSettings(); world = worldSettings(s).world; } catch { world = 'ar'; }
   restore();
   // الترجمة بتتحمّل بعد البوت، فاللابل بيتظبط أول ما القاموس يبقى جاهز.
