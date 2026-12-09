@@ -82,31 +82,50 @@ async function readWord(tok, opts = {}) {
     // وضع التوفير: مفيش ترجمة تلقائية للكلمة العربي، فبنحط زرار «ترجم» المستخدم بيدوسه بنفسه.
     if (wLang === 'ar' && isBlocked('translate')) {
       const tb = h('button', { class: 'btn small', type: 'button', 'aria-label': tr('scan.tr_btn'), onclick: async () => {
-        tb.disabled = true; tb.textContent = '…'; let out = '';
-        try { const r3 = await translateToEnglish(w, { force: true }); out = ((r3 && r3.words) || []).slice(0, 4).join(' · '); } catch { /* none */ }
+        tb.disabled = true; tb.textContent = '…'; note(tr('scan.tr_working')); let out = '';
+        try { const r3 = await translateToEnglish(w, { force: true }); out = ((r3 && r3.words) || []).slice(0, 4).join(' · '); } catch (err) { console.warn('[pop] translate(en) failed:', (err && (err.message || err.name)) || err); }
+        if (!out) console.warn('[pop] translate(en) came back empty for:', w);
         if (activeTok !== tok) return;
-        if (out) { gl.textContent = out; tb.remove(); placePop(tok); return; }
-        toast(tr('scan.no_translation'), 'info'); tb.textContent = tr('scan.tr_btn'); tb.disabled = false;
+        if (out) { gl.textContent = out; tb.remove(); note(tr('scan.tr_done')); placePop(tok); return; }
+        note(tr('scan.tr_failed')); tb.textContent = tr('scan.tr_btn'); tb.disabled = false; placePop(tok);
       } }, tr('scan.tr_btn'));
       gl.textContent = '';
       pop.querySelector('.wp-row')?.append(tb);
       placePop(tok); return;
     }
     if (!isOnline()) { gl.textContent = tr('scan.needs_net_tr'); placePop(tok); return; }
-    try { const r2 = await translateToEnglish(w); const ws = (r2 && r2.words) || []; if (activeTok !== tok) return; gl.textContent = ws.length ? (ws.slice(0, 4).join(' · ') + (r2.approx ? ' · ' + tr('scan.near', { w: r2.approx }) : '')) : tr('scan.no_translation'); } catch { if (activeTok !== tok) return; gl.textContent = tr('scan.no_translation'); }
+    try { const r2 = await translateToEnglish(w); const ws = (r2 && r2.words) || []; if (activeTok !== tok) return; gl.textContent = ws.length ? (ws.slice(0, 4).join(' · ') + (r2.approx ? ' · ' + tr('scan.near', { w: r2.approx }) : '')) : tr('scan.no_translation'); } catch (err) { console.warn('[pop] translate(en) failed:', (err && (err.message || err.name)) || err); if (activeTok !== tok) return; gl.textContent = tr('scan.no_translation'); }
     placePop(tok); return;
   }
   const arEl = h('span', { class: 'wp-ar ar', dir: 'rtl', lang: 'ar' }, '…'); const enEl = h('div', { class: 'wp-en' });
   const addBtnP = h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.add_word_aria', { w }), onclick: () => openAddToList([baseTerm], { onDone: async () => { if (sentence) { await addContext(baseTerm, sentence, w); toast(tr('scan.saved_with_sentence'), 'success'); } markKnown(); if (isOnline()) lookupWord(baseTerm).catch(() => {}); } }) }, icon('plus'));
   clear(pop); pop.hidden = false;
   // وضع توفير البيانات: مفيش ترجمة تلقائية، فبنجيب زر «ترجم» بدالها بدل مكان فاضي.
-  const trNow = isBlocked('translate') ? h('button', { class: 'btn small', type: 'button', 'aria-label': tr('scan.tr_btn'), onclick: async () => { trNow.disabled = true; trNow.textContent = '…'; let out = ''; try { out = await translateToArabic(w, { force: true }); } catch { /* none */ } if (out) { arEl.textContent = out; arEl.hidden = false; trNow.remove(); return; } toast(tr('scan.no_translation'), 'info'); trNow.textContent = tr('scan.tr_btn'); trNow.disabled = false; } }, tr('scan.tr_btn')) : null;
+  // «ترجم» لازم يدّي ردّ فعل ظاهر: جاري / تم / فشل — قبل كده كان بيسكت تمامًا لو الترجمة رجعت فاضية.
+  const trNow = isBlocked('translate') ? h('button', { class: 'btn small', type: 'button', 'aria-label': tr('scan.tr_btn'), onclick: async () => {
+    trNow.disabled = true; trNow.textContent = '…'; note(tr('scan.tr_working'));
+    let out = '';
+    try { out = await translateToArabic(w, { force: true }); } catch (err) { console.warn('[pop] translate failed:', (err && (err.message || err.name)) || err); }
+    if (!out) console.warn('[pop] translate came back empty for:', w);
+    if (activeTok !== tok) return;
+    if (out) { arEl.textContent = out; arEl.hidden = false; trNow.remove(); pop.querySelector('.wp-miss')?.remove(); note(tr('scan.tr_done')); placePop(tok); return; }
+    trNow.textContent = tr('scan.tr_btn'); trNow.disabled = false;
+    note(tr('scan.tr_failed'));
+    missRow();
+    placePop(tok);
+  } }, tr('scan.tr_btn')) : null;
   if (trNow) arEl.textContent = '';
   pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word' }, w), arEl, h('button', { class: 'wp-btn', type: 'button', 'aria-label': tr('scan.listen_again_aria', { w }), onclick: () => speakMaybe(w) }, icon('volume')), trNow, addBtnP), enEl);
   if (tok.dataset.heard && (tok.classList.contains('ra-bad') || tok.classList.contains('ra-unsure'))) pop.append(h('div', { class: 'wp-heard', dir: 'rtl' }, tr('scan.heard_line', { w: tok.dataset.heard }), h('span', { class: 'muted small' }, tr('scan.heard_note'))));
   placePop(tok);
-  // زر «جرّب تاني»: بيعيد السؤال من الأول (force) بدل ما يسيب مكان المعنى فاضي من غير تفسير.
-  const retryRow = () => h('button', { class: 'btn small wide', type: 'button', onclick: (ev) => { ev.stopPropagation(); readWord(tok, { force: true, silent: true }); } }, tr('scan.tr_retry'));
+  // مفيش معنى: سطر واضح + زرار إعادة للكلمة دي بس — بدل مكان ترجمة فاضي من غير أي تفسير.
+  const missRow = () => {
+    const old = pop.querySelector('.wp-miss'); if (old) return old;
+    const row = h('div', { class: 'wp-miss', dir: 'rtl', lang: 'ar', style: 'display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap' },
+      h('span', { class: 'muted small' }, tr('scan.tr_retry')),
+      h('button', { class: 'btn small', type: 'button', onclick: (ev) => { ev.stopPropagation(); pop.querySelector('.wp-miss')?.remove(); readWord(tok, { force: true, silent: true }); } }, tr('net.retry')));
+    pop.append(row); return row;
+  };
   if (!isOnline()) { arEl.textContent = ''; enEl.textContent = tr('scan.needs_net_tr'); placePop(tok); return; }
   let r = null; for (const c of [w, ...lemmaCandidates(w)]) { try { r = await lookupWord(c, { force: !!opts.force, light: true }); if (r) break; } catch { /* try next */ } }
   if (activeTok !== tok) return;
@@ -141,8 +160,9 @@ async function readWord(tok, opts = {}) {
     if (bigAr) arEl.textContent = bigAr;
     else if (mtAr) arEl.append(document.createTextNode(mtAr), h('span', { class: 'wp-mt' }, tr('wc.mt_gloss')));
     enEl.textContent = [posTxt, defTxt].filter(Boolean).join(' · ') + (m0 && e?.term && e.term !== w && !arUI ? `  (${e.term})` : '');
-    // مفيش معنى قاموس ومفيش ترجمة آلية: الملاحظة النحوية لوحدها، ولو مفيش حاجة خالص نقولها ونعرض زر الإعادة.
-    if (!bigAr && !mtAr && !enEl.textContent) { enEl.textContent = tr('scan.no_translation'); if (!pop.querySelector('.btn.small.wide')) pop.append(retryRow()); }
+    // مفيش معنى قاموس ومفيش ترجمة آلية: بنقولها بسطر واضح وزرار إعادة، حتى لو فيه نوع الكلمة ظاهر.
+    // (في وضع التوفير الزرار «ترجم» هو الطريق، فالسطر بيظهر بعد ما الترجمة ترجع فاضية.)
+    if (!bigAr && !mtAr && !trNow) { missRow(); if (!enEl.textContent) enEl.textContent = tr('scan.no_translation'); }
     placePop(tok);
   };
   paint();
