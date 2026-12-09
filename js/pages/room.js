@@ -373,6 +373,7 @@ export async function render(host, { params }) {
       const b = bubble(m.name, m.from === me.id);
       b.append(h('div', { dir: 'auto' }, String(m.text || '').slice(0, 800)));
       chatList.append(b); atBottom();
+      showSay(m.from, m.text);
     }
     function addVoice(m) {
       const b = bubble(m.name, m.from === me.id);
@@ -476,6 +477,28 @@ export async function render(host, { params }) {
       el.append(b);
       setTimeout(() => { try { b.remove(); } catch { /* راح */ } }, 1600);
     };
+
+    // ---------- الاختصارات والإيموجي فوق صورة اللي بعت (شبه Free4Talk) ----------
+    // الاختصار نفسه بيظهر زي ما هو في شكل شيك متحرك، والإيموجي بتظهر زي ما هي في نفس المكان.
+    // مفيش أي استبدال: نص الرسالة في الشات بيفضل زي ما المستخدم كتبه.
+    const SAY_RE = /(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*|\b(?:omfg|lmao|rofl|omg|wtf|lol)\b|<3|:-?\)|:-?\(|:-?d|;-?\)|:-?p|:-?o)/giu;
+    const SAY_MS = 2400;
+    function showSay(id, text) {
+      const s = String(text || '');
+      if (!s) return;
+      const found = [];
+      SAY_RE.lastIndex = 0;
+      let m;
+      while ((m = SAY_RE.exec(s)) && found.length < 3) found.push(m[0]);
+      if (!found.length) return;
+      const el = [...stage.querySelectorAll('.room-person')][[me.id, ...lastPeers.map((p) => p.id)].indexOf(id)];
+      if (!el) return;
+      const box = h('div', { class: 'room-say' }, ...found.map((tok) => (/^\p{Extended_Pictographic}/u.test(tok)
+        ? h('span', { class: 'room-say-emo' }, tok)
+        : h('span', { class: 'room-say-code' }, tok))));
+      el.append(box);
+      setTimeout(() => { try { box.remove(); } catch { /* راح */ } }, SAY_MS);
+    }
 
     // ---------- المستند المشترك ----------
     const docTitle = h('div', { class: 'muted small' }, t('rm.shared_doc'));
