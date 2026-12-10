@@ -2,6 +2,7 @@ import { icon } from './icons.js';
 import { h, ar, clear } from '../js/dom.js';
 import { speak, speechSupported } from '../services/speechService.js';
 import { remoteLang } from '../services/ttsAudio.js';
+import { audible, estimateMs } from '../services/audioBus.js';
 import { recordAnswer, saveResult } from '../js/store.js';
 import { fmtDuration, arNum, iso } from '../js/utils.js';
 import { t as tr, num } from '../js/i18n.js';
@@ -18,6 +19,20 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
   const hold = (why) => { if (holds.has(why)) return; holds.add(why); freeze(); };
   const release = (why) => { if (!holds.delete(why)) return; if (holds.size === 0 && !finished && timeLimitSec) runningSince = Date.now(); };
   const onVis = () => { if (document.hidden) hold('hidden'); else release('hidden'); };
+  // الصوت: المؤقّت بيقف وانت بتسمع الكلمة أو الجملة، وبيرجع أول ما الصوت يخلص (٥٠٠ms سكوت).
+  // السقف الزمني بيمنع إن الصوت لو علّق يقفّل المؤقّت للأبد.
+  let audioPoll = 0, audioCap = 0;
+  const audioDone = () => { clearInterval(audioPoll); clearTimeout(audioCap); audioPoll = 0; audioCap = 0; release('audio'); };
+  const listenPause = (text) => {
+    hold('audio'); clearInterval(audioPoll); clearTimeout(audioCap);
+    let quiet = 0;
+    audioPoll = setInterval(() => {
+      if (audible()) { quiet = 0; return; }
+      quiet += 1;
+      if (quiet >= 2) audioDone();
+    }, 250);
+    audioCap = setTimeout(audioDone, Math.max(4000, estimateMs(text) * 2));
+  };
   const timerEl = h('span', { class: 'timer', role: 'timer', 'aria-label': tr('qr.1') });
   const tick = () => { const left = Math.max(0, timeLimitSec - elapsedMs() / 1000); clear(timerEl); timerEl.append(icon('clock'), ' ' + fmtDuration(left)); if (left <= 0) finish(true); };
   const onKey = (e) => {
@@ -26,7 +41,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
     else if (e.key === 'Enter' && answered) host.querySelector('#next-btn')?.click();
   };
   const attach = () => { document.addEventListener('keydown', onKey); document.addEventListener('visibilitychange', onVis); };
-  const cleanup = () => { clearInterval(timer); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
+  const cleanup = () => { clearInterval(timer); clearInterval(audioPoll); clearTimeout(audioCap); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
   // تشغيل الساعة من الأول: لو الصفحة مخفية بنستنى لحد ما ترجع، ولو فيه وقفة تانية (التصحيح) بنسيبها شغالة.
   const startClock = () => {
     clearInterval(timer);
@@ -38,7 +53,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
   startClock();
 
   function show() {
-    if (finished) return; answered = false; release('feedback'); clear(host);
+    if (finished) return; answered = false; release('feedback'); if (audioPoll) audioDone(); clear(host);
     const q = questions[idx]; const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' }); const next = h('div', {});
     const done = (ok, chosenText) => {
       if (answered || finished) return; answered = true; hold('feedback'); if (ok) correct++; else wrong.push(q.term);
@@ -76,9 +91,9 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
       h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': questions.length, 'aria-valuenow': idx }, h('div', { style: `width:${(idx / questions.length) * 100}%` })),
       h('div', { class: 'card q-card' }, h('span', { class: 'badge' }, q.label), h('h2', { class: 'q-prompt' }, q.prompt),
         q.arabic ? h('div', { class: 'short-ar big' }, ar(q.arabic)) : null, q.sentence ? h('p', { class: 'q-sentence' }, q.sentence) : null,
-        q.audio || q.speak ? h('button', { class: 'btn', 'aria-label': tr('qr.12'), onclick: () => speak(q.audio || q.speak, 'us', {}) }, [icon('volume'), ' ' + (speechSupported() || !!remoteLang('en') ? tr('qr.13') : tr('qr.14'))]) : null,
+        q.audio || q.speak ? h('button', { class: 'btn', 'aria-label': tr('qr.12'), onclick: () => { const t = q.audio || q.speak; listenPause(t); speak(t, 'us', {}); } }, [icon('volume'), ' ' + (speechSupported() || !!remoteLang('en') ? tr('qr.13') : tr('qr.14'))]) : null,
         body, feedback, next));
-    if (q.audio) setTimeout(() => speak(q.audio, 'us', {}), 250);
+    if (q.audio) setTimeout(() => { listenPause(q.audio); speak(q.audio, 'us', {}); }, 250);
     // أول رسم: آخر اختيار يتظبط في الشاشة فوق شريط التابات، عشان ما يتخبطش وهو مش شايفه
     if (!q.free) setTimeout(() => { const os = host.querySelectorAll('.option'); const last = os[os.length - 1]; if (last && last.getBoundingClientRect().bottom > window.innerHeight - 96) last.scrollIntoView({ block: 'nearest' }); }, 80);
   }
