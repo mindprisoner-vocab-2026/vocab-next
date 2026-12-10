@@ -1534,6 +1534,8 @@ export default {
   "qr.25": "No mistakes. Nothing to review.",
   "qr.26": "No questions were answered.",
   "qr.27": "Done",
+  "qr.timeup_continue": "Continue",
+  "qr.timeup_left": "{n} still unanswered. You can carry on from where you stopped.",
   "qr.option_aria": "Option {n}: {text}",
   "qr.img_alt": "Option image {n}",
   "qr.progress": "Question {n} of {total}",
