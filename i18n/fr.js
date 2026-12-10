@@ -1666,6 +1666,8 @@ export default {
   "qr.25": "Aucune faute. Rien à revoir.",
   "qr.26": "Aucune question répondue.",
   "qr.27": "Terminé",
+  "qr.timeup_continue": "Continuer",
+  "qr.timeup_left": "{n} sans réponse. Tu peux continuer là où tu t'es arrêté.",
   "qr.option_aria": "Option {n} : {text}",
   "qr.img_alt": "Image de l'option {n}",
   "qr.progress": "Question {n} sur {total}",
