@@ -1142,6 +1142,7 @@ export default {
   "lists.empty_hint": "Ajoute un mot ci-dessus, ou colle un texte entier dans «Texte» et garde ce qui te plaît.",
   "lists.open_text": "Ouvrir un texte",
   "lists.no_word_shape": "Aucun mot ne ressemble à ça",
+  "lists.no_word_hint": "Rien dans cette liste ne contient « {f} ».",
   "lists.not_loaded": "Pas encore téléchargé. Ça se télécharge quand tu es en ligne.",
   "lists.edit_word": "Modifier le mot",
   "lists.move_to_list": "Déplacer vers une autre liste",
