@@ -444,7 +444,9 @@ export async function exportAll() {
 export function validateBackup(obj) {
   if (!obj || obj.app !== 'vocab-app' || typeof obj.stores !== 'object') throw new Error('الملف ده مش نسخة احتياطية بتاعة كلمة.');
   for (const k of ['words', 'lists', 'states']) if (!Array.isArray(obj.stores[k])) throw new Error('نسخة احتياطية ناقصة: مفيش قسم "' + k + '".');
-  return { words: obj.stores.words.length, lists: obj.stores.lists.length, results: (obj.stores.results || []).length };
+  // عدد كلمات المستخدم الحقيقية = صفوف states (كلمة اتضافت/اتعرفت). stores.words ده كاش القاموس
+  // (كل كلمة اتفتحت مرة)، وكان بيطلع رقم أكبر بكتير في نافذة قرار خطر.
+  return { words: obj.stores.states.length, lists: obj.stores.lists.length, results: (obj.stores.results || []).length, at: obj.exportedAt || null };
 }
 export async function importAll(obj) {
   validateBackup(obj);
