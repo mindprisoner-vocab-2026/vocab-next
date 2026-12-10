@@ -1534,6 +1534,8 @@ export default {
   "qr.25": "مفيش غلط. مفيش حاجة تراجعها.",
   "qr.26": "مفيش أسئلة اتجاوبت.",
   "qr.27": "تم",
+  "qr.timeup_continue": "كمّل",
+  "qr.timeup_left": "لسه فاضل {n} من غير إجابة. تقدر تكمّل من مكانك.",
   "qr.option_aria": "اختيار {n}: {text}",
   "qr.img_alt": "صورة اختيار {n}",
   "qr.progress": "السؤال {n} من {total}",
