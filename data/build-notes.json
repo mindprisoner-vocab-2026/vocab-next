@@ -1,7 +1,15 @@
 {
  "v": "next-12091225",
  "items": {
-  "ar": [],
-  "en": []
+  "ar": [
+   "زر «اعمل أسئلة» بقى يشتغل على النصوص القصيرة، ولو فشل بيقول السبب (نص قصير / نت / الخدمة) ومعاه إعادة محاولة.",
+   "الأسئلة بقت بتتولد من النص اللي في الخانة دلوقتي، مش من نص قديم.",
+   "شريط الكلمات المختارة العائم مبّقاش يغطي آخر الأسئلة."
+  ],
+  "en": [
+   "Make-questions now works on short texts; failures say why (short text / offline / service) and offer a retry.",
+   "Questions use the text currently in the box, not an older one.",
+   "The floating word bar no longer covers the last questions."
+  ]
  }
 }
