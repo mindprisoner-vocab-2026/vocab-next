@@ -401,7 +401,7 @@ export default {
   "wc.status_aria": "Change the status. Now {s}",
   "wc.add_to_list": "Add to a list",
   "wc.misspell_title": "Correct spelling:",
-  "wc.misspell_note": "Add to a list and practice are off for this misspelling.",
+  "wc.misspell_note": "This is a misspelling, so you can't add it to a list or practise it.",
   "wc.practice_word": "Practise this word",
   "wc.contexts_aria": "From your texts",
   "wc.my_sentences": "My sentences ({n})",
