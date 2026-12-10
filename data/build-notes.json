@@ -1,11 +1,11 @@
 {
- "v": "next-12091195",
+ "v": "next-12091205",
  "items": {
   "ar": [
-   "اسم القايمة المشتركة في الحائط بيتقص عند كلمة كاملة بـ«…»."
+   "عنوان النص المشترك بقى باتجاه تلقائي (النقط في آخر السطر) وبيتقص عند كلمة كاملة وقت العرض كمان، فالكروت القديمة اتصلحت."
   ],
   "en": [
-   "A shared list's name in the feed now cuts at a word boundary with an ellipsis."
+   "A shared text's title now uses auto direction and is word-clipped at render time, so older cards are fixed too."
   ]
  }
 }
