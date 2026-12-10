@@ -1,11 +1,11 @@
 {
- "v": "next-12091155",
+ "v": "next-12091165",
  "items": {
   "ar": [
-   "قايمة «تنزيل أوفلاين» بقت بحزم لغة عالمك بس وباسم فيه اللغة، والملف الناقص بقى مسمّى وفيه زرار «إعادة المحاولة»."
+   "حزمة «ألماني موثّق» بقت بتتخزن في كاش الحزم، فمش بتنزل تاني مع كل تحديث."
   ],
   "en": [
-   "The offline download list now shows only your world's language packs, names the language, and shows which file is missing with a retry button."
+   "The documented German pack now lives in the packs cache, so it no longer re-downloads after every update."
   ]
  }
 }
