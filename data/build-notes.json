@@ -1,11 +1,11 @@
 {
- "v": "next-12091175",
+ "v": "next-12091185",
  "items": {
   "ar": [
-   "نافذة «ضيف لقايمة» بقت تقول «موجودة أصلاً في «اسم القايمة»» وتقفل بدل رسالة «اختار قايمة» الغلط."
+   "صيغة المثنى في عدّاد المتابعين بقت بتعرض الرقم، وعنوان النص المشترك بيتقص عند كلمة كاملة بـ«…»."
   ],
   "en": [
-   "The add-to-list dialog now says the word is already in the list and closes, instead of the wrong \"pick a list\" error."
+   "The followers counter now shows the number for two, and a shared text's suggested title cuts at a word boundary with an ellipsis."
   ]
  }
 }
