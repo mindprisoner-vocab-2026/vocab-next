@@ -417,6 +417,7 @@ export default {
   "atl.new_name": "اسم القايمة الجديدة",
   "atl.empty": "لسه مفيش قوايم. اعمل أول واحدة تحت.",
   "atl.already": "متضافة أصلاً",
+  "atl.already_in": "موجودة أصلاً في {names}",
   "atl.new_list_btn": "＋ قايمة جديدة",
   "atl.add_one": "ضيف «{w}» على:",
   "atl.add_many": "ضيف {n} كلمات على:",
