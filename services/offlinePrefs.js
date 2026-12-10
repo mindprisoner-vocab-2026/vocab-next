@@ -1,5 +1,6 @@
 // إذن التنزيل: كل عنصر بيتنزّل لوحده لما المستخدم يختاره. مفيش أي طلب شبكة لعنصر مقفول.
 import { t, getLang, num } from '../js/i18n.js';
+import { getSettings, worldSettings } from '../js/store.js';
 const KEY = 'kalima-offline-consent';
 const SEL = 'kalima-offline-items';
 let MAN = null;
@@ -70,8 +71,15 @@ export async function usageMb() {
 export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null } = {}) {
   const { h } = await import('../js/dom.js');
   const man = await manifest();
+  // قايمة الحزم بتتبع عالم المستخدم: في عالم العربي (الإنجليزية اللي بيتعلمها) تظهر حزم الإنجليزي بس،
+  // وفي عالم الألماني/الفرنسي تظهر حزم اللغة دي بس. حزم اللغات التانية ما تظهرش خالص عشان ماينزّلهاش بالغلط.
+  let world = 'ar';
+  try { world = worldSettings(await getSettings()).world; } catch { /* الافتراضي: عالم العربي */ }
+  const worldLang = (world === 'de' || world === 'fr') ? world : 'en';
+  const items = man.items.filter((it) => !it.lang || it.lang === worldLang);
+  const langLabel = (it) => (it.lang ? t('of.lang_' + it.lang) + ' · ' : '');
   // الافتراضي: كل حاجة متعلمة إلا اللي متحدد صراحة إنه مش افتراضي (الموديل)
-  const sel = selection() || Object.fromEntries(man.items.map((it) => [it.id, it.def !== false]));
+  const sel = selection() || Object.fromEntries(items.map((it) => [it.id, it.def !== false]));
   const box = h('div', {});
   const rows = new Map();
   const totalEl = h('p', { class: 'small', style: 'margin:.7rem 0 0;font-weight:600' }, '');
@@ -85,20 +93,29 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
   // في المجموع: المقدّر من المانيفست لحد ما العنصر يخلص تحميل، وبعدها الحقيقي اللي على الجهاز
   const bytesOf = (it) => { const real = realBytes.get(it.id) || 0; return real >= it.bytes ? real : it.bytes; };
   const paintTotal = () => {
-    const chosen = man.items.filter((it) => sel[it.id]);
+    const chosen = items.filter((it) => sel[it.id]);
     if (!chosen.length) { totalEl.textContent = t('of.none'); return; } // جملة كاملة بدل «المختار: ·»
     const bytes = chosen.reduce((n, it) => n + bytesOf(it), 0);
     totalEl.textContent = t('of.selected', { b: fmtBytes(bytes) });
   };
-  for (const it of man.items) {
+  for (const it of items) {
     const stateEl = h('span', { class: 'muted small', role: 'status', style: 'display:block;margin-top:2px' }, '');
     const fill = h('div', { style: 'height:100%;width:0%;background:#3b82f6;transition:width .2s' });
     const bar = h('div', { hidden: true, style: 'height:6px;border-radius:99px;background:rgba(127,127,127,.22);margin-top:5px;overflow:hidden' }, fill);
-    const nm = (getLang() === 'de' && it.nameDe) ? it.nameDe : (getLang() === 'fr' && it.nameFr) ? it.nameFr : it.name; // الألماني ليه أسماء حزمه بالألماني
+    const nm = langLabel(it) + ((getLang() === 'de' && it.nameDe) ? it.nameDe : (getLang() === 'fr' && it.nameFr) ? it.nameFr : it.name); // اللغة في أول الاسم + الألماني ليه أسماء حزمه بالألماني
     const cb = h('input', { type: 'checkbox', 'aria-label': nm });
     cb.checked = !!sel[it.id];
     const clearBtn = h('button', { class: 'btn small', type: 'button', hidden: true, onclick: async () => { await clearItem(it); await refresh(); } }, t('of.clear'));
     cb.addEventListener('change', () => { sel[it.id] = cb.checked; paintTotal(); });
+    // زرار إعادة المحاولة: بينزّل الملفات الناقصة بس (اللي موجود في الكاش مش بيتحمّل تاني).
+    const retryBtn = h('button', { class: 'btn small', type: 'button', onclick: async () => {
+      retryBtn.disabled = true; busy(true);
+      try { await warmItem(it, (pct) => setProgress(pct, 100)); } catch { /* لو فشل تاني الحالة هتقول */ }
+      busy(false); retryBtn.disabled = false; await refresh();
+    } }, t('of.retry'));
+    const missText = h('span', { class: 'muted small grow' }, '');
+    const missEl = h('div', { class: 'row gap wrap', hidden: true, style: 'margin-top:2px' }, missText, retryBtn);
+    const baseName = (f) => String(f || '').split('/').pop();
     // الحالة الصادقة: عدد الملفات اللي فعلاً في الكاش، مش تقدير الحجم.
     const setState = (bytes, haveList) => {
       const total = it.files.length;
@@ -108,6 +125,12 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
       if (!bytes && !got) stateEl.textContent = t('of.not_dl');
       else if (complete) stateEl.textContent = t('of.dled', { b: fmtBytes(bytes) });
       else stateEl.textContent = t('of.missing', { n: num(Math.max(0, total - got)), t: num(total) });
+      // «ناقص ١ من ٢ ملف» لوحدها مش بتقول إيه اللي ناقص، ولا فيه طريقة تحاول تاني — بنسمّي الملفات الناقصة.
+      const haveSet = new Set((Array.isArray(haveList) ? haveList : []).map(baseName));
+      const missing = (it.files || []).filter((f) => !haveSet.has(baseName(f))).map(baseName);
+      const showMiss = !complete && (got > 0 || bytes > 0) && missing.length > 0;
+      missEl.hidden = !showMiss;
+      if (showMiss) missText.textContent = t('of.missing_which', { f: missing.join('، ') });
       clearBtn.hidden = !(bytes || got);
     };
     const refresh = async () => {
@@ -129,7 +152,7 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
     const busy = (on) => { active = !!on; if (on) { bar.hidden = false; fill.style.width = '0%'; stateEl.textContent = t('of.dling'); } else { bar.hidden = true; fill.style.width = '0%'; } };
     box.append(h('div', { style: 'margin-top:.7rem' },
       h('label', { class: 'row gap', style: 'align-items:center' }, cb, h('span', { class: 'grow' }, h('strong', { style: 'display:block' }, nm), h('span', { class: 'muted small', style: 'display:block;margin-top:1px' }, fmtBytes(it.bytes))), clearBtn),
-      bar, stateEl));
+      bar, stateEl, missEl));
     rows.set(it.id, { refresh, setProgress, busy });
     refresh();
   }
@@ -139,7 +162,7 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
   const btn = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
     btn.disabled = true; const old = btn.textContent; btn.textContent = t('of.dling_btn');
     setSelection(sel);
-    for (const it of man.items) {
+    for (const it of items) {
       const r = rows.get(it.id);
       if (sel[it.id]) { r.busy(true); await warmItem(it, (pct) => r.setProgress(pct, 100)); r.busy(false); await r.refresh(); }
       else { await r.refresh(); }
