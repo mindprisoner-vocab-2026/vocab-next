@@ -401,7 +401,7 @@ export default {
   "wc.status_aria": "Status ändern. Jetzt {s}",
   "wc.add_to_list": "Zu einer Liste hinzufügen",
   "wc.misspell_title": "Richtige Schreibung:",
-  "wc.misspell_note": "Hinzufügen zu einer Liste und Üben sind für diese Falschschreibung aus.",
+  "wc.misspell_note": "Diese Falschschreibung kann nicht zu einer Liste hinzugefügt oder geübt werden.",
   "wc.practice_word": "Dieses Wort üben",
   "wc.contexts_aria": "Aus deinen Texten",
   "wc.my_sentences": "Meine Sätze ({n})",
