@@ -957,20 +957,32 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     b.disabled = false;
   } }, [icon('sparkles'), tr('scan.pick_hard')]);
   const quizBtn = h('button', { class: 'btn', type: 'button', onclick: async (e) => {
-    const text = String(lastText || paste.value || '').trim();
+    // المصدر هو اللي قدام المستخدم في الخانة. قبل كده كان lastText بيكسب، فأي تعديل في الخانة
+    // (لصق جديد أو تعديل) كان الأسئلة بتتولد من النص القديم.
+    const text = String(paste.value || lastText || '').trim();
     if (!text) { toast(tr('scan.load_text_first'), 'info'); return; }
-    const b = e.currentTarget; b.disabled = true; clear(linkOut);
+    const b = e.currentTarget;
+    if (b.dataset.busy) { toast(tr('scan.quiz_making'), 'info'); return; }
+    b.dataset.busy = '1'; b.disabled = true; clear(linkOut);
     linkOut.append(notice(tr('scan.quiz_making'), 'info'));
+    // الفشل بيقول السبب الحقيقي + زر إعادة محاولة. مفيش فشل ساكت.
+    const fail = (kind) => {
+      const msg = kind === 'short' ? tr('scan.quiz_short') : kind === 'offline' ? tr('scan.quiz_offline') : tr('scan.quiz_service');
+      linkOut.replaceChildren(h('div', { class: 'notice warn', role: 'status' },
+        h('div', {}, msg),
+        h('div', { class: 'row gap wrap', style: 'margin-top:8px' },
+          h('button', { class: 'btn', type: 'button', onclick: () => quizBtn.click() }, [icon('refresh'), tr('scan.quiz_retry')]))));
+    };
     try {
       const entries = [];
       const { questions } = await generateQuestions({ text, entries, count: 6 });
       const qs = (questions || []).map((q) => ({ ...q, why: q.why || q.example || '' }));
-      if (!qs.length) { linkOut.replaceChildren(notice(tr('scan.quiz_none'), 'warn')); return; }
-      const qHost = h('div', {});
+      if (!qs.length) { fail(text.split(/\s+/).filter(Boolean).length < 12 ? 'short' : 'service'); return; }
+      const qHost = h('div', { class: 'quiz-host' });
       linkOut.replaceChildren(qHost);
       runQuiz(qHost, toRunner(qs), { kind: 'quiz', title: tr('scan.make_quiz'), listIds: [], onExit: () => { location.hash = '#/progress'; } });
-    } catch { linkOut.replaceChildren(notice(tr('scan.quiz_fail'), 'warn')); }
-    b.disabled = false;
+    } catch { fail(!isOnline() ? 'offline' : 'service'); }
+    finally { delete b.dataset.busy; b.disabled = false; }
   } }, [icon('help'), tr('scan.make_quiz')]);
   const shareBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { const { shareText } = await import('./community.js'); shareText(lastText || paste.value); } }, [icon('users'), tr('scan.share_text')]);
   const linkCard = h('section', { class: 'card' }, h('h2', {}, [icon('share'), tr('scan.from_link')]), h('div', { class: 'row gap bar' }, linkIn, h('button', { class: 'btn primary', type: 'button', onclick: loadLink }, tr('scan.download'))), hardBtn, quizBtn, shareBtn, linkOut);
