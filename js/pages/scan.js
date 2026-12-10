@@ -104,9 +104,10 @@ export async function render(host, ctx = {}) {
   const syncQuizPad = () => {
     if (!quizHostEl || !quizHostEl.isConnected) return;
     if (pickBar.hidden) { quizHostEl.style.paddingBottom = ''; return; }
-    const nav = document.querySelector('.tabbar, nav.tabbar, .bottom-nav');
-    const navH = nav ? nav.getBoundingClientRect().height : 0;
-    quizHostEl.style.paddingBottom = (pickBar.getBoundingClientRect().height + navH + 24) + 'px';
+    // المساحة المطلوبة = من فوق الشريط لحد آخر الشاشة (الارتفاع + ٧٢ بكسل اللي هو قاعد عليها) + هامش.
+    const r = pickBar.getBoundingClientRect();
+    const pad = Math.max(0, Math.round(window.innerHeight - r.top)) + 16;
+    quizHostEl.style.paddingBottom = pad + 'px';
   };
   const update = () => { counter.textContent = arNum(selected.size); pickCount.textContent = arNum(selected.size); pickBar.hidden = !(readMode && !sentMode && selected.size); addBtn.disabled = !selected.size; drawChips(); syncBarPad(); requestAnimationFrame(syncBarPad); syncQuizPad(); requestAnimationFrame(syncQuizPad); };
   window.addEventListener('resize', () => { syncBarPad(); syncQuizPad(); });
