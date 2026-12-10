@@ -1,11 +1,15 @@
 {
- "v": "next-12091205",
+ "v": "next-12091215",
  "items": {
   "ar": [
-   "عنوان النص المشترك بقى باتجاه تلقائي (النقط في آخر السطر) وبيتقص عند كلمة كاملة وقت العرض كمان، فالكروت القديمة اتصلحت."
+   "زر «اعمل أسئلة» بقى يشتغل على النصوص القصيرة، ولو فشل بيقول السبب (نص قصير / نت / الخدمة) ومعاه إعادة محاولة.",
+   "الأسئلة بقت بتتولد من النص اللي في الخانة دلوقتي، مش من نص قديم.",
+   "شريط الكلمات المختارة العائم مبّقاش يغطي آخر الأسئلة."
   ],
   "en": [
-   "A shared text's title now uses auto direction and is word-clipped at render time, so older cards are fixed too."
+   "Make-questions now works on short texts; failures say why (short text / offline / service) and offer a retry.",
+   "Questions use the text currently in the box, not an older one.",
+   "The floating word bar no longer covers the last questions."
   ]
  }
 }
