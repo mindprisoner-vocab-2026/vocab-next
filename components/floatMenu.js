@@ -92,13 +92,38 @@ export async function mountFloatMenu() {
     btn.style.pointerEvents = prev;
     return hit;
   };
-  const findSpot = (left, want) => {
-    if (!blocked(left, want)) return want;
+  // النص مش قابل للدوس، فقاعدة الدوس لوحدها ما كانتش بتمنعه: كلمة السؤال في «مساعد كلمتك» كانت بتتقص
+  // والزرار واقف عليها. هنا بنسأل: النقطة دي فوق حرف مكتوب فعلاً؟ (مكان المؤشر + مستطيل الحرف نفسه،
+  // عشان الصندوق الفاضي ما يتحسبش نص).
+  const glyphAt = (x, y) => {
+    let cr = null;
+    try { cr = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null; } catch { /* ignore */ }
+    if (!cr || !cr.startContainer || cr.startContainer.nodeType !== 3) return false;
+    const t = cr.startContainer; const i = Math.min(cr.startOffset, t.data.length - 1);
+    if (i < 0 || !t.data[i] || !/[^\s]/.test(t.data[i])) return false;
+    try {
+      const rr = document.createRange(); rr.setStart(t, i); rr.setEnd(t, i + 1);
+      return [...rr.getClientRects()].some((rc) => x >= rc.left - 1 && x <= rc.right + 1 && y >= rc.top - 1 && y <= rc.bottom + 1);
+    } catch { return false; }
+  };
+  // فيه كلام تحت الزرار في المكان ده؟
+  const overText = (left, at) => {
+    const pts = [[left + SIZE / 2, at + SIZE / 2], [left + INSET, at + INSET], [left + SIZE - INSET, at + INSET], [left + INSET, at + SIZE - INSET], [left + SIZE - INSET, at + SIZE - INSET]];
+    const prev = btn.style.pointerEvents; btn.style.pointerEvents = 'none';
+    let hit = false;
+    try { for (const [x, y] of pts) { if (glyphAt(x, y)) { hit = true; break; } } } catch { /* ignore */ }
+    btn.style.pointerEvents = prev;
+    return hit;
+  };
+  // strict: المكان لازم يبقى فاضي من الدوس ومن الكلام. غير كده: فاضي من الدوس بس (زي الأول).
+  const okSpot = (left, at, strict) => !blocked(left, at) && (!strict || !overText(left, at));
+  const findSpot = (left, want, strict) => {
+    if (okSpot(left, want, strict)) return want;
     for (let i = 1; i <= SCAN; i++) {
       const below = want + i * STEP;
-      if (below <= maxTop() && !blocked(left, below)) return below;
+      if (below <= maxTop() && okSpot(left, below, strict)) return below;
       const above = want - i * STEP;
-      if (above >= VGAP && !blocked(left, above)) return above;
+      if (above >= VGAP && okSpot(left, above, strict)) return above;
     }
     return null; // مفيش مكان فاضي في الشاشة: الزرار يختفي بدل ما يمنع دوسة
   };
@@ -119,18 +144,26 @@ export async function mountFloatMenu() {
     if (!animate) requestAnimationFrame(() => { btn.style.transition = ''; });
     return true;
   };
-  const place = (animate) => {
+  // strict = الزرار مايقعدش على كلام كمان. بيتفعّل لما المكان يتحسب من الأول (فتح صفحة، تغيير في الصفحة،
+  // سحب، مقاس الشاشة اتغيّر)، ومابيتفعّلش بعد السكرول: الحركة مع السكرول هي الرعشة اللي اتشالت قبل كده،
+  // والمستخدم قال إن المشكلة على المحتوى الأساسي مش وهو بينزل.
+  const place = (animate, strict) => {
     const left = side === 'l' ? EDGE : innerWidth - SIZE - EDGE;
     const want0 = Math.min(Math.max(top, VGAP), maxTop());
     // لو الزرار واقف في مكانه الحالي والمكان ده لسه فاضي: مايتحركش. الحركة مع السكرول هي الرعشة نفسها،
     // والزرار بيفضل ثابت لحد ما حاجة قابلة للدوس تيجي تحته وهو واقف.
     let at = null, hide = false;
-    if (applied.left === left && applied.top !== null && !applied.hide && applied.top <= maxTop() && !blocked(left, applied.top)) at = applied.top;
+    if (applied.left === left && applied.top !== null && !applied.hide && applied.top <= maxTop() && okSpot(left, applied.top, strict)) at = applied.top;
     if (at === null) {
       // بنبدأ البحث من أقرب نقطة لمكانه الحالي، وبعدها من مكانه الأساسي: أقل حركة ممكنة
       const from = applied.left === left && applied.top !== null ? applied.top : want0;
-      let spot = findSpot(left, from);
-      if (spot === null && from !== want0) spot = findSpot(left, want0);
+      let spot = findSpot(left, from, strict);
+      if (spot === null && from !== want0) spot = findSpot(left, want0, strict);
+      // مفيش مكان فاضي من الكلام خالص: نرجع لقاعدة الدوس لوحدها بدل ما نخفي الزرار
+      if (spot === null && strict) {
+        spot = findSpot(left, from, false);
+        if (spot === null && from !== want0) spot = findSpot(left, want0, false);
+      }
       hide = spot === null;
       at = hide ? want0 : spot;
     }
@@ -147,8 +180,8 @@ export async function mountFloatMenu() {
   const saved = () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch { return null; } };
   const restore = () => {
     const v = saved();
-    if (v && (v.side === 'l' || v.side === 'r') && typeof v.top === 'number') { side = v.side; top = v.top; place(false); return; } // المكان المحفوظ للمستخدم بيغلب الافتراضي
-    side = 'r'; top = Math.round(innerHeight - tabsH() - SIZE - 90); place(false); // الافتراضي: الركن تحت يمين، ~٩٠px فوق شريط التنقل
+    if (v && (v.side === 'l' || v.side === 'r') && typeof v.top === 'number') { side = v.side; top = v.top; place(false, true); return; } // المكان المحفوظ للمستخدم بيغلب الافتراضي
+    side = 'r'; top = Math.round(innerHeight - tabsH() - SIZE - 90); place(false, true); // الافتراضي: الركن تحت يمين، ~٩٠px فوق شريط التنقل
   };
 
   // سحب بالإصبع: الفرق بين السحب والضغط ٨px.
@@ -174,7 +207,7 @@ export async function mountFloatMenu() {
     const x = typeof d.x === 'number' ? d.x : d.bx;
     side = x + SIZE / 2 < innerWidth / 2 ? 'l' : 'r';
     top = typeof d.y === 'number' ? d.y : d.by;
-    save(); place(true);
+    save(); place(true, true);
   };
   btn.addEventListener('pointerup', () => endDrag(true));
   btn.addEventListener('pointercancel', () => endDrag(false));
@@ -211,7 +244,7 @@ export async function mountFloatMenu() {
     grab.addEventListener('pointercancel', onUp);
   }
 
-  addEventListener('resize', () => place(false));
+  addEventListener('resize', () => place(false, false));
   // السكرول مابيحرّكش الزرار: كل حركة أثناء السكرول بتبان رعشة، والمستخدم بيشوف الزرار بيتنطط.
   // الحماية من التداخل بتحصل وقت ما الصفحة تتغير أو يتظهر فيها حاجة جديدة، ووقت السحب، ووقت الفتح.
   let scrollT = 0;
@@ -219,20 +252,20 @@ export async function mountFloatMenu() {
   // صفحة نتيجة التصحيح بتسكرول على النتيجة بعد الرسم، فممكن زرار ييجي تحت الزرار العائم من غير أي تغيير في DOM.
   addEventListener('scroll', () => {
     if (scrollT) clearTimeout(scrollT);
-    scrollT = setTimeout(() => { scrollT = 0; if (!drag) { try { place(true); } catch { /* ignore */ } } }, 520); // بزحلقة مش نقلة فجائية، وبعد ما السكرول يهدى فعلاً
+    scrollT = setTimeout(() => { scrollT = 0; if (!drag) { try { place(true, false); } catch { /* ignore */ } } }, 520); // بزحلقة مش نقلة فجائية، وبعد ما السكرول يهدى فعلاً
   }, { passive: true });
   // أي تغيير في الصفحة (سؤال جديد، خيارات ظهرت، رسالة «صح!») بيعيد حساب المكان، فمفيش تداخل يفوت.
-  window.__fabPlace = () => { try { place(false); } catch { /* ignore */ } };
+  window.__fabPlace = () => { try { place(false, true); } catch { /* ignore */ } };
   let moT = null;
   try {
     new MutationObserver(() => {
       if (moT || drag) return;
       moT = setTimeout(() => {
         moT = null;
-        try { place(false); } catch { /* ignore */ }
+        try { place(false, true); } catch { /* ignore */ }
         // فحص تاني بعد ما الصفحة تهدى: أزرار كتير بتظهر في DOM قبل ما تاخد مكانها النهائي
         // (أنيميشن دخول، صف بيلتف)، فالفحص الأول بيشوف المكان فاضي والزرار يفضل فوقها.
-        setTimeout(() => { if (!drag) { try { place(false); } catch { /* ignore */ } } }, 650);
+        setTimeout(() => { if (!drag) { try { place(false, true); } catch { /* ignore */ } } }, 650);
       }, 150);
     }).observe(document.body, { childList: true, subtree: true });
   } catch { /* ignore */ }
@@ -253,7 +286,7 @@ export async function mountFloatMenu() {
   };
   const queueFab = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; syncFab(); }); };
   try { new MutationObserver(queueFab).observe(document.body, { childList: true, subtree: true }); } catch { /* ignore */ }
-  addEventListener('hashchange', () => { applied = { left: null, top: null, hide: null }; queueFab(); place(false); });
+  addEventListener('hashchange', () => { applied = { left: null, top: null, hide: null }; queueFab(); place(false, true); });
   syncFab();
 
   relabel(); let n = 0; const iv = setInterval(() => { relabel(); if (++n >= 25 || btn.getAttribute('aria-label') !== 'fm.open') clearInterval(iv); }, 100);
