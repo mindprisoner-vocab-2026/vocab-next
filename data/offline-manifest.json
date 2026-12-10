@@ -577,43 +577,47 @@
   },
   {
    "id": "de",
-   "name": "قاموس الألماني",
+   "name": "قاموس",
    "cache": "packs",
    "files": [
     "data/packs/core-de.json"
    ],
    "bytes": 91583,
-   "def": true
+   "def": true,
+   "lang": "de"
   },
   {
    "id": "bigde",
-   "name": "ألماني موثّق (٥٢١٦ كلمة)",
+   "name": "موثّق (٥٢١٦ كلمة)",
    "cache": "packs",
    "bytes": 294007,
    "def": true,
    "files": [
     "data/packs/big-de.json"
-   ]
+   ],
+   "lang": "de"
   },
   {
    "id": "pack2000",
-   "name": "باك الـ٢٠٠٠ كلمة",
+   "name": "٢٠٠٠ كلمة",
    "cache": "packs",
    "files": [
     "data/packs/core-2000.json"
    ],
    "bytes": 33678,
-   "def": true
+   "def": true,
+   "lang": "en"
   },
   {
    "id": "bigpack",
-   "name": "الباك الكبير (٢٠ ألف)",
+   "name": "٢٠ ألف كلمة",
    "cache": "packs",
    "files": [
     "data/packs/big-20k.json"
    ],
    "bytes": 335500,
-   "def": true
+   "def": true,
+   "lang": "en"
   },
   {
    "id": "model",
