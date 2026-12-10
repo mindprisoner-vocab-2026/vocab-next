@@ -1,7 +1,11 @@
 {
  "v": "next-12091135",
  "items": {
-  "ar": [],
-  "en": []
+  "ar": [
+   "مدخل الإملاء الغلط بقى بيوريك «الإملاء الصح» ولينك للكلمة الصح — ومفيش إضافة لقايمة ولا تمرين عليه."
+  ],
+  "en": [
+   "Misspelled entries now show the correct spelling with a link, and can no longer be added to a list or practised."
+  ]
  }
 }
