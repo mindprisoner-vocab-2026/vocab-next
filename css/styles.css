@@ -171,7 +171,7 @@ img,svg,video{max-width:100%}
 .paste-card textarea{min-height:160px;resize:vertical}
 .tok.active{background:rgba(47,91,216,.15);outline:1px solid var(--primary);outline-offset:-1px}.read-mode .tok{outline-color:transparent}.read-mode .tok:hover{outline-color:var(--primary)}.read-sense{margin-top:8px;display:grid;gap:2px}.tok-sheet{max-height:45vh;overflow:auto}
 .sent-list{line-height:1.9}.sent{font:inherit;text-align:left;border:1px dashed transparent;background:none;color:inherit;padding:2px 4px;border-radius:8px;cursor:pointer;display:inline}.sent:hover{border-color:var(--primary)}.sent.sel{background:rgba(47,91,216,.16);border:1px solid var(--primary)}.sent.speaking{outline:2px solid var(--primary)}.sent-bar{position:sticky;bottom:72px;z-index:20;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);margin-top:10px;display:grid;gap:8px}.sent-bar[hidden]{display:none}/* شريط الكلمات المختارة عائم (sticky) وبيمشي فوق آخر الأسئلة — بنسيب مساحة تحتها. */
-.quiz-host{padding-bottom:108px}
+.quiz-host{padding-bottom:8px}
 .sent-row{padding:10px 0;border-bottom:1px solid var(--border)}.sent-row .ar{font-size:1.15rem;margin-top:4px;color:var(--primary)}.sent-out{margin-top:8px}.mode-bar[hidden]{display:none}
 [hidden]{display:none!important}
 mark{background:rgba(47,91,216,.18);color:inherit;border-radius:4px;padding:0 2px}.ctx-card{margin-top:12px}.ctx-line{margin:6px 0}
