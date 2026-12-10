@@ -1,4 +1,4 @@
-import { arNum, arDays, arWords, withTimeout, isTimeout } from '../utils.js';
+import { arNum, arDays, arWords, withTimeout, isTimeout, clip } from '../utils.js';
 // Friends: accounts, follow, feed, shared lists, shared texts. Arabic-first. Optional: the rest of the app never needs it.
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
@@ -424,7 +424,8 @@ async function docsTab(box, me) {
 export async function shareText(text, redraw) {
   if (!C.signedIn()) { if (await confirmDialog(tr('cm.need_account'), tr('cm.need_account_share'), tr('cm.yes'), false)) location.hash = '#/friends'; return; }
   const t = String(text || '').trim(); if (t.length < 5) { toast(tr('cm.type_first'), 'info'); return; }
-  const title = await promptDialog(tr('cm.doc_title'), tr('cm.doc_title_help'), t.replace(/\s+/g, ' ').slice(0, 40)); if (!title) return;
+  // العنوان المقترح بيتقص عند كلمة كاملة وبـ«…» بدل ما يتقطع في نص كلمة (كان بيطلع «…vital sig»).
+  const title = await promptDialog(tr('cm.doc_title'), tr('cm.doc_title_help'), clip(t.replace(/\s+/g, ' '), 40)); if (!title) return;
   try { const d = await C.createDoc(title, t); const link = location.origin + location.pathname + '#/doc/' + d.id; const sub = await promptDialog(tr('cm.share'), tr('cm.share_with_help'), '');
     if (sub) { const p = await C.findUser(sub.replace(/^@/, '')); if (p) { await C.shareDocWith(d.id, p.id); toast(tr('cm.shared_with', { u: p.username }), 'success'); } else toast(tr('cm.no_such_user'), 'error'); }
     try { if (navigator.share) { await navigator.share({ title, text: tr('cm.read_with_me'), url: link }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
