@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-12091155';
+const VERSION = 'next-12091165';
 const SHELL = ['./components/addToList.js', './components/atomWorld.js', './components/audioFail.js', './components/charts.js', './components/counterBar.js',
   './components/dailyGoal.js', './components/depictions.js', './components/docThemePicker.js', './components/eyeComfort.js',
   './components/floatMenu.js', './components/icons.js', './components/longPress.js', './components/modal.js', './components/pdfOriginal.js',
@@ -73,7 +73,7 @@ self.addEventListener('message', (e) => {
   if (e.data && e.data.type === 'WARM_IMAGES') e.waitUntil(warmShell().catch(() => {}).then(() => warmImages()));
 });
 // عناصر التنزيل الاختياري: كل عنصر ليه كاش، والتحميل والمسح بيتموا هنا.
-function itemCache(id) { return id === 'images' ? IMG_CACHE : (id === 'de' || id === 'fr' || id === 'pack2000' || id === 'bigpack') ? PACK_CACHE : VERSION; } // fr لازم في نفس كاش الحزم: كاش النسخة بيتمسح مع كل تحديث
+function itemCache(id) { return id === 'images' ? IMG_CACHE : (id === 'de' || id === 'fr' || id === 'bigde' || id === 'bigfr' || id === 'pack2000' || id === 'bigpack') ? PACK_CACHE : VERSION; } // bigde مع الحزم كمان: كان بيتخزن في كاش النسخة فبيتمسح مع كل تحديث وينزل تاني // fr لازم في نفس كاش الحزم: كاش النسخة بيتمسح مع كل تحديث
 const relOf = (u) => String(u).replace(self.registration.scope, '');
 self.addEventListener('message', (e) => {
   const d = e.data || {}; const port = d.port;
