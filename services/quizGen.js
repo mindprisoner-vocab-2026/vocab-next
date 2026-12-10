@@ -189,6 +189,35 @@ export function localQuestions(entries = [], { count = 6, pool = [] } = {}) {
   return [...mcq, ...cloze].slice(0, count);
 }
 
+/* --------------------- بناء محلي من نص المستخدم نفسه --------------------- */
+
+// كلمات وظيفية إنجليزي — مش بنسأل عليها.
+const TEXT_STOP = new Set(('that with this from have were been they their which would there about after before these those because while into than then when what your shall should could other every still much many some such only also over very more most just like upon does did was are the and for but not you his her its our who him she has had will can may one two all any out get got make made said says use used them also both each few own same too yet').split(/\s+/));
+
+// أسئلة «كمّل الفراغ» من جمل النص: بنختار أطول كلمة معنى في الجملة ونشيلها.
+// ده اللي بيخلّي زر «اعمل أسئلة» يشتغل على نص قصير ومن غير نت.
+export function localQuestionsFromText(text = '', { count = 6 } = {}) {
+  const src = String(text || '').replace(/\s+/g, ' ').trim();
+  if (src.length < 60) return [];
+  const sents = src.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter((s) => s.length >= 34 && s.length <= 240);
+  if (!sents.length) return [];
+  const out = [];
+  const used = new Set();
+  for (const s of sents) {
+    if (out.length >= count) break;
+    const cands = (s.match(/[A-Za-z][A-Za-z'-]{4,}/g) || []).filter((w) => !TEXT_STOP.has(w.toLowerCase()));
+    if (!cands.length) continue;
+    cands.sort((a, b) => b.length - a.length);
+    const pick = cands.find((w) => !used.has(w.toLowerCase()));
+    if (!pick) continue;
+    const re = new RegExp('\\b' + pick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b');
+    if (!re.test(s)) continue;
+    used.add(pick.toLowerCase());
+    out.push({ type: 'fill', term: pick, q: s.replace(re, '_____'), options: [], answer: pick, why: 'من النص نفسه' });
+  }
+  return out;
+}
+
 /* --------------------------- تحويل لشكل runSession --------------------------- */
 
 const hintOf = (w) => { const s = String(w || ''); return s ? s[0] + ' ' + '_ '.repeat(Math.max(0, s.length - 1)).trim() : ''; };
@@ -226,11 +255,15 @@ export async function generateQuestions({ text = '', entries = [], count = 6, co
     ];
     const raw = await callModelLines({ messages, model: model || modelFor(cfg, 'questions'), max_tokens, config: cfg, fetchImpl, signal });
     const { ok, dropped } = validateQuestions(parseQuestionLines(raw), { max: count });
-    if (ok.length >= 4) return { questions: ok, dropped, source: 'ai', ms: Date.now() - t0, raw };
+    // نص قصير = الموديل بيرجّع أقل من ٤ أسئلة. قبل كده كنا بنرفضها كلها ونرجع للمحلي،
+    // والمحلي فاضي (مفيش كلمات)، فالزر كان بيفشل على أي نص قصير. ٣ أسئلة كفاية.
+    if (ok.length >= Math.min(3, count)) return { questions: ok, dropped, source: 'ai', ms: Date.now() - t0, raw };
     throw new Error('رد الموديل مش صالح (' + ok.length + ' سؤال)');
   } catch (e) {
     const pool = await loadDistractors({ fetchImpl });
-    const questions = localQuestions(entries, { count, pool });
-    return { questions, dropped: [], source: 'local', ms: Date.now() - t0, error: String((e && e.message) || e) };
+    let questions = localQuestions(entries, { count, pool });
+    // مفيش كلمات؟ يبقى نعمل الأسئلة من جمل النص نفسه (زي تاب «أسئلة» في القارئ).
+    if (!questions.length && text.trim()) questions = localQuestionsFromText(text, { count });
+    return { questions, dropped: [], source: questions.length ? 'local' : 'none', ms: Date.now() - t0, error: String((e && e.message) || e) };
   }
 }
