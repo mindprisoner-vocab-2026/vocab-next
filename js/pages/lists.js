@@ -159,11 +159,16 @@ export async function renderDetail(host, { arg }) {
 
     // add words
     clear(addCard);
-    const input = h('input', { class: 'input', placeholder: tr('lists.add_ph'), 'aria-label': tr('lists.add_to_this'), autocomplete: 'off', autocapitalize: 'none' });
+    // textarea مش input: المتصفح بيشيل السطر الجديد من input[type=text]، فاللصق كان بيلزق الكلمات
+    // في بعضها («zephyr, quokka» + سطر جديد + «narwhal» كانت تطلع «zephyr» و«quokkanarwhal»).
+    const input = h('textarea', { class: 'input', rows: '1', placeholder: tr('lists.add_ph'), 'aria-label': tr('lists.add_to_this'), autocomplete: 'off', autocapitalize: 'none', style: 'min-height:46px;resize:vertical' });
+    // Enter لوحده لسه بيضيف زي الأول (عشان كتابة كلمة واحدة بسرعة)، وShift+Enter بيسيب سطر جديد.
+    const addForm = h('form', { class: 'add-form', onsubmit: async (e) => { e.preventDefault(); const terms = parseTerms(input.value); if (!terms.length) return; input.value = ''; await add(terms); } },
+      input, h('button', { class: 'btn primary', type: 'submit' }, tr('home.63')));
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addForm.requestSubmit(); } });
     addCard.append(
       h('div', { class: 'row between gap' }, h('h2', {}, [icon('plus'), tr('lists.add_words')]), h('span', { class: 'muted small' }, tr('lists.sep_hint'))),
-      h('form', { class: 'add-form', onsubmit: async (e) => { e.preventDefault(); const terms = parseTerms(input.value); if (!terms.length) return; input.value = ''; await add(terms); } },
-        input, h('button', { class: 'btn primary', type: 'submit' }, tr('home.63'))),
+      addForm,
       h('div', { class: 'row gap wrap add-tools' },
         h('button', { class: 'btn small', onclick: bulkAdd }, [icon('layers'), tr('lists.add_group')]),
         h('button', { class: 'btn small' + (selecting ? ' primary' : ''), onclick: toggleSelect }, [icon('check'), selecting ? tr('lists.sel_done') : tr('lists.pick_words')]),
