@@ -8,23 +8,40 @@ import { t as tr, num } from '../js/i18n.js';
 
 // Runs a list of questions inside `host`. Stops at the last question or when timeLimitSec runs out (whichever is first).
 export function runSession(host, questions, { kind = 'quiz', title = '', timeLimitSec = 0, listIds = [], onExit } = {}) {
-  let idx = 0, correct = 0; const wrong = []; const started = Date.now(); let finished = false, answered = false, timer;
+  let idx = 0, correct = 0; const wrong = []; let finished = false, answered = false, timer;
+  let base = { total: 0, correct: 0, ms: 0 }; // بداية الشريحة الحالية (بعد «كمّل») عشان كل شريحة تتحفظ مرة
+  // المؤقّت بيتوقف وقت التصحيح (وانت بتقرأ الإجابة) ووقت ما الصفحة مش في المقدمة (شاشة مقفولة أو التطبيق في
+  // الخلفية)، وبيكمّل من حيث وقف. اللي بيتحسب هو وقت الحل بس.
+  let spent = 0, extra = 0, runningSince = null; const holds = new Set();
+  const elapsedMs = () => extra + spent + (runningSince !== null ? Date.now() - runningSince : 0);
+  const freeze = () => { if (runningSince !== null) { spent += Date.now() - runningSince; runningSince = null; } };
+  const hold = (why) => { if (holds.has(why)) return; holds.add(why); freeze(); };
+  const release = (why) => { if (!holds.delete(why)) return; if (holds.size === 0 && !finished && timeLimitSec) runningSince = Date.now(); };
+  const onVis = () => { if (document.hidden) hold('hidden'); else release('hidden'); };
   const timerEl = h('span', { class: 'timer', role: 'timer', 'aria-label': tr('qr.1') });
-  const tick = () => { const left = Math.max(0, timeLimitSec - (Date.now() - started) / 1000); clear(timerEl); timerEl.append(icon('clock'), ' ' + fmtDuration(left)); if (left <= 0) finish(true); };
-  if (timeLimitSec) { tick(); timer = setInterval(tick, 500); }
+  const tick = () => { const left = Math.max(0, timeLimitSec - elapsedMs() / 1000); clear(timerEl); timerEl.append(icon('clock'), ' ' + fmtDuration(left)); if (left <= 0) finish(true); };
   const onKey = (e) => {
     if (finished || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
     if (/^[1-4]$/.test(e.key) && !answered) host.querySelectorAll('.option')[+e.key - 1]?.click();
     else if (e.key === 'Enter' && answered) host.querySelector('#next-btn')?.click();
   };
-  document.addEventListener('keydown', onKey);
-  const cleanup = () => { clearInterval(timer); document.removeEventListener('keydown', onKey); };
+  const attach = () => { document.addEventListener('keydown', onKey); document.addEventListener('visibilitychange', onVis); };
+  const cleanup = () => { clearInterval(timer); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
+  // تشغيل الساعة من الأول: لو الصفحة مخفية بنستنى لحد ما ترجع، ولو فيه وقفة تانية (التصحيح) بنسيبها شغالة.
+  const startClock = () => {
+    clearInterval(timer);
+    if (!timeLimitSec) return;
+    if (document.hidden) hold('hidden'); else if (holds.size === 0) runningSince = Date.now();
+    tick(); timer = setInterval(tick, 500);
+  };
+  attach();
+  startClock();
 
   function show() {
-    if (finished) return; answered = false; clear(host);
+    if (finished) return; answered = false; release('feedback'); clear(host);
     const q = questions[idx]; const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' }); const next = h('div', {});
     const done = (ok, chosenText) => {
-      if (answered || finished) return; answered = true; if (ok) correct++; else wrong.push(q.term);
+      if (answered || finished) return; answered = true; hold('feedback'); if (ok) correct++; else wrong.push(q.term);
       recordAnswer(q.term, ok);
       feedback.className = 'feedback ' + (ok ? 'ok' : 'bad');
       clear(feedback);
@@ -68,18 +85,36 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
 
   async function finish(timeUp) {
     if (finished) return; finished = true; cleanup(); clear(host);
-    const answeredCount = idx + (answered ? 1 : 0); const total = Math.min(answeredCount, questions.length); const wrongN = total - correct;
-    const durationSec = Math.round((Date.now() - started) / 1000); const acc = total ? Math.round((correct / total) * 100) : 0;
+    const nextIdx = idx + (answered ? 1 : 0);
+    const remaining = Math.max(0, questions.length - nextIdx); // أسئلة لسه ما اتعرضتش
+    const total = Math.min(nextIdx, questions.length); const wrongN = total - correct;
+    const acc = total ? Math.round((correct / total) * 100) : 0;
     const need = [...new Set(wrong)];
-    if (total) await saveResult({ kind, total, correct, durationSec, wrongTerms: need, listIds });
-    // الجلسة بتغيّر المستحق: بنرفع الرقم للسيرفر بعدها فورًا عشان إشعار اليوم ما يجيش على كلمات خلصت.
-    if (total) import('../services/push.js').then((m) => m.syncReviewMeta()).catch(() => {});
+    // كل شريحة بتتحفظ لوحدها: لو المستخدم كمّل بعد ما الوقت خلص، الشريحة الجديدة بتتحفظ لوحدها
+    // من غير ما نعدّ الأسئلة اللي اتجاوبت مرتين.
+    const persist = async () => {
+      const dt = total - base.total, dc = correct - base.correct, dm = Math.round((elapsedMs() - base.ms) / 1000);
+      if (dt <= 0) return;
+      await saveResult({ kind, total: dt, correct: dc, durationSec: dm, wrongTerms: need.slice(Math.max(0, need.length - (dt - dc))), listIds });
+      // الجلسة بتغيّر المستحق: بنرفع الرقم للسيرفر بعدها فورًا عشان إشعار اليوم ما يجيش على كلمات خلصت.
+      import('../services/push.js').then((m) => m.syncReviewMeta()).catch(() => {});
+    };
+    const cont = () => {
+      if (!remaining) return;
+      base = { total: nextIdx, correct, ms: elapsedMs() }; // الشريحة الجديدة بتبدأ من هنا
+      finished = false; idx = nextIdx; answered = false; spent = 0; holds.clear(); clear(host);
+      attach(); startClock(); show();
+    };
     const stat = (n, l) => h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l));
     host.append(h('div', { class: 'card results' }, h('h2', {}, timeUp ? tr('qr.15') : (acc >= 80 ? tr('qr.16') : tr('qr.17'))),
+      timeUp && remaining ? h('p', { class: 'muted' }, tr('qr.timeup_left', { n: num(remaining) })) : null,
       h('div', { class: 'stats-grid' }, stat(`${arNum(correct)}/${arNum(total)}`, tr('qr.18')), stat(arNum(correct), tr('qr.19')), stat(arNum(wrongN), tr('qr.20')), stat(tr('qr.acc_value', { n: acc }), tr('qr.22'))),
-      h('p', { class: 'muted' }, tr('qr.study_time', { time: fmtDuration(durationSec) })),
+      h('p', { class: 'muted' }, tr('qr.study_time', { time: fmtDuration(Math.round(elapsedMs() / 1000)) })),
       need.length ? h('div', {}, h('h3', {}, tr('qr.24')), h('div', { class: 'row gap wrap' }, need.map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t)))) : h('p', {}, total ? tr('qr.25') : tr('qr.26')),
-      h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: () => onExit?.() }, tr('qr.27')))));
+      h('div', { class: 'row gap wrap' },
+        timeUp && remaining ? h('button', { class: 'btn primary', onclick: cont }, tr('qr.timeup_continue')) : null,
+        h('button', { class: 'btn' + (timeUp && remaining ? '' : ' primary'), onclick: async () => { await persist(); onExit?.(); } }, tr('qr.27')))));
+    if (total) await persist();
     // مسار المراجعة: بعد ما تخلص، الأدوات الذكية على طول جنب النتيجة.
     host.append(h('section', { class: 'card ai-card' },
       h('h3', {}, [icon('sparkles'), tr('ai.tools_h')]),
