@@ -116,7 +116,10 @@ export async function renderDetail(host, { arg }) {
   host.append(h('a', { href: '#/lists', class: 'back-link' }, [icon('chevron'), tr('nav.lists')]), head, addCard, toolbar, listenHost, rowsHost, bulk);
 
   let selecting = false; const sel = new Set(); let filter = '';
-  filterInput.addEventListener('input', () => { filter = filterInput.value.trim().toLowerCase(); paintRows(); });
+  // paintRows معرّفة جوه draw()، فالليسنر اللي هنا مش شايفها (كان بيرمي ReferenceError ويموّت البحث).
+  // بنحتفظ بمرجع للرسمة الحالية، وبنحدّثه في أول كل draw.
+  let repaint = null;
+  filterInput.addEventListener('input', () => { filter = filterInput.value.trim().toLowerCase(); if (repaint) repaint(); });
 
   async function draw({ headOnly = false } = {}) {
     const cur = await getList(arg);
@@ -127,6 +130,7 @@ export async function renderDetail(host, { arg }) {
     const ctxs = new Map();
     for (const t of cur.terms) ctxs.set(t, await getContexts(t).catch(() => []));
     const data = { cur, words, states, notes, ctxs };
+    repaint = () => paintRows(data);
     const learned = cur.terms.filter((t) => states.get(t)?.status === 'learned').length;
     const dueN = cur.terms.filter((t) => isDueState(states.get(t))).length;
     const newN = cur.terms.filter((t) => isNewState(states.get(t))).length;
@@ -193,7 +197,7 @@ export async function renderDetail(host, { arg }) {
         return;
       }
       const visible = cur.terms.filter((t) => !filter || t.includes(filter));
-      if (!visible.length) { rowsHost.append(emptyState('search', tr('lists.no_word_shape'), `Nothing in this list contains “${filter}”.`)); return; }
+      if (!visible.length) { rowsHost.append(emptyState('search', tr('lists.no_word_shape'), tr('lists.no_word_hint', { f: filter }))); return; }
       for (const t of visible) rowsHost.append(wordRow(t, d));
     }
     function wordRow(t, d) {
