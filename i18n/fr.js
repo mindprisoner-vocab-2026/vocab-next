@@ -400,6 +400,8 @@ export default {
   "wc.show_more": "Afficher tous les sens du dictionnaire ({n} de plus)",
   "wc.status_aria": "Changer le statut. Actuellement {s}",
   "wc.add_to_list": "Ajouter à une liste",
+  "wc.misspell_title": "Orthographe correcte :",
+  "wc.misspell_note": "L'ajout à une liste et l'entraînement sont désactivés pour cette faute d'orthographe.",
   "wc.practice_word": "Réviser ce mot",
   "wc.contexts_aria": "Depuis tes textes",
   "wc.my_sentences": "Mes phrases ({n})",
