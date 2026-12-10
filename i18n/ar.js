@@ -1006,6 +1006,7 @@ export default {
   "lists.empty_hint": "ضيف كلمة من فوق، أو الصق نص كامل في «نص» واحفظ اللي يعجبك منه.",
   "lists.open_text": "افتح نص",
   "lists.no_word_shape": "مفيش كلمة بالشكل ده",
+  "lists.no_word_hint": "مفيش كلمة في القايمة فيها «{f}».",
   "lists.not_loaded": "لسه مش محمّلة. بتتحمل لما تكون متصل.",
   "lists.edit_word": "عدّل الكلمة",
   "lists.move_to_list": "انقل لقايمة تانية",
