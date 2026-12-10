@@ -64,14 +64,27 @@ export async function removeContext(term, sentence) {
 const TEXTS_KEY = 'texts:v1';
 const TEXT_CAP = 40;
 const TEXT_MAX = 6000;
+// ذيل المستند: آخر ٢٠٠٠ حرف بتتحفظ مع النص كمان، عشان كلمة في آخر مستند طويل تلاقي جملتها
+// بدل ما تتقص عند ٦٠٠٠ حرف. السقف (٤٠ سجل) زي ما هو.
+const TEXT_TAIL = 2000;
 const sentenceParts = (t) => String(t).match(/[^.!?؟\n]+[.!?؟]*/g) || [];
 const escRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-export async function addText(text) {
-  const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX);
-  if (t.length < 12) return false;
+// key = مفتاح المستند (اللينك أو اسم الملف). نفس المستند بيستبدل سجله بدل ما يضيف سجل جديد كل مرة،
+// وإلا «حمّل الباقي» في مستند طويل كان بياكل ٣-٤ أماكن من الـ٤٠ ويطرد نصوص قديمة.
+export async function addText(text, key = '') {
+  const full = String(text || '').replace(/\s+/g, ' ').trim();
+  if (full.length < 12) return false;
+  const t = full.slice(0, TEXT_MAX);
+  const tail = full.length > TEXT_MAX ? full.slice(-TEXT_TAIL) : '';
+  const k = String(key || '').trim().slice(0, 300);
   const list = (await kvGet(TEXTS_KEY)) || [];
-  if (list.some((x) => x.t === t)) return false;
-  list.unshift({ t, at: Date.now() });
+  const same = (x) => x && x.t === t && (x.tail || '') === tail;
+  const i = k ? list.findIndex((x) => x && x.k === k) : -1;
+  if (i >= 0) {
+    if (same(list[i])) return false; // نفس المستند ونفس المحتوى: مفيش حاجة تتغير
+    list.splice(i, 1);
+  } else if (list.some(same)) return false;
+  list.unshift({ t, ...(tail ? { tail } : {}), ...(k ? { k } : {}), at: Date.now() });
   await kvSet(TEXTS_KEY, list.slice(0, TEXT_CAP));
   return true;
 }
@@ -83,12 +96,16 @@ export async function sentencesWith(term, limit = 3) {
   const list = (await kvGet(TEXTS_KEY)) || [];
   const out = []; const seen = new Set();
   for (const item of list) {
-    for (const raw of sentenceParts(item.t)) {
-      const sent = raw.trim(); if (!sent || sent.length > 300) continue;
-      if (!re.test(sent)) continue;
-      const k = sent.toLowerCase(); if (seen.has(k)) continue;
-      seen.add(k); out.push({ s: sent, at: item.at });
-      if (out.length >= limit) return out;
+    // بنقرا الصدر والذيل: النص الطويل بيتخزن أول ٦٠٠٠ حرف + آخر ٢٠٠٠ حرف.
+    for (const part of [item.t, item.tail]) {
+      if (!part) continue;
+      for (const raw of sentenceParts(part)) {
+        const sent = raw.trim(); if (!sent || sent.length > 300) continue;
+        if (!re.test(sent)) continue;
+        const k = sent.toLowerCase(); if (seen.has(k)) continue;
+        seen.add(k); out.push({ s: sent, at: item.at });
+        if (out.length >= limit) return out;
+      }
     }
   }
   return out;
