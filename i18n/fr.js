@@ -401,7 +401,7 @@ export default {
   "wc.status_aria": "Changer le statut. Actuellement {s}",
   "wc.add_to_list": "Ajouter à une liste",
   "wc.misspell_title": "Orthographe correcte :",
-  "wc.misspell_note": "L'ajout à une liste et l'entraînement sont désactivés pour cette faute d'orthographe.",
+  "wc.misspell_note": "Cette faute d'orthographe ne peut être ni ajoutée à une liste ni entraînée.",
   "wc.practice_word": "Réviser ce mot",
   "wc.contexts_aria": "Depuis tes textes",
   "wc.my_sentences": "Mes phrases ({n})",
