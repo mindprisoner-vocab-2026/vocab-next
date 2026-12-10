@@ -1,11 +1,11 @@
 {
- "v": "next-12091135",
+ "v": "next-12091145",
  "items": {
   "ar": [
-   "مدخل الإملاء الغلط بقى بيوريك «الإملاء الصح» ولينك للكلمة الصح — ومفيش إضافة لقايمة ولا تمرين عليه."
+   "نافذة «ضيف لقايمة» بقت مرتبة على الموبايلات الضيقة (٣٢٠): اسم القايمة سطر، والمعلومات سطر تحته، وزرار «قايمة جديدة» سطر واحد."
   ],
   "en": [
-   "Misspelled entries now show the correct spelling with a link, and can no longer be added to a list or practised."
+   "The add-to-list dialog now lays out cleanly on narrow phones: list name on one line, details below it, and a single-line new-list button."
   ]
  }
 }
