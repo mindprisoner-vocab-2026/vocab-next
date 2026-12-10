@@ -22,7 +22,7 @@ export async function openAddToList(terms, { onDone } = {}) {
     try { const l = await createList(newName.value); selected.add(l.id); newName.value = ''; await render(); } catch (e) { toast(e.message, 'error'); }
   } }, tr('atl.new_list_btn'));
   await render();
-  const body = h('div', {}, h('p', { class: 'muted' }, terms.length === 1 ? tr('atl.add_one', { w: iso(terms[0]) }) : tr('atl.add_many', { n: terms.length })), box, h('div', { class: 'row gap' }, newName, createBtn));
+  const body = h('div', {}, h('p', { class: 'muted' }, terms.length === 1 ? tr('atl.add_one', { w: iso(terms[0]) }) : tr('atl.add_many', { n: terms.length })), box, h('div', { class: 'row gap atl-new' }, newName, createBtn));
   const m = openModal({ title: tr('wc.add_to_list'), body, actions: [h('button', { class: 'btn', onclick: () => m.close() }, tr('common.cancel')),
     h('button', { class: 'btn primary', onclick: async () => {
       if (newName.value.trim()) { try { selected.add((await createList(newName.value)).id); } catch (e) { toast(e.message, 'error'); return; } }
