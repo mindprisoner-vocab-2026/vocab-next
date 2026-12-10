@@ -401,7 +401,7 @@ export default {
   "wc.status_aria": "غيّر الحالة. دلوقتي {s}",
   "wc.add_to_list": "ضيف لقايمة",
   "wc.misspell_title": "الإملاء الصح:",
-  "wc.misspell_note": "«ضيف لقايمة» والتمرين مقفولين على المدخل الغلط ده.",
+  "wc.misspell_note": "المدخل ده إملاء غلط، عشان كده مفيش إضافة لقايمة ولا تمرين عليه.",
   "wc.practice_word": "تمرين على الكلمة دي",
   "wc.contexts_aria": "من نصوصك",
   "wc.my_sentences": "جمللي ({n})",
