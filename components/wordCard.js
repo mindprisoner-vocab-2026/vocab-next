@@ -26,6 +26,16 @@ import { iso, dedupeGloss } from '../js/utils.js';
 const POS_KEY = { noun: 'pos.noun', verb: 'pos.verb', adjective: 'pos.adjective', adverb: 'pos.adverb', pronoun: 'pos.pronoun', preposition: 'pos.preposition', conjunction: 'pos.conjunction', interjection: 'pos.interjection', determiner: 'pos.determiner', numeral: 'pos.numeral', phrase: 'pos.phrase', idiom: 'pos.idiom', 'phrasal verb': 'pos.phrasal_verb', 'auxiliary verb': 'pos.auxiliary_verb' };
 const posAr = (p) => { const k = POS_KEY[String(p || '').toLowerCase().trim()]; return k ? tr(k) : (p || ''); };
 
+// مدخل «إملاء غلط» في القاموس (recieve ← receive) مش كلمة لوحدها: بنقرا التعريف اللي القاموس نفسه بيقول فيه
+// «Misspelling of receive» ونرجّع الإملاء الصح، عشان الكارت ما يخليش المستخدم يحفظ الغلط ويتمرّن عليه.
+export function misspellingOf(entry) {
+  for (const m of (entry && entry.meanings) || []) {
+    const x = String(m && m.def_en || '').match(/\bmiss(?:pelling|spelling|spelt|spelled)\s+of\s+([A-Za-z][A-Za-z'\u2019-]*(?:\s+[A-Za-z][A-Za-z'\u2019-]*){0,2})/i);
+    if (x) return x[1].replace(/[.,;:!?)\s]+$/, '').trim().toLowerCase();
+  }
+  return '';
+}
+
 // Some stored definitions were saved cut off ("…without being incaut"). When one shows up, fetch the
 // word again and replace the clipped text with the full sentence.
 async function repairClipped(entry) {
@@ -108,6 +118,9 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   }
   const onSet = () => { if (!root.isConnected) return bus.removeEventListener('change', onSet); getSettings().then((s) => { if (s.accent !== accent) { accent = s.accent; draw(); } }); }; bus.addEventListener('change', onSet);
 
+  // مدخل إملاء غلط: مفيش إضافة لقايمة ولا تمرين عليه، وفيه لينك للإملاء الصح.
+  const wrong = misspellingOf(entry);
+  const rightHref = wrong ? '#/word/' + encodeURIComponent(wrong) : '';
   const blockedImg = isSensitiveTerm(entry.term);
   async function ensureImage() {
     if (blockedImg) { imgUrl = null; return; }
@@ -265,6 +278,9 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
           entry.type === 'word' ? pos.filter((p) => p && posAr(p)).map((p) => h('span', { class: 'badge' }, posAr(p))) : null,
           entry.phonetic ? h('span', { class: 'phonetic', 'aria-label': tr('wc.phonetic_aria') }, entry.phonetic) : null)),
         h('a', { class: 'btn small', href: '#/word/' + encodeURIComponent(entry.term) }, tr('common.open'))),
+      wrong ? h('div', { class: 'notice warn misspell', role: 'note' },
+        h('div', { class: 'row gap wrap' }, h('span', {}, tr('wc.misspell_title')), h('a', { class: 'btn small primary', href: rightHref, dir: 'ltr', lang: 'en' }, wrong)),
+        h('div', { class: 'muted small' }, tr('wc.misspell_note'))) : null,
       listenButtons(),
       // مفيش صورة = مفيش صندوق خالص (الصندوق الرمادي الفاضي كان بيبان كأنه صورة مكسورة).
       blockedImg ? h('p', { class: 'muted small no-img' }, tr('wc.no_image')) : imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: tr('wc.image_alt', { w: entry.term }), class: 'zoomable', title: tr('wc.zoom_hint'), onclick: () => openLightbox(imgUrl, entry.term, credit) }),
@@ -286,8 +302,8 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
         showAll = !showAll; draw();
         if (showAll && isOnline() && rest.some((m) => !m.def_ar)) { await fillMore(entry); await saveEntry(entry); draw(); }
       } }, showAll ? tr('wc.show_less') : tr('wc.show_more', { n: rest.length })) : null,
-      h('div', { class: 'actions-row' }, actionsBlock()),
-      contextBlock(), seenBlock(), (practiceEl ||= practiceBlock(entry, accent)), wdefBlock(), noteBlock());
+      wrong ? null : h('div', { class: 'actions-row' }, actionsBlock()),
+      contextBlock(), seenBlock(), (wrong ? null : (practiceEl ||= practiceBlock(entry, accent))), wdefBlock(), noteBlock());
   }
 
   const statusHost = h('span', { class: 'row gap status-host' });
