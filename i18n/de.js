@@ -1596,6 +1596,8 @@ export default {
   "qr.25": "Keine Fehler. Nichts zu wiederholen.",
   "qr.26": "Keine Fragen beantwortet.",
   "qr.27": "Fertig",
+  "qr.timeup_continue": "Weiter",
+  "qr.timeup_left": "{n} noch unbeantwortet. Du kannst da weitermachen, wo du aufgehört hast.",
   "qr.option_aria": "Option {n}: {text}",
   "qr.img_alt": "Bild zu Option {n}",
   "qr.progress": "Frage {n} von {total}",
