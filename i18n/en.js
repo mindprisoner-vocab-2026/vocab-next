@@ -1006,6 +1006,7 @@ export default {
   "lists.empty_hint": "Add a word above, or paste a whole text in «Text» and save what you like from it.",
   "lists.open_text": "Open a text",
   "lists.no_word_shape": "No word looks like that",
+  "lists.no_word_hint": "Nothing in this list contains “{f}”.",
   "lists.not_loaded": "Not downloaded yet. It downloads when you are online.",
   "lists.edit_word": "Edit the word",
   "lists.move_to_list": "Move to another list",
