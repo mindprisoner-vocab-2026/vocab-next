@@ -1,11 +1,11 @@
 {
- "v": "next-12091145",
+ "v": "next-12091155",
  "items": {
   "ar": [
-   "نافذة «ضيف لقايمة» بقت مرتبة على الموبايلات الضيقة (٣٢٠): اسم القايمة سطر، والمعلومات سطر تحته، وزرار «قايمة جديدة» سطر واحد."
+   "قايمة «تنزيل أوفلاين» بقت بحزم لغة عالمك بس وباسم فيه اللغة، والملف الناقص بقى مسمّى وفيه زرار «إعادة المحاولة»."
   ],
   "en": [
-   "The add-to-list dialog now lays out cleanly on narrow phones: list name on one line, details below it, and a single-line new-list button."
+   "The offline download list now shows only your world's language packs, names the language, and shows which file is missing with a retry button."
   ]
  }
 }
