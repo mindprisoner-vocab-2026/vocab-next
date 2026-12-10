@@ -254,7 +254,7 @@ export async function render(host, ctx = {}) {
       const { blocks, plain, meta } = await parseDocument(file);
       applyDocMeta(meta);
       clear(status);
-      lastText = plain; addText(plain);
+      docKey = 'file:' + (file.name || '') + ':' + (file.size || 0); lastText = plain; addText(plain, docKey);
       lastPdfFile = /\.pdf$/i.test(file.name) ? file : null;
       showDoc(blocks);
       const fk = docKind(file);
@@ -385,7 +385,7 @@ export async function render(host, ctx = {}) {
   }
 
   // ---- Sentence mode: tap whole sentences (several at once) to listen, translate or save them ----
-  let view = 'words', lastText = '', sentMode = false, player = null; const sentSel = new Set(); let sentences = [];
+  let view = 'words', lastText = '', docKey = '', sentMode = false, player = null; // docKey: هوية المستند المفتوح (لينك/ملف) عشان «نصوصي» مايعملش سجل جديد كل مرة const sentSel = new Set(); let sentences = [];
   const raBtn = h('button', { type: 'button', class: 'tb-btn tb-accent', id: 'read-aloud', onclick: () => { if (ra?.active) raStop(true); else raStart(); } }, [icon('mic'), tr('scan.read_aloud')]);
   // لهجات اللغة اللي في العالم الحالي: الإنجليزي (us/uk/au)، والألماني de-DE بس دلوقتي.
   const ACC_EN = [['us', tr('accent.us')], ['uk', tr('accent.uk')], ['au', tr('accent.au')]];
@@ -535,7 +535,7 @@ export async function render(host, ctx = {}) {
       h('button', { class: 'btn', onclick: () => translateSent() }, [icon('refresh'), tr('scan.translate')]),
       h('button', { class: 'btn', onclick: () => copyText([...sentSel].sort((a, b) => a - b).map((i) => sentences[i]).join(' ')) }, tr('scan.copy')),
       h('button', { class: 'btn primary', onclick: () => { const ts = [...sentSel].sort((a, b) => a - b).map((i) => sentences[i]); if (ts.length) openAddToList(ts); } }, [icon('plus'), tr('wc.add_to_list')])));
-  function load(text) { lastText = text; if (paste.value !== text) paste.value = text; kvSet('docDraft', { text, at: Date.now() }); addText(text).catch(() => {}); modeBar.hidden = false; refreshVoiceNote(); if (view === 'sentences') showSentences(text); else showWords(text); }
+  function load(text, key) { if (key !== undefined) docKey = String(key || ''); lastText = text; if (paste.value !== text) paste.value = text; kvSet('docDraft', { text, at: Date.now() }); addText(text, docKey || ('t:' + String(text || '').trim().slice(0, 120))).catch(() => {}); modeBar.hidden = false; refreshVoiceNote(); if (view === 'sentences') showSentences(text); else showWords(text); }
   function setView(v) { view = v; stopPlayer(); stopDocRead(); if (ra) raStop(false); selected.clear(); sentSel.clear(); update(); drawSent(); modeBar.querySelector('#mode-words').setAttribute('aria-pressed', v === 'words'); modeBar.querySelector('#mode-sent').setAttribute('aria-pressed', v === 'sentences'); if (lastText) load(lastText); }
   function stopPlayer() { player?.stop(); player = null; }
   const splitSentences = (text) => { const out = []; for (const para of text.split(/\r?\n+/)) { const t = para.replace(/\s+/g, ' ').trim(); if (!t) continue; const m = t.match(/[^.!?؟…]+(?:[.!?؟…]+["'”’)\]]*|$)/g) || [t]; for (const x of m) { const y = x.trim(); if (/\p{L}/u.test(y)) out.push(y); } } return out; };
@@ -617,7 +617,7 @@ export async function render(host, ctx = {}) {
     if (shot) { preview.onerror = () => { preview.hidden = true; }; preview.src = shot; preview.hidden = false; setSource('image', file.name || '', null); }
     else status.append(notice(tr('scan.bad_image'), 'warn'));
     const msg = h('span', {}, tr('scan.reading_image')); status.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), msg));
-    try { const text = await recognizeImage(file, (s, p) => { msg.textContent = tr('scan.reading_progress', { p: num(Math.round(p * 100)) }); }); clear(status); if (!text.trim()) status.append(notice(tr('scan.no_text_in_image'), 'warn')); else { lastText = ''; load(text); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+    try { const text = await recognizeImage(file, (s, p) => { msg.textContent = tr('scan.reading_progress', { p: num(Math.round(p * 100)) }); }); clear(status); if (!text.trim()) status.append(notice(tr('scan.no_text_in_image'), 'warn')); else { lastText = ''; load(text, 'img:' + (file.name || '') + ':' + (file.size || 0)); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
     catch (e) { clear(status); status.append(notice(e.message, 'error')); }
   }
   // The same picture must be scannable twice in a row: clear the picker once it is read, otherwise the
@@ -625,7 +625,7 @@ export async function render(host, ctx = {}) {
 const onPick = (input) => { const f = input.files && input.files[0]; if (!f) return; Promise.resolve(handleFile(f)).finally(() => { try { input.value = ''; } catch { /* ignore */ } }); };
   camera.addEventListener('change', () => onPick(camera)); gallery.addEventListener('change', () => onPick(gallery));
   const pasteCard = h('section', { class: 'card paste-card' }, h('h2', {}, [icon('keyboard'), tr('scan.paste_or_type')]), h('p', { class: 'muted small' }, tr('scan.paste_lead')), paste,
-      h('div', { class: 'row gap wrap bar' }, h('button', { class: 'btn primary', onclick: () => runPaste() }, [icon('search'), tr('scan.show_words')]), h('button', { class: 'btn', type: 'button', onclick: () => docInput.click() }, [icon('doc'), tr('scan.open_doc')]), docInput, h('button', { class: 'btn', onclick: () => { paste.value = ''; lastText = ''; kvSet('docDraft', null); modeBar.hidden = true; clear(textHost); clear(status); clear(sentOut); sentBar.hidden = true; tools.hidden = true; preview.hidden = true; preview.removeAttribute('src'); selected.clear(); update(); paste.focus(); } }, tr('scan.clear_text'))));
+      h('div', { class: 'row gap wrap bar' }, h('button', { class: 'btn primary', onclick: () => runPaste() }, [icon('search'), tr('scan.show_words')]), h('button', { class: 'btn', type: 'button', onclick: () => docInput.click() }, [icon('doc'), tr('scan.open_doc')]), docInput, h('button', { class: 'btn', onclick: () => { paste.value = ''; lastText = ''; docKey = ''; kvSet('docDraft', null); modeBar.hidden = true; clear(textHost); clear(status); clear(sentOut); sentBar.hidden = true; tools.hidden = true; preview.hidden = true; preview.removeAttribute('src'); selected.clear(); update(); paste.focus(); } }, tr('scan.clear_text'))));
   // Article by link: read the page text through a free reader service, then optionally pick the hard words.
   const linkIn = h('input', { class: 'input', type: 'url', dir: 'ltr', placeholder: tr('scan.link_ph'), 'aria-label': tr('scan.article_link'), inputmode: 'url' }); const linkOut = h('div', {});
   const stripMd = (t) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/[*_`>|]+/g, '').replace(/\n{3,}/g, '\n\n').trim();
@@ -928,7 +928,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     clear(linkOut);
     if (!text) { linkOut.append(notice(tr('scan.page_unreadable'), 'warn')); return; }
     articleShown = text.length;
-    paste.value = text; load(text); setSource('link', u, null);
+    paste.value = text; load(text, 'link:' + u); setSource('link', u, null);
     // ننزل على الشريط مش على النص، وبإزاحة بمقدار الهيدر الثابت عشان التحذير ما يتخبّاش تحته.
     requestAnimationFrame(() => { const y = cutHost.getBoundingClientRect().top + window.scrollY - 150; window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); });
     // النص اتقطع؟ بنقولها بالأرقام وبندي زر يكمل — والشريط بيتحط مع النص مش بعيد عنه.
@@ -999,14 +999,14 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), tr('scan.open_camera')]), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), tr('scan.choose_image')]), camera, gallery),
     pasteCard, linkCard, podCard,
     !isOnline() ? notice(tr('scan.ocr_needs_download'), 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, cutHost, sourceBar, docPanel, pager, viewer, docBar, textHost, pickBar, sentOut, sentBar, wordSheet.el);
-  const runPaste = () => { clear(cutHost); articleFull = ''; setSource('text', '', null); const t = (paste.value || '').trim() ? paste.value : (lastText || ''); if (!t.trim()) { clear(status); status.append(notice(tr('scan.paste_first'), 'warn')); paste.focus(); return; } load(t); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) load(paste.value); }, 50));
+  const runPaste = () => { clear(cutHost); articleFull = ''; docKey = ''; setSource('text', '', null); const t = (paste.value || '').trim() ? paste.value : (lastText || ''); if (!t.trim()) { clear(status); status.append(notice(tr('scan.paste_first'), 'warn')); paste.focus(); return; } load(t); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) { docKey = ''; load(paste.value); } }, 50));
   let draftTimer; paste.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => kvSet('docDraft', { text: paste.value, at: Date.now() }), 500); });
   if (ctx.doc) {
     pasteCard.hidden = true; linkCard.hidden = true; host.querySelector('h1+p').hidden = true; host.querySelector('.row.gap.wrap').hidden = true; host.prepend(h('div', { class: 'card', dir: 'rtl' }, h('strong', {}, tr('scan.shared_text')), h('p', { class: 'muted small' }, tr('scan.shared_lead'))));
     status.append(h('div', { class: 'loading' }, h('span', { class: 'spin' }), tr('scan.opening_text')));
     import('../../services/community.js').then(async (C) => { if (!C.signedIn()) { clear(status); status.append(notice(tr('scan.need_login'), 'warn'), h('a', { class: 'btn primary', href: '#/friends' }, tr('scan.signin'))); sessionStorage.setItem('kDoc', ctx.doc); return; }
-      try { const d = await C.openDoc(ctx.doc); clear(status); if (!d) { status.append(notice(tr('scan.text_missing'), 'error')); return; } host.querySelector('h1').textContent = d.title; load(d.body);
+      try { const d = await C.openDoc(ctx.doc); clear(status); if (!d) { status.append(notice(tr('scan.text_missing'), 'error')); return; } host.querySelector('h1').textContent = d.title; load(d.body, 'doc:' + ctx.doc);
         const mine = d.owner === C.myId(); let canEdit = mine || d.allow_edit; const bar = h('div', { class: 'row gap wrap', dir: 'rtl' }); host.querySelector('h1').after(bar);
         const draw = () => { clear(bar);
           if (mine) { const t = h('button', { class: 'btn', type: 'button' }, d.allow_edit ? tr('scan.edit_allow_off') : tr('scan.edit_locked_on')); t.addEventListener('click', async () => { try { await C.setDocEdit(d.id, !d.allow_edit); d.allow_edit = !d.allow_edit; toast(d.allow_edit ? tr('scan.friend_can_edit') : tr('scan.edit_locked_toast'), 'info', 2200); draw(); } catch { toast(tr('scan.change_failed'), 'error'); } }); bar.append(t); }
