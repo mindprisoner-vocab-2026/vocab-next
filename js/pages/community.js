@@ -1,4 +1,4 @@
-import { arNum, arDays, arWords, withTimeout, isTimeout, clip } from '../utils.js';
+import { arNum, arDays, arWords, withTimeout, isTimeout, clip, docTitle } from '../utils.js';
 // Friends: accounts, follow, feed, shared lists, shared texts. Arabic-first. Optional: the rest of the app never needs it.
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
@@ -414,7 +414,7 @@ async function docsTab(box, me) {
   const list = h('div', {}, spinner(tr('cm.loading'))); box.append(list);
   try {
     const rows = await C.myDocs(); clear(list); if (!rows.length) { list.append(h('p', { class: 'muted' }, tr('cm.no_docs'))); return; }
-    for (const r of rows) list.append(h('div', { class: 'card k-row' }, av(r.profile), h('div', { class: 'grow' }, h('a', { href: '#/doc/' + r.id }, h('strong', {}, r.title)), h('div', { class: 'muted small' }, `${r.owner === me.id ? tr('cm.you') : nm(r.profile)} · ${ago(r.created_at)}`)),
+    for (const r of rows) list.append(h('div', { class: 'card k-row' }, av(r.profile), h('div', { class: 'grow' }, h('a', { href: '#/doc/' + r.id }, h('strong', { dir: 'auto' }, docTitle(r.title))), h('div', { class: 'muted small' }, `${r.owner === me.id ? tr('cm.you') : nm(r.profile)} · ${ago(r.created_at)}`)),
       h('button', { class: 'icon-btn', 'aria-label': tr('cm.copy_link'), onclick: () => copy(location.origin + location.pathname + '#/doc/' + r.id, tr('cm.link_copied')) }, icon('share')),
       h('button', { class: 'icon-btn', 'aria-label': tr('lists.remove'), onclick: async () => { if (await confirmDialog(tr('cm.delete_doc_q'), r.owner === me.id ? tr('cm.delete_doc_all') : tr('cm.delete_doc_me'), tr('lists.remove'), true)) { await (r.owner === me.id ? C.deleteDoc(r.id) : C.leaveDoc(r.id)); docsTab(clear(box), me); } } }, icon('trash'))));
   } catch (e) { clear(list); list.append(notice(msg(e), 'error')); }
