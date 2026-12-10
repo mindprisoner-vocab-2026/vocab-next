@@ -417,6 +417,7 @@ export default {
   "atl.new_name": "Name der neuen Liste",
   "atl.empty": "Noch keine Listen. Erstelle unten die erste.",
   "atl.already": "schon drin",
+  "atl.already_in": "Schon in {names}",
   "atl.new_list_btn": "＋ Neue Liste",
   "atl.add_one": "„{w}“ hinzufügen zu:",
   "atl.add_many": "{n} Wörter hinzufügen zu:",
