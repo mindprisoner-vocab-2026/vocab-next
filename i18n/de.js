@@ -1072,6 +1072,7 @@ export default {
   "lists.empty_hint": "Füge oben ein Wort hinzu oder füge einen ganzen Text in «Text» ein und speichere, was dir gefällt.",
   "lists.open_text": "Einen Text öffnen",
   "lists.no_word_shape": "Kein Wort sieht so aus",
+  "lists.no_word_hint": "Nichts in dieser Liste enthält „{f}“.",
   "lists.not_loaded": "Noch nicht geladen. Es wird geladen, wenn du online bist.",
   "lists.edit_word": "Wort bearbeiten",
   "lists.move_to_list": "In eine andere Liste verschieben",
