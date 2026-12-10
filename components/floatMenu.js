@@ -93,25 +93,38 @@ export async function mountFloatMenu() {
     return hit;
   };
   // النص مش قابل للدوس، فقاعدة الدوس لوحدها ما كانتش بتمنعه: كلمة السؤال في «مساعد كلمتك» كانت بتتقص
-  // والزرار واقف عليها. هنا بنسأل: النقطة دي فوق حرف مكتوب فعلاً؟ (مكان المؤشر + مستطيل الحرف نفسه،
-  // عشان الصندوق الفاضي ما يتحسبش نص).
-  const glyphAt = (x, y) => {
-    let cr = null;
-    try { cr = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null; } catch { /* ignore */ }
-    if (!cr || !cr.startContainer || cr.startContainer.nodeType !== 3) return false;
-    const t = cr.startContainer; const i = Math.min(cr.startOffset, t.data.length - 1);
-    if (i < 0 || !t.data[i] || !/[^\s]/.test(t.data[i])) return false;
-    try {
-      const rr = document.createRange(); rr.setStart(t, i); rr.setEnd(t, i + 1);
-      return [...rr.getClientRects()].some((rc) => x >= rc.left - 1 && x <= rc.right + 1 && y >= rc.top - 1 && y <= rc.bottom + 1);
-    } catch { return false; }
+  // والزرار واقف عليها. هنا بنسأل: النقطة دي فوق سطر مكتوب؟ بنجيب العنصر اللي تحتها ونشوف مستطيلات
+  // سطور النص بتاعه (مش صندوقه الفاضي). النتيجة بتتخزن لكل عنصر جوه المحاولة الواحدة.
+  let textRects = new Map();
+  const textHit = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    if (!el || btn.contains(el)) return false;
+    let rects = textRects.get(el);
+    if (!rects) {
+      rects = [];
+      try {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let n = 0;
+        while (n < 80 && walker.nextNode()) {
+          const t = walker.currentNode;
+          if (!t.data || !/\S/.test(t.data)) continue;
+          n++;
+          const rg = document.createRange(); rg.selectNodeContents(t);
+          for (const rc of rg.getClientRects()) rects.push(rc);
+        }
+      } catch { /* ignore */ }
+      textRects.set(el, rects);
+    }
+    for (const rc of rects) { if (x >= rc.left - 2 && x <= rc.right + 2 && y >= rc.top - 2 && y <= rc.bottom + 2) return true; }
+    return false;
   };
   // فيه كلام تحت الزرار في المكان ده؟
   const overText = (left, at) => {
-    const pts = [[left + SIZE / 2, at + SIZE / 2], [left + INSET, at + INSET], [left + SIZE - INSET, at + INSET], [left + INSET, at + SIZE - INSET], [left + SIZE - INSET, at + SIZE - INSET]];
+    const pts = [];
+    for (const fx of [0.15, 0.5, 0.85]) for (const fy of [0.15, 0.5, 0.85]) pts.push([left + SIZE * fx, at + SIZE * fy]);
     const prev = btn.style.pointerEvents; btn.style.pointerEvents = 'none';
     let hit = false;
-    try { for (const [x, y] of pts) { if (glyphAt(x, y)) { hit = true; break; } } } catch { /* ignore */ }
+    try { for (const [x, y] of pts) { if (textHit(x, y)) { hit = true; break; } } } catch { /* ignore */ }
     btn.style.pointerEvents = prev;
     return hit;
   };
@@ -148,6 +161,7 @@ export async function mountFloatMenu() {
   // سحب، مقاس الشاشة اتغيّر)، ومابيتفعّلش بعد السكرول: الحركة مع السكرول هي الرعشة اللي اتشالت قبل كده،
   // والمستخدم قال إن المشكلة على المحتوى الأساسي مش وهو بينزل.
   const place = (animate, strict) => {
+    textRects = new Map();
     const left = side === 'l' ? EDGE : innerWidth - SIZE - EDGE;
     const want0 = Math.min(Math.max(top, VGAP), maxTop());
     // لو الزرار واقف في مكانه الحالي والمكان ده لسه فاضي: مايتحركش. الحركة مع السكرول هي الرعشة نفسها،
