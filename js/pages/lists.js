@@ -237,7 +237,7 @@ export async function renderDetail(host, { arg }) {
       clear(bulk);
       bulk.append(
         h('span', { class: 'bulk-count' }, tr('lists.sel_count', { n: sel.size })),
-        h('button', { class: 'btn small', onclick: async () => { const all = (await getList(arg)).terms; all.forEach((t) => sel.add(t)); paintRows(data); updateBulk(); } }, 'All'),
+        h('button', { class: 'btn small', onclick: async () => { const all = (await getList(arg)).terms; all.forEach((t) => sel.add(t)); paintRows(data); updateBulk(); } }, tr('lists.select_all')),
         h('button', { class: 'btn small', onclick: () => move([...sel]) }, [icon('move'), tr('lists.move')]),
         h('button', { class: 'btn small', onclick: () => markAll('learned') }, [icon('check'), tr('counter.learned')]),
         h('button', { class: 'btn small', onclick: () => markAll('learning') }, [icon('refresh'), tr('counter.learning')]),
@@ -279,7 +279,7 @@ export async function renderDetail(host, { arg }) {
       const picker = h('div', { class: 'list-picker' }, others.map((ol) => h('button', {
         class: 'btn wide between', onclick: async () => { m.close(); await moveTermsToList(arg, ol.id, terms); sel.clear(); toast(tr('lists.moved_toast', { n: pl(terms.length), name: ol.name }), 'success'); await draw(); }
       }, h('span', { dir: 'auto' }, ol.name), h('span', { class: 'muted small' }, pl(ol.terms.length)))));
-      m = openModal({ title: `Move ${pl(terms.length)} to…`, body: picker, actions: [h('button', { class: 'btn', onclick: () => m.close() }, tr('common.cancel'))] });
+      m = openModal({ title: tr('lists.move_title', { n: pl(terms.length) }), body: picker, actions: [h('button', { class: 'btn', onclick: () => m.close() }, tr('common.cancel'))] });
     }
     function editWord(t, d) {
       const w = d.words.get(t); const st = d.states.get(t);
@@ -315,13 +315,13 @@ export async function renderDetail(host, { arg }) {
       });
     }
     function bulkAdd() {
-      const ta = h('textarea', { class: 'input', rows: 8, placeholder: 'Paste or type words here.\nOne per line, or separated by commas.\n\nimprove\nachieve, curious, patience', 'aria-label': tr('lists.words_to_add') });
+      const ta = h('textarea', { class: 'input', rows: 8, placeholder: tr('lists.paste_ph'), 'aria-label': tr('lists.words_to_add') });
       const count = h('p', { class: 'muted small' }, tr('lists.nothing_yet'));
-      const update = () => { const n = parseTerms(ta.value).length; count.textContent = n ? `${pl(n)} ready to add` : tr('lists.nothing_yet'); };
+      const update = () => { const n = parseTerms(ta.value).length; count.textContent = n ? tr('lists.ready_to_add', { n: pl(n) }) : tr('lists.nothing_yet'); };
       ta.addEventListener('input', update);
       const paste = h('button', { class: 'btn small', type: 'button', onclick: async () => {
         try { const txt = await navigator.clipboard.readText(); if (txt) { ta.value = (ta.value ? ta.value + '\n' : '') + txt; update(); } }
-        catch { toast('The browser did not allow pasting. Long-press the box and paste.', 'info'); }
+        catch { toast(tr('lists.paste_blocked'), 'info'); }
       } }, [icon('copy'), tr('lists.paste')]);
       const m = openModal({
         title: tr('lists.add_many'), body: h('div', {}, ta, h('div', { class: 'row between gap' }, count, paste)),
@@ -339,7 +339,7 @@ export async function exportAnki(ids) {
     const { text, count, skipped } = await buildAnkiDeck(ids);
     if (!count) { toast(skipped ? tr('lists.export_none_all_learned') : tr('lists.export_none'), 'info'); return; }
     downloadText(`anki-words-${todayKey()}.txt`, text, 'text/plain');
-    toast(`Anki file downloaded: ${pl(count)}` + (skipped ? ` (${skipped} learned skipped).` : '.'), 'success', 5000);
+    toast(tr('lists.anki_downloaded', { n: pl(count) }) + (skipped ? ' ' + tr('lists.anki_skipped', { n: skipped }) : ''), 'success', 5000);
   } catch (e) { toast(tr('lists.anki_fail', { e: e.message || e }), 'error'); }
 }
 
