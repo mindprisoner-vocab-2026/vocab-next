@@ -26,6 +26,14 @@ export const fmtDuration = (sec) => {
   return m % 60 ? t('dur.hour', { n: h }) + j + t('dur.min', { n: m % 60 }) : t('dur.hour', { n: h });
 };
 // Cut text at a word boundary so a definition never ends mid-word ("…incaut").
+// عنوان نص مشترك: العناوين القديمة اتخزنت مقصوصة في نص كلمة من غير «…» (٤٠ حرف بالظبط)،
+// فبنقص وقت العرض عند آخر كلمة كاملة ونحط «…». أي عنوان فيه «…» أصلاً بنسيبه زي ما هو.
+export function docTitle(s, n = 40) {
+  const t = String(s || '').trim();
+  if (!t || /…$/.test(t) || t.length < n) return t;
+  const cut = t.slice(0, n); const sp = cut.lastIndexOf(' ');
+  return (sp > n * 0.5 ? cut.slice(0, sp) : cut).replace(/[,;:.\-]$/, '') + '…';
+}
 export function clip(text, n = 90) {
   const t = String(text || '').trim();
   if (t.length <= n) return t;
