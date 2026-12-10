@@ -99,8 +99,17 @@ export async function render(host, ctx = {}) {
     const navH = nav ? nav.getBoundingClientRect().height : 0;
     textHost.style.paddingBottom = (pickBar.getBoundingClientRect().height + navH + 24) + 'px';
   };
-  const update = () => { counter.textContent = arNum(selected.size); pickCount.textContent = arNum(selected.size); pickBar.hidden = !(readMode && !sentMode && selected.size); addBtn.disabled = !selected.size; drawChips(); syncBarPad(); requestAnimationFrame(syncBarPad); };
-  window.addEventListener('resize', () => syncBarPad());
+  // شريط الكلمات المختارة عائم (sticky) وبيمشي فوق آخر سؤال في «اعمل أسئلة» — بنسيب مساحة بحجمه.
+  let quizHostEl = null;
+  const syncQuizPad = () => {
+    if (!quizHostEl || !quizHostEl.isConnected) return;
+    if (pickBar.hidden) { quizHostEl.style.paddingBottom = ''; return; }
+    const nav = document.querySelector('.tabbar, nav.tabbar, .bottom-nav');
+    const navH = nav ? nav.getBoundingClientRect().height : 0;
+    quizHostEl.style.paddingBottom = (pickBar.getBoundingClientRect().height + navH + 24) + 'px';
+  };
+  const update = () => { counter.textContent = arNum(selected.size); pickCount.textContent = arNum(selected.size); pickBar.hidden = !(readMode && !sentMode && selected.size); addBtn.disabled = !selected.size; drawChips(); syncBarPad(); requestAnimationFrame(syncBarPad); syncQuizPad(); requestAnimationFrame(syncQuizPad); };
+  window.addEventListener('resize', () => { syncBarPad(); syncQuizPad(); });
   const addBtn = h('button', { class: 'btn primary', disabled: true, onclick: async () => {
     const terms = [...selected]; openAddToList(terms, { onDone: () => { toast(tr('scan.prefetching')); terms.reduce((p, t) => p.then(() => lookupWord(t).catch((e) => { if (e && e.name === 'OfflineError') toast(tr('scan.offline_details'), 'info'); })), Promise.resolve()); } });
   } }, tr('scan.add_selected'));
@@ -979,8 +988,10 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
       const qs = (questions || []).map((q) => ({ ...q, why: q.why || q.example || '' }));
       if (!qs.length) { fail(!isOnline() ? 'offline' : (text.split(/\s+/).filter(Boolean).length < 12 ? 'short' : 'service')); return; }
       const qHost = h('div', { class: 'quiz-host' });
+      quizHostEl = qHost;
       linkOut.replaceChildren(qHost);
       runQuiz(qHost, toRunner(qs), { kind: 'quiz', title: tr('scan.make_quiz'), listIds: [], onExit: () => { location.hash = '#/progress'; } });
+      syncQuizPad(); requestAnimationFrame(syncQuizPad);
     } catch { fail(!isOnline() ? 'offline' : 'service'); }
     finally { delete b.dataset.busy; b.disabled = false; }
   } }, [icon('help'), tr('scan.make_quiz')]);
