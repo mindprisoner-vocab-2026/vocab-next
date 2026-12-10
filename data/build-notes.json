@@ -1,11 +1,11 @@
 {
- "v": "next-12091185",
+ "v": "next-12091195",
  "items": {
   "ar": [
-   "صيغة المثنى في عدّاد المتابعين بقت بتعرض الرقم، وعنوان النص المشترك بيتقص عند كلمة كاملة بـ«…»."
+   "اسم القايمة المشتركة في الحائط بيتقص عند كلمة كاملة بـ«…»."
   ],
   "en": [
-   "The followers counter now shows the number for two, and a shared text's suggested title cuts at a word boundary with an ellipsis."
+   "A shared list's name in the feed now cuts at a word boundary with an ellipsis."
   ]
  }
 }
