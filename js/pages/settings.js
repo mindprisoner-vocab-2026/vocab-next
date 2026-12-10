@@ -181,7 +181,8 @@ export async function render(host) {
     const f = file.files[0]; if (!f) return; h; msg.replaceChildren();
     try {
       const obj = JSON.parse(await f.text()); const info = validateBackup(obj);
-      const ok = await confirmDialog(t('st.restore_title'), t('st.restore_body', { w: t('u.word', { n: info.words }), l: t('u.list', { n: info.lists }), r: arNum(info.results) }), t('st.restore_btn'), true);
+      const when = info.at ? new Date(info.at).toLocaleString(getLang() === 'ar' ? 'ar-EG' : getLang()) : t('st.restore_no_date');
+      const ok = await confirmDialog(t('st.restore_title'), t('st.restore_body', { w: t('u.word', { n: info.words }), l: t('u.list', { n: info.lists }), r: arNum(info.results), d: when }), t('st.restore_btn'), true);
       if (!ok) return; await importAll(obj); applyTheme(); msg.append(notice([icon('check'), t('st.restored')], 'success')); toast(t('st.restored'), 'success');
     } catch (e) { msg.append(notice(e.message?.startsWith('الملف ده') || e.message?.startsWith('نسخة احتياطية') ? e.message : t('st.bad_file'), 'error')); }
     file.value = '';
