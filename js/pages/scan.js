@@ -977,7 +977,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
       const entries = [];
       const { questions } = await generateQuestions({ text, entries, count: 6 });
       const qs = (questions || []).map((q) => ({ ...q, why: q.why || q.example || '' }));
-      if (!qs.length) { fail(text.split(/\s+/).filter(Boolean).length < 12 ? 'short' : 'service'); return; }
+      if (!qs.length) { fail(!isOnline() ? 'offline' : (text.split(/\s+/).filter(Boolean).length < 12 ? 'short' : 'service')); return; }
       const qHost = h('div', { class: 'quiz-host' });
       linkOut.replaceChildren(qHost);
       runQuiz(qHost, toRunner(qs), { kind: 'quiz', title: tr('scan.make_quiz'), listIds: [], onExit: () => { location.hash = '#/progress'; } });
