@@ -11,7 +11,7 @@ import { isOnline } from '../../services/network.js';
 import { kUrl } from '../../services/proxy.js';
 import { loadFreq, rankOf, STOP as WP_STOP } from '../../services/wordPicker.js';
 import { signedIn, accessToken } from '../../services/community.js';
-import { normalizeTerm, arNum } from '../utils.js';
+import { normalizeTerm, arNum, docTitle } from '../utils.js';
 import { translateToArabic, translateToEnglish } from '../../services/translationService.js';
 import { articleText } from '../../services/articleText.js';
 import { lemmaCandidates } from '../../services/lemma.js';
@@ -1006,7 +1006,7 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
     pasteCard.hidden = true; linkCard.hidden = true; host.querySelector('h1+p').hidden = true; host.querySelector('.row.gap.wrap').hidden = true; host.prepend(h('div', { class: 'card', dir: 'rtl' }, h('strong', {}, tr('scan.shared_text')), h('p', { class: 'muted small' }, tr('scan.shared_lead'))));
     status.append(h('div', { class: 'loading' }, h('span', { class: 'spin' }), tr('scan.opening_text')));
     import('../../services/community.js').then(async (C) => { if (!C.signedIn()) { clear(status); status.append(notice(tr('scan.need_login'), 'warn'), h('a', { class: 'btn primary', href: '#/friends' }, tr('scan.signin'))); sessionStorage.setItem('kDoc', ctx.doc); return; }
-      try { const d = await C.openDoc(ctx.doc); clear(status); if (!d) { status.append(notice(tr('scan.text_missing'), 'error')); return; } host.querySelector('h1').textContent = d.title; load(d.body, 'doc:' + ctx.doc);
+      try { const d = await C.openDoc(ctx.doc); clear(status); if (!d) { status.append(notice(tr('scan.text_missing'), 'error')); return; } const h1 = host.querySelector('h1'); if (h1) { h1.setAttribute('dir', 'auto'); h1.textContent = docTitle(d.title); } load(d.body, 'doc:' + ctx.doc);
         const mine = d.owner === C.myId(); let canEdit = mine || d.allow_edit; const bar = h('div', { class: 'row gap wrap', dir: 'rtl' }); host.querySelector('h1').after(bar);
         const draw = () => { clear(bar);
           if (mine) { const t = h('button', { class: 'btn', type: 'button' }, d.allow_edit ? tr('scan.edit_allow_off') : tr('scan.edit_locked_on')); t.addEventListener('click', async () => { try { await C.setDocEdit(d.id, !d.allow_edit); d.allow_edit = !d.allow_edit; toast(d.allow_edit ? tr('scan.friend_can_edit') : tr('scan.edit_locked_toast'), 'info', 2200); draw(); } catch { toast(tr('scan.change_failed'), 'error'); } }); bar.append(t); }
