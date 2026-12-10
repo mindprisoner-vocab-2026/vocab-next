@@ -400,6 +400,8 @@ export default {
   "wc.show_more": "اعرض كل معاني القاموس ({n} كمان)",
   "wc.status_aria": "غيّر الحالة. دلوقتي {s}",
   "wc.add_to_list": "ضيف لقايمة",
+  "wc.misspell_title": "الإملاء الصح:",
+  "wc.misspell_note": "«ضيف لقايمة» والتمرين مقفولين على المدخل الغلط ده.",
   "wc.practice_word": "تمرين على الكلمة دي",
   "wc.contexts_aria": "من نصوصك",
   "wc.my_sentences": "جمللي ({n})",
