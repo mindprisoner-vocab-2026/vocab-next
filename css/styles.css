@@ -1506,3 +1506,17 @@ body.room-nonav .room-live{padding-bottom:calc(247px + env(safe-area-inset-botto
 .modal-look .modal-head{padding:14px 16px 10px;background:var(--surface);border-bottom:1px solid var(--border);flex:0 0 auto}
 .modal-look .modal-body{overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 16px 6px;flex:1 1 auto;min-height:0}
 .modal-look .modal-actions{flex:0 0 auto;padding:10px 16px 16px;margin-top:0}
+
+/* موبايلات ضيقة (٣٢٠–٣٦٠px): نافذة «ضيف لقايمة» كانت بتتكسر — اسم القايمة و«١٣ كلمة · متضافة أصلاً»
+   بيتزاحموا في سطر واحد فيتقصّوا، وزرار «＋ قايمة جديدة» بيتقطع سطرين. تحت ٣٨٠ بنرتّبهم عمودي
+   (الاسم سطر، والمعلومات سطر تحته) والزرار ياخد سطر لوحده كامل. ٣٩٠ وفوق زي ما هو. */
+@media (max-width:380px){
+  .list-picker .check-row{display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:2px;align-items:start}
+  .list-picker .check-row>input{grid-column:1;grid-row:1;margin-top:5px}
+  .list-picker .check-row>span{grid-column:2;min-width:0;overflow-wrap:anywhere}
+  .list-picker .check-row>span:not(.muted){grid-row:1}
+  .list-picker .check-row>.muted{grid-row:2;margin-left:0;font-size:.82rem;line-height:1.35}
+  .atl-new{flex-wrap:wrap}
+  .atl-new>.input{flex:1 1 100%}
+  .atl-new>.btn{flex:1 1 100%;white-space:nowrap}
+}
