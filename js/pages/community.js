@@ -315,7 +315,7 @@ async function feedTab(box, me) {
     const t = e.kind === 'challenge' && e.payload.vs ? tr('cm.ev_challenge_vs', { s: num(e.payload.score), v: num(e.payload.vsScore), who: String(e.payload.vs) })
       : e.kind === 'challenge' ? tr('cm.ev_challenge', { score: num(e.payload.score), total: num(e.payload.total || 5), sec: num(e.payload.sec) })
       : e.kind === 'learned' ? tr('cm.ev_learned', { n: e.payload.n })
-      : e.kind === 'list' ? tr('cm.ev_list', { name: String(e.payload.name || '').slice(0, 60), n: e.payload.n })
+      : e.kind === 'list' ? tr('cm.ev_list', { name: clip(String(e.payload.name || ''), 60), n: e.payload.n })
       : tr('cm.ev_new');
     const mine = (e.cheers || []).some((c) => c.user_id === me.id); let n = (e.cheers || []).length; let on = mine; const cnt = h('span', {}, n || '');
     const btn = h('button', { class: 'k-cheer', 'aria-pressed': on, 'aria-label': tr('cm.cheer'), onclick: async () => { try { on ? await C.uncheer(e.id) : await C.cheer(e.id); on = !on; n += on ? 1 : -1; btn.setAttribute('aria-pressed', on); cnt.textContent = n || ''; } catch (x) { toast(msg(x), 'error'); } } }, icon('heart'), cnt);
