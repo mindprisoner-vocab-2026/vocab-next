@@ -1,11 +1,11 @@
 {
- "v": "next-12091165",
+ "v": "next-12091175",
  "items": {
   "ar": [
-   "حزمة «ألماني موثّق» بقت بتتخزن في كاش الحزم، فمش بتنزل تاني مع كل تحديث."
+   "نافذة «ضيف لقايمة» بقت تقول «موجودة أصلاً في «اسم القايمة»» وتقفل بدل رسالة «اختار قايمة» الغلط."
   ],
   "en": [
-   "The documented German pack now lives in the packs cache, so it no longer re-downloads after every update."
+   "The add-to-list dialog now says the word is already in the list and closes, instead of the wrong \"pick a list\" error."
   ]
  }
 }
