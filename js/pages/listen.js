@@ -3,7 +3,9 @@
 // وفيه مقطع صامت شغال في الخلفية عشان المتصفح يعتبر الصفحة "بتشغّل صوت" وما يجمّدهاش وهو مقفول.
 import { icon } from '../../components/icons.js';
 import { h, clear, notice } from '../dom.js';
-import { getLists, termsOfLists, getWord, getSettings, worldSettings } from '../store.js';
+import { getLists, termsOfLists, getWord, getSettings, worldSettings, saveWord } from '../store.js';
+import { isBlocked } from '../../services/dataSaver.js';
+import { translateBatch, setForceTranslate } from '../../services/translationService.js';
 import { speechSupported, say, stopSpeaking, accentLang, speechStats, getVoicePref } from '../../services/speechService.js';
 import { langOf, accentOf } from '../../services/wordLang.js';
 // رسالة فشل الصوت بتتحمّل لوحدها: لو الملف ده اتأخر أو ماوصلش، صفحة «اسمع» تفضل شغالة بدل ما تقع كلها.
@@ -133,6 +135,10 @@ export async function render(host, { params } = {}) {
       h('p', { class: 'muted small' }, listName + ' · ' + tr('ls.progress', { shown: num(Math.min(idx + 1, items.length)), total: num(items.length) })),
       h('div', { class: 'ls-word' }, it ? it.term : ''),
       h('div', { class: 'ls-ar' }, it && it.ar ? it.ar : ''),
+      // وضع التوفير بيقفل الترجمة، فالكلمات بتيجي من غير معناها العربي: بنقول كده مرة واحدة وبندي طريق بدوسة واحدة.
+      (missAr() && isBlocked('translate')) ? h('div', { class: 'notice info', role: 'status' },
+        h('span', {}, tr('doc.tr_saver') + ' '),
+        h('button', { class: 'btn small primary', type: 'button', onclick: (e) => { e.currentTarget.disabled = true; fillAr(); } }, tr('doc.tr_anyway'))) : null,
       done ? h('p', { class: 'muted' }, tr('ls.done')) : null,
       h('div', { class: 'ls-btns' },
         h('button', { class: 'btn', onclick: () => jump(-1) }, tr('ls.prev')),
@@ -140,6 +146,24 @@ export async function render(host, { params } = {}) {
         h('button', { class: 'btn', onclick: () => jump(1) }, tr('ls.next'))),
       h('p', { class: 'muted small' }, tr('ls.hint')),
       h('button', { class: 'btn', onclick: () => stop() }, tr('ls.exit')));
+  }
+  // «ترجم على أي حال» للجلسة دي: بنفتح بوابة الترجمة مؤقتًا، بنجيب المعاني الغايبة، وبنحفظها مع الكلمة.
+  let arBusy = false;
+  const missAr = () => items.filter((x) => !x.ar).length;
+  async function fillAr() {
+    if (arBusy) return; arBusy = true;
+    setForceTranslate(true);
+    try {
+      const miss = items.filter((x) => !x.ar);
+      const got = await translateBatch(miss.map((x) => x.term), 'ar');
+      for (let i = 0; i < miss.length; i++) {
+        const ar = String((got && got[i]) || '').trim(); if (!ar) continue;
+        miss[i].ar = ar;
+        const e = await getWord(miss[i].term).catch(() => null);
+        if (e) { e.translation_ar = ar; await saveWord(e).catch(() => {}); }
+      }
+    } catch { /* فشلت: السطر بيفضل ظاهر والمستخدم يدوس تاني */ }
+    finally { setForceTranslate(false); arBusy = false; if (view) draw(); }
   }
   function restart() { idx = 0; voiceChecked = false; noVoice = false; playing = true; startKeepAlive(); handlers(); meta(items[0]); draw(); loop(); }
 
