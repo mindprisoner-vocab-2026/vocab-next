@@ -383,6 +383,7 @@ export default {
   "wc.no_ar_reliable": "Keine verlässliche arabische Übersetzung für diese Bedeutung.",
   "wc.no_ar_yet": "Die arabische Bedeutung ist noch nicht verfügbar.",
   "wc.word_lang": "Wortsprache",
+  "sc.list_name": "Korrigiert",
   "wc.en": "Englisch",
   "wc.ar": "Arabisch",
   "wc.examples": "Beispiele ({n})",
