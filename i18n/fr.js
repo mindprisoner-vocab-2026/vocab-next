@@ -378,6 +378,7 @@ export default {
   "wc.meaning": "Sens",
   "wc.from_your_sentence": "De ta phrase",
   "wc.other_meaning": "Autre sens",
+  "world.de_only": "Cette section porte sur l’allemand et n’est disponible que dans le monde allemand. Change de monde dans les réglages pour l’ouvrir.",
   "wc.no_def": "Aucune définition n’est disponible pour ce mot.",
   "wc.no_ar_reliable": "Pas de traduction arabe fiable pour ce sens.",
   "wc.no_ar_yet": "Le sens en arabe n’est pas encore disponible.",
