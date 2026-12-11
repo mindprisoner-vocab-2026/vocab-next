@@ -68,7 +68,7 @@ export async function render(host, { params }) {
     if (source === 'lists' && !chosen.length) { err.append(notice(tr('pr.22'), 'warn')); return; }
     // الزر الأساسي في صفحة «تمرين» بيتحسب «تمرين» في «تقدّمي»، مش «مراجعة»: قبل كده كان بيدخل تحت
     // المراجعة فـ«تمارين خلصتها» كان بيفضل صفر. جلسات المستحق/اليوم/المؤقّت (من الإشعار أو الأوضاع) بتفضل «مراجعة».
-    startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: source === 'lists' ? chosen : (over.listIds || null), model: smartChk.checked, kind: 'quiz' });
+    startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: source === 'lists' ? chosen : (over.listIds || null), model: smartChk.checked, kind: 'quiz', minQuestions: 2 });
   };
   // حجم الجلسة = مستحق + جديد لحد ٣٠، عشان رقم «مستحقة النهاردة» والزر والجلسة يقولوا نفس الحاجة
   // (قبل كده كان بياخد المستحق بس لما يكون فيه مستحق).
@@ -79,14 +79,20 @@ export async function render(host, { params }) {
   const noDef0 = await termsWithoutMeaning(pool0).catch(() => []);
   const usableN = Math.max(0, pool0.length - noDef0.length);
   const startN = usableN || Math.min(10, Math.max(1, avail));
-  // عدد الأسئلة في «ظبّط الجلسة» بيحكم الزر الأساسي كمان بعد ما المستخدم يغيّره (قبل كده الزر كان بيتجاهله).
-  let countTouched = false;
   // لو عدد أسئلة الجلسة أقل من عدد الكلمات (كلمات من غير تعريف محفوظ)، الزر بيقول النسبة
   // «١٠ من ١٣» بدل ما يوعد برقم الجلسة غلط. ولما الرقمين يتساووا بيرجع «١٣ كلمة».
   const poolTotal = pool0.length;
-  const startLabel = (n) => { const shown = Math.min(n, poolTotal || n); return [icon('play'), poolTotal > shown ? tr('pr.start_btn_of', { n: shown, m: poolTotal }) : tr('pr.start_btn', { n: shown })]; };
-  const heroBtn = h('button', { class: 'btn primary wide big', onclick: () => go({ source: defSource, count: countTouched ? +countSel.value : startN }) }, startLabel(startN));
-  countSel.addEventListener('change', () => { countTouched = true; heroBtn.replaceChildren(...startLabel(+countSel.value)); });
+  const startLabel = (n, ratio = true) => { const shown = Math.min(n, poolTotal || n); return [icon('play'), ratio && poolTotal > shown ? tr('pr.start_btn_of', { n: shown, m: poolTotal }) : tr('pr.start_btn', { n: shown })]; };
+  // الزر الكبير بيمشي على آخر إعدادات اتظبطت في «ظبّط الجلسة» (مصدر/قايمة/عدد/وقت). طول ما المستخدم
+  // ما غيّرش حاجة بيفضل على الافتراضي الذكي، وأول ما يغيّر أي حاجة الزر بيبقى هو «ابدأ بالإعدادات دي».
+  let cfgTouched = false;
+  const refreshHero = () => { heroBtn.replaceChildren(...(cfgTouched ? startLabel(+countSel.value, false) : startLabel(startN, true))); };
+  const markTouched = () => { cfgTouched = true; refreshHero(); };
+  const heroBtn = h('button', { class: 'btn primary wide big', onclick: () => (cfgTouched ? go() : go({ source: defSource, count: startN })) }, startLabel(startN, true));
+  sourceSel.addEventListener('change', markTouched);
+  countSel.addEventListener('change', markTouched);
+  timeSel.addEventListener('change', markTouched);
+  listChecks.addEventListener('change', markTouched);
   const waiting = dc.due + dc.fresh;
   const modeTile = (href, ic, title, sub) => h('a', { class: 'mode-tile', href }, h('span', { class: 'q-ico' }, icon(ic)), h('span', { class: 'mt-t' }, title), h('small', { class: 'muted' }, sub));
 
