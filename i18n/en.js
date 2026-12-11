@@ -1433,6 +1433,7 @@ export default {
   "pr.minutes": "{n} min",
   "pr.due_line": "{due} due · {fresh} new · {learning} still learning",
   "pr.start_btn": "Start practice · {n} words",
+  "pr.start_btn_of": "Start practice · {n} of {m}",
   "pq.1": "Spelling mistake",
   "pq.2": "Grammar mistake",
   "pq.3": "Punctuation mistake",
