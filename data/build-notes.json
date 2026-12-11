@@ -1,13 +1,15 @@
 {
- "v": "next-12091265",
+ "v": "next-12091275",
  "items": {
   "ar": [
-   "الشات بقى فيه وقت على كل رسالة (١٤:٣٠ / أمس / التاريخ)، وليستة المحادثات بتعرض آخر رسالة ووقتها وعدّاد الرسايل اللي متقريتش.",
-   "كروت القوايم على الحائط بقت بأرقام عربية وجمع صح: «٣ كلمات»، «كلمتين»، «كلمة واحدة»."
+   "المثنى بقى فيه رقم زي باقي الأعداد: «٢ كلمات»، «٢ متابعين»، «من ٢ دقايق»، «٢ قوائم» — مفيش صيغ مثنى خاصة من غير رقم.",
+   "الشات بقى فيه وقت على كل رسالة، وليستة المحادثات بتعرض آخر رسالة ووقتها وعدّاد الرسايل اللي متقريتش.",
+   "كروت القوايم على الحائط بأرقام عربية وجمع صح."
   ],
   "en": [
-   "Chat now shows a time on every message (14:30 / Yesterday / date), and the conversation list shows the last message, its time and an unread counter.",
-   "Published list cards on the wall now use Arabic digits and correct plurals."
+   "Dual counts now carry the number like every other count: 2 words, 2 followers, 2 minutes, 2 lists.",
+   "Chat shows a time on every message, and the conversation list shows the last message, its time and an unread counter.",
+   "Published list cards on the wall use Arabic digits and correct plurals."
   ]
  }
 }
