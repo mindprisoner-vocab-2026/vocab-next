@@ -9,19 +9,48 @@ import { t as tr, num } from '../i18n.js';
 const enc = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const dec = (s) => { try { return JSON.parse(decodeURIComponent(escape(atob(String(s).replace(/-/g, '+').replace(/_/g, '/'))))); } catch { return null; } };
 
+// القايمة الكبيرة كانت بتتبعت ناقصة (أول ٣٠٠ كلمة بس) والنص بيقول العدد الكامل.
+// دلوقتي بنقسّمها على كذا لينك، وكل جزء بيتقاس بحجمه المشفّر مش بعدد الكلمات بس،
+// عشان الجمل الطويلة ما تعملش لينك أطول من اللازم.
+const MAX_PART_BYTES = 3200; // أقصى حجم للجزء الواحد قبل التشفير (اللينك يفضل قصير ومقروء)
+const MAX_PART_TERMS = 300;  // وأقصى عدد كلمات في الجزء
+const TERM_MAX = 300;        // أقصى طول للكلمة أو الجملة وقت الاستيراد (كانت ٦٠ حرف وبتقص الجمل)
+
+const bytesOf = (s) => { try { return new TextEncoder().encode(s).length; } catch { return String(s).length; } };
+
+function chunkTerms(terms = []) {
+  const chunks = []; let cur = []; let bytes = 0;
+  for (const t of terms) {
+    const b = bytesOf(t) + 6; // علامات الاقتباس والفاصلة في الـJSON
+    if (cur.length && (cur.length >= MAX_PART_TERMS || bytes + b > MAX_PART_BYTES)) { chunks.push(cur); cur = []; bytes = 0; }
+    cur.push(t); bytes += b;
+  }
+  if (cur.length) chunks.push(cur);
+  return chunks;
+}
+
 export async function shareListLink(id) {
   const l = (await getLists()).find((x) => x.id === id); if (!l) return;
   if (!l.terms.length) { toast(tr('imp.empty_list'), 'info'); return; }
-  const url = location.origin + location.pathname + '#/import?d=' + enc({ n: l.name, t: l.terms.slice(0, 300) });
-  const text = `Word list: ${l.name} (${l.terms.length} words)`;
-  try { if (navigator.share) { await navigator.share({ title: l.name, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(url); toast(tr('imp.copied'), 'success'); } catch { prompt(tr('imp.copy_prompt'), url); }
+  const base = location.origin + location.pathname + '#/import?d=';
+  const chunks = chunkTerms(l.terms);
+  const parts = chunks.length;
+  const links = chunks.map((c, i) => base + enc(parts > 1 ? { n: l.name, t: c, p: i + 1, o: parts } : { n: l.name, t: c }));
+  const head = tr('imp.share_text', { name: l.name, n: l.terms.length });
+  const text = parts === 1 ? head + '\n' + links[0]
+    : head + '\n' + links.map((u, i) => tr('imp.share_part', { i: num(i + 1), o: num(parts) }) + '\n' + u).join('\n');
+  if (parts > 1) toast(tr('imp.split_note', { o: num(parts) }), 'info', 3000);
+  try { if (navigator.share) { await navigator.share(parts === 1 ? { title: l.name, text: head, url: links[0] } : { title: l.name, text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast(tr('imp.copied'), 'success'); } catch { prompt(tr('imp.copy_prompt'), text); }
 }
 export async function render(host, { params }) {
   const d = dec(params.d || ''); host.append(h('h1', {}, [icon('share'), tr('imp.title')]));
   const name = d && typeof d.n === 'string' ? d.n.replace(/[<>]/g, '').trim().slice(0, 60) : '';
-  const terms = d && Array.isArray(d.t) ? [...new Set(d.t.map((x) => normalizeTerm(String(x).slice(0, 60))).filter(Boolean))].slice(0, 300) : [];
+  const terms = d && Array.isArray(d.t) ? [...new Set(d.t.map((x) => normalizeTerm(String(x).slice(0, TERM_MAX))).filter(Boolean))] : [];
+  const pi = d ? Number(d.p) : 0; const po = d ? Number(d.o) : 0;
+  // جزء من قايمة مقسومة: بنسميه باسم القايمة + رقم الجزء، عشان اللي يستوردها يعرف إن فيه أجزاء تانية.
+  const listName = pi > 0 && po > 1 ? tr('imp.part_name', { name, i: num(pi), o: num(po) }) : name;
   if (!name || !terms.length) { host.append(notice(tr('imp.bad_link'), 'error'), h('a', { class: 'btn', href: '#/lists' }, tr('dict.back_lists'))); return; }
-  host.append(h('div', { class: 'card' }, h('h2', {}, name), h('p', { class: 'muted' }, tr('imp.count', { n: num(terms.length) })), h('p', {}, terms.slice(0, 40).join(', ') + (terms.length > 40 ? '…' : '')),
-    h('button', { class: 'btn primary wide big', onclick: async (e) => { e.currentTarget.disabled = true; const l = await createList(name); await addTermsToList(l.id, terms); toast(tr('imp.added'), 'success'); location.hash = '#/list/' + l.id; } }, tr('imp.add_to_mine'))));
+  host.append(h('div', { class: 'card' }, h('h2', {}, listName), h('p', { class: 'muted' }, tr('imp.count', { n: terms.length })), h('p', {}, terms.slice(0, 40).join(', ') + (terms.length > 40 ? '…' : '')),
+    h('button', { class: 'btn primary wide big', onclick: async (e) => { e.currentTarget.disabled = true; const l = await createList(listName); await addTermsToList(l.id, terms); toast(tr('imp.added'), 'success'); location.hash = '#/list/' + l.id; } }, tr('imp.add_to_mine'))));
 }
