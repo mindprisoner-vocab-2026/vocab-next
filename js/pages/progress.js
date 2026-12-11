@@ -34,7 +34,7 @@ export async function render(host) {
   const tomStart = new Date(); tomStart.setHours(24, 0, 0, 0); const tomEnd = new Date(tomStart); tomEnd.setHours(23, 59, 59, 999);
   const dueTomorrow = states.filter((x) => inLists.has(x.term) && x.due && x.due >= tomStart.getTime() && x.due <= tomEnd.getTime()).length;
   const weekCard = h('section', { class: 'card' }, h('h2', {}, tr('pr.week')),
-    h('div', { class: 'stats-grid' }, ...[[arNum(learnedWk), tr('pr.week_learned')], [arNum(addedWk), tr('pr.week_added')], [arNum(Math.min(7, daysActive)) + tr('pr.of_7'), tr('pr.week_days')], [wkTot ? arNum(Math.round((wkOk / wkTot) * 100)) + '%' : '-', tr('pr.week_accuracy')], [bestDay, tr('pr.best_day')], [arNum(dueTomorrow), tr('pr.due_tomorrow')]].map(([n, l]) => h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l)))),
+    h('div', { class: 'stats-grid' }, ...[[arNum(learnedWk), tr('pr.week_learned', { n: learnedWk })], [arNum(addedWk), tr('pr.week_added')], [arNum(Math.min(7, daysActive)) + tr('pr.of_7'), tr('pr.week_days')], [wkTot ? arNum(Math.round((wkOk / wkTot) * 100)) + '%' : '-', tr('pr.week_accuracy')], [bestDay, tr('pr.best_day')], [arNum(dueTomorrow), tr('pr.due_tomorrow')]].map(([n, l]) => h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l)))),
     needs.length ? h('div', {}, h('h3', {}, tr('pr.weakest5')), h('div', { class: 'row gap wrap' }, needs.map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t))), h('a', { class: 'btn primary', style: 'margin-top:.6rem', href: '#/quiz?terms=' + needs.map(encodeURIComponent).join('|') }, [icon('quiz'), tr('pr.practice_these')])) : h('p', { class: 'muted' }, tr('pr.nothing_due')));
   // عرضين لنفس الأرقام: عالم الذرات (افتراضي) أو الأرقام. الاختيار محفوظ.
   const saved = await kvGet('progressView');
@@ -61,8 +61,8 @@ export async function render(host) {
   host.append(h('h1', {}, [icon('chart'), tr('pr.title')]), await dailyGoalCard({ learnedByDay: st.learnedByDay, practicedByDay: st.practicedByDay, learned: learnedCount }), toggle, atomsHost, numsHost);
   host.append(await streakGuardCard({ streak: st.streak }));
   numsHost.append(weekCard,
-    h('div', { class: 'stats-grid big' }, stat(dot('learned'), arNum(st.learned), tr('pr.learned')), stat(dot('learning'), arNum(st.learning), tr('pr.learning')), stat(icon('quiz'), arNum(st.quizzes), tr('pr.quizzes')), stat(icon('check'), arNum(st.accuracy) + '%', tr('pr.accuracy')),
-      stat(icon('flame'), arNum(st.streak), tr('pr.streak')), stat(icon('refresh'), arNum(st.reviews), tr('pr.reviews')), stat(icon('clock'), fmtDuration(st.studySeconds), tr('pr.study_total'))),
+    h('div', { class: 'stats-grid big' }, stat(dot('learned'), arNum(st.learned), tr('pr.learned', { n: st.learned })), stat(dot('learning'), arNum(st.learning), tr('pr.learning', { n: st.learning })), stat(icon('quiz'), arNum(st.quizzes), tr('pr.quizzes')), stat(icon('check'), arNum(st.accuracy) + '%', tr('pr.accuracy')),
+      stat(icon('flame'), arNum(st.streak), tr('pr.streak', { n: st.streak })), stat(icon('refresh'), arNum(st.reviews), tr('pr.reviews', { n: st.reviews })), stat(icon('clock'), fmtDuration(st.studySeconds), tr('pr.study_total'))),
     h('section', { class: 'card' }, h('h2', {}, tr('pr.over_time')), barChart({ labels, values: cumulative, title: tr('pr.over_time'), line: true, color: '#22a06b' })),
     h('section', { class: 'card' }, h('h2', {}, chartTitle), quizRows.length ? null : h('p', { class: 'muted small' }, tr('pr.no_quiz_yet')), barChart({ labels: chartRows.map((_, i) => '#' + num(i + 1)), values: chartRows.map((r) => (r.total ? Math.round((r.correct / r.total) * 100) : 0)), title: chartTitle, unit: '%', max: 100 })),
     h('section', { class: 'card' }, h('h2', {}, tr('pr.study_day')), barChart({ labels, values: study, title: tr('pr.study_minutes'), color: '#f59f00' })));
