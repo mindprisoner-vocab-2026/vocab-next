@@ -425,7 +425,10 @@ export async function getCounts() {
     learning: l.terms.filter((t) => byTerm.get(t)?.status !== 'learned').length,
     due: l.terms.filter((t) => isDueState(byTerm.get(t))).length, fresh: l.terms.filter((t) => isNewState(byTerm.get(t))).length }));
   const end = endOfToday(); const due = [...inList].filter((t) => isDueState(byTerm.get(t), end)).length;
-  return { learning, learned, perList, due };
+  // dueToday = المستحق + الجديد: ده اللي بيتعرض في الرئيسية وفي جلسة «مستحقة النهاردة وجديدة»،
+  // عشان رقم الرئيسية ورقم زر التمرين ما يتناقضوش (قبل كده الرئيسية كانت بتعدّ المستحق بس).
+  const freshN = [...inList].filter((t) => isNewState(byTerm.get(t))).length;
+  return { learning, learned, perList, due, dueToday: due + freshN };
 }
 // صندوق الأخطاء: الكلمات اللي بيغلط فيها أكتر من صح، بترجع تتذاكر قبل الكلمات الجديدة.
 export async function mistakeTerms() {
