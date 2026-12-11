@@ -25,9 +25,12 @@ const stemRe = (term) => {
 
 // كلمات من غير معنى حقيقي (ترجمة بس): بتتساب بره الجلسات وبتتعلّم إنها محتاجة معنى.
 export const hasRealMeaning = (e) => !!(e && Array.isArray(e.meanings) && e.meanings.some(realDef));
+// كلمة ليها معنى عربي بس (من غير تعريف إنجليزي) بتتحسب كلمة لها معنى: الكويز بيسأل عنها بترجمة/سماع،
+// وكانت بتتشال من الجلسة كأنها فاضية فما كانتش بتتذاكر أبدًا.
+export const canQuiz = (e) => !!(e && Array.isArray(e.meanings) && e.meanings.some((m) => realDef(m) || String((m && m.short_ar) || '').trim()));
 export async function termsWithoutMeaning(terms) {
   const out = [];
-  for (const t of terms) { const e = await getWord(t); if (!hasRealMeaning(e)) out.push(t); }
+  for (const t of terms) { const e = await getWord(t); if (!canQuiz(e)) out.push(t); }
   return out;
 }
 
