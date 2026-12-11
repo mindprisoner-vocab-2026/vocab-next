@@ -1,4 +1,5 @@
 import { icon } from './icons.js';
+import { confirmDialog } from './modal.js';
 import { h, ar, clear } from '../js/dom.js';
 import { speak, speechSupported } from '../services/speechService.js';
 import { remoteLang } from '../services/ttsAudio.js';
@@ -52,6 +53,17 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
   attach();
   startClock();
 
+  // خروج من التمرين: زر واضح فوق في سطر التقدّم + تأكيد مرة واحدة. إجابة كل سؤال بتتحفظ لحظيًا
+  // في recordAnswer، فكلام التأكيد («التقدم بيتحفظ») صح.
+  const askExit = async () => {
+    hold('exit');
+    const ok = await confirmDialog(tr('qr.exit_title'), tr('qr.exit_msg'), tr('qr.exit_yes'));
+    if (!ok) { release('exit'); return; }
+    finished = true; cleanup();
+    if (onExit) onExit(); else location.hash = '#/home';
+  };
+  const exitBtn = () => h('button', { class: 'btn small qz-exit', type: 'button', onclick: askExit }, tr('qr.exit'));
+
   function show() {
     if (finished) return; answered = false; release('feedback'); if (audioPoll) audioDone(); clear(host);
     const q = questions[idx]; const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' }); const next = h('div', {});
@@ -72,7 +84,8 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
     };
     let body;
     if (q.free) {
-      const input = h('input', { class: 'input', type: 'text', autocomplete: 'off', autocapitalize: 'none', 'aria-label': tr('qr.6'), placeholder: tr('qr.7') });
+      // dir=auto: الجواب إنجليزي والواجهة عربي — لو خدنا اتجاه الصفحة النص بيلزق على اليمين.
+      const input = h('input', { class: 'input', type: 'text', autocomplete: 'off', autocapitalize: 'none', dir: 'auto', 'aria-label': tr('qr.6'), placeholder: tr('qr.7') });
       const submit = () => { if (answered) return; const ok = input.value.trim().toLowerCase() === q.answerText.toLowerCase(); input.disabled = true; done(ok, input.value); };
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.stopPropagation(); submit(); } });
       body = h('div', {}, h('p', { class: 'muted' }, tr('qr.hint', { hint: iso(q.hint) })), input, h('button', { class: 'btn primary wide', onclick: submit }, tr('qr.9')));
@@ -87,7 +100,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
       }));
     }
     host.append(
-      h('div', { class: 'quiz-top' }, h('span', { class: 'muted' }, (title ? title + ' · ' : '') + tr('qr.progress', { n: idx + 1, total: num(questions.length) })), timeLimitSec ? timerEl : null),
+      h('div', { class: 'quiz-top' }, exitBtn(), h('span', { class: 'muted', style: 'flex:1;min-width:0;padding:0 8px' }, (title ? title + ' · ' : '') + tr('qr.progress', { n: idx + 1, total: num(questions.length) })), timeLimitSec ? timerEl : null),
       h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': questions.length, 'aria-valuenow': idx }, h('div', { style: `width:${(idx / questions.length) * 100}%` })),
       h('div', { class: 'card q-card' }, h('span', { class: 'badge' }, q.label), h('h2', { class: 'q-prompt' }, q.prompt),
         q.arabic ? h('div', { class: 'short-ar big' }, ar(q.arabic)) : null, q.sentence ? h('p', { class: 'q-sentence' }, q.sentence) : null,
