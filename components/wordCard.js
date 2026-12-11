@@ -84,6 +84,8 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   const showEnDef = (m) => !!(m && m.def_en) && (explainLang === 'en' || (explainLang === 'ar' && !hasArDef(m)));
   // سطر فشل العربي بيظهر بس لو مفيش أي معنى عربي في الكارت كله
   const anyAr = () => (entry.meanings || []).some((x) => x && x.short_ar);
+  // فيه تعريف أصلي في الكارت كله؟ لو مفيش، بلوك واحد بدل صفوف معاني فاضية.
+  const anyDef = () => (entry.meanings || []).some((x) => x && String(x.def_en || '').trim());
   const arText = (x) => { if (typeof x !== 'string') return x; return isArabicText(x) ? ar(dedupeGloss(x)) : x; };
   meaningTarget().then(async (lang) => { ml = lang; if (lang === 'ar') return; const b = await meaningBundle(entry.term, entry.meanings, lang).catch(() => null); if (b) { gb = b; if (root.isConnected) draw(); } }).catch(() => {});
   langOf(entry.term).then((l) => { if (l && l !== wl) { wl = l; if (root.isConnected) draw(); } }).catch(() => {});
@@ -287,7 +289,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
         h('figcaption', { class: 'muted small img-credit', title: credit }, tr('wc.image_credit', { c: credit }))) : null,
       first ? h('div', { class: 'summary' },
         // السطر الكبير قابل للضغط: بيفتح مرشحين المعنى، والمستخدم هو اللي بيحسم المعنى من جملته.
-        mShort(first) ? h('div', { class: 'short-ar big pickable', role: 'button', tabindex: '0', 'aria-label': tr('wc.pick_title'), dir: isArabicText(mShort(first)) ? 'rtl' : 'ltr', onclick: () => openPicker(first), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(first); } } }, arText(mShort(first)), first.arSrc === 'mt' ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : (first.arCands && first.arCands.length <= 1 && first.arSrc !== 'dict') ? h('span', { class: 'badge dot', 'aria-hidden': 'true' }) : null) : null,
+        (mShort(first) && (anyDef() || first.arUser || first.arSrc === 'dict')) ? h('div', { class: 'short-ar big pickable', role: 'button', tabindex: '0', 'aria-label': tr('wc.pick_title'), dir: isArabicText(mShort(first)) ? 'rtl' : 'ltr', onclick: () => openPicker(first), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(first); } } }, arText(mShort(first)), first.arSrc === 'mt' ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : (first.arCands && first.arCands.length <= 1 && first.arSrc !== 'dict') ? h('span', { class: 'badge dot', 'aria-hidden': 'true' }) : null) : null,
         (mShort(first) && first.arSrc === 'mt') ? h('button', { class: 'link-btn small', type: 'button', onclick: async (ev) => { ev.stopPropagation(); try { const C = await import('../services/community.js'); const me = await C.myProfile(); if (!me) { toast(tr('wc.tr_report_signin'), 'error'); return; } await C.report(me.username, 'ترجمة: ' + entry.term + ' | ' + mShort(first) + ' | ' + (first.arSrc || 'auto')); toast(tr('wc.tr_reported'), 'success'); } catch (e) { toast(tr('wc.tr_report_fail'), 'error'); } } }, tr('wc.tr_wrong')) : null,
         (first.arUser && first.short_ar) ? h('p', { class: 'pick-mine', dir: 'auto' }, tr('wc.pick_yours', { w: first.short_ar })) : null,
         (showEnDef(first)) ? h('div', { class: 'def-pair' }, h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.def_en')), first.def_en), (mDef(first) && mDef(first) !== mShort(first) && String(mDef(first)).trim() !== String(first.def_en || '').trim()) ? h('p', { class: 'ar-def def-tr', dir: isArabicText(mDef(first)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, tr('wc.def_tr')), arText(mDef(first))) : null) : null,
@@ -296,12 +298,15 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
         (explainLang === 'ar' && !hasArDef(first) && arDefTried) ? h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_def_na')) : null,
         null) : null, pickHost,
       entry.arabicPending && isOnline() ? (entry.meanings.some((m) => m.def_ar || m.short_ar) ? null : isBlocked('translate') ? h('p', { class: 'muted small' }, tr('st.ds_translate_note') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => startFill() }, tr('scan.tr_btn'))) : serviceBusyMs() > 0 ? h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_missing')) : arFailed && mmPaused() ? h('p', { class: 'muted small', role: 'status' }, tr('wc.defs_paused')) : arFailed ? h('p', { class: 'muted small' }, tr('wc.ar_failed') + ' ', h('button', { class: 'link-btn', type: 'button', onclick: () => startFill() }, tr('wc.retry'))) : h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_loading'))) : null,
-      common.map((m, i) => meaningBlock(m, i)),
-      showAll ? rest.map((m, i) => meaningBlock(m, common.length + i)) : null,
-      rest.length ? h('button', { class: 'btn wide', 'aria-expanded': showAll, onclick: async () => {
-        showAll = !showAll; draw();
-        if (showAll && isOnline() && rest.some((m) => !m.def_ar)) { await fillMore(entry); await saveEntry(entry); draw(); }
-      } }, showAll ? tr('wc.show_less') : tr('wc.show_more', { n: rest.length })) : null,
+      // مفيش تعريف أصلي خالص (ولا ترجمة تعريف): بلوك واحد واضح بدل صفوف معاني فاضية.
+      !anyDef() ? h('p', { class: 'notice', role: 'note' }, tr('wc.no_def')) : [
+        common.map((m, i) => meaningBlock(m, i)),
+        showAll ? rest.map((m, i) => meaningBlock(m, common.length + i)) : null,
+        rest.length ? h('button', { class: 'btn wide', 'aria-expanded': showAll, onclick: async () => {
+          showAll = !showAll; draw();
+          if (showAll && isOnline() && rest.some((m) => !m.def_ar)) { await fillMore(entry); await saveEntry(entry); draw(); }
+        } }, showAll ? tr('wc.show_less') : tr('wc.show_more', { n: rest.length })) : null,
+      ],
       wrong ? null : h('div', { class: 'actions-row' }, actionsBlock()),
       contextBlock(), seenBlock(), (wrong ? null : (practiceEl ||= practiceBlock(entry, accent))), wdefBlock(), noteBlock());
   }
