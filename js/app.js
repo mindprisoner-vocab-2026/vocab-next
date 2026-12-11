@@ -279,6 +279,9 @@ async function boot() {
   import('./store.js').then(({ bus }) => { let armed = false; bus.addEventListener('change', () => { if (armed) return; armed = true; setTimeout(() => { armed = false; import('../services/push.js').then((m) => m.syncReviewMeta()).catch(() => {}); }, 25000); }); }).catch(() => {});
   // لو الـservice worker ما قدرش يوجّه تاب مفتوح للإشعار (تاب قديم مش متحكم فيه)، بيبعت الرسالة دي.
   try { navigator.serviceWorker.addEventListener('message', (e) => { const d = e.data || {}; if (d.kalima === 'go' && d.url) location.href = d.url; }); } catch { /* ignore */ }
+  // كلمة من غير معنى عمرها ما هتتسأل في التمرين: كنسة خفيفة بعد الإقلاع تجيب معاني الكلمات اللي اتضافت
+  // من نص (سقف ٢٠، بالتتابع، وبتحترم وضع توفير البيانات).
+  setTimeout(() => import('../services/autoMeaning.js').then(async (m) => m.sweepMissingMeanings(await termsOfLists(null))).catch(() => {}), 9000);
   setTimeout(() => import('../services/notifyCenter.js').then((m) => m.syncPrefs()).catch(() => {}), 12000);
   document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = document.getElementById('search-input'); if (i) { e.preventDefault(); i.focus(); } else location.hash = '#/'; } });
   if ('serviceWorker' in navigator) {
