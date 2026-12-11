@@ -42,18 +42,9 @@
   <link rel="modulepreload" href="./js/db.js">
   <link rel="modulepreload" href="./js/store.js">
   <link rel="modulepreload" href="./components/icons.js">
-  <link rel="modulepreload" href="./js/pages/lists.js">
-  <link rel="modulepreload" href="./services/dictionaryService.js">
   <link rel="modulepreload" href="./js/pages/home.js">
-  <link rel="modulepreload" href="./js/docThemes.js">
-  <link rel="modulepreload" href="./components/themes.js">
-  <link rel="modulepreload" href="./services/ttsAudio.js">
   <link rel="modulepreload" href="./services/dataSaver.js">
-  <link rel="modulepreload" href="./js/bgMotion.js">
-  <link rel="modulepreload" href="./js/pwa.js">
-  <link rel="modulepreload" href="./components/eyeComfort.js">
   <link rel="modulepreload" href="./services/network.js">
-  <link rel="modulepreload" href="./components/themeChooser.js">
   <!-- CSS أساسي مضمّن: الهيدر واللوجو وشاشة التحميل بيظهروا قبل ما styles.css (115KB) يوصل -->
   <style>:root{--bg:#f6f7f9;--surface:#fff;--text:#161b26;--muted:#5a6475;--primary:#2f5bd8;--border:#e1e4ea;--radius:14px;--shadow:0 1px 2px rgba(20,30,50,.06)}
 :root[data-theme=dark]{--bg:#0f1420;--surface:#18202f;--text:#edf1f7;--muted:#a3afc2;--primary:#7b9bff;--on-primary:#0b1020;--border:#2a3550}
@@ -100,28 +91,91 @@ main{max-width:1000px;margin:0 auto;padding:12px 14px;outline:none}
 .app-mode .landing{display:none!important}
 </style>
   <link rel="preload" href="./css/styles.css" as="style">
-  <link rel="stylesheet" href="./css/styles.css">
+  <!-- أول رسم بسرعة: ستايل صغير مضمّن يكفي الهيدر وشاشة التحميل، وملف styles.css الكبير بيتحمّل بعد كده
+       من غير ما يوقف الرسم (preload + rel=stylesheet على onload). -->
+  <style id="critical">:root{--bg:#f6f7f9;--surface:#fff;--text:#161b26;--muted:#5a6475;--primary:#2f5bd8;--primary-d:#244ab5;--border:#e1e4ea;--ok:#1f8a5b;--bad:#c93c3c;--warn:#8a5a00;--learning:#b7791f;--learned:#1f8a5b;--radius:14px;--shadow:0 1px 2px rgba(20,30,50,.06)}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 'KalimaDigits',system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;padding-bottom:84px}
+.muted{color:var(--muted)}.small{font-size:.85rem}.center{text-align:center}
+.topbar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--surface);border-top:1px solid var(--border);z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{flex:1;text-align:center;text-decoration:none;color:var(--muted);padding:8px 2px;font-size:1.25rem;display:flex;flex-direction:column;line-height:1.2}
+.tabs a span{font-size:.7rem;font-weight:600}.tabs a[aria-current]{color:var(--primary);background:var(--primary-soft)}
+.icon-btn{min-width:44px;min-height:44px;border:0;background:transparent;font-size:1.15rem;cursor:pointer;border-radius:10px;color:var(--text);display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+:root{--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--fs-sm:.8125rem;--fs-base:1rem;--fs-lg:1.125rem;--fs-xl:1.5rem}
+body{font-size:var(--fs-base);line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{font-family:var(--app-font, 'KalimaDigits', system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif)}
+.topbar{padding:var(--s2) var(--s4);box-shadow:none}
+.tabs{box-shadow:0 -1px 0 var(--border);padding-top:2px;transition:opacity .22s ease,transform .22s ease}
+.tabs.nav-min{opacity:0;pointer-events:none;transform:translateY(10px)}
+.tabs a{font-size:1rem;padding:8px 2px 6px;gap:2px;align-items:center;min-height:56px;justify-content:center}
+.tabs a .ico{width:24px;height:24px}.tabs a span{font-size:.6875rem;font-weight:600}
+.tabs a[aria-current]{background:none;color:var(--primary)}.tabs a[aria-current] .ico{stroke-width:2.2}
+:root{--bg:#f3f5fb;--radius:20px;--shadow:0 2px 14px rgba(40,60,120,.08);--border:#e6e9f2}
+.topbar{background:var(--surface);border-bottom:0;box-shadow:0 1px 0 var(--border)}
+.tabs{left:10px;right:10px;bottom:8px;border:0;border-radius:26px;box-shadow:0 6px 24px rgba(30,45,100,.18);padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:var(--surface)}
+.tabs a{min-height:52px;border-radius:18px;margin:0 2px;transition:background .15s,color .15s}
+.tabs a[aria-current]{background:rgba(47,91,216,.12);color:var(--primary)}
+.tabs a[aria-current] span{font-weight:800}
+body{padding-bottom:96px}
+:root{
+body{background:var(--bg);font-family:var(--font-display);letter-spacing:-.005em}
+.muted{color:var(--muted)}
+.topbar{gap:8px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border)}
+.tabs{left:10px;right:10px;bottom:10px;padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-radius:22px;border:1px solid var(--border);box-shadow:0 10px 30px -12px rgba(15,23,42,.35);background:var(--surface)}
+.tabs a{gap:3px;min-height:50px;border-radius:16px;transition:background .18s var(--ease),color .18s var(--ease),transform .18s var(--ease)}
+.tabs a .ico{width:22px;height:22px;transition:transform .2s var(--ease)}
+.tabs a[aria-current]{background:var(--primary-soft);color:var(--primary)}
+.tabs a[aria-current] .ico{transform:translateY(-1px) scale(1.06)}
+.tabs a:active{transform:scale(.94)}
+.tabs a span{font-size:.66rem;font-weight:700}
+body{padding-bottom:104px}
+.icon-btn{border-radius:12px;transition:background .16s var(--ease),color .16s var(--ease)}
+.icon-btn.small{min-width:36px;min-height:36px;border-radius:10px}
+.icon-btn.danger:hover{background:rgba(201,60,60,.12);color:var(--bad)}
+body.sheet-open{overflow:hidden}
+.tabs a{padding-bottom:10px}
+.tabs a span{white-space:nowrap;overflow:visible;text-overflow:clip;max-width:100%;font-size:.68rem;line-height:1.4;letter-spacing:0}
+.tabs a{flex:1 1 0;min-width:0;gap:2px;padding:6px 1px calc(10px + env(safe-area-inset-bottom));justify-content:flex-start}
+.tabs a .ico{width:21px;height:21px}
+.tabs a span{font-size:clamp(9px,2.5vw,11px);white-space:nowrap;overflow:visible;text-overflow:clip;line-height:1.25;letter-spacing:-.1px;font-weight:700}
+.tabs{padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}
+.tabs a{min-height:58px;justify-content:center;gap:3px;padding:6px 2px 4px}
+.tabs a .ico{width:22px;height:22px}
+.tabs a span{font-size:11.5px;line-height:1.7;padding-bottom:2px;white-space:nowrap;letter-spacing:0;font-weight:700}
+.tabs{direction:inherit}
+.topbar{background:var(--surface)!important;backdrop-filter:saturate(1.4) blur(10px);box-shadow:0 1px 0 var(--border)}
+body.k-chat-open .counter, body.k-chat-open .k-tabs{display:none!important}
+body.k-chat-open .k-chatpage{top:var(--topbar-h,56px)}
+.tabs{left:0;right:0;bottom:0;width:auto;max-width:none;transform:none;border-radius:0;border:0;border-top:1px solid var(--border);box-shadow:0 -8px 22px -18px rgba(15,23,42,.4);padding:6px 0 calc(6px + env(safe-area-inset-bottom));justify-content:center;gap:2px}
+.tabs a{flex:0 1 150px;min-width:0;max-width:150px;border-radius:14px}
+body.atom-lock { overflow: hidden; }
+.boot { display: grid; place-items: center; gap: .8rem; min-height: 50vh; color: var(--muted, #6b7280); }
+@keyframes bootSpin { to { transform: rotate(360deg); } }
+html,body{overflow-x:clip;max-width:100%}
+.tabs a[aria-current]{color:var(--primary-text,var(--primary))}
+.tabs a{min-width:0}.tabs a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root{--lh:1}
+body{line-height:calc(1.5*var(--lh,1))}
+body.room-page{padding-bottom:0!important}
+body.room-page main{padding-bottom:0!important}
+body.upd-on .topbar{top:var(--upd-h,40px)}
+body.upd-on .counter{top:calc(var(--topbar-h,56px) + var(--upd-h,40px))!important}
+body.upd-on .k-tabs{top:calc(var(--hdr-h,96px) + var(--upd-h,40px) + 4px)}
+.tabs a{position:relative}.nav-badge{position:absolute;top:2px;inset-inline-end:calc(50% - 22px);min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#d93025;color:#fff;font:700 .65rem/17px system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--surface,#fff);pointer-events:none}
+body.atom-lock .topbar { display: none; }
+body.atom-lock .tabs { display: none; }
+body.room-nonav .tabs{display:none}
+body.room-nonav .room-bar{bottom:calc(10px + var(--kb,0px) + env(safe-area-inset-bottom))}
+body.room-nonav .room-compose{bottom:calc(80px + var(--kb,0px) + env(safe-area-inset-bottom))}
+body.room-nonav .room-live{padding-bottom:calc(247px + env(safe-area-inset-bottom))}</style>
+  <link rel="preload" as="style" href="./css/styles.css" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="./css/styles.css"></noscript>
   <link rel="stylesheet" href="./css/ui-fix.css">
   <link rel="stylesheet" href="./css/bg-anim.css">
   <noscript><link rel="stylesheet" href="./css/styles.css"></noscript>
-  <link rel="modulepreload" href="./components/counterBar.js">
-  <link rel="modulepreload" href="./services/speechService.js">
-  <link rel="modulepreload" href="./services/proxy.js">
-  <link rel="modulepreload" href="./data/sensitive.js">
   <link rel="modulepreload" href="./services/network.js">
-  <link rel="modulepreload" href="./components/themeChooser.js">
   <link rel="modulepreload" href="./js/pages/home.js">
-  <link rel="modulepreload" href="./components/modal.js">
-  <link rel="modulepreload" href="./components/toast.js">
-  <link rel="modulepreload" href="./components/longPress.js">
-  <link rel="modulepreload" href="./js/pages/review.js">
-  <link rel="modulepreload" href="./js/quizEngine.js">
-  <link rel="modulepreload" href="./services/imageService.js">
-  <link rel="modulepreload" href="./data/photoMap.js">
-  <link rel="modulepreload" href="./services/imagePrefs.js">
-  <link rel="modulepreload" href="./components/quizRunner.js">
-  <link rel="modulepreload" href="./services/features.js">
-  <link rel="modulepreload" href="./data/changelog.js">
 </head>
 <body>
 
