@@ -18,7 +18,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
   const elapsedMs = () => extra + spent + (runningSince !== null ? Date.now() - runningSince : 0);
   const freeze = () => { if (runningSince !== null) { spent += Date.now() - runningSince; runningSince = null; } };
   const hold = (why) => { if (holds.has(why)) return; holds.add(why); freeze(); };
-  const release = (why) => { if (!holds.delete(why)) return; if (holds.size === 0 && !finished && timeLimitSec) runningSince = Date.now(); };
+  const release = (why) => { if (!holds.delete(why)) return; if (holds.size === 0 && !finished) runningSince = Date.now(); };
   const onVis = () => { if (document.hidden) hold('hidden'); else release('hidden'); };
   // الصوت: المؤقّت بيقف وانت بتسمع الكلمة أو الجملة، وبيرجع أول ما الصوت يخلص (٥٠٠ms سكوت).
   // السقف الزمني بيمنع إن الصوت لو علّق يقفّل المؤقّت للأبد.
@@ -46,8 +46,10 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
   // تشغيل الساعة من الأول: لو الصفحة مخفية بنستنى لحد ما ترجع، ولو فيه وقفة تانية (التصحيح) بنسيبها شغالة.
   const startClock = () => {
     clearInterval(timer);
+    // الساعة بتمشي حتى من غير حد زمني: «وقت المذاكرة» بيتحسب من هنا، وقبل كده أي جلسة من غير مؤقّت
+    // (صفحة «تمرين») كانت بتتحفظ بصفر ثانية.
+    if (document.hidden) hold('hidden'); else if (holds.size === 0 && !finished) runningSince = Date.now();
     if (!timeLimitSec) return;
-    if (document.hidden) hold('hidden'); else if (holds.size === 0) runningSince = Date.now();
     tick(); timer = setInterval(tick, 500);
   };
   attach();
@@ -112,7 +114,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
   }
 
   async function finish(timeUp) {
-    if (finished) return; finished = true; cleanup(); clear(host);
+    if (finished) return; finished = true; freeze(); cleanup(); clear(host);
     const nextIdx = idx + (answered ? 1 : 0);
     const remaining = Math.max(0, questions.length - nextIdx); // أسئلة لسه ما اتعرضتش
     const total = Math.min(nextIdx, questions.length); const wrongN = total - correct;
