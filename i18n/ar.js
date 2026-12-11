@@ -383,6 +383,7 @@ export default {
   "wc.no_ar_reliable": "مفيش ترجمة عربية موثوقة للمعنى ده.",
   "wc.no_ar_yet": "المعنى العربي مش متاح لسه.",
   "wc.word_lang": "لغة الكلمة",
+  "sc.list_name": "المصحّح",
   "wc.en": "الإنجليزي",
   "wc.ar": "العربية",
   "wc.examples": "أمثلة ({n})",
