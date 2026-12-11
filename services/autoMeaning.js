@@ -3,13 +3,14 @@
 //  • وضع توفير البيانات شغال والجهاز مش على واي فاي → مفيش طلبات (تستنى لحد ما الكلمة تتفتح).
 //  • سقف ٢٠ كلمة في المرة، بالتتابع، وكل طلب لوحده — مفيش دفعة كبيرة ولا تعليق للواجهة.
 //  • الكلمة اللي فشلت بتتسيب زي ما هي، ومحاولة تانية بتحصل في فتحة التطبيق اللي بعدها.
-import { getWord } from '../js/store.js';
+import { getWord, saveWord } from '../js/store.js';
 import { isOnline } from './network.js';
 import { isBlocked } from './dataSaver.js';
 import { langOf } from './wordLang.js';
 import { lookupWord, entryFromTranslation } from './dictionaryService.js';
 import { deLookup, frLookup } from './dePivot.js';
-import { realDef } from '../js/quizSenses.js';
+import { realDef, NO_DEF } from '../js/quizSenses.js';
+import { classifyTerm } from './phraseClassifier.js';
 
 const CAP = 20;
 const GAP_MS = 350; // فاصل صغير بين الطلبات
@@ -29,6 +30,23 @@ export function canFetchNow() {
 
 let running = false;
 
+// بنكتب المعنى في الإدخال الموجود نفسه. entryFromTranslation بترجّع الكاش لو الكلمة لها إدخال
+// (ولو الإدخال ده فاضي من المعاني)، فكان الجلب بينجح والكلمة تفضل من غير معنى.
+async function saveArabic(term, ar, en) {
+  const cur = await getWord(term).catch(() => null);
+  const entry = cur
+    ? { ...cur, meanings: (cur.meanings || []).map((m) => ({ ...m })) }
+    : { term, type: classifyTerm(term), phonetic: '', audio: { us: '', uk: '' }, source: 'translation', arV: 2, exV: 2, cachedAt: Date.now(), meanings: [] };
+  if (!entry.meanings.length) entry.meanings = [{ pos: '', def_en: en || NO_DEF, short_ar: ar, arSrc: ar ? 'mt' : '', def_ar: '', examples: [], synonyms: [], common: true }];
+  else {
+    const m = entry.meanings[0];
+    if (ar && !String(m.short_ar || '').trim()) { m.short_ar = ar; if (!m.arSrc) m.arSrc = 'mt'; }
+    if (en && !String(m.def_en || '').trim()) m.def_en = en;
+  }
+  entry.cachedAt = Date.now();
+  await saveWord(entry);
+}
+
 // بيرجّع عدد الكلمات اللي اتجاب لها معنى.
 export async function fillMeanings(terms, { cap = CAP } = {}) {
   if (running) return 0;
@@ -44,8 +62,7 @@ export async function fillMeanings(terms, { cap = CAP } = {}) {
         const lang = await langOf(t).catch(() => 'en');
         if (lang === 'de' || lang === 'fr') {
           const r = lang === 'de' ? await deLookup(t).catch(() => null) : await frLookup(t).catch(() => null);
-          if (r && r.ar) { await entryFromTranslation(t, r.ar); done += 1; }
-          else if (r && r.en) { await entryFromTranslation(t, r.en); done += 1; }
+          if (r && (r.ar || r.en)) { await saveArabic(t, r.ar || '', r.en || ''); done += 1; }
         } else {
           const res = await lookupWord(t).catch(() => null);
           if (res && hasMeaning(res.entry)) done += 1;
