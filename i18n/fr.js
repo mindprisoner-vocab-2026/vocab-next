@@ -2061,7 +2061,7 @@ export default {
   "pod.stop": "Arrêter",
   "pod.empty": "Pas assez de texte. Colle un texte ou ouvre un document d'abord.",
   "pod.unsupported": "Ce navigateur ne gère pas la voix.",
-  "ap.tab.presets": "Thèmes",
+  "ap.tab.presets": "Préréglages",
   "ap.presets_lead": "Des thèmes complets qui changent tout ensemble : couleurs, coins, espacements, polices, style d'icônes, arrière-plan et transitions. Touche un thème pour l'appliquer, puis ajuste chaque partie dans les onglets voisins.",
   "ap.presets_aria": "Thèmes",
   "ap.motion_lead": "Mouvement et transitions",
