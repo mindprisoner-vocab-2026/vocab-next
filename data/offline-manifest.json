@@ -155,9 +155,13 @@
     "services/wordLang.js",
     "services/wordPicker.js",
     "services/worldDefs.js",
-    "vendor/pdf/pdf.min.mjs"
+    "vendor/pdf/pdf.min.mjs",
+    "i18n/core-ar.js",
+    "i18n/core-de.js",
+    "i18n/core-en.js",
+    "i18n/core-fr.js"
    ],
-   "bytes": 2617194,
+   "bytes": 2742985,
    "def": true
   },
   {
