@@ -9,6 +9,9 @@ import {
 } from '../store.js';
 import { dbAll } from '../db.js';
 import { lookupWord } from '../../services/dictionaryService.js';
+import { canQuiz } from '../quizEngine.js';
+// كلمة من غير معنى بتفضل ظاهرة في القايمة بعلامة واضحة بدل ما تختفي من التمرين من غير ما المستخدم يعرف ليه.
+const needsMeaning = (w) => !canQuiz(w);
 import { openModal, promptDialog, confirmDialog } from '../../components/modal.js';
 import { toast } from '../../components/toast.js';
 import { parseTerms, normalizeTerm, downloadText, todayKey, clip, arNum, arWords } from '../utils.js';
@@ -219,7 +222,7 @@ export async function renderDetail(host, { arg }) {
             h('a', { class: 'word-link', href: '#/word/' + encodeURIComponent(t) }, t),
             w?.meanings?.[0]?.short_ar ? h('span', { class: 'wed-ar' }, ar(w.meanings[0].short_ar)) : null,
             h('button', { type: 'button', class: 'pill pill-btn ' + (isLearned ? 'learned' : 'learning'), 'aria-pressed': String(isLearned), 'aria-label': tr('lists.tap_status_aria', { w: t }), title: tr('lists.tap_status_title'), onclick: async (e) => { e.preventDefault(); e.stopPropagation(); const b = e.currentTarget; const next = isLearned ? 'learning' : 'learned'; b.disabled = true; try { await setStatus(t, next); } catch { b.disabled = false; return; } const now = next === 'learned'; b.className = 'pill pill-btn ' + (now ? 'learned' : 'learning'); b.setAttribute('aria-pressed', String(now)); b.textContent = now ? tr('counter.learned') : tr('counter.learning'); b.disabled = false; await draw({ headOnly: true }); } }, isLearned ? tr('counter.learned') : tr('counter.learning'))),
-          !w ? h('p', { class: 'muted small' }, tr('lists.not_loaded')) : h('p', { class: 'muted small wed-def' }, clip(w.meanings[0]?.def_en, 90)),
+          needsMeaning(w) ? h('p', { class: 'muted small wed-def' }, [icon('warn'), ' ', tr('lists.needs_meaning')]) : h('p', { class: 'muted small wed-def' }, clip(w?.meanings?.[0]?.def_en, 90)),
           h('p', { class: 'muted small due-txt' }, fmtDue(st)),
           exLine ? h('p', { class: 'ex-line', dir: 'ltr', lang: 'en' }, exLine) : null,
           notes.get(t) ? h('p', { class: 'wed-note' }, [icon('note'), ' ', notes.get(t)]) : null),
