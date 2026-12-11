@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-12091525';
+const VERSION = 'next-12091535';
 const SHELL = ['./components/addToList.js', './components/atomWorld.js', './components/audioFail.js', './components/charts.js', './components/counterBar.js',
   './components/dailyGoal.js', './components/depictions.js', './components/docThemePicker.js', './components/eyeComfort.js',
   './components/floatMenu.js', './components/icons.js', './components/longPress.js', './components/modal.js', './components/pdfOriginal.js',
@@ -41,7 +41,11 @@ self.addEventListener('install', (e) => { e.waitUntil((async () => {
   await Promise.all(CORE.map(async (u) => { try { const r = await fetch(u, { cache: 'no-cache' }); if (r && r.ok) await c.put(u, r); } catch { /* الملف ده هيتجاب وقت الاستخدام */ } }));
   // النسخة الجديدة بتستلم كاملة: بنحمّل الشل كله هنا قبل ما تتسجّل «جاهزة»،
   // عشان التحديث مايسيبش المستخدم بنسخة ناقصة لو النت قطع أو التطبيق اتقفل بعد التحديث.
-  try { await warmShell(); } catch { /* اللي ناقص هيتكمّل بعدين */ }
+  // على شبكة بطيئة أو وضع توفير البيانات: تنزيل الشل كله وقت التثبيت بيزاحم تحميل الصفحة نفسها،
+  // وأول زيارة كانت بتقعد دقايق. بنأجّله لحد ما المستخدم يتنقّل أو يفتح التطبيق تاني (الكاش وقت الاستخدام شغال).
+  const conn = (self.navigator && self.navigator.connection) || {};
+  const slowNet = !!(conn.saveData || /(^|-)[23]g$/.test(String(conn.effectiveType || '')));
+  if (!slowNet) { try { await warmShell(); } catch { /* اللي ناقص هيتكمّل بعدين */ } }
   // مش بنعمل skipWaiting هنا: النسخة الجديدة بتستنى، والتطبيق بيعرض شريط «فيه نسخة جديدة» والمستخدم بيدوس تحديث.
 })()); });
 // بينزّل أي صورة لسه مش على الجهاز (5 ورا بعض). بيتكرر كل ما التطبيق يفتح لحد ما الكل يكتمل، فلو النت قطع النص بيكمّل.
