@@ -78,11 +78,13 @@ async function route() {
   if (name === 'friends') { const sk = h('div', { class: 'sk-page', 'aria-busy': 'true', 'aria-label': t('loading.page') }); for (let i = 0; i < 4; i++) sk.append(h('div', { class: 'sk-row' })); host.append(sk); }
   else host.append(spinner(t('loading.page')));
   try {
-    if (!window.__listenActive && await staleBuild()) { import('../services/updater.js').then((m) => m.checkForUpdate()).catch(() => {}); } // بدل الـreload الغصبي: بنعرض شريط «فيه نسخة جديدة»
     await syncDocTheme(name);
     const render = await loader(); if (token !== renderToken) return; clear(host);
     await render(host, { arg, params });
     if (token === renderToken) { window.scrollTo(0, 0); document.title = t('app.name') + ' · ' + t(TITLES[name] || 'title.home'); host.focus({ preventScroll: true }); host.classList.add('enter'); setTimeout(() => host.classList.remove('enter'), 700); }
+    // فحص «فيه نسخة جديدة» بيقرأ sw.js من الشبكة (no-store): بيتعمل بعد ما الصفحة تظهر،
+    // مش قبله — عشان صفحة ما تستناش طلب شبكة قبل ما ترسم.
+    if (!window.__listenActive) staleBuild().then((st) => { if (st) import('../services/updater.js').then((m) => m.checkForUpdate()).catch(() => {}); }).catch(() => {}); // بدل الـreload الغصبي: بنعرض شريط «فيه نسخة جديدة»
   } catch (e) { console.error(e); if (token === renderToken) { clear(host); host.append(notice(t('err.page_load'), 'error')); } }
 }
 const APP_FONTS = { system: '', serif: 'Georgia,"Times New Roman","Noto Naskh Arabic",serif', rounded: 'ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif', naskh: '"Traditional Arabic","Noto Naskh Arabic","Amiri",serif', mono: 'ui-monospace,"SF Mono",Menlo,Consolas,monospace' };
