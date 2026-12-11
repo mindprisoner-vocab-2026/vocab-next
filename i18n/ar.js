@@ -1022,6 +1022,7 @@ export default {
   "lists.no_word_shape": "مفيش كلمة بالشكل ده",
   "lists.no_word_hint": "مفيش كلمة في القايمة فيها «{f}».",
   "lists.not_loaded": "لسه مش محمّلة. بتتحمل لما تكون متصل.",
+  "lists.needs_meaning": "محتاج معنى · افتح الكلمة وانت متصل",
   "lists.edit_word": "عدّل الكلمة",
   "lists.move_to_list": "انقل لقايمة تانية",
   "lists.remove_from_list": "شيل من القايمة",
