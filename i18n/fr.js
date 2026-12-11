@@ -1569,6 +1569,7 @@ export default {
   "pr.minutes": "{n} min",
   "pr.due_line": "{due} dus · {fresh} nouveaux · {learning} en cours",
   "pr.start_btn": "Commencer · {n} mots",
+  "pr.start_btn_of": "Commencer · {n} sur {m}",
   "pq.1": "Faute d'orthographe",
   "pq.2": "Faute de grammaire",
   "pq.3": "Faute de ponctuation",
