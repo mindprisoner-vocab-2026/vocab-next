@@ -106,7 +106,7 @@ async function mmFill(idxs, list, out, tl) {
   }
 }
 async function googleToArabic(text, tl = 'ar') {
-  const j = await retryTransient(() => gtxJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + encodeURIComponent(tl) + '&dt=t&q=' + encodeURIComponent(text.slice(0, 500))));
+  const j = await retryTransient(() => gtxJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' + encodeURIComponent(tl) + '&dt=t&dt=bd&q=' + encodeURIComponent(text.slice(0, 500))));
   return (j?.[0] || []).map((x) => x?.[0] || '').join('').normalize('NFKC').trim();
 }
 
