@@ -334,15 +334,18 @@ export async function smartDueQueue(listIds, count = 0, { model = true } = {}) {
   const nursing = new Set();
   for (const l of use) if (nursingList(l)) for (const t of l.terms) nursing.add(t);
   const byTerm = new Map(states.map((s) => [s.term, s]));
-  const end = endOfToday(); const seen = new Set(); const rows = [];
+  const end = endOfToday(); const seen = new Set(); const rows = []; const fresh = [];
   for (const l of use) for (const t of l.terms) {
     if (seen.has(t)) continue; seen.add(t);
     const s = byTerm.get(t);
-    if (isDueState(s, end)) rows.push({ t, s });
+    if (isNewState(s)) fresh.push({ t, s });
+    else if (isDueState(s, end)) rows.push({ t, s });
   }
   let boost = null;
   if (model && rows.length >= 3) boost = await modelBoost(rows.slice(0, 40).map((r) => r.t)).catch(() => null);
-  const ordered = orderDue(rows, { nursing, boost });
+  // الكلمات الجديدة بتدخل الجلسة بعد المستحق: المصدر اسمه «مستحقة النهاردة وجديدة»، وقبل كده الجديدة كانت
+  // بتتشال خالص فالجلسة تبقى فاضية أول ما المستحق يوصل صفر (زي dueQueue اللي بيجمع due.concat(fresh)).
+  const ordered = orderDue(rows, { nursing, boost }).concat(fresh);
   const size = smartSessionSize(ordered.length);
   return { due: ordered, size, queue: ordered.slice(0, count > 0 ? count : (size || ordered.length)) };
 }
