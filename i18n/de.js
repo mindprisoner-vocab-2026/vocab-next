@@ -1088,6 +1088,7 @@ export default {
   "lists.no_word_shape": "Kein Wort sieht so aus",
   "lists.no_word_hint": "Nichts in dieser Liste enthält „{f}“.",
   "lists.not_loaded": "Noch nicht geladen. Es wird geladen, wenn du online bist.",
+  "lists.needs_meaning": "Braucht eine Bedeutung · online öffnen",
   "lists.edit_word": "Wort bearbeiten",
   "lists.move_to_list": "In eine andere Liste verschieben",
   "lists.remove_from_list": "Aus der Liste entfernen",
