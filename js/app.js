@@ -261,6 +261,9 @@ async function boot() {
   // الترجمة بتستنى القاموس يوصل فعلاً، مش سباق مع مؤقت. السقف موجود عشان شبكة ميتة ما تقفلش التطبيق، ولو عدّاه بنصلّح أول ما يوصل.
   const i18nP = initI18n().catch(() => null);
   onI18nReady(relabelAll);
+  // الحزمة الكاملة للترجمة بتوصل بعد أول رسم: بنعيد ترجمة النصوص الثابتة بس (من غير إعادة رسم الصفحة
+  // عشان ما نضيّعش اللي المستخدم بيكتبه).
+  document.addEventListener('i18n:full', () => { try { translateStatics(); } catch { /* ignore */ } });
   await withTimeout(i18nP, 6000);
   if (i18nLoaded()) translateStatics();
   installErrorSurface();
