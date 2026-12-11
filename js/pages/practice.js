@@ -81,7 +81,7 @@ export async function render(host, { params }) {
   const startN = usableN || Math.min(10, Math.max(1, avail));
   // لو عدد أسئلة الجلسة أقل من عدد الكلمات (كلمات من غير تعريف محفوظ)، الزر بيقول النسبة
   // «١٠ من ١٣» بدل ما يوعد برقم الجلسة غلط. ولما الرقمين يتساووا بيرجع «١٣ كلمة».
-  const poolTotal = pool0.length;
+  const poolTotal = (dc.due + dc.fresh) || pool0.length; // المستنياك كله، مش سقف الجلسة (٣٠ قاعدة داخلية)
   const startLabel = (n, ratio = true) => { const shown = Math.min(n, poolTotal || n); return [icon('play'), ratio && poolTotal > shown ? tr('pr.start_btn_of', { n: shown, m: num(poolTotal) }) : tr('pr.start_btn', { n: shown })]; };
   // الزر الكبير بيمشي على آخر إعدادات اتظبطت في «ظبّط الجلسة» (مصدر/قايمة/عدد/وقت). طول ما المستخدم
   // ما غيّرش حاجة بيفضل على الافتراضي الذكي، وأول ما يغيّر أي حاجة الزر بيبقى هو «ابدأ بالإعدادات دي».
