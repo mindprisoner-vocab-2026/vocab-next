@@ -63,3 +63,5 @@ const DIG = '٠١٢٣٤٥٦٧٨٩';
 export const num = (n) => { const s = new Intl.NumberFormat(info().locale === 'ar-EG' ? 'en-US' : info().locale).format(+n); return lang === 'ar' ? s.replace(/[0-9]/g, (d) => DIG[+d]).replace(/,/g, '٬') : s; };
 export const fmtDate = (d, opts = { day: 'numeric', month: 'short' }) => new Date(d).toLocaleDateString(info().locale, opts);
 export const fmtDateTime = (d, opts = { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) => new Date(d).toLocaleString(info().locale, opts);
+// الساعة بالشكل المختصر ٢٤ ساعة: ١٤:٣٠ (الأرقام بلغة الواجهة).
+export const fmtTime = (d) => new Date(d).toLocaleTimeString(info().locale, { hour: '2-digit', minute: '2-digit', hour12: false });
