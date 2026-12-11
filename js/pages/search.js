@@ -8,6 +8,7 @@ import { parseTerms } from '../utils.js';
 import { kvGet, kvSet, getSettings, worldSettings } from '../store.js';
 import { deLookup, frLookup } from '../../services/dePivot.js';
 import { langOf } from '../../services/wordLang.js';
+import { saveMeaning } from '../../services/autoMeaning.js';
 import { deDict, deLemma } from './scan/wordInfo.js';
 import { openAddToList } from '../../components/addToList.js';
 import { lemmaCandidates } from '../../services/lemma.js';
@@ -140,6 +141,9 @@ export async function render(host, { arg }) {
         const hit = target === 'de' ? await deSearch(t) : await frSearch(t);
         if (hit) {
           const entry = { term: t, phonetic: '', audio: {}, meanings: [{ pos: '', def_en: hit.en || '', short_ar: hit.ar || '', arSrc: 'dict', common: true }] };
+          // المعنى اللي بيظهر في الصفحة بيتحفظ في الإدخال على الجهاز على طول، وإلا المكتبة والجلسة
+          // مايشوفوهوش (كانت الكلمة تتعرض بمعناها وتفضل «محتاج معنى» في القايمة).
+          await saveMeaning(t, hit.ar || '', hit.en || '').catch(() => {});
           const card = renderWordCard(entry, {});
           slot.replaceWith(card); slots[i] = card; clearTimeout(t1); clearTimeout(t2); return;
         }
