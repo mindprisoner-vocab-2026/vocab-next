@@ -1153,8 +1153,9 @@ html:not([lang=ar]) .tabs a span{line-height:1.35!important;padding-top:1px}
 /* اسمع وانت ماشي */
 .ls-player .ls-word { font-size: 1.9rem; font-weight: 700; line-height: 1.35; margin: .35rem 0 .15rem; word-break: break-word; }
 .ls-player .ls-ar { font-size: 1.2rem; color: var(--muted); min-height: 1.7em; }
-.ls-player .ls-btns { display: flex; gap: .5rem; flex-wrap: wrap; margin: .8rem 0; }
-.ls-player .ls-btns .btn { flex: 1 1 auto; }
+/* أزرار المشغل متساوية: نفس العرض ونفس الارتفاع، تلاتة في سطر واحد (أو اتنين لو المشغل عندهم اتنين). */
+.ls-player .ls-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: .5rem; margin: .8rem 0; align-items: stretch; }
+.ls-player .ls-btns .btn { width: 100%; }
 
 /* لوحة النطق: الدرجة + الحروف اللي متسمعتش صح */
 .pron-wrap { display: flex; flex-direction: column; gap: .4rem; width: 100%; }
