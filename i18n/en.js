@@ -383,6 +383,7 @@ export default {
   "wc.no_ar_reliable": "No reliable Arabic translation for this meaning.",
   "wc.no_ar_yet": "The Arabic meaning is not available yet.",
   "wc.word_lang": "Word language",
+  "sc.list_name": "Proofread",
   "wc.en": "English",
   "wc.ar": "Arabic",
   "wc.examples": "Examples ({n})",
