@@ -10,7 +10,7 @@ import { initI18n, t, getLang, i18nLoaded, onI18nReady } from './i18n.js';
 document.querySelectorAll('i[data-i]').forEach((el) => el.replaceWith(icon(el.dataset.i)));
 import { h, clear, spinner, notice } from './dom.js';
 import { mountCounterBar } from '../components/counterBar.js';
-import { getSettings, saveSettings, termsOfLists, bus } from './store.js';
+import { getSettings, saveSettings, termsOfLists, bus, worldSettings } from './store.js';
 import { isOnline, onNetworkChange } from '../services/network.js';
 import { todayKey } from './utils.js';
 import { PALETTES, paletteById, isDarkNow, mixHex, hexA, readableOn, contrast } from '../components/themeChooser.js';
@@ -66,8 +66,14 @@ async function staleBuild() {
   try { const k = 'kalima-build-reload'; if (sessionStorage.getItem(k) === v) return false; sessionStorage.setItem(k, v); } catch { /* ignore */ }
   return true;
 }
+// الحروف والقواعد والكتابة محتواها ألماني: بتشتغل في عالم الألماني بس، وأي عالم تاني بياخد رسالة قصيرة بدل درس ألماني.
+const GERMAN_ONLY_ROUTES = new Set(['letters', 'grammar', 'writing']);
 async function route() {
   const token = ++renderToken; const { name, arg, params } = parseHash(); const host = main();
+  if (GERMAN_ONLY_ROUTES.has(name)) {
+    let w = 'ar'; try { w = worldSettings(await getSettings()).world; } catch { /* ar */ }
+    if (w !== 'de') { clear(host); host.append(notice(t('world.de_only'), 'info'), h('a', { class: 'btn', href: '#/' }, t('nav.home'))); document.title = t('app.name') + ' · ' + t(TITLES[name] || 'title.home'); return; }
+  }
   document.querySelectorAll('nav.tabs a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href').slice(2).split('/')[0] === (name === 'list' ? 'lists' : name === 'word' ? '' : name === 'review' ? 'quiz' : name)));
   document.body.classList.remove('k-chat-open');
   clear(host); const loader = routes[name]; if (!loader) { host.append(notice(t('err.page_missing'), 'error'), h('a', { class: 'btn', href: '#/' }, t('nav.home'))); return; }
