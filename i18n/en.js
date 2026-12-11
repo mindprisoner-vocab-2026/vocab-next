@@ -378,6 +378,7 @@ export default {
   "wc.meaning": "Meaning",
   "wc.from_your_sentence": "From your sentence",
   "wc.other_meaning": "Different meaning",
+  "world.de_only": "This section teaches German and is only available in the German world. Switch worlds in Settings to open it.",
   "wc.no_def": "No definition is available for this word.",
   "wc.no_ar_reliable": "No reliable Arabic translation for this meaning.",
   "wc.no_ar_yet": "The Arabic meaning is not available yet.",
