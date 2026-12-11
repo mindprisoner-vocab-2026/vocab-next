@@ -275,8 +275,9 @@ async function boot() {
   if (i18nLoaded()) translateStatics();
   installErrorSurface();
   const s0 = await withTimeout(getSettings(), 2500);
-  // العالم المختار بيحكم لغة الواجهة: لو المحفوظ مختلف عن اللغة الحالية، بنبدّل ونعمل reload مرة واحدة.
-  if (s0 && s0.world && s0.world !== getLang()) { const m = await import('./i18n.js'); m.setLang(s0.world); return; }
+  // لغة الواجهة مستقلة عن العالم وبتتحفظ لوحدها: العالم بيتغير من أزرار «العالم» بس،
+  // وزرار اللغة بيغيّر لغة الواجهة بس. (قبل كده الإقلاع كان بيرجّع لغة الواجهة للغة العالم،
+  // فزرار اللغة كان بيبان كأنه مش بيعمل حاجة.)
   await withTimeout(applyTheme(), 3000); import('../components/premiumLook.js').then((m) => m.mountPremiumLook()).catch(() => {}); await refreshSaver().catch(() => {}); initNavAutoHide(); startScheduler();
   // مؤجّلين من المسار الحرج: أول رسم ما بيستناهمش، وبيشتغلوا لوحدهم بعد كده.
   import('./bgMotion.js').then((m) => m.initBgMotion()).catch(() => {});
