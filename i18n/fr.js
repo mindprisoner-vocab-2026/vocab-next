@@ -1162,6 +1162,7 @@ export default {
   "lists.no_word_shape": "Aucun mot ne ressemble à ça",
   "lists.no_word_hint": "Rien dans cette liste ne contient « {f} ».",
   "lists.not_loaded": "Pas encore téléchargé. Ça se télécharge quand tu es en ligne.",
+  "lists.needs_meaning": "Sens manquant · ouvre-le en ligne",
   "lists.edit_word": "Modifier le mot",
   "lists.move_to_list": "Déplacer vers une autre liste",
   "lists.remove_from_list": "Retirer de la liste",
