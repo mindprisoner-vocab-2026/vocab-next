@@ -1603,7 +1603,7 @@ export default {
   "qr.7": "Schreib deine Antwort",
   "qr.exit": "Beenden",
   "qr.exit_title": "Wirklich verlassen?",
-  "qr.exit_msg": "Dein Fortschritt wird gespeichert, du kannst später weitermachen.",
+  "qr.exit_msg": "Deine Antworten sind in deinem Fortschritt gespeichert.",
   "qr.exit_yes": "Verlassen",
   "qr.10": "Bild",
   "qr.12": "Ton abspielen",
