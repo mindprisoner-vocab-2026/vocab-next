@@ -773,10 +773,11 @@ dialog .k-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-wid
 dialog p.muted.small{white-space:normal;overflow:visible;text-overflow:clip}
 
 /* appearance sheet: tabs and rows fit the screen instead of scrolling sideways */
-.ap-tabs{overflow:visible;flex-wrap:nowrap;gap:4px}
-.ap-tab{padding:6px 6px;font-size:.78rem;gap:4px}
-.ap-tab .ico{width:15px;height:15px}
-.ap-tabs .ap-tab, .ap-tabs button{flex:1 1 auto;min-width:0;white-space:nowrap;font-size:.85rem;padding:8px 6px}
+/* شبكة ٢×٢: كل تاب بيبان كامل من غير قص ولا تراكب على الموبايل */
+.ap-tabs{overflow:visible;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ap-tab{padding:6px 8px;font-size:.78rem;gap:5px}
+.ap-tab .ico{width:15px;height:15px;flex:none}
+.ap-tabs .ap-tab, .ap-tabs button{min-width:0;white-space:normal;line-height:1.25;text-align:center;justify-content:center;font-size:.82rem;padding:8px 6px;min-height:44px;height:auto}
 .ap-row{min-width:0}
 .ap-row .row, .ap-row .ap-seg{flex-wrap:wrap;min-width:0}
 .ap-sheet, .ap-body{overflow-x:hidden}
