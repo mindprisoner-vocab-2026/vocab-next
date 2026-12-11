@@ -66,7 +66,9 @@ export async function render(host, { params }) {
   const go = (over = {}) => {
     clear(err); const source = over.source || sourceSel.value; const chosen = [...listChecks.querySelectorAll('input:checked')].map((i) => i.value);
     if (source === 'lists' && !chosen.length) { err.append(notice(tr('pr.22'), 'warn')); return; }
-    startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: source === 'lists' ? chosen : (over.listIds || null), model: smartChk.checked });
+    // الزر الأساسي في صفحة «تمرين» بيتحسب «تمرين» في «تقدّمي»، مش «مراجعة»: قبل كده كان بيدخل تحت
+    // المراجعة فـ«تمارين خلصتها» كان بيفضل صفر. جلسات المستحق/اليوم/المؤقّت (من الإشعار أو الأوضاع) بتفضل «مراجعة».
+    startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: source === 'lists' ? chosen : (over.listIds || null), model: smartChk.checked, kind: 'quiz' });
   };
   const startN = dc.due ? Math.min(dc.due, 30) : Math.min(10, Math.max(1, avail));
   const waiting = dc.due + dc.fresh;
