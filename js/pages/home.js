@@ -122,7 +122,7 @@ export async function render(host) {
 
   // ---- today ----
   const todayN = (await todayTerms()).length;
-  const due = stats.due || 0;
+  const due = stats.dueToday ?? stats.due ?? 0; // مستحق + جديد، نفس رقم جلسة التمرين
   const tile = (href, ic, n, label, cls = '') => h('a', { class: 'tile ' + cls, href }, h('span', { class: 'tile-ico' }, icon(ic)), h('span', { class: 'tile-n' }, arNum(n)), h('span', { class: 'tile-l' }, label));
   const today = h('section', { class: 'card today-card' },
     h('div', { class: 'row between gap' }, h('h2', {}, [icon('flame'), tr('home.36')]), h('span', { class: 'muted small' }, fmtDate(new Date(), { weekday: 'long', day: 'numeric', month: 'short' }))),
