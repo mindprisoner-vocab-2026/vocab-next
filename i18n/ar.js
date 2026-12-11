@@ -378,6 +378,7 @@ export default {
   "wc.meaning": "المعنى",
   "wc.from_your_sentence": "من جملتك",
   "wc.other_meaning": "معنى مختلف",
+  "wc.no_def": "مفيش تعريف متاح للكلمة دي.",
   "wc.no_ar_reliable": "مفيش ترجمة عربية موثوقة للمعنى ده.",
   "wc.no_ar_yet": "المعنى العربي مش متاح لسه.",
   "wc.word_lang": "لغة الكلمة",
