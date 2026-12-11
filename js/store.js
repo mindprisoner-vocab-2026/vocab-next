@@ -124,19 +124,18 @@ export function cleanEntry(e) {
   }
   for (const m of e.meanings) if (Array.isArray(m.examples)) m.examples = m.examples.filter((x) => !hasSensitive((x && (x.en || x.ar)) || (typeof x === 'string' ? x : '')) && !hasSensitive(x && x.en) && !hasSensitive(x && x.ar));
   const bad = isSensitiveTerm(e.term);
-  // معنى نصه الإنجليزي كله اتشال بالفلتر (زي المعنى الجنسي لكلمة عادية) مش يفضل صف فاضي: بيتشال من القايمة واللي بعده بيترقّم.
-  if (!bad) {
-    const keep = e.meanings.filter((m) => {
-      const en = String(m.def_en || '').trim(), ar = String(m.def_ar || m.short_ar || '').trim();
-      // صف مفيش فيه أي حاجة تتعرض (تعريف اتشال في جلسة قديمة فبقى ''): بيتشال.
-      // صف مفيش فيه تعريف ولا عربي: بيتشال مهما كانت الأمثلة — هيدر أمثلة فاضي مش محتوى.
-      if (!en && !ar) return false;
-      // أو تعريفه اتشال بالفلتر ومالوش عربي ولا أمثلة.
-      return !(hasSensitive(m.def_en) && !ar && !(m.examples || []).length);
-    });
-    if (keep.length && keep.length !== e.meanings.length) { e.meanings = keep; e.meanings.forEach((m, i) => { m.common = i < 4; }); }
+  // الكلمة الحساسة: الكلمة ومعناها بيظهروا (زي ما data/sensitive.js بيقول)، اللي بيتشال الأمثلة والمترادفات والصور.
+  // زمان كان التعريف الإنجليزي كله بيتشال كمان، فالكلمة كانت تطلع معاني فاضية وترجمة آلية لوحدها (arse / areola).
+  for (const m of e.meanings) {
+    if (!bad && hasSensitive(m.def_en)) m.def_en = '';
+    const hasDef = !!String(m.def_en || '').trim();
+    if (bad || !hasDef || hasSensitive(m.def_en)) { m.examples = []; m.synonyms = (m.synonyms || []).filter((x) => !hasSensitive(x)); }
+    // ترجمة آلية من غير تعريف أصلي مالهاش لازمة: مبتتعرضش لوحدها.
+    if (!hasDef && m.arSrc === 'mt' && !m.arUser) { m.short_ar = ''; m.def_ar = ''; }
   }
-  for (const m of e.meanings) { if (bad || hasSensitive(m.def_en)) { m.def_en = ''; m.examples = []; m.synonyms = (m.synonyms || []).filter((x) => !hasSensitive(x)); } if (bad && m.def_ar) m.def_ar = ''; }
+  // صف مش فيه أي حاجة تتعرض (تعريف اتشال أو عربي اتشال): بيتشال والقايمة بتترقّم من جديد.
+  const keep = e.meanings.filter((m) => String(m.def_en || '').trim() || String(m.def_ar || m.short_ar || '').trim());
+  if (keep.length && keep.length !== e.meanings.length) { e.meanings = keep; e.meanings.forEach((m, i) => { m.common = i < 4; }); }
   if (bad) e.mainImage = null;
   return e;
 }
