@@ -55,8 +55,9 @@ export async function initI18n() {
   pending = null;
   for (const fn of readyFns.splice(0)) { try { fn(); } catch { /* ignore */ } }
   try { document.dispatchEvent(new CustomEvent('i18n:ready')); } catch { /* ignore */ }
-  loadFull(); // الباقي بعد أول رسم، من غير ما يعطّل حاجة
 }
+// بينده بعد أول رسم (من app.js): بيجيب باقي القاموس في الخلفية ويترجم النصوص الثابتة تاني.
+export function loadFullTranslations() { return loadFull(); }
 export async function setLang(id) {
   if (!LANGS.some((l) => l.id === id)) return;
   try { localStorage.setItem(KEY, id); } catch { /* ignore */ }
