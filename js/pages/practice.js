@@ -71,6 +71,11 @@ export async function render(host, { params }) {
     startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: source === 'lists' ? chosen : (over.listIds || null), model: smartChk.checked, kind: 'quiz' });
   };
   const startN = dc.due ? Math.min(dc.due, 30) : Math.min(10, Math.max(1, avail));
+  // عدد الأسئلة في «ظبّط الجلسة» بيحكم الزر الأساسي كمان بعد ما المستخدم يغيّره (قبل كده الزر كان بيتجاهله).
+  let countTouched = false;
+  const startLabel = (n) => [icon('play'), tr('pr.start_btn', { n })];
+  const heroBtn = h('button', { class: 'btn primary wide big', onclick: () => go({ source: defSource, count: countTouched ? +countSel.value : startN }) }, startLabel(startN));
+  countSel.addEventListener('change', () => { countTouched = true; heroBtn.replaceChildren(...startLabel(+countSel.value)); });
   const waiting = dc.due + dc.fresh;
   const modeTile = (href, ic, title, sub) => h('a', { class: 'mode-tile', href }, h('span', { class: 'q-ico' }, icon(ic)), h('span', { class: 'mt-t' }, title), h('small', { class: 'muted' }, sub));
 
@@ -80,7 +85,7 @@ export async function render(host, { params }) {
         h('div', { class: 'ph-num' }, num(waiting)),
         h('div', { class: 'ph-txt' }, h('strong', {}, waiting ? tr('pr.23') : tr('pr.24')),
           h('span', { class: 'muted small' }, tr('pr.due_line', { due: num(dc.due), fresh: num(dc.fresh), learning: num(learning) })))),
-      h('button', { class: 'btn primary wide big', onclick: () => go({ source: defSource, count: startN }) }, [icon('play'), tr('pr.start_btn', { n: startN })]),
+      heroBtn,
       h('label', { class: 'check-inline' }, smartChk, ' ' + tr('rv.smart_order')),
       h('p', { class: 'muted small' }, tr('rv.smart_order_hint')),
       err),
