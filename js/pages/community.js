@@ -8,7 +8,7 @@ import { createList, addTermsToList, getLists, getAllStates, getStats, kvGet, kv
 import { toast } from '../../components/toast.js';
 import { promptDialog, confirmDialog, choiceDialog } from '../../components/modal.js';
 import { attachWordTools } from '../../components/wordTap.js';
-import { t as tr, num, uiDir, uiLang } from '../i18n.js';
+import { t as tr, num, uiDir, uiLang, fmtDate, fmtTime } from '../i18n.js';
 import { pendingCount, refreshPending } from '../navBadge.js';
 
 const ERR = { bad_username: 'cm.err_username', 'User already registered': 'cm.err_taken', 'Invalid login credentials': 'cm.err_login', 'too many lookups': 'cm.err_lookups', 'Password should be at least 8 characters.': 'cm.err_pw_short',
@@ -76,6 +76,16 @@ function roomCard() {
 }
 async function copy(t, ok = tr('scan.copied')) { try { await navigator.clipboard.writeText(t); toast(ok, 'success'); } catch { prompt(tr('cm.copy_prompt'), t); } }
 const ago = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? tr('cm.now') : m < 60 ? tr('cm.ago_min', { n: m }) : m < 1440 ? tr('cm.ago_hour', { n: Math.round(m / 60) }) : tr('cm.ago_day', { n: Math.round(m / 1440) }); };
+// وقت مختصر زي باقي التطبيق: النهاردة → ١٤:٣٠، إمبارح → أمس، والسنة دي → ٣ ديسمبر، وأقدم → ٣ ديسمبر ٢٠٢٥.
+const chatTime = (iso) => {
+  const d = new Date(iso); if (!d || isNaN(d.getTime())) return '';
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return fmtTime(d);
+  const y = new Date(now.getTime() - 864e5);
+  if (d.toDateString() === y.toDateString()) return tr('cm.yesterday');
+  if (d.getFullYear() === now.getFullYear()) return fmtDate(d);
+  return fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric' });
+};
 const av = (p, big, uid) => h('span', { class: 'k-av' + (big ? ' big' : '') }, (p?.avatar_img && !C.isImageHiddenFor('avatar', p.id || uid)) ? h('img', { src: p.avatar_img, alt: '', style: 'width:100%;height:100%;border-radius:50%;object-fit:cover' }) : (p?.avatar || '🙂'));
 const nm = (p) => p?.display_name || p?.username || tr('cm.unknown_name');
 // عربي سليم للأعداد: واحد / اتنين / ٣-١٠ / ١١+ (بدل «١ متابِع» و«٢ متابِع»).
@@ -403,7 +413,7 @@ async function listsTab(box, me) {
     for (const r of raw) { const k = r.owner + '|' + String(r.name || '').trim().toLowerCase(); const prev = seen.get(k); if (!prev || (r.terms || []).length >= (prev.terms || []).length) seen.set(k, r); }
     const rows = [...seen.values()];
     if (!rows.length) { list.append(h('p', { class: 'muted' }, tr('cm.no_shared_lists'))); return; }
-    for (const r of rows) list.append(h('div', { class: 'card' }, h('div', { class: 'k-row' }, av(r.profile), h('div', { class: 'grow' }, h('strong', {}, r.name), h('div', { class: 'muted small' }, `${r.owner === me.id ? tr('cm.you') : nm(r.profile)} · ${r.terms.length} كلمة`))),
+    for (const r of rows) list.append(h('div', { class: 'card' }, h('div', { class: 'k-row' }, av(r.profile), h('div', { class: 'grow' }, h('strong', {}, r.name), h('div', { class: 'muted small' }, `${r.owner === me.id ? tr('cm.you') : nm(r.profile)} · ${tr('cm.words_n', { n: r.terms.length })}`))),
       h('p', { class: 'muted small', dir: 'ltr' }, r.terms.slice(0, 12).join(', ') + (r.terms.length > 12 ? '…' : '')),
       h('div', { class: 'row gap wrap' }, r.owner === me.id ? h('button', { class: 'btn', onclick: async () => { await C.deleteSharedList(r.id); toast(tr('cm.removed'), 'success'); listsTab(clear(box), me); } }, tr('cm.unpublish')) :
         h('button', { class: 'btn primary', onclick: async (e) => { e.currentTarget.disabled = true; const l = await createList(r.name); await addTermsToList(l.id, r.terms); toast(tr('cm.added_to_lists'), 'success'); } }, tr('cm.add_to_my_lists')))));
@@ -444,22 +454,35 @@ async function chatTab(box, me, redraw) {
   kvGet('lastPurge').then((t) => { if (t && Date.now() - t < 864e5) return; kvSet('lastPurge', Date.now()); C.purgeChat().catch(() => {}); C.purgeOwnMedia().catch(() => {}); });
   const list = h('div', {}, spinner(tr('cm.loading'))); box.append(h('p', { class: 'muted small' }, tr('cm.chat_mutual_only')), list);
   try {
-    const [fo, fl, un] = await Promise.all([C.following(), C.followers(), C.unreadCounts().catch(() => ({}))]);
+    const [fo, fl, un, rec] = await Promise.all([C.following(), C.followers(), C.unreadCounts().catch(() => ({})), C.recentMessages().catch(() => [])]);
     const flIds = new Set(fl.map((x) => x.follower)); const mutual = fo.filter((x) => flIds.has(x.followee)).map((x) => x.profile);
+    // آخر رسالة لكل صاحب: الرسايل جاية الأحدث الأول، فأول واحدة تقابلنا لكل واحد هي آخر واحدة.
+    const lastBy = {};
+    for (const m of rec || []) { const other = m.sender === me.id ? m.recipient : m.sender; if (!lastBy[other]) lastBy[other] = m; }
     clear(list);
     if (!mutual.length) { list.append(h('p', { class: 'muted' }, tr('cm.chat_no_mutual'))); return; }
-    for (const p of mutual) list.append(h('button', { class: 'card k-row', style: 'width:100%;text-align:inherit;cursor:pointer', onclick: () => openChat(box, me, p, redraw) }, av(p), h('div', { class: 'grow' }, h('div', {}, nm(p)), h('div', { class: 'muted small', dir: 'ltr' }, '@' + p.username)), un[p.id] ? h('span', { class: 'badge' }, String(un[p.id])) : null));
+    for (const p of mutual) {
+      const lm = lastBy[p.id];
+      const prev = lm ? (lm.media_path ? tr(lm.media_kind === 'image' ? 'cm.preview_image' : 'cm.preview_audio') : clip(String(lm.body || ''), 70)) : tr('cm.chat_start');
+      list.append(h('button', { class: 'card k-row k-conv', style: 'width:100%;text-align:inherit;cursor:pointer', onclick: () => openChat(box, me, p, redraw) }, av(p),
+        h('div', { class: 'grow k-conv-main' },
+          h('div', { class: 'row between gap' }, h('strong', { class: 'k-conv-name' }, nm(p)), lm ? h('time', { class: 'k-conv-time', datetime: lm.created_at || '' }, chatTime(lm.created_at)) : null),
+          h('div', { class: 'row between gap' }, h('div', { class: 'muted small k-conv-preview', dir: 'auto' }, (lm && lm.sender === me.id ? tr('cm.you') + ': ' : '') + prev),
+            un[p.id] ? h('span', { class: 'k-unread', 'aria-label': tr('cm.unread_n', { n: un[p.id] }) }, arNum(un[p.id])) : null))));
+    }
   } catch (e) { clear(list); list.append(notice(msg(e), 'error')); }
 }
 function openChat(box, me, p, redraw) {
   clear(box); try { window.scrollTo(0, 0); } catch { /* ignore */ } let last = 0; const log = h('div', { class: 'k-chat', role: 'log' }); const input = h('input', { class: 'input grow', placeholder: tr('cm.ph_message'), maxlength: 1000, 'aria-label': tr('cm.message') });
   const back = h('button', { class: 'btn', onclick: () => { clearInterval(chatTimer); redraw(); } }, tr('cm.back'));
   const seen = new Set(); let pulling = false;
+  // كل رسالة جوه صف فيه وقتها تحتها — كان الشات كله من غير أي وقت.
+  const rowOf = (bub, m) => h('div', { class: 'k-msg-row' + (m.sender === me.id ? ' me' : '') }, bub, h('time', { class: 'k-msg-time', datetime: m.created_at || '', title: m.created_at ? fmtDate(m.created_at, { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + fmtTime(m.created_at) : '' }, chatTime(m.created_at)));
   const add = (m) => { if (seen.has(m.id)) return; seen.add(m.id); last = Math.max(last, m.id); const bub = h('div', { class: 'k-msg' + (m.sender === me.id ? ' me' : ''), dir: 'auto' }, m.body || '');
     if (!m.media_path) attachWordTools(bub);
-    if (m.media_path && m.media_kind === 'image' && C.isImageHiddenFor('chat', m.sender, m.id)) { bub.append(h('em', { class: 'muted small' }, tr('cm.image_hidden'))); log.append(bub); return; }
+    if (m.media_path && m.media_kind === 'image' && C.isImageHiddenFor('chat', m.sender, m.id)) { bub.append(h('em', { class: 'muted small' }, tr('cm.image_hidden'))); log.append(rowOf(bub, m)); return; }
     if (m.media_path) { bub.append(h('span', { class: 'muted small' }, '…')); C.mediaUrl(m.media_path).then((u) => { clear(bub); bub.append(m.media_kind === 'image' ? h('img', { src: u, alt: tr('cm.image'), loading: 'lazy', style: 'max-width:100%;max-height:min(320px,40vh);width:auto;height:auto;object-fit:contain;border-radius:10px;display:block' }) : h('audio', { src: u, controls: true, style: 'max-width:100%' })); if (m.media_kind === 'image' && m.sender !== me.id) bub.append(h('button', { type: 'button', class: 'btn small', style: 'margin-top:6px', onclick: () => reportImageFlow('chat', m.sender, m.id, () => { clear(bub); bub.append(h('em', { class: 'muted small' }, tr('cm.image_hidden'))); }) }, tr('cm.report_photo'))); log.scrollTop = log.scrollHeight; }).catch(() => { clear(bub); bub.append(tr('cm.media_failed')); }); }
-    log.append(bub); log.scrollTop = log.scrollHeight; };
+    log.append(rowOf(bub, m)); log.scrollTop = log.scrollHeight; };
   // One pull at a time: the send handler and the 4s timer could both fetch the same new row and show it twice.
   const pull = async () => { if (pulling) return; pulling = true; try { const ms = await C.chatHistory(p.id, last); const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 60; const first = last === 0; ms.forEach(add); if (ms.length) { if (first || atEnd || last === ms[ms.length - 1].id) log.scrollTop = log.scrollHeight; if (ms.some((m) => m.sender !== me.id)) C.markRead(p.id).catch(() => {}); } } catch (e) { if (!log.querySelector('.notice')) log.append(notice(tr('cm.chat_closed'), 'warn')); clearInterval(chatTimer); } finally { pulling = false; } };
   const send = async (e) => { e.preventDefault(); const t = input.value.trim(); if (!t) return; input.value = ''; try { await C.sendChat(p.id, t); await pull(); } catch (err) { input.value = t; toast(tr('cm.send_failed'), 'error'); } };
