@@ -6,6 +6,8 @@
 // الكويز دلوقتي ما بيسألش عن معنى غير الأول، والمعاني التانية بتدخل بس لو عندها دليل استخدام.
 export const NO_DEF = 'No dictionary entry was found. This is the translation.';
 export const realDef = (m) => !!(m && m.def_en && !m.noDef && m.def_en !== NO_DEF);
+// النص اللي بيتعرض للمستخدم كتعريف إنجليزي: نص داخلي زي NO_DEF عمره ما يظهر في الواجهة.
+export const shownDef = (m) => (m && m.def_en && m.def_en !== NO_DEF ? m.def_en : '');
 
 const DATED = /\b(archaic|obsolete|dated|historical|now rare|phonograph|gramophone)\b/i;
 // العلامات بتيجي أحيانًا في نص التعريف نفسه، وأحيانًا في labels لو المصدر وفرها.
