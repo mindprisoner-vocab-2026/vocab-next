@@ -1,15 +1,13 @@
 {
- "v": "next-12091275",
+ "v": "next-12091285",
  "items": {
   "ar": [
-   "المثنى بقى فيه رقم زي باقي الأعداد: «٢ كلمات»، «٢ متابعين»، «من ٢ دقايق»، «٢ قوائم» — مفيش صيغ مثنى خاصة من غير رقم.",
-   "الشات بقى فيه وقت على كل رسالة، وليستة المحادثات بتعرض آخر رسالة ووقتها وعدّاد الرسايل اللي متقريتش.",
-   "كروت القوايم على الحائط بأرقام عربية وجمع صح."
+   "شاشة «شرح» في قارئ النص بقت تفرّق بين الأسباب: وضع التوفير قافل الترجمة (مع «ترجم على أي حال» و«إعدادات التوفير») / مفيش نت / الخدمة مشغولة / فشل حقيقي — ومفيش «جرّب تاني» في الحالة اللي إعادة المحاولة فيها مستحيلة.",
+   "ترجمة الجملة بقت في نفس صف الكلمة، وبترجع مع زرار «ترجم على أي حال» في وضع التوفير."
   ],
   "en": [
-   "Dual counts now carry the number like every other count: 2 words, 2 followers, 2 minutes, 2 lists.",
-   "Chat shows a time on every message, and the conversation list shows the last message, its time and an unread counter.",
-   "Published list cards on the wall use Arabic digits and correct plurals."
+   "The reader's explain screen now separates the causes: data saver blocking translation (with translate anyway + settings), offline, service busy, and real failure; no retry where retrying cannot work.",
+   "The sentence translation sits in the same row as the word and comes back with translate anyway in saver mode."
   ]
  }
 }
