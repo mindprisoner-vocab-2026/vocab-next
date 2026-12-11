@@ -1541,7 +1541,7 @@ export default {
   "qr.7": "Write your answer",
   "qr.exit": "Exit",
   "qr.exit_title": "Leave and exit?",
-  "qr.exit_msg": "Your progress is saved, and you can come back later.",
+  "qr.exit_msg": "The answers you gave are saved in your progress.",
   "qr.exit_yes": "Exit",
   "qr.10": "image",
   "qr.12": "Play the audio",
