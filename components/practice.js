@@ -8,6 +8,7 @@ import { isOnline } from '../services/network.js';
 import { arNum, iso } from '../js/utils.js';
 import { kUrl } from '../services/proxy.js';
 import { t as tr } from '../js/i18n.js';
+import { shownDef } from '../js/quizSenses.js';
 import { langOf } from '../services/wordLang.js';
 import { saveProofreadCards } from '../services/sentenceCards.js';
 import { toast } from './toast.js';
@@ -187,12 +188,12 @@ export function listenMode(terms, getEntry, accent = 'us') {
     while (idx < terms.length && me === run) {
       if (paused) { await new Promise((r) => setTimeout(r, 300)); continue; }
       const t = terms[idx]; const e = await safeGet(t); if (idx + 1 < terms.length) safeGet(terms[idx + 1]); const m = e?.meanings?.[0];
-      title.textContent = t; clear(sub); sub.append(h('span', { dir: 'rtl', lang: 'ar', class: 'ar' }, m?.short_ar || ''), m?.short_ar ? ' · ' : '', m?.def_en ? m.def_en.slice(0, 100) : tr('pq.38'));
+      title.textContent = t; clear(sub); sub.append(h('span', { dir: 'rtl', lang: 'ar', class: 'ar' }, m?.short_ar || ''), m?.short_ar ? ' · ' : '', shownDef(m) ? shownDef(m).slice(0, 100) : tr('pq.38'));
       prog.textContent = `${arNum(idx + 1)} / ${arNum(terms.length)}`; const at = idx;
       await say(t, lang); if (me !== run || paused) { if (paused && me === run) continue; return; }
       await new Promise((r) => setTimeout(r, 250));
       if (m?.short_ar && hasAr()) { await say(m.short_ar, 'ar-SA'); if (me !== run || paused) continue; }
-      if (m?.def_en) { await say(m.def_en.slice(0, 120), lang); if (me !== run || paused) continue; }
+      if (shownDef(m)) { await say(shownDef(m).slice(0, 120), lang); if (me !== run || paused) continue; }
       await new Promise((r) => setTimeout(r, 450)); if (me === run && !paused && idx === at) idx++;
     }
     if (me === run && idx >= terms.length) { title.textContent = tr('pq.39'); clear(sub); prog.textContent = tr('pr.count_n', { n: terms.length }); pauseBtn.disabled = true; }
