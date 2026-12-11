@@ -378,6 +378,7 @@ export default {
   "wc.meaning": "Meaning",
   "wc.from_your_sentence": "From your sentence",
   "wc.other_meaning": "Different meaning",
+  "wc.no_def": "No definition is available for this word.",
   "wc.no_ar_reliable": "No reliable Arabic translation for this meaning.",
   "wc.no_ar_yet": "The Arabic meaning is not available yet.",
   "wc.word_lang": "Word language",
