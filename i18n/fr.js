@@ -383,6 +383,7 @@ export default {
   "wc.no_ar_reliable": "Pas de traduction arabe fiable pour ce sens.",
   "wc.no_ar_yet": "Le sens en arabe n’est pas encore disponible.",
   "wc.word_lang": "Langue du mot",
+  "sc.list_name": "Corrigé",
   "wc.en": "Anglais",
   "wc.ar": "Arabe",
   "wc.examples": "Exemples ({n})",
