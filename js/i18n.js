@@ -34,10 +34,13 @@ let fullLoaded = false;
 async function loadFull() {
   if (fullLoaded) return; fullLoaded = true;
   try {
-    const fullAr = await load('ar'); Object.assign(base, fullAr);
-    if (lang === 'ar') Object.assign(dict, fullAr);
-    else Object.assign(dict, await load(lang));
-    try { document.dispatchEvent(new CustomEvent('i18n:full')); } catch { /* ignore */ }
+    // العربي واللغة التانية مع بعض. ولو واحدة فشلت التانية بتكمّل (allSettled مش all).
+    const [ra, rl] = await Promise.allSettled([load('ar'), lang === 'ar' ? Promise.resolve(null) : load(lang)]);
+    const fullAr = ra.status === 'fulfilled' ? ra.value : null;
+    const fullLang = rl.status === 'fulfilled' ? rl.value : null;
+    if (fullAr) { Object.assign(base, fullAr); if (lang === 'ar') Object.assign(dict, fullAr); }
+    if (fullLang) Object.assign(dict, fullLang);
+    if (fullAr || fullLang) { try { document.dispatchEvent(new CustomEvent('i18n:full')); } catch { /* ignore */ } }
   } catch { /* الحزمة الأساسية كفاية لحد ما النت يرجع */ }
 }
 function apply() {
@@ -49,10 +52,11 @@ export async function initI18n() {
   if (pending) { await pending; return; }
   pending = (async () => {
     lang = detect();
-    const coreAr = await loadCore('ar');
+    // الحزمتين مع بعض مش ورا بعض: على نت بطيء كل طلب لوحده بيكلّف وقت، والاتنين مش محتاجين بعض.
+    const [coreAr, coreLang] = await Promise.all([loadCore('ar'), lang === 'ar' ? Promise.resolve(null) : loadCore(lang)]);
     base = coreAr || await load('ar');
     if (lang === 'ar') dict = base;
-    else { const c = await loadCore(lang); dict = c || await load(lang); }
+    else dict = coreLang || await load(lang);
     plural = new Intl.PluralRules(info().locale); apply(); loaded = true;
   })();
   try { await pending; } catch (e) { pending = null; throw e; } // فشل تحميل: نسيب الباب مفتوح لمحاولة تانية
@@ -62,9 +66,18 @@ export async function initI18n() {
 }
 // بينده بعد أول رسم (من app.js): بيجيب باقي القاموس في الخلفية ويترجم النصوص الثابتة تاني.
 export function loadFullTranslations() { return loadFull(); }
+let switching = false;
 export async function setLang(id) {
   if (!LANGS.some((l) => l.id === id)) return;
   try { localStorage.setItem(KEY, id); } catch { /* ignore */ }
+  if (switching) return; // دوسة تانية أثناء التبديل ما تعملش reload تاني
+  // المستخدم غيّر اللغة: بنحمّل حزمة اللغة الجديدة الأول والصفحة الحالية زي ما هي (مفيش شاشة تحضير)،
+  // وبعدها الـreload بيلاقي الملفات على الجهاز بدل ما المستخدم يدفع تمن تنزيلها.
+  // (وقت الإقلاع مش بنعمل ده: الـreload بيحصل لوحده من غير ما حد يستنى.)
+  if (loaded) {
+    switching = true;
+    try { await Promise.race([Promise.allSettled([loadCore(id), load(id)]), new Promise((r) => setTimeout(r, 3000))]); } catch { /* ignore */ }
+  }
   location.reload(); // أبسط وأضمن: كل الصفحات بتتبني من الأول باللغة الجديدة
 }
 const fmtParams = (s, p) => s.replace(/\{(\w+)\}/g, (m, k) => (p && p[k] !== undefined ? String(p[k]) : m));
