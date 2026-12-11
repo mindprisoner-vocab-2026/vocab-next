@@ -67,7 +67,8 @@ async function staleBuild() {
   return true;
 }
 // الحروف والقواعد والكتابة محتواها ألماني: بتشتغل في عالم الألماني بس، وأي عالم تاني بياخد رسالة قصيرة بدل درس ألماني.
-const GERMAN_ONLY_ROUTES = new Set(['letters', 'grammar', 'writing']);
+// «صحّح جملتك» مش قسم ألماني: الصفحة نفسها بتعرض مصحّح إنجليزي في باقي العوالم، والألماني بس اللي بيتغيّر جواها.
+const GERMAN_ONLY_ROUTES = new Set(['letters', 'grammar']);
 async function route() {
   const token = ++renderToken; const { name, arg, params } = parseHash(); const host = main();
   if (GERMAN_ONLY_ROUTES.has(name)) {
