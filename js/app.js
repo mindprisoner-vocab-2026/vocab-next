@@ -1,15 +1,11 @@
 import { syncDocTheme } from './docThemes.js';
 import { TX_STYLES } from '../components/themes.js';
-import { probeRoute } from '../services/ttsAudio.js';
 import { refreshSaver } from '../services/dataSaver.js';
-import { initBgMotion } from './bgMotion.js';
-import { initPwaInstall } from './pwa.js';
 import { applyEye, eyeTint } from '../components/eyeComfort.js';
 import { icon } from '../components/icons.js';
 import { initI18n, t, getLang, i18nLoaded, onI18nReady } from './i18n.js';
 document.querySelectorAll('i[data-i]').forEach((el) => el.replaceWith(icon(el.dataset.i)));
 import { h, clear, spinner, notice } from './dom.js';
-import { mountCounterBar } from '../components/counterBar.js';
 import { getSettings, saveSettings, termsOfLists, bus, worldSettings } from './store.js';
 import { isOnline, onNetworkChange } from '../services/network.js';
 import { todayKey } from './utils.js';
@@ -249,7 +245,8 @@ let shellTextMounted = false;
 function mountShellText() {
   if (shellTextMounted) return; shellTextMounted = true;
   const c = document.getElementById('counter');
-  if (c) { clear(c); try { mountCounterBar(c); } catch { /* ignore */ } }
+  // العدّادات مش شرط لأول رسم: بنحمّلها في الخلفية، وبعد ما تتركّب بنعيد قياس الارتفاعات.
+  if (c) { clear(c); import('../components/counterBar.js').then((m) => { try { m.mountCounterBar(c); window.dispatchEvent(new Event('resize')); } catch { /* ignore */ } }).catch(() => {}); }
   try { mountNetworkIndicator(); } catch { /* ignore */ }
   try { window.dispatchEvent(new Event('resize')); } catch { /* ignore */ } // ارتفاع العدادات بيتحسب من جديد لو ركّبناها متأخر
 }
@@ -270,7 +267,11 @@ async function boot() {
   const s0 = await withTimeout(getSettings(), 2500);
   // العالم المختار بيحكم لغة الواجهة: لو المحفوظ مختلف عن اللغة الحالية، بنبدّل ونعمل reload مرة واحدة.
   if (s0 && s0.world && s0.world !== getLang()) { const m = await import('./i18n.js'); m.setLang(s0.world); return; }
-  await withTimeout(applyTheme(), 3000); import('../components/premiumLook.js').then((m) => m.mountPremiumLook()).catch(() => {}); initBgMotion(); initPwaInstall(); await refreshSaver().catch(() => {}); probeRoute().catch(() => {}); initNavAutoHide(); startScheduler(); import('../components/themePicker.js').then((m) => { m.mountThemePicker(applyTheme); import('../components/eyeComfort.js').then((e) => e.mountEyeButton()).catch(() => {}); }).catch(() => {});
+  await withTimeout(applyTheme(), 3000); import('../components/premiumLook.js').then((m) => m.mountPremiumLook()).catch(() => {}); await refreshSaver().catch(() => {}); initNavAutoHide(); startScheduler();
+  // مؤجّلين من المسار الحرج: أول رسم ما بيستناهمش، وبيشتغلوا لوحدهم بعد كده.
+  import('./bgMotion.js').then((m) => m.initBgMotion()).catch(() => {});
+  import('./pwa.js').then((m) => m.initPwaInstall()).catch(() => {});
+  import('../services/ttsAudio.js').then((m) => m.probeRoute()).catch(() => {}); import('../components/themePicker.js').then((m) => { m.mountThemePicker(applyTheme); import('../components/eyeComfort.js').then((e) => e.mountEyeButton()).catch(() => {}); }).catch(() => {});
   // لينك الدخول على الإيميل: التوكنات بترجع في الـhash (أو code/token_hash في الـquery). بنخزن الجلسة وننضّف العنوان.
   if (/access_token=|refresh_token=|[?&](code|token_hash|token|error)=/.test(location.href)) { try { const C = await import('../services/community.js'); const r = await C.emailLinkFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('cm.link_failed'), 'error'); } } catch { /* ignore */ } }
   if (/[?&](code|error)=/.test(location.search)) { try { const C = await import('../services/community.js'); const r = await C.googleFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('err.google'), 'error'); } } catch { /* ignore */ } }
