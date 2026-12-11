@@ -87,15 +87,24 @@ const isDated = (x) => (typeof x === 'string' ? isDatedSense({ def_en: x }) : is
 // كان بيطلع أول حاجة في quaint. الراوت wlab بيقرا صفحة الكلمة ويرجّع التعريفات المعلّمة بس.
 const LABEL_STOP = new Set(['of','a','the','to','in','or','and','be','that','for','with','as','is','it','this','which','an','on','by','from','at','not','used','esp']);
 const labelTokens = (s) => String(s || '').toLowerCase().replace(/\[[^\]]*\]/g, ' ').replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter((w) => w && !LABEL_STOP.has(w));
+// طلب واحد لكل كلمة مهما اتنادى من كذا مكان: العلامات والمعاني المحتملة بيقروا نفس الرد،
+// فكان الواحد بيطلع طلبين متطابقين لنفس الصفحة (توفير نت للمستخدم).
+const wlabCache = new Map();
+function wlabJson(term) {
+  if (wlabCache.has(term)) return wlabCache.get(term);
+  const p = (async () => {
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 6000);
+    try { const res = await fetch(wlabU(term), { signal: ctrl.signal }); if (!res.ok) return null; return await res.json(); }
+    catch { return null; } finally { clearTimeout(t); }
+  })();
+  wlabCache.set(term, p);
+  if (wlabCache.size > 60) wlabCache.delete(wlabCache.keys().next().value);
+  return p;
+}
 async function wikitextLabels(term) {
   if (term.includes(' ')) return [];
-  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 6000);
-  try {
-    const res = await fetch(wlabU(term), { signal: ctrl.signal });
-    if (!res.ok) return [];
-    const j = await res.json();
-    return Array.isArray(j && j.dated) ? j.dated.filter((x) => x && x.d && Array.isArray(x.l) && x.l.length) : [];
-  } catch { return []; } finally { clearTimeout(t); }
+  const j = await wlabJson(term);
+  return Array.isArray(j && j.dated) ? j.dated.filter((x) => x && x.d && Array.isArray(x.l) && x.l.length) : [];
 }
 // نوصّل علامة التعريف المعلّم بالمعنى اللي في القاموس بتشابه الكلمات (الاثنين نفس مصدر ويكشنري، فالتشابه عالي).
 // عرض الترجمات لكل معنى (من الويكي، مش من جوجل): أكتر معنى متترجم للغات هو المعنى المقصود.
@@ -103,11 +112,7 @@ const salCache = new Map();
 async function wikitextSal(term) {
   if (term.includes(' ')) return [];
   if (salCache.has(term)) return salCache.get(term);
-  const p = (async () => {
-    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 6000);
-    try { const res = await fetch(wlabU(term), { signal: ctrl.signal }); if (!res.ok) return []; const j = await res.json(); return Array.isArray(j.sal) ? j.sal : []; }
-    catch { return []; } finally { clearTimeout(t); }
-  })();
+  const p = (async () => { const j = await wlabJson(term); return Array.isArray(j && j.sal) ? j.sal : []; })();
   salCache.set(term, p); return p;
 }
 const SAL_STOP = new Set(['the', 'and', 'for', 'from', 'with', 'used', 'act', 'one', 'that', 'this', 'into', 'its', 'his', 'her', 'something', 'someone', 'person', 'thing']);
