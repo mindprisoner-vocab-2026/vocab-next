@@ -7,6 +7,7 @@ import { searchForm } from './home.js';
 import { parseTerms } from '../utils.js';
 import { kvGet, kvSet, getSettings, worldSettings } from '../store.js';
 import { deLookup, frLookup } from '../../services/dePivot.js';
+import { langOf } from '../../services/wordLang.js';
 import { deDict, deLemma } from './scan/wordInfo.js';
 import { openAddToList } from '../../components/addToList.js';
 import { lemmaCandidates } from '../../services/lemma.js';
@@ -129,15 +130,24 @@ export async function render(host, { arg }) {
     try {
       const st = await getSettings();
       const wd = worldSettings(st).world;
-      if ((wd === 'de' || wd === 'fr') && !isArabic(t)) {
-        const hit = wd === 'de' ? await deSearch(t) : await frSearch(t);
+      const worldLang = (wd === 'de' || wd === 'fr') ? wd : '';
+      // لغة الكلمة نفسها أهم من لغة العالم: كلمة ألماني بتتفتح من عالم عربي كانت بتروح للقاموس الإنجليزي
+      // وترجع «مفيش نتايج»، مع إن مسار الألماني موجود وشغال.
+      const wl = await langOf(t).catch(() => '');
+      const wordLang = (wl === 'de' || wl === 'fr') ? wl : '';
+      const target = wordLang || worldLang;
+      if (target && !isArabic(t)) {
+        const hit = target === 'de' ? await deSearch(t) : await frSearch(t);
         if (hit) {
           const entry = { term: t, phonetic: '', audio: {}, meanings: [{ pos: '', def_en: hit.en || '', short_ar: hit.ar || '', arSrc: 'dict', common: true }] };
           const card = renderWordCard(entry, {});
           slot.replaceWith(card); slots[i] = card; clearTimeout(t1); clearTimeout(t2); return;
         }
-        const nf = h('div', { class: 'card' }, h('strong', {}, tr(wd === 'de' ? 'search.de_nf' : 'search.fr_nf')), h('p', { class: 'muted small' }, tr(wd === 'de' ? 'search.de_nf_hint' : 'search.fr_nf_hint')));
-        slot.replaceWith(nf); slots[i] = nf; clearTimeout(t1); clearTimeout(t2); return;
+        // لغة الكلمة بس (مش لغة العالم): لو مسارها مالقاهاش، بنكمل القاموس الإنجليزي بدل ما نقول مش موجودة.
+        if (worldLang === target) {
+          const nf = h('div', { class: 'card' }, h('strong', {}, tr(target === 'de' ? 'search.de_nf' : 'search.fr_nf')), h('p', { class: 'muted small' }, tr(target === 'de' ? 'search.de_nf_hint' : 'search.fr_nf_hint')));
+          slot.replaceWith(nf); slots[i] = nf; clearTimeout(t1); clearTimeout(t2); return;
+        }
       }
     } catch { /* لو حصل خطأ نكمل المسار الإنجليزي العادي */ }
     try {
