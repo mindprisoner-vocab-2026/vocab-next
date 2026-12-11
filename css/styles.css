@@ -286,7 +286,16 @@ main:focus,main:focus-visible{outline:none}
 .k-rank{width:24px;text-align:center;font-weight:800;color:var(--primary)}.k-code{font-family:ui-monospace,monospace;font-size:1.4rem;letter-spacing:.08em;background:rgba(59,100,232,.08);padding:.8rem;border-radius:12px;text-align:center;margin:.8rem 0;user-select:all}
 .community h3{margin:1rem 0 .4rem}.community .menu{left:0;right:auto}
 
-.k-chat{display:flex;flex-direction:column;gap:6px;max-height:55vh;min-height:30vh;overflow:auto;padding:.6rem 2px}.k-msg{align-self:flex-start;max-width:80%;background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:16px 16px 16px 4px;white-space:pre-wrap;word-break:break-word}.k-msg.me{align-self:flex-end;background:var(--primary);color:#fff;border-color:transparent;border-radius:16px 16px 4px 16px}.k-send{position:sticky;bottom:72px;background:var(--bg,#fff);padding:6px 0}
+.k-chat{display:flex;flex-direction:column;gap:6px;max-height:55vh;min-height:30vh;overflow:auto;padding:.6rem 2px}.k-msg{align-self:flex-start;max-width:80%;background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:16px 16px 16px 4px;white-space:pre-wrap;word-break:break-word}.k-msg.me{align-self:flex-end;background:var(--primary);color:#fff;border-color:transparent;border-radius:16px 16px 4px 16px}.k-msg-row{display:flex;flex-direction:column;gap:2px;align-self:flex-start;max-width:85%;min-width:0}
+.k-msg-row.me{align-self:flex-end;align-items:flex-end}
+.k-msg-row .k-msg{max-width:100%}
+.k-msg-time{font-size:.7rem;color:var(--muted);padding:0 4px;line-height:1.2}
+.k-conv-main{min-width:0}
+.k-conv-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k-conv-time{font-size:.72rem;color:var(--muted);flex:none}
+.k-conv-preview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.k-unread{background:var(--primary);color:#fff;border-radius:99px;min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;padding:0 6px;flex:none}
+.k-send{position:sticky;bottom:72px;background:var(--bg,#fff);padding:6px 0}
 /* social-app look: softer surfaces, rounder cards, floating tab bar (own design, no copied assets) */
 :root{--bg:#f3f5fb;--radius:20px;--shadow:0 2px 14px rgba(40,60,120,.08);--border:#e6e9f2}
 :root[data-theme=dark]{--bg:#0e131f;--shadow:0 2px 14px rgba(0,0,0,.35);--border:#252f47}
