@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-12091565';
+const VERSION = 'next-12091575';
 const SHELL = ['./components/addToList.js', './components/atomWorld.js', './components/audioFail.js', './components/charts.js', './components/counterBar.js',
   './components/dailyGoal.js', './components/depictions.js', './components/docThemePicker.js', './components/eyeComfort.js',
   './components/floatMenu.js', './components/icons.js', './components/longPress.js', './components/modal.js', './components/pdfOriginal.js',
@@ -9,7 +9,7 @@ const SHELL = ['./components/addToList.js', './components/atomWorld.js', './comp
   './components/toast.js', './components/whatsNew.js', './components/wordCard.js', './components/wordTap.js', './components/writingMode.js',
   './css/bg-anim.css', './css/styles.css', './css/ui-fix.css', './data/ai-config.json', './data/changelog.js', './data/distractors.json',
   './data/grammar-de.js', './data/letters-de.js', './data/offline-manifest.json', './data/photoMap.js', './data/phrases.json', './data/sensitive.js',
-  './fonts/theme/k-ruqaa.ttf', './i18n/ar.js', './i18n/de.js', './i18n/en.js', './i18n/fr.js', './icons/icon-192.png', './icons/icon-512.png',
+  './fonts/theme/k-ruqaa.ttf', './i18n/core-ar.js', './i18n/core-en.js', './i18n/core-de.js', './i18n/core-fr.js', './i18n/ar.js', './i18n/de.js', './i18n/en.js', './i18n/fr.js', './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon.svg', './index.html', './js/app.js', './js/bgMotion.js', './js/bidi.js', './js/boot-mode.js', './js/db.js', './js/docThemes.js',
   './js/dom.js', './js/hard-refresh.js', './js/i18n.js', './js/lang-scroll.js', './js/navBadge.js', './js/pages/ask.js', './js/pages/challenge.js',
   './js/pages/coach.js', './js/pages/community.js', './js/pages/dictionary.js', './js/pages/gallery.js', './js/pages/grammar.js', './js/pages/home.js',
