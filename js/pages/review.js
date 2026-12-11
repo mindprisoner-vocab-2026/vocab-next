@@ -1,7 +1,7 @@
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
 import { getLists, termsOfLists, getAllStates, getSettings, saveSettings, dueQueue, dueCounts, dueSnapshot, smartDueQueue } from '../store.js';
-import { buildQuestions, pickReviewTerms, REVIEW_KINDS } from '../quizEngine.js';
+import { buildQuestions, pickReviewTerms, REVIEW_KINDS, termsWithoutMeaning } from '../quizEngine.js';
 import { runSession } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
 import { uid, todayKey, arNum, arWords } from '../utils.js';
@@ -22,10 +22,15 @@ export async function sourceTerms(source, listIds) {
 export async function startReview(host, { count, minutes, source, listIds, onExit, kinds, model = true, kind = 'review' }) {
   clear(host); host.append(spinner(tr('rv.1')));
   let pool;
-  if (source === 'due') { const q = await smartDueQueue(listIds, count > 0 ? count : 0, { model }); pool = q.queue; } else pool = await sourceTerms(source, listIds);
+  if (source === 'due') { const q = await smartDueQueue(listIds, 0, { model }); pool = q.queue; } else pool = await sourceTerms(source, listIds);
   if (source === 'due' && !pool.length) { clear(host); host.append(notice(tr('rv.2'), 'info'), h('a', { class: 'btn', href: '#/quiz' }, tr('rv.3'))); return; }
   if (!pool.length) { clear(host); host.append(notice(tr('rv.4'), 'warn'), h('a', { class: 'btn', href: '#/quiz' }, tr('rv.3'))); return; }
-  const terms = source === 'due' ? pool : await pickReviewTerms(pool, Math.max(1, count));   // due queue keeps its order: due first, then new
+  // الكلمات اللي ملهاش تعريف محفوظ على الجهاز بتتشال قبل العدّ والقص، عشان عدد أسئلة الجلسة يساوي
+  // الرقم اللي زر «ابدأ التمرين» بيقوله (نفس حساب practice.js).
+  const noDefSet = new Set(await termsWithoutMeaning(pool).catch(() => []));
+  if (noDefSet.size) pool = pool.filter((t) => !noDefSet.has(t));
+  if (!pool.length) { clear(host); host.append(notice(tr('qz.nodef'), 'warn'), h('a', { class: 'btn', href: '#/quiz' }, tr('rv.3'))); return; }
+  const terms = source === 'due' ? (count > 0 ? pool.slice(0, count) : pool) : await pickReviewTerms(pool, Math.max(1, count));   // due queue keeps its order: due first, then new
   const all = await buildQuestions({ terms, kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
   const qs = count > 0 ? all.slice(0, count) : all; // count = 0 (من لينك الإشعار) معناها: كل المستحق
   clear(host);
