@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-12091465';
+const VERSION = 'next-12091475';
 const SHELL = ['./components/addToList.js', './components/atomWorld.js', './components/audioFail.js', './components/charts.js', './components/counterBar.js',
   './components/dailyGoal.js', './components/depictions.js', './components/docThemePicker.js', './components/eyeComfort.js',
   './components/floatMenu.js', './components/icons.js', './components/longPress.js', './components/modal.js', './components/pdfOriginal.js',
@@ -18,7 +18,7 @@ const SHELL = ['./components/addToList.js', './components/atomWorld.js', './comp
   './js/pages/scan/readAloudMatch.js', './js/pages/scan/tokensInto.js', './js/pages/scan/wordInfo.js', './js/pages/scan/wordPopover.js',
   './js/pages/scan/wordSheet.js', './js/pages/search.js', './js/pages/sessions.js', './js/pages/settings.js', './js/pages/writing.js', './js/pwa.js',
   './js/quizEngine.js', './js/quizSenses.js', './js/store.js', './js/utils.js', './js/version.js', './js/wlang.js', './js/worldGlyphs.js',
-  './manifest.webmanifest', './services/aiImageService.js', './services/articleText.js', './services/askAI.js', './services/audioBus.js',
+  './manifest.webmanifest', './services/aiImageService.js', './services/articleText.js', './services/askAI.js', './services/audioBus.js', './services/autoMeaning.js',
   './services/busyCount.js', './services/cleanContexts.js', './services/cleanData.js', './services/cloudBackup.js', './services/community.js',
   './services/config.js', './services/dataSaver.js', './services/deGrammar.js', './services/dePivot.js', './services/dictionaryService.js',
   './services/docImport.js', './services/docPlayer.js', './services/exampleService.js', './services/features.js', './services/flags.js',
