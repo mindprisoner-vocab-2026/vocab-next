@@ -2,8 +2,8 @@
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
 import { sample, arNum, arWords } from '../utils.js';
-import { getLists, dueCounts, termsOfLists, dueQueue, getSettings, saveSettings } from '../store.js';
-import { buildQuestions, REVIEW_KINDS, QUIZ_KINDS } from '../quizEngine.js';
+import { getLists, dueCounts, termsOfLists, dueQueue, getSettings, saveSettings, smartDueQueue } from '../store.js';
+import { buildQuestions, REVIEW_KINDS, QUIZ_KINDS, termsWithoutMeaning } from '../quizEngine.js';
 import { runSession } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
 import { startReview, sourceTerms } from './review.js';
@@ -72,7 +72,13 @@ export async function render(host, { params }) {
   };
   // حجم الجلسة = مستحق + جديد لحد ٣٠، عشان رقم «مستحقة النهاردة» والزر والجلسة يقولوا نفس الحاجة
   // (قبل كده كان بياخد المستحق بس لما يكون فيه مستحق).
-  const startN = Math.min(30, dc.due + dc.fresh) || Math.min(10, Math.max(1, avail));
+  // عدد الأسئلة الحقيقي: بنشيل الكلمات اللي ملهاش تعريف محفوظ على الجهاز قبل ما نعدّ،
+  // عشان رقم الزر يساوي عدد أسئلة الجلسة فعلًا (قبل كده الزر كان بيوعد بـ٣٠ والجلسة تطلع ٢٧).
+  const poolQ = await smartDueQueue(null, 0, { model: false }).catch(() => ({ queue: [] }));
+  const pool0 = poolQ.queue || [];
+  const noDef0 = await termsWithoutMeaning(pool0).catch(() => []);
+  const usableN = Math.max(0, pool0.length - noDef0.length);
+  const startN = usableN || Math.min(10, Math.max(1, avail));
   // عدد الأسئلة في «ظبّط الجلسة» بيحكم الزر الأساسي كمان بعد ما المستخدم يغيّره (قبل كده الزر كان بيتجاهله).
   let countTouched = false;
   const startLabel = (n) => [icon('play'), tr('pr.start_btn', { n })];
