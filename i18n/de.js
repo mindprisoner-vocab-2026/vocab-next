@@ -1495,6 +1495,7 @@ export default {
   "pr.minutes": "{n} Min.",
   "pr.due_line": "{due} fällig · {fresh} neu · {learning} noch am Lernen",
   "pr.start_btn": "Üben starten · {n} Wörter",
+  "pr.start_btn_of": "Üben starten · {n} von {m}",
   "pq.1": "Rechtschreibfehler",
   "pq.2": "Grammatikfehler",
   "pq.3": "Zeichensetzungsfehler",
