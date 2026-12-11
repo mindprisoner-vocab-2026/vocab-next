@@ -19,7 +19,7 @@ export async function sourceTerms(source, listIds) {
   if (source === 'learned') return states.filter((s) => inLists.has(s.term) && s.status === 'learned').map((s) => s.term);
   return termsOfLists(listIds);
 }
-export async function startReview(host, { count, minutes, source, listIds, onExit, kinds, model = true }) {
+export async function startReview(host, { count, minutes, source, listIds, onExit, kinds, model = true, kind = 'review' }) {
   clear(host); host.append(spinner(tr('rv.1')));
   let pool;
   if (source === 'due') { const q = await smartDueQueue(listIds, count > 0 ? count : 0, { model }); pool = q.queue; } else pool = await sourceTerms(source, listIds);
@@ -31,7 +31,7 @@ export async function startReview(host, { count, minutes, source, listIds, onExi
   clear(host);
   if (!qs.length) { host.append(notice(tr('rv.5'), 'warn')); return; }
   const sub = h('div', {}); host.append(h('p', { class: 'muted' }, minutes ? tr('rv.count_limit', { n: qs.length, m: num(minutes) }) : tr('rv.count_only', { n: qs.length })), sub);
-  runSession(sub, qs, { kind: 'review', title: tr('rv.6'), timeLimitSec: minutes ? minutes * 60 : 0, listIds: source === 'custom' ? [] : listIds, onExit: onExit || (() => { location.hash = '#/progress'; }) });
+  runSession(sub, qs, { kind, title: tr('rv.6'), timeLimitSec: minutes ? minutes * 60 : 0, listIds: source === 'custom' ? [] : listIds, onExit: onExit || (() => { location.hash = '#/progress'; }) });
 }
 
 export async function render(host, { params }) {
