@@ -32,7 +32,7 @@ let running = false;
 
 // بنكتب المعنى في الإدخال الموجود نفسه. entryFromTranslation بترجّع الكاش لو الكلمة لها إدخال
 // (ولو الإدخال ده فاضي من المعاني)، فكان الجلب بينجح والكلمة تفضل من غير معنى.
-async function saveArabic(term, ar, en) {
+export async function saveMeaning(term, ar, en) {
   const cur = await getWord(term).catch(() => null);
   const entry = cur
     ? { ...cur, meanings: (cur.meanings || []).map((m) => ({ ...m })) }
@@ -62,7 +62,7 @@ export async function fillMeanings(terms, { cap = CAP } = {}) {
         const lang = await langOf(t).catch(() => 'en');
         if (lang === 'de' || lang === 'fr') {
           const r = lang === 'de' ? await deLookup(t).catch(() => null) : await frLookup(t).catch(() => null);
-          if (r && (r.ar || r.en)) { await saveArabic(t, r.ar || '', r.en || ''); done += 1; }
+          if (r && (r.ar || r.en)) { await saveMeaning(t, r.ar || '', r.en || ''); done += 1; }
         } else {
           const res = await lookupWord(t).catch(() => null);
           if (res && hasMeaning(res.entry)) done += 1;
