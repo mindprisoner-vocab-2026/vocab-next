@@ -92,5 +92,7 @@ export function mountEyeButton() {
   const bar = document.querySelector('.topbar'); if (!bar || document.getElementById('eye-btn')) return;
   const btn = h('button', { id: 'eye-btn', type: 'button', class: 'icon-btn', 'aria-label': t('eye.btn'), 'aria-haspopup': 'dialog', onclick: () => openEyeComfort() }, icon('sun'));
   const th = document.getElementById('theme-btn'); if (th) th.after(btn); else bar.prepend(btn);
+  // الزرار بيتبني وقت الإقلاع: لو مفتاحه لسه ما وصلش بنعيد تسميته لما قاموس الترجمة الكامل يوصل.
+  document.addEventListener('i18n:full', () => { try { btn.setAttribute('aria-label', t('eye.btn')); } catch { /* ignore */ } });
 }
 export const eyeButton = (cls = 'btn') => h('button', { type: 'button', class: cls, onclick: () => openEyeComfort() }, [icon('sun'), t('eye.btn')]);
