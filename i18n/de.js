@@ -378,6 +378,7 @@ export default {
   "wc.meaning": "Bedeutung",
   "wc.from_your_sentence": "Aus deinem Satz",
   "wc.other_meaning": "Andere Bedeutung",
+  "wc.no_def": "Für dieses Wort ist keine Definition verfügbar.",
   "wc.no_ar_reliable": "Keine verlässliche arabische Übersetzung für diese Bedeutung.",
   "wc.no_ar_yet": "Die arabische Bedeutung ist noch nicht verfügbar.",
   "wc.word_lang": "Wortsprache",
