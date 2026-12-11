@@ -1447,7 +1447,7 @@ export default {
   'cm.rank_score': "{n}/5",
   'cm.ev_challenge': "a fait {score}/{total} au défi des mots ({sec} s)",
   'cm.ev_challenge_vs': "A relevé ton défi : {s} contre {v} pour {who}.",
-  'cm.ev_list': "a partagé la liste « {name} » ({n} mots)",
+  'cm.ev_list': {"one": "a partagé la liste « {name} » (1 mot)", "other": "a partagé la liste « {name} » ({n} mots)"},
   'cm.sec_requests': "Demandes d’abonnement ({n})",
   'cm.sec_pending_out': "En attente d’eux ({n})",
   'cm.sec_blocked': "Bloqués ({n})",
