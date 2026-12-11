@@ -11,6 +11,16 @@ const trBlocked = (force) => !force && trForce === 0 && isBlocked('translate');
 // نفس البوابة بس بتتأكد إن حالة وضع التوفير متحمّلة قبل ما تقرر: قبل كده كانت أول لحظة في الصفحة
 // (الإعدادات لسه ما وصلتش) بتعدّي كأن وضع التوفير مقفول، فالترجمة بتتصرف من غير طلب.
 const blockedNow = async (force) => { if (force || trForce > 0) return false; await ensureSaver(); return isBlocked('translate'); };
+// سبب منع الترجمة دلوقتي، للشاشة اللي لازم تفرّق بين الحالات بدل رسالة واحدة لكل فشل:
+// 'saver' = وضع التوفير قافل الترجمة (إعادة المحاولة لوحدها مش هتنفع)، 'offline' = مفيش نت،
+// 'busy' = المزوّد مشغول/واقف مؤقتًا (استنى)، 'ok' = البوابة مفتوحة.
+export async function translateGate() {
+  await ensureSaver();
+  if (isBlocked('translate')) return 'saver';
+  if (!isOnline()) return 'offline';
+  if (serviceBusyMs() > 0 || mmPaused()) return 'busy';
+  return 'ok';
+}
 
 const providers = {
   // Free, no key, rate limited (~5000 chars/day anonymous). Replace via your proxy for production volume.
