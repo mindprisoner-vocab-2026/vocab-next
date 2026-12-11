@@ -30,11 +30,26 @@ export function mountThemePicker(applyTheme) {
   const body = h('div', { class: 'ap-body' });
   const tabs = h('div', { class: 'ap-tabs', role: 'tablist', 'aria-label': tr('ap.tabs_aria') });
   const title = h('h2', { class: 'ap-title' }, [icon('palette'), tr('ap.title')]);
+  const resetBtn = h('button', { type: 'button', class: 'btn small', onclick: () => resetAll(), title: tr('ap.reset_aria') }, tr('ap.reset'));
+  const closeBtn = h('button', { type: 'button', class: 'icon-btn', 'aria-label': tr('ap.close_aria'), onclick: () => close() }, icon('x'));
   const panel = h('div', { class: 'ap-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('ap.title') },
-    h('div', { class: 'ap-head' }, title, h('div', { class: 'row gap' },
-      h('button', { type: 'button', class: 'btn small', onclick: () => resetAll(), title: tr('ap.reset_aria') }, tr('ap.reset')),
-      h('button', { type: 'button', class: 'icon-btn', 'aria-label': tr('ap.close_aria'), onclick: () => close() }, icon('x')))),
+    h('div', { class: 'ap-head' }, title, h('div', { class: 'row gap' }, resetBtn, closeBtn)),
     tabs, body);
+  // الشيت بيتبني مرة واحدة وقت الإقلاع، ساعات قبل ما قاموس الترجمة الكامل يوصل. أي مفتاح ناقص
+  // بيبان خام (زي ap.title) ومش بيتصلّح لوحده زي الصفحات — فبنعيد تسمية العنوان والزرار والـaria-labels
+  // أول ما القاموس الكامل يوصل، وبنعيد رسم التابات/المحتوى لو الشيت مفتوح.
+  const relabel = () => {
+    try {
+      btn.setAttribute('aria-label', tr('ap.btn_aria'));
+      tabs.setAttribute('aria-label', tr('ap.tabs_aria'));
+      panel.setAttribute('aria-label', tr('ap.title'));
+      title.replaceChildren(icon('palette'), document.createTextNode(tr('ap.title')));
+      resetBtn.textContent = tr('ap.reset'); resetBtn.title = tr('ap.reset_aria');
+      closeBtn.setAttribute('aria-label', tr('ap.close_aria'));
+      if (!overlay.hidden) draw();
+    } catch { /* ignore */ }
+  };
+  document.addEventListener('i18n:full', relabel);
   const overlay = h('div', { class: 'ap-overlay', hidden: true, onclick: (e) => { if (e.target === overlay) close(); } }, panel);
 
   let tab = 'presets';
