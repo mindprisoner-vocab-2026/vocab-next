@@ -8,6 +8,10 @@ export const LANGS = [
 const KEY = 'kalima-ui-lang';
 let lang = 'ar'; let dict = {}; let base = {}; let plural = new Intl.PluralRules('ar');
 let loaded = false; let pending = null; const readyFns = [];
+// مفتاح اتطلب ومكانش موجود = الصفحة دي محتاجة القاموس الكامل، فبعد ما يوصل بنعيد رسمها.
+let missedKeys = false;
+export const hadMissedKeys = () => missedKeys;
+export function clearMissedKeys() { missedKeys = false; }
 // القاموس وصل فعلاً؟ أي ترجمة بتستنى دي بدل ما تكتب المفتاح الخام في الشاشة.
 export const i18nLoaded = () => loaded;
 // اللي عايز يعرف إن القاموس وصل (ويرسم تاني لو راسم قبل كده).
@@ -67,7 +71,7 @@ const fmtParams = (s, p) => s.replace(/\{(\w+)\}/g, (m, k) => (p && p[k] !== und
 // t('key', { n: 3 }) — لو القيمة كائن فيه one/other.. بنختار حسب p.n
 export function t(key, p) {
   let v = dict[key]; if (v === undefined) v = base[key];
-  if (v === undefined) { if (typeof console !== 'undefined') console.warn('i18n missing', key); return key; }
+  if (v === undefined) { missedKeys = true; if (!fullLoaded) loadFull(); if (typeof console !== 'undefined') console.warn('i18n missing', key); return key; }
   // n: a real number gets formatted here; a string the caller already formatted (e.g. "٥") is used as is. Plural form comes from the numeric value of either.
   let q = p;
   if (p && p.n !== undefined) {
