@@ -206,6 +206,8 @@ export const updateSession = (id, v) => rest('PATCH', `sessions?id=eq.${id}`, { 
 export const deleteSession = (id) => rest('DELETE', `sessions?id=eq.${id}`);
 export const chatHistory = (otherId, afterId = 0) => { const me = load().user_id; return rest('GET', `messages?select=id,sender,recipient,body,media_path,media_kind,created_at&or=(and(sender.eq.${me},recipient.eq.${otherId}),and(sender.eq.${otherId},recipient.eq.${me}))&id=gt.${afterId}&order=id.asc&limit=200`); };
 export const sendChat = (otherId, body) => rest('POST', 'messages', { sender: load().user_id, recipient: otherId, body: String(body).slice(0, 1000) }, 'return=minimal');
+// آخر الرسايل اللي بيني وبين أي حد، الأحدث الأول — عشان ليستة المحادثات تعرض آخر رسالة ووقتها.
+export const recentMessages = (limit = 300) => { const me = load().user_id; return rest('GET', `messages?select=id,sender,recipient,body,media_path,media_kind,created_at&or=(sender.eq.${me},recipient.eq.${me})&order=id.desc&limit=${limit}`); };
 export const markRead = (otherId) => rpc('mark_read', { p_from: otherId });
 export const unreadCounts = async () => { const r = await rpc('unread_counts'); const m = {}; for (const x of r || []) m[x.sender] = Number(x.n); return m; };
 
