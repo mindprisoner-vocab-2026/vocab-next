@@ -81,7 +81,10 @@ export async function render(host, { params }) {
   const startN = usableN || Math.min(10, Math.max(1, avail));
   // عدد الأسئلة في «ظبّط الجلسة» بيحكم الزر الأساسي كمان بعد ما المستخدم يغيّره (قبل كده الزر كان بيتجاهله).
   let countTouched = false;
-  const startLabel = (n) => [icon('play'), tr('pr.start_btn', { n })];
+  // لو عدد أسئلة الجلسة أقل من عدد الكلمات (كلمات من غير تعريف محفوظ)، الزر بيقول النسبة
+  // «١٠ من ١٣» بدل ما يوعد برقم الجلسة غلط. ولما الرقمين يتساووا بيرجع «١٣ كلمة».
+  const poolTotal = pool0.length;
+  const startLabel = (n) => { const shown = Math.min(n, poolTotal || n); return [icon('play'), poolTotal > shown ? tr('pr.start_btn_of', { n: shown, m: poolTotal }) : tr('pr.start_btn', { n: shown })]; };
   const heroBtn = h('button', { class: 'btn primary wide big', onclick: () => go({ source: defSource, count: countTouched ? +countSel.value : startN }) }, startLabel(startN));
   countSel.addEventListener('change', () => { countTouched = true; heroBtn.replaceChildren(...startLabel(+countSel.value)); });
   const waiting = dc.due + dc.fresh;
