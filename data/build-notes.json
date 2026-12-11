@@ -1,13 +1,7 @@
 {
- "v": "next-12091285",
+ "v": "next-12091295",
  "items": {
-  "ar": [
-   "شاشة «شرح» في قارئ النص بقت تفرّق بين الأسباب: وضع التوفير قافل الترجمة (مع «ترجم على أي حال» و«إعدادات التوفير») / مفيش نت / الخدمة مشغولة / فشل حقيقي — ومفيش «جرّب تاني» في الحالة اللي إعادة المحاولة فيها مستحيلة.",
-   "ترجمة الجملة بقت في نفس صف الكلمة، وبترجع مع زرار «ترجم على أي حال» في وضع التوفير."
-  ],
-  "en": [
-   "The reader's explain screen now separates the causes: data saver blocking translation (with translate anyway + settings), offline, service busy, and real failure; no retry where retrying cannot work.",
-   "The sentence translation sits in the same row as the word and comes back with translate anyway in saver mode."
-  ]
+  "ar": [],
+  "en": []
  }
 }
