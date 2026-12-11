@@ -1,7 +1,6 @@
 /* قسم القواعد (Grammatik) في عالم الألماني. ملف مستقل عشان ما نلمسش css/styles.css. */
-.gr-chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-.gr-chips::-webkit-scrollbar { display: none; }
-.gr-chip { flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line, #dde1ea); background: var(--card, #fff); color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.gr-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 10px; }
+.gr-chip { flex: 1 1 auto; padding: 8px 10px; border-radius: 999px; border: 1px solid var(--line, #dde1ea); background: var(--card, #fff); color: inherit; font: inherit; font-size: 13px; line-height: 1.2; text-align: center; white-space: nowrap; cursor: pointer; }
 .gr-chip.on { background: var(--accent, #3b5bdb); border-color: transparent; color: #fff; font-weight: 600; }
 .gr-card { margin-bottom: 14px; }
 .gr-card h2 { font-size: 17px; margin: 0 0 6px; }
