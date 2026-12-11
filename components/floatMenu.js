@@ -236,11 +236,18 @@ export async function mountFloatMenu() {
     setTimeout(() => { o.remove(); s.remove(); }, 240);
   }
   const onKey = (e) => { if (e.key === 'Escape') closeSheet(); };
-  function openSheet() {
+  // أقسام الحروف والقواعد محتواها ألماني: بتظهر في عالم الألماني بس.
+  const GERMAN_ONLY = new Set(['fm.letters', 'fm.phonetics', 'fm.verbs', 'fm.pronouns', 'fm.grammar']);
+  let opening = false;
+  async function openSheet() {
+    if (ov || opening) return;
+    opening = true;
+    try { const st = await getSettings(); world = worldSettings(st).world; } catch { /* زي ما هو */ }
+    opening = false;
     if (ov) return;
     ov = h('div', { class: 'kf-ov', onclick: () => closeSheet() });
     const grab = h('div', { class: 'kf-grab', role: 'presentation' });
-    const items = SECTIONS.map(([k, route, ic]) => h('button', {
+    const items = SECTIONS.filter(([k]) => world === 'de' || !GERMAN_ONLY.has(k)).map(([k, route, ic]) => h('button', {
       class: 'kf-item', type: 'button', onclick: () => { closeSheet(); location.hash = route; },
     }, icon(ic), h('span', {}, tr(k))));
     sheet = h('div', { class: 'kf-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('fm.title') },
