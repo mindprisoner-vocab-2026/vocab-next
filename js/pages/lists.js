@@ -220,7 +220,8 @@ export async function renderDetail(host, { arg }) {
         selecting ? h('input', { type: 'checkbox', class: 'sel-box', checked: sel.has(t), 'aria-label': tr('lists.select_aria', { w: t }), onchange: (e) => { if (e.target.checked) sel.add(t); else sel.delete(t); updateBulk(); } }) : null,
         h('div', { class: 'wed-main' },
           h('div', { class: 'wed-title' },
-            h('a', { class: 'word-link', href: '#/word/' + encodeURIComponent(t) }, t),
+            // dir=auto: الكارت ممكن يكون جملة إنجليزي (من المصحّح) — من غيرها النقطة بتقفز لأول السطر في واجهة عربي.
+            h('a', { class: 'word-link', dir: 'auto', style: 'text-align:start', href: '#/word/' + encodeURIComponent(t) }, t),
             w?.meanings?.[0]?.short_ar ? h('span', { class: 'wed-ar' }, ar(w.meanings[0].short_ar)) : null,
             h('button', { type: 'button', class: 'pill pill-btn ' + (isLearned ? 'learned' : 'learning'), 'aria-pressed': String(isLearned), 'aria-label': tr('lists.tap_status_aria', { w: t }), title: tr('lists.tap_status_title'), onclick: async (e) => { e.preventDefault(); e.stopPropagation(); const b = e.currentTarget; const next = isLearned ? 'learning' : 'learned'; b.disabled = true; try { await setStatus(t, next); } catch { b.disabled = false; return; } const now = next === 'learned'; b.className = 'pill pill-btn ' + (now ? 'learned' : 'learning'); b.setAttribute('aria-pressed', String(now)); b.textContent = now ? tr('counter.learned') : tr('counter.learning'); b.disabled = false; await draw({ headOnly: true }); } }, isLearned ? tr('counter.learned') : tr('counter.learning'))),
           needsMeaning(w) ? h('p', { class: 'muted small wed-def' }, [icon('warn'), ' ', tr('lists.needs_meaning')]) : (shownDef(w?.meanings?.[0]) ? h('p', { class: 'muted small wed-def' }, clip(shownDef(w.meanings[0]), 90)) : null),
