@@ -70,7 +70,9 @@ export async function render(host, { params }) {
     // المراجعة فـ«تمارين خلصتها» كان بيفضل صفر. جلسات المستحق/اليوم/المؤقّت (من الإشعار أو الأوضاع) بتفضل «مراجعة».
     startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: source === 'lists' ? chosen : (over.listIds || null), model: smartChk.checked, kind: 'quiz' });
   };
-  const startN = dc.due ? Math.min(dc.due, 30) : Math.min(10, Math.max(1, avail));
+  // حجم الجلسة = مستحق + جديد لحد ٣٠، عشان رقم «مستحقة النهاردة» والزر والجلسة يقولوا نفس الحاجة
+  // (قبل كده كان بياخد المستحق بس لما يكون فيه مستحق).
+  const startN = Math.min(30, dc.due + dc.fresh) || Math.min(10, Math.max(1, avail));
   // عدد الأسئلة في «ظبّط الجلسة» بيحكم الزر الأساسي كمان بعد ما المستخدم يغيّره (قبل كده الزر كان بيتجاهله).
   let countTouched = false;
   const startLabel = (n) => [icon('play'), tr('pr.start_btn', { n })];
