@@ -3,7 +3,7 @@ import { TX_STYLES } from '../components/themes.js';
 import { refreshSaver } from '../services/dataSaver.js';
 import { applyEye, eyeTint } from '../components/eyeComfort.js';
 import { icon } from '../components/icons.js';
-import { initI18n, t, getLang, i18nLoaded, onI18nReady } from './i18n.js';
+import { initI18n, t, getLang, i18nLoaded, onI18nReady, hadMissedKeys, clearMissedKeys } from './i18n.js';
 document.querySelectorAll('i[data-i]').forEach((el) => el.replaceWith(icon(el.dataset.i)));
 import { h, clear, spinner, notice } from './dom.js';
 import { getSettings, saveSettings, termsOfLists, bus, worldSettings } from './store.js';
@@ -263,7 +263,12 @@ async function boot() {
   onI18nReady(relabelAll);
   // الحزمة الكاملة للترجمة بتوصل بعد أول رسم: بنعيد ترجمة النصوص الثابتة بس (من غير إعادة رسم الصفحة
   // عشان ما نضيّعش اللي المستخدم بيكتبه).
-  document.addEventListener('i18n:full', () => { try { translateStatics(); } catch { /* ignore */ } });
+  // لما القاموس الكامل يوصل: لو الصفحة الحالية كانت طلبت مفاتيح مش موجودة (زي صفحة الإعدادات بعد تغيير
+  // اللغة) بنعيد رسمها بالكامل؛ ولو كل مفاتيحها كانت موجودة (الرئيسية) بنترجم النصوص الثابتة بس
+  // عشان ما نضيّعش اللي المستخدم بيكتبه.
+  document.addEventListener('i18n:full', () => {
+    try { if (hadMissedKeys()) { clearMissedKeys(); relabelAll(); } else translateStatics(); } catch { /* ignore */ }
+  });
   await withTimeout(i18nP, 6000);
   if (i18nLoaded()) translateStatics();
   installErrorSurface();
