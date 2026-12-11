@@ -1,7 +1,13 @@
 {
- "v": "next-12091245",
+ "v": "next-12091255",
  "items": {
-  "ar": [],
-  "en": []
+  "ar": [
+   "الشات بقى فيه وقت على كل رسالة (١٤:٣٠ / أمس / التاريخ)، وليستة المحادثات بتعرض آخر رسالة ووقتها وعدّاد الرسايل اللي متقريتش.",
+   "كروت القوايم على الحائط بقت بأرقام عربية وجمع صح: «٣ كلمات»، «كلمتين»، «كلمة واحدة»."
+  ],
+  "en": [
+   "Chat now shows a time on every message (14:30 / Yesterday / date), and the conversation list shows the last message, its time and an unread counter.",
+   "Published list cards on the wall now use Arabic digits and correct plurals."
+  ]
  }
 }
