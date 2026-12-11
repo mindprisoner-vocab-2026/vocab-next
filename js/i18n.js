@@ -23,6 +23,19 @@ function detect() {
   return 'ar'; // التطبيق عربي أولا. اللغة الافتراضية مش بتتخمّن من المتصفح.
 }
 async function load(id) { return (await import(`../i18n/${id}.js`)).default; }
+// الحزمة الأساسية: مفاتيح الهيدر والقايمة السفلية والرئيسية بس، عشان أول رسم ما يستناش القاموس كله (١٤٠ كيلو خام).
+async function loadCore(id) { try { return (await import(`../i18n/core-${id}.js`)).default; } catch { return null; } }
+let fullLoaded = false;
+// الباقي بيوصل في الخلفية وبيترجم نفسه لما يوصل (حدث i18n:full)، فالصفحات التانية بتلاقي مفاتيحها.
+async function loadFull() {
+  if (fullLoaded) return; fullLoaded = true;
+  try {
+    const fullAr = await load('ar'); Object.assign(base, fullAr);
+    if (lang === 'ar') Object.assign(dict, fullAr);
+    else Object.assign(dict, await load(lang));
+    try { document.dispatchEvent(new CustomEvent('i18n:full')); } catch { /* ignore */ }
+  } catch { /* الحزمة الأساسية كفاية لحد ما النت يرجع */ }
+}
 function apply() {
   const el = document.documentElement; el.lang = lang; el.dir = info().dir;
   try { document.title = t('app.name'); } catch { /* ignore */ }
@@ -31,13 +44,18 @@ export async function initI18n() {
   if (loaded) return;
   if (pending) { await pending; return; }
   pending = (async () => {
-    lang = detect(); base = await load('ar'); dict = lang === 'ar' ? base : await load(lang);
+    lang = detect();
+    const coreAr = await loadCore('ar');
+    base = coreAr || await load('ar');
+    if (lang === 'ar') dict = base;
+    else { const c = await loadCore(lang); dict = c || await load(lang); }
     plural = new Intl.PluralRules(info().locale); apply(); loaded = true;
   })();
   try { await pending; } catch (e) { pending = null; throw e; } // فشل تحميل: نسيب الباب مفتوح لمحاولة تانية
   pending = null;
   for (const fn of readyFns.splice(0)) { try { fn(); } catch { /* ignore */ } }
   try { document.dispatchEvent(new CustomEvent('i18n:ready')); } catch { /* ignore */ }
+  loadFull(); // الباقي بعد أول رسم، من غير ما يعطّل حاجة
 }
 export async function setLang(id) {
   if (!LANGS.some((l) => l.id === id)) return;
