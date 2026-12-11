@@ -1732,7 +1732,7 @@ export default {
   "ls.pick": "اختار القايمة",
   "ls.start": "ابدأ السماع",
   "ls.loading": "بجهّز…",
-  "ls.pause": "وقّف مؤقت",
+  "ls.pause": "إيقاف",
   "ls.resume": "كمّل",
   "ls.next": "اللي بعده",
   "ls.prev": "اللي قبله",
