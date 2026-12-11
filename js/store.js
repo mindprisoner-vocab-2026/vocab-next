@@ -345,7 +345,7 @@ export async function smartDueQueue(listIds, count = 0, { model = true } = {}) {
   if (model && rows.length >= 3) boost = await modelBoost(rows.slice(0, 40).map((r) => r.t)).catch(() => null);
   // الكلمات الجديدة بتدخل الجلسة بعد المستحق: المصدر اسمه «مستحقة النهاردة وجديدة»، وقبل كده الجديدة كانت
   // بتتشال خالص فالجلسة تبقى فاضية أول ما المستحق يوصل صفر (زي dueQueue اللي بيجمع due.concat(fresh)).
-  const ordered = orderDue(rows, { nursing, boost }).concat(fresh);
+  const ordered = orderDue(rows, { nursing, boost }).concat(fresh.map((r) => r.t)); // orderDue بيرجّع أسماء كلمات
   const size = smartSessionSize(ordered.length);
   return { due: ordered, size, queue: ordered.slice(0, count > 0 ? count : (size || ordered.length)) };
 }
