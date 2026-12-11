@@ -1677,7 +1677,7 @@ export default {
   "qr.7": "Écris ta réponse",
   "qr.exit": "Quitter",
   "qr.exit_title": "Quitter la séance ?",
-  "qr.exit_msg": "Ta progression est enregistrée, tu peux reprendre plus tard.",
+  "qr.exit_msg": "Tes réponses sont enregistrées dans ta progression.",
   "qr.exit_yes": "Quitter",
   "qr.10": "image",
   "qr.12": "Lire l'audio",
