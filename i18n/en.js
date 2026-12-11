@@ -1307,7 +1307,7 @@ export default {
   'cm.rank_score': "{n}/5",
   'cm.ev_challenge': "scored {score}/{total} in the word challenge ({sec}s)",
   'cm.ev_challenge_vs': "Took your challenge: {s} vs {v} for {who}.",
-  'cm.ev_list': "shared the list “{name}” ({n} words)",
+  'cm.ev_list': {"one": "shared the list “{name}” (1 word)", "other": "shared the list “{name}” ({n} words)"},
   'cm.sec_requests': "Follow requests ({n})",
   'cm.sec_pending_out': "Waiting for them ({n})",
   'cm.sec_blocked': "Blocked ({n})",
