@@ -1022,6 +1022,7 @@ export default {
   "lists.no_word_shape": "No word looks like that",
   "lists.no_word_hint": "Nothing in this list contains “{f}”.",
   "lists.not_loaded": "Not downloaded yet. It downloads when you are online.",
+  "lists.needs_meaning": "Needs a meaning · open it while online",
   "lists.edit_word": "Edit the word",
   "lists.move_to_list": "Move to another list",
   "lists.remove_from_list": "Remove from the list",
