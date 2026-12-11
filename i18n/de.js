@@ -1373,7 +1373,7 @@ export default {
   'cm.rank_score': "{n}/5",
   'cm.ev_challenge': "hat {score}/{total} in der Wort-Challenge ({sec} s)",
   'cm.ev_challenge_vs': "Hat deine Herausforderung angenommen: {s} gegen {v} für {who}.",
-  'cm.ev_list': "hat die Liste „{name}“ geteilt ({n} Wörter)",
+  'cm.ev_list': {"one": "hat die Liste „{name}“ geteilt (1 Wort)", "other": "hat die Liste „{name}“ geteilt ({n} Wörter)"},
   'cm.sec_requests': "Folge-Anfragen ({n})",
   'cm.sec_pending_out': "Warten auf sie ({n})",
   'cm.sec_blocked': "Blockiert ({n})",
