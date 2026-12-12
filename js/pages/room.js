@@ -176,6 +176,8 @@ export async function render(host, { params }) {
   );
 
   let ctrl = null;
+  // حالة الأعضاء من السيرفر لازم تكون في نطاق الصفحة: بتتظبط في هاندلر الانضمام قبل ما enter() تشتغل.
+  let serverMembers = []; let myKey = ''; let hostKey = '';
   let hbHook = null; // enter() بتحط هنا مستهلك النبضة (تحديث الصلاحيات)
   let noMic = false;
   // الميكروفون لسه ما اتقررش (بنسأل المتصفح على الإذن): الشاشة ما تقولش «شغال» في اللحظة دي.
@@ -197,7 +199,6 @@ export async function render(host, { params }) {
     let myMuted = false;
     let myHand = false;
     // أعضاء الغرفة من السيرفر (وقت الانضمام الحقيقي + مين صاحب الروم)، مش من ساعة الجهاز.
-    let serverMembers = []; let myKey = ''; let hostKey = '';
     // ---------- الصلاحيات ----------
     // myRole فاضي = السيرفر لسه مافيهوش دوال الصلاحيات، فالشاشة ترجع للسلوك القديم بهدوء.
     let myRole = ''; let ownerId = '';
