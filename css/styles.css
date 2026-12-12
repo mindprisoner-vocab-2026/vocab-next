@@ -1395,7 +1395,7 @@ body::before,body::after{content:'';position:fixed;inset:-12vmax;pointer-events:
 .room-msg audio{max-width:100%;height:34px}
 
 /* ---------- شكل الغرفة الجديد: شبكة مشاركين + شريط تحت ثابت ---------- */
-.room-live{display:flex;flex-direction:column;gap:.6rem;padding-bottom:calc(323px + env(safe-area-inset-bottom))} /* حجز مساحة الشريط + المربع بس، مش أكتر */
+.room-live{display:flex;flex-direction:column;gap:.6rem;padding-bottom:calc(323px + var(--kb, 0px) + env(safe-area-inset-bottom))} /* حجز مساحة الشريط + المربع + الكيبورد، وإلا الشريط الثابت يطلع فوق آخر الرسايل */
 body.room-page{padding-bottom:0!important}
 body.room-page main{padding-bottom:0!important}
 .room-top{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;flex-wrap:wrap}
@@ -1509,7 +1509,11 @@ body.atom-lock .tabs { display: none; }
 body.room-nonav .tabs{display:none}
 body.room-nonav .room-bar{bottom:calc(10px + var(--kb,0px) + env(safe-area-inset-bottom))}
 body.room-nonav .room-compose{bottom:calc(80px + var(--kb,0px) + env(safe-area-inset-bottom))}
-body.room-nonav .room-live{padding-bottom:calc(247px + env(safe-area-inset-bottom))}
+body.room-nonav .room-live{padding-bottom:calc(247px + var(--kb, 0px) + env(safe-area-inset-bottom))}
+body.room-nonav .kf-btn{display:none} /* زرار المساعدة العايم كان بيغطي محتوى الروم */
+/* سطر نظام في شات الروم (قرار صلاحية/طرد): في النص وهادي، مش فقاعة رسالة. */
+.room-msg.sys{justify-content:center;text-align:center;opacity:.85;font-size:.85em;background:transparent;border:0;padding:.15rem .4rem}
+.room-msg.sys span{color:var(--muted,#6b7280)}
 .room-bar.compact .room-act:nth-child(2),.room-bar.compact .room-act:nth-child(3){display:none}
 .room-compose.has-more{padding-top:.1rem}
 .room-compose .room-more{align-self:flex-start;margin:0 0 .15rem}
