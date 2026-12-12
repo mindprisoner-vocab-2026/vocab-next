@@ -4,7 +4,7 @@
 const SB_URL = 'https://ihuspujnudlrtiafxbyd.supabase.co';
 const SB_KEY = 'sb_publishable_mwgesyWBawvxouUwUVCOqw_ksCQ4iHT';
 
-export const CAP = 12; // سقف الغرفة العامة: أكتر من كده الصوت بيبقى وحش
+export const CAP = 6; // نفس سقف السيرفر في room_join — رقم واحد مش رقمين // سقف الغرفة العامة: أكتر من كده الصوت بيبقى وحش
 
 const send = (ws, topic, event, payload, ref) => ws.send(JSON.stringify({ topic, event, payload, ref: String(ref) }));
 const topicOf = (key) => 'realtime:kalima-room-lobby' + (key ? '-' + String(key).replace(/[^a-z0-9]/gi, '').slice(0, 24) : '');
@@ -28,20 +28,38 @@ export function openLobby({ token, roomKey, room, onRooms, onStatus }) {
     } catch { /* اتقفل */ }
   };
 
-  try { ws = new WebSocket(SB_URL.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + SB_KEY + '&vsn=1.0.0'); } catch { status('fail'); return { rooms: () => [], update() {}, stop() {} }; }
+  // إعادة اتصال بمهلة متزايدة: لو قناة اللوبي وقعت، الإعلان بيختفي والشاشة كانت بتفضل
+  // تقول «الغرفة عامة» من غير ما تحاول ترجع. دلوقتي بتحاول تاني وبتبلّغ بحالة حقيقية.
+  let joinRef = null; let tries = 0; let retryTimer = null;
+  function scheduleRetry() {
+    if (closed || retryTimer) return;
+    tries++;
+    if (tries > 6) { status('dead'); return; }
+    status('reconnecting', tries);
+    const wait = Math.min(15000, 1000 * Math.pow(2, Math.min(tries - 1, 4)));
+    retryTimer = setTimeout(() => { retryTimer = null; connect(); }, wait);
+  }
+  function connect() {
+    if (closed) return;
+    try { ws = new WebSocket(SB_URL.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + SB_KEY + '&vsn=1.0.0'); } catch { scheduleRetry(); return; }
+    wire();
+  }
 
+  function wire() {
   ws.onopen = () => {
     // مفتاح الحضور: الغرفة نفسها (مش المستخدم) عشان القايمة تبقى قايمة غرف.
     const key = room ? 'room:' + room.slug : 'watch:' + Math.random().toString(36).slice(2, 8);
-    send(ws, topic, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key }, private: true }, access_token: token || '' }, ++ref);
+    joinRef = String(++ref);
+    send(ws, topic, 'phx_join', { config: { broadcast: { ack: false, self: false }, presence: { key }, private: true }, access_token: token || '' }, joinRef);
+    clearInterval(hb);
     hb = setInterval(() => { try { send(ws, 'phoenix', 'heartbeat', {}, ++ref); } catch { /* اتقفل */ } }, 25000);
   };
 
   ws.onmessage = (ev) => {
     let m = null;
     try { m = JSON.parse(ev.data); } catch { return; }
-    if (m.event === 'phx_reply' && m.ref === '1') {
-      if (m.payload && m.payload.status === 'ok') { status('ok'); track(); }
+    if (m.event === 'phx_reply' && joinRef !== null && m.ref === joinRef) {
+      if (m.payload && m.payload.status === 'ok') { tries = 0; status('ok'); track(); }
       else status('denied', (m.payload && m.payload.response && m.payload.response.reason) || '');
       return;
     }
@@ -56,8 +74,11 @@ export function openLobby({ token, roomKey, room, onRooms, onStatus }) {
     if (m.event === 'presence_state') { rooms.clear(); apply(m.payload, null); return; }
     if (m.event === 'presence_diff') { apply(m.payload && m.payload.joins, m.payload && m.payload.leaves); return; }
   };
-  ws.onerror = () => status('fail');
-  ws.onclose = () => { if (!closed) status('offline'); };
+  ws.onerror = () => { /* onclose هييجي بعدها */ };
+  ws.onclose = () => { if (!closed) { status('offline'); scheduleRetry(); } };
+  }
+
+  connect();
 
   return {
     rooms: () => [...rooms.values()],
@@ -65,6 +86,7 @@ export function openLobby({ token, roomKey, room, onRooms, onStatus }) {
     update(patch) { if (room) { Object.assign(room, patch || {}); track(); } },
     stop() {
       closed = true;
+      try { if (retryTimer) clearTimeout(retryTimer); } catch { /* ignore */ }
       try { send(ws, topic, 'presence', { type: 'presence', event: 'untrack', payload: {} }, ++ref); } catch { /* اتقفل */ }
       clearInterval(hb);
       try { ws.close(); } catch { /* اتقفل */ }
