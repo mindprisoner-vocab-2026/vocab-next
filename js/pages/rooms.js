@@ -1,12 +1,11 @@
 // الغرف العامة: القايمة من الداتابيز (room_public_list) و«افتح روم» بينشئ روم على السيرفر (room_create).
-// القايمة مفتوحة لأي زائر من غير حساب — الدالة نفسها مسموح بيها لـanon وبترجّع الغرف العلنية بس.
 // السقف والحدود كلها على السيرفر — الواجهة بتعرض بس.
 import { icon } from '../../components/icons.js';
 import { h, clear, notice } from '../dom.js';
 import * as C from '../../services/community.js';
 import { t, num, uiDir, uiLang } from '../i18n.js';
+import { CAP, openLobby } from '../../services/lobby.js';
 
-const CAP = 6;
 const msgOf = (e) => String((e && (e.message || e.msg)) || '');
 
 function createErr(e) {
@@ -21,23 +20,23 @@ function createErr(e) {
 export async function render(host) {
   const root = h('div', { dir: uiDir(), lang: uiLang() });
   host.append(root);
-  const signed = C.signedIn();
   root.append(h('div', { class: 'row between wrap' },
     h('h1', {}, [icon('users'), ' ' + t('rm.pub_title').trim()]),
-    h('a', { class: 'btn', href: signed ? '#/friends' : '#/' }, t('rm.back'))));
-  // الزائر من غير حساب بيشوف القايمة زي أي حد؛ اللي محتاج حساب هو الدخول أو فتح غرفة.
-  if (!signed) root.append(notice(t('rm.pub_guest')));
+    h('a', { class: 'btn', href: '#/friends' }, t('rm.back'))));
+  if (!C.signedIn()) {
+    // الغرف العامة محتاجة حساب، لكن لينك روم معيّن بيدخل بيه كضيف — الكلام بيقول الحقيقة دي.
+    root.append(notice(t('rm.pub_need_account')), h('a', { class: 'btn primary', href: '#/friends' }, t('rm.open_account')));
+    return;
+  }
 
   const line = h('p', { class: 'muted small', role: 'status' }, t('rm.pub_loading'));
   const listBox = h('div', { class: 'col gap' });
   const formBox = h('div');
-  const openBtn = signed
-    ? h('button', { class: 'btn primary', type: 'button', onclick: () => openForm() }, [icon('plus'), ' ' + t('rm.open_room')])
-    : h('a', { class: 'btn primary', href: '#/friends' }, [icon('plus'), ' ' + t('rm.open_room_guest')]);
+  const openBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => openForm() }, [icon('plus'), ' ' + t('rm.open_room')]);
   root.append(h('div', { class: 'row gap wrap' }, openBtn), formBox, line, listBox);
 
   let me = null;
-  if (signed) { try { me = await C.myProfile(); } catch { me = null; } }
+  try { me = await C.myProfile(); } catch { me = null; }
   const hostName = (me && (me.display_name || me.username)) || '';
 
   function openForm() {
@@ -71,36 +70,76 @@ export async function render(host) {
     const count = Number(r.count) || 0;
     const cap = Number(r.cap) || CAP;
     const full = count >= cap;
-    const join = h('a', { class: 'btn' + (full ? '' : ' primary'), href: full ? '#/rooms' : '#/room?r=' + encodeURIComponent(String(r.slug || '')) }, full ? t('rm.pub_full') : t('rm.pub_join'));
-    if (full) join.setAttribute('aria-disabled', 'true');
+    // الروم المليان زرار معطّل فعلًا، مش لينك بيعمل ريفريش للصفحة.
+    const join = full
+      ? h('button', { class: 'btn', type: 'button', disabled: true, 'aria-disabled': 'true' }, t('rm.pub_full'))
+      : h('a', { class: 'btn primary', href: '#/room?r=' + encodeURIComponent(String(r.slug || '')) }, t('rm.pub_join'));
     return h('div', { class: 'card' },
       h('div', { class: 'row between wrap' }, h('strong', {}, String(r.name || r.slug || '')), h('span', { class: 'badge' }, num(count) + ' / ' + num(cap))),
       join);
   };
 
   let busy = false;
+  let dbRooms = [];   // من room_public_list
+  let liveRooms = []; // من إعلان الغرف في اللوبي (presence)
+  // الدمج: الروم اللي صاحبه داس «خليها عامة» بيعلن نفسه في اللوبي، وده بيبان فورًا
+  // حتى لو سطر الداتابيز لسه is_public=false. مفيش تغيير في قاعدة البيانات خالص.
+  function draw() {
+    const merged = new Map();
+    for (const r of dbRooms) { if (r && r.slug) merged.set(String(r.slug), r); }
+    for (const r of liveRooms) {
+      if (!r || !r.slug) continue;
+      const prev = merged.get(String(r.slug)) || {};
+      merged.set(String(r.slug), {
+        slug: String(r.slug),
+        name: r.name || prev.name || '',
+        count: Number(r.count) || 1,
+        cap: Number(r.cap) || CAP,
+      });
+    }
+    const arr = [...merged.values()];
+    clear(listBox);
+    if (!arr.length) {
+      line.textContent = '';
+      listBox.append(h('div', { class: 'card' }, h('p', { class: 'muted', style: 'margin:0' }, t('rm.pub_empty'))));
+      return;
+    }
+    line.textContent = t('rm.pub_count', { n: num(arr.length) });
+    for (const r of arr) listBox.append(card(r));
+  }
+
   async function load() {
     if (busy) return;
     busy = true;
     try {
-      const rooms = await C.rpc('room_public_list', {}, true);
-      const arr = Array.isArray(rooms) ? rooms : [];
-      clear(listBox);
-      if (!arr.length) {
-        line.textContent = '';
-        listBox.append(h('div', { class: 'card' }, h('p', { class: 'muted', style: 'margin:0' }, t(signed ? 'rm.pub_empty' : 'rm.pub_empty_guest'))));
-      } else {
-        line.textContent = t('rm.pub_count', { n: num(arr.length) });
-        for (const r of arr) listBox.append(card(r));
-      }
+      const rooms = await C.rpc('room_public_list');
+      dbRooms = Array.isArray(rooms) ? rooms : [];
+      draw();
     } catch { line.textContent = t('rm.pub_offline'); }
     busy = false;
   }
+
+  // متابعة اللوبي: إعلانات الغرف العامة بتيجي من نفس القناة اللي الغرفة بتعلن فيها.
+  let lob = null;
+  try {
+    const lk = await C.rpc('room_token', { p_room: 'lobby' });
+    if (lk) {
+      lob = openLobby({
+        token: await C.accessToken(),
+        roomKey: lk,
+        room: null,
+        onRooms: (rs) => { liveRooms = Array.isArray(rs) ? rs : []; draw(); },
+      });
+    }
+  } catch { /* اللوبي مش أساسي: قايمة الداتابيز بتفضل شغالة */ }
 
   await load();
   const timer = setInterval(load, 15000);
   const onVis = () => { if (!document.hidden) load(); };
   document.addEventListener('visibilitychange', onVis);
-  const stop = () => { clearInterval(timer); document.removeEventListener('visibilitychange', onVis); };
+  const stop = () => {
+    clearInterval(timer); document.removeEventListener('visibilitychange', onVis);
+    try { if (lob) lob.stop(); } catch { /* اتقفل */ }
+  };
   window.addEventListener('hashchange', stop, { once: true });
 }
