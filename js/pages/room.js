@@ -6,16 +6,24 @@ import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
 import { stop as busStop } from '../../services/audioBus.js';
 import * as C from '../../services/community.js';
-import { joinVoiceRoom, checkRoom } from '../../services/rtc.js';
-import { openLobby, CAP as PUB_CAP } from '../../services/lobby.js';
+import { joinVoiceRoom, checkRoom, hasWebRTC } from '../../services/rtc.js';
+import { openLobby, CAP as CAP_ROOM } from '../../services/lobby.js';
 import { toast } from '../../components/toast.js';
 import { t, uiDir, uiLang } from '../i18n.js';
 import { attachWordTools } from '../../components/wordTap.js';
 import { askFree } from '../../services/askAI.js';
 
 const AUDIO = new Map(); // userId -> audio element
+// لو المستخدم خرج من شاشة الروم بالرجوع في المتصفح، الكلاس لازم يتشال وإلا شريط التنقل يفضل مخفي.
+if (typeof window !== 'undefined' && !window.__kRoomNonav) {
+  window.__kRoomNonav = true;
+  window.addEventListener('hashchange', () => { try { document.body.classList.remove('room-nonav'); } catch { /* ignore */ } });
+}
 // سقف الرسالة الصوتية: ١٥٠ كيلو بايت (base64 بيبقى ~٢٠٠ كيلو، وحد قناة البث ٢٥٦ كيلو).
 const VN_MAX_BYTES = 150000;
+// الصلاحيات (شاشة/طابور إيد/طرد/سطور نظام) مش منشورة في النسخة دي: كل حاجة فيها متقفلة
+// على المفتاح ده. بيتحوّل لـtrue بعد ما المستخدم يوافق على تنفيذ sql/2026-12-11-room-perms.sql.
+const PERMS_UI = false;
 
 
 const WARNINGS = () => ['rm.w1', 'rm.w2', 'rm.w3', 'rm.w4', 'rm.w5'].map((k) => t(k));
@@ -23,17 +31,28 @@ const WARNINGS = () => ['rm.w1', 'rm.w2', 'rm.w3', 'rm.w4', 'rm.w5'].map((k) => 
 let hbTimer = null;
 let curSlug = '';
 let curPublic = null;
+let curName = ''; // اسم الروم من السيرفر (room_join بيرجّعه)، و«غرفة صوت» بديل لو مش موجود
 function stopHb() { if (hbTimer) { clearInterval(hbTimer); hbTimer = null; } }
 function serverLeave() { const s = curSlug; curSlug = ''; curPublic = null; stopHb(); try { document.body.classList.remove('room-page'); } catch { /* مش مشكلة */ } if (s) { C.rpc('room_leave', { p_slug: s }).catch(() => { /* الروم ممكن يكون اتقفل */ }); } }
-function startHb(onClosed) {
+// كود الروم الشخصية: ٥ حروف من نفس أبجدية community.js (من غير i/l/o/0/1).
+const isPersonalCode = (c) => /^[abcdefghjkmnpqrstuvwxyz23456789]{5}$/.test(String(c || '').trim().toLowerCase());
+
+function startHb(onClosed, onTick, onBanned) {
   stopHb();
   hbTimer = setInterval(async () => {
     if (!curSlug) return;
     try {
       const r = await C.rpc('room_heartbeat', { p_slug: curSlug });
       const closed = !r || r.status === 'closed' || r.closed === true || r.open === false;
-      if (closed) { stopHb(); if (onClosed) onClosed(); }
-    } catch { /* نبضة فاشلة مش معناها إن الروم قفل */ }
+      if (closed) { stopHb(); if (onClosed) onClosed(); return; }
+      if (onTick) { try { onTick(r); } catch { /* عرض بس */ } }
+    } catch (e) {
+      // نبضة فاشلة عادية (شبكة) مش معناها إن الروم قفل. لكن «مطرود» أو «الروم اتقفل»
+      // معناها إن العضو لازم يطلع فعلاً بدل ما يفضل شايف شاشة ميتة.
+      const m = String((e && (e.message || e.msg)) || '');
+      if (m.includes('banned')) { stopHb(); if (onBanned) onBanned(); return; }
+      if (m.includes('room_closed') || m.includes('room_not_found')) { stopHb(); if (onClosed) onClosed(); }
+    }
   }, 20000);
 }
 function joinErr(e) {
@@ -63,7 +82,10 @@ export function iceFailNotice(reason, onRetry) {
 export async function render(host, { params }) {
   const root = h('div', { class: 'room', dir: uiDir(), lang: uiLang() }); host.append(root);
   cleanUp();
-  const room = String((params && params.r) || '').trim();
+  // روم محفوظ من محاولة سابقة (الضيف اللي احتاج يعمل حساب): بنرجّعه له بدل ما يضيع.
+  let savedRoom = '';
+  try { savedRoom = String(sessionStorage.getItem('kRoom') || ''); } catch { /* مش مشكلة */ }
+  const room = String((params && params.r) || '').trim() || savedRoom;
   if (!C.signedIn()) {
     // اللي بيفتح لينك روم من غير حساب: بندخله ضيف بحساب مجهول على طول، من غير ما يعدي على تسجيل.
     root.append(spinner(t('rm.guest_join')));
@@ -72,11 +94,24 @@ export async function render(host, { params }) {
       // مش متاح: بنحفظ الروم ونرجّعه له بعد ما يعمل حساب.
       if (room) { try { sessionStorage.setItem('kRoom', room); } catch { /* مش مشكلة */ } }
       clear(root);
-      root.append(notice(t('rm.need_account')), h('a', { class: 'btn primary', href: '#/friends' }, t('rm.open_account'))); return;
+      root.append(notice(t('rm.need_account')), h('a', { class: 'btn primary', href: '#/friends' }, t('rm.open_account')));
+      // لو عمل الحساب ورجع للتاب ده، بندخله الروم على طول بدل ما يفضل واقف على شاشة «محتاج حساب».
+      const retryEnter = () => { if (C.signedIn()) { document.removeEventListener('visibilitychange', retryEnter); window.removeEventListener('focus', retryEnter); render(host, { params }); } };
+      document.addEventListener('visibilitychange', retryEnter); window.addEventListener('focus', retryEnter);
+      return;
     }
     clear(root);
   }
   if (!room) { root.append(notice(t('rm.no_code'))); return; }
+  // متصفح من غير WebRTC: نقول الحقيقة قبل ما ندخله، بدل ما «افحص الاتصال» يلوم الشبكة.
+  if (!hasWebRTC()) {
+    clear(root);
+    root.append(
+      h('div', { class: 'row between wrap' }, h('h1', {}, [icon('users'), ' ' + t('rm.title').trim()]),
+        h('a', { class: 'btn', href: '#/friends' }, t('rm.back'))),
+      notice(t('rm.no_webrtc'), 'error'));
+    return;
+  }
   root.append(spinner(t('rm.preparing')));
   let me;
   try { me = await C.myProfile(); } catch (e) { clear(root); root.append(notice(t('rm.acct_fail', { m: ((e && e.message) || '').slice(0, 60) }), 'error')); return; }
@@ -92,15 +127,32 @@ export async function render(host, { params }) {
   const startBtn = h('button', { class: 'btn primary big', onclick: async () => {
     startBtn.disabled = true;
     const disp = (me.display_name || me.username || '') || (C.isGuest() ? t('rm.guest_name') : null);
-    try { const j = await C.rpc('room_join', { p_slug: room, p_display: disp }); curSlug = room; curPublic = !!(j && j.is_public); }
+    try { const j = await C.rpc('room_join', { p_slug: room, p_display: disp }); curSlug = room; curPublic = !!(j && j.is_public); curName = String((j && j.name) || '').trim(); if (j) { serverMembers = Array.isArray(j.members) ? j.members : []; myKey = String(j.my_key || ''); hostKey = String(j.host_key || '');
+        try { myRole = String(j.role || ''); ownerId = String(j.owner_id || ''); if (j.perms) myPerms = { can_mic: j.perms.can_mic !== false, can_cam: !!j.perms.can_cam, can_chat: j.perms.can_chat !== false, can_vn: j.perms.can_vn !== false }; } catch { /* سيرفر قديم */ } try { sessionStorage.removeItem('kRoom'); } catch { /* مش مشكلة */ } } }
     catch (e) {
-      // روم قديم اتفتح من اللوبي (مش في جدول rooms): نكمّل بالطريقة القديمة زي ما هي.
       const m = String((e && (e.message || e.msg)) || '');
-      if (!m.includes('room_not_found')) { startBtn.disabled = false; checkLine.textContent = joinErr(e); return; }
+      startBtn.disabled = false;
+      // كود غلط أو روم قفل: قبل كده كنا بنكمّل وندخل روم مش موجود على السيرفر خالص
+      // (روم وهمي: مفيش سقف ولا صلاحية ولا حد تاني يقدر يدخله). دلوقتي بنقول الحقيقة.
+      // كود الروم الشخصية ٥ حروف من أبجدية community.js ومالوش صف في الداتابيز خالص،
+      // فـroom_not_found عليه مسار شرعي (قناة مباشرة بالكود) — لازم يكمّل زي الأول.
+      if (m.includes('room_not_found') && !isPersonalCode(room)) {
+        clear(root);
+        root.append(
+          h('div', { class: 'row between wrap' }, h('h1', {}, [icon('users'), ' ' + t('rm.title').trim()]),
+            h('a', { class: 'btn', href: '#/friends' }, t('rm.back'))),
+          notice(t('rm.no_such'), 'error'),
+          h('div', { class: 'row gap wrap' }, h('a', { class: 'btn primary', href: '#/rooms' }, t('rm.new_room'))),
+        );
+        return;
+      }
+      checkLine.textContent = joinErr(e);
+      return;
     }
     startBtn.disabled = false;
     enter();
-    startHb(() => { serverLeave(); location.hash = '#/rooms'; });
+    startHb(() => { serverLeave(); location.hash = '#/rooms'; }, (r) => { try { if (hbHook) hbHook(r); } catch { /* ignore */ } },
+      () => { serverLeave(); try { if (active) active.leave(); } catch { /* ignore */ } toast(t('rm.kicked'), 'error', 6000); location.hash = '#/rooms'; });
   } }, [icon('users'), ' ' + t('rm.enter').trim()]);
   const checkLine = h('p', { class: 'muted small', role: 'status' }, t('rm.check_idle'));
   const checkBtn = h('button', { class: 'btn', type: 'button' }, t('rm.check'));
@@ -108,7 +160,7 @@ export async function render(host, { params }) {
     checkBtn.disabled = true; checkLine.textContent = t('rm.check_try');
     const r = await checkRoom({ room, me: me.id, token: access, roomKey });
     checkBtn.disabled = false;
-    checkLine.textContent = r === 'ok' ? t('rm.check_ok') : r === 'no-ice' ? t('rm.check_noice') : t('rm.check_fail');
+    checkLine.textContent = r === 'ok' ? t('rm.check_ok') : r === 'no-ice' ? t('rm.check_noice') : r === 'unsupported' ? t('rm.no_webrtc') : t('rm.check_fail');
   });
   const gate = h('section', { class: 'card' },
     h('h2', { style: 'margin-top:0' }, t('rm.before')),
@@ -124,14 +176,18 @@ export async function render(host, { params }) {
   );
 
   let ctrl = null;
+  let hbHook = null; // enter() بتحط هنا مستهلك النبضة (تحديث الصلاحيات)
   let noMic = false;
+  // الميكروفون لسه ما اتقررش (بنسأل المتصفح على الإذن): الشاشة ما تقولش «شغال» في اللحظة دي.
+  let micPending = true;
 
   function enter() {
     clear(root);
+    // شريط تنقل التطبيق تحت كان بيغطّي زراير الروم على الموبايل؛ الكلاس ده بيخفيه.
+    try { document.body.classList.add('room-nonav'); } catch { /* ignore */ }
     // الحشوة العامة بتتشال بس بعد الدخول الفعلي، مش على شاشة التحذير.
     try { document.body.classList.add('room-page'); } catch { /* مش مشكلة */ }
     const myName = me.display_name || me.username || '';
-    const myAt = Date.now(); // أول واحد في الغرفة هو الأدمن، وبعده اللي بعده
 
     // ---------- حالة المشاركين ----------
     let lastPeers = [];
@@ -140,6 +196,33 @@ export async function render(host, { params }) {
     const hands = new Map(); // id -> bool
     let myMuted = false;
     let myHand = false;
+    // أعضاء الغرفة من السيرفر (وقت الانضمام الحقيقي + مين صاحب الروم)، مش من ساعة الجهاز.
+    let serverMembers = []; let myKey = ''; let hostKey = '';
+    // ---------- الصلاحيات ----------
+    // myRole فاضي = السيرفر لسه مافيهوش دوال الصلاحيات، فالشاشة ترجع للسلوك القديم بهدوء.
+    let myRole = ''; let ownerId = '';
+    let myPerms = { can_mic: true, can_cam: false, can_chat: true, can_vn: true };
+    const permMap = new Map(); // member_key -> { can_mic, can_cam, can_chat, can_vn }
+    const permsOn = () => PERMS_UI && !!myRole;
+    const canManage = () => myRole === 'owner' || myRole === 'mod';
+    // اسم العضو من مفتاحه: مفتاح السيرفر (hash) مش نفس معرّف الـpeer، فالجسر هو الاسم
+    // (نفس اللي بيتعمله في isAdminPerson). لو الاسم مش موجود بنقول «حد في الغرفة».
+    const nameOf = (key) => {
+      if (key === myKey) return myName || t('rm.you');
+      const m = serverMembers.find((x) => x && String(x.key) === String(key));
+      return (m && m.name) || t('rm.someone');
+    };
+    // الكتم الحقيقي في اتجاه الاستقبال: صوت العضو الممنوع بيتقفل عند اللي بيسمع،
+    // حتى لو جهازه ما التزمش. الجسر بالاسم لأن الـpeer معرّفه user id مش member key.
+    const applyAudioPerms = () => {
+      for (const [id, a] of AUDIO) {
+        if (!a) continue;
+        const p = lastPeers.find((x) => x && x.id === id);
+        const m = p && p.name ? serverMembers.find((x) => x && (x.name || '') === p.name) : null;
+        const cur = m ? permMap.get(String(m.key)) : null;
+        a.muted = !!(cur && cur.can_mic === false);
+      }
+    };
 
     // ---------- تحليل الصوت: الإطار بيتحرك مع الكلام ----------
     let AC = null;
@@ -147,7 +230,6 @@ export async function render(host, { params }) {
     const attach = (id, stream) => {
       try {
         if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
-        if (AC.state === 'suspended') AC.resume().catch(() => {});
         if (AC.state === 'suspended') AC.resume().catch(() => {});
         const src = AC.createMediaStreamSource(stream);
         const node = AC.createAnalyser();
@@ -188,23 +270,28 @@ export async function render(host, { params }) {
       let ok = false;
       try { ok = await (active && active.retryMic ? active.retryMic() : false); } catch { ok = false; }
       micRetryBtn.disabled = false;
-      if (ok) { micErr = false; noMic = false; myMuted = false; mutedMap.set(me.id, false); setMicUi(); drawStage(); curStatus = 'online'; }
+      if (ok) { micErr = false; noMic = false; myMuted = false; mutedMap.set(me.id, false); setMicUi(); drawStage(); if (lastPeers.some((p) => p.state === 'connected')) curStatus = 'online'; }
       paintStatus();
     });
     const paintStatus = () => {
       const connected = lastPeers.some((p) => p.state === 'connected');
       const weak = lastPeers.some((p) => p.state === 'disconnected' || p.state === 'failed');
       // مشكلة الميكروفون بتتعرض الأول، لأنها اللي المستخدم لازم يعالجها، وبعدها حالة الاتصال.
-      const micMsg = !micErr ? '' : micState === 'mic-denied' ? t('rm.s_mic_denied')
+      const micMsg = micPending && !micErr ? t('rm.s_mic_pending') : !micErr ? '' : micState === 'mic-blocked' ? t('rm.s_mic_blocked')
+        : micState === 'mic-lost' ? t('rm.s_mic_lost')
+        : micState === 'mic-slow' ? t('rm.s_mic_slow')
+        : micState === 'mic-denied' ? t('rm.s_mic_denied')
         : micState === 'mic-missing' ? t('rm.s_mic_missing')
         : micState === 'mic-busy' ? t('rm.s_mic_busy')
-        : micState === 'mic-unsupported' ? t('rm.s_mic_https')
+        : micState === 'mic-insecure' ? t('rm.s_mic_https')
+        : micState === 'mic-unsupported' ? t('rm.s_mic_unsupported')
         : t('rm.s_nomic');
       statusLine.textContent = micMsg ? (connected ? micMsg + ' ' + t('rm.only_listening') : micMsg)
         : curStatus === 'denied' ? t('rm.s_denied')
         : curStatus === 'dead' ? t('rm.reconnect_dead')
         : curStatus === 'reconnecting' ? (retryN > 1 ? t('rm.reconnecting_n', { n: retryN }) : t('rm.reconnecting'))
         : curStatus === 'back' ? t('rm.reconnected')
+        : curStatus === 'error' ? t('rm.s_error')
         : curStatus === 'offline' || curStatus === 'ice-fail' ? t('rm.s_offline')
         : connected ? (noMic ? t('rm.s_online_nomic') : t('rm.s_online'))
         : weak ? t('rm.sound_weak')
@@ -264,7 +351,7 @@ export async function render(host, { params }) {
     statusLine.addEventListener('click', () => showDiag(!diagOn));
     statusLine.style.cursor = 'pointer';
     statusLine.title = t('rm.diag_hint');
-    diagTimer = setTimeout(() => { if (!diagOn) showDiag(true); }, 60000);
+    // لوحة الأرقام بتفتح بس لما المستخدم يدوس على سطر الحالة — ما تفتحش لوحدها وتزحم الشاشة.
 
     const tile = (p) => {
       const isMe = p.id === me.id;
@@ -278,19 +365,21 @@ export async function render(host, { params }) {
         avatar,
         h('div', { class: 'room-pname' }, (p.name || t('rm.friend')) + (isMe ? ' · ' + t('rm.you') : '')),
         h('div', { class: 'room-pstate muted small' }, isMe
-          ? (mu || noMic ? t('rm.mic_off') : sp ? t('rm.speaking_me') : t('rm.mic_on'))
+          ? (micPending && !noMic ? t('rm.mic_pending') : mu || noMic ? t('rm.mic_off') : sp ? t('rm.speaking_me') : t('rm.mic_on'))
           : (sp ? t('rm.speaking') : mu ? t('rm.muted_badge') : (p.state === 'connected' ? t('rm.connected') : t('rm.connecting_peer')))));
     };
 
+    // الأدمن: صاحب الروم زي ما السيرفر قاله، وإلا أول واحد انضم (ترتيب السيرفر).
+    const hostMember = () => serverMembers.find((m) => m && String(m.key) === hostKey) || serverMembers[0] || null;
+    const hostName = () => { const hM = hostMember(); if (!hM) return ''; return String(hM.key) === myKey ? myName : (hM.name || ''); };
+    const isAdminPerson = (p) => { const hM = hostMember(); if (!hM) return false; return p.id === me.id ? String(hM.key) === myKey : (!!hM.name && (p.name || '') === hM.name); };
     const drawStage = () => {
       clear(stage);
       const list = [{ id: me.id, name: myName, live: true, state: 'connected' }, ...lastPeers];
       for (const p of list) stage.append(tile(p));
       topCount.textContent = list.length > 1 ? t('rm.in_room', { n: list.length }) : t('rm.only_you');
-      // الأدمن = أقدم واحد في الغرفة
-      const times = [{ id: me.id, name: myName, at: myAt }, ...lastPeers.map((p) => ({ id: p.id, name: p.name, at: p.at || 0 }))];
-      const admin = times.filter((x) => x.at).sort((a, b) => a.at - b.at)[0];
-      topAdmin.textContent = t('rm.admin') + ': ' + ((admin && admin.name) || '—');
+      // الأدمن من بيانات السيرفر (صاحب الروم، وترتيب الانضمام بوقت السيرفر) مش من ساعة كل جهاز.
+      topAdmin.textContent = t('rm.admin') + ': ' + (hostName() || '—');
       // الحالة: مفيش حد / الاتصال ضعيف / الصوت واصل
       paintStatus();
       drawPeople();
@@ -302,15 +391,23 @@ export async function render(host, { params }) {
     const tabPeople = h('button', { class: 'room-tab', type: 'button', role: 'tab', 'aria-selected': 'false' }, t('rm.people'));
     const chatPanel = h('div', { class: 'card room-panel' });
     const peoplePanel = h('div', { class: 'card room-panel', hidden: true });
+    // تاب الصلاحيات لصاحب الروم/المشرف بس، وبيظهر فقط لو السيرفر فيه دوال الصلاحيات.
+    const permsPanel = h('div', { class: 'card room-panel', hidden: true });
+    const tabPerms = permsOn() && canManage()
+      ? h('button', { class: 'room-tab', type: 'button', role: 'tab', 'aria-selected': 'false' }, t('rm.perms'))
+      : null;
     const showTab = (which) => {
-      const isChat = which === 'chat';
-      tabChat.classList.toggle('active', isChat); tabPeople.classList.toggle('active', !isChat);
-      tabChat.setAttribute('aria-selected', String(isChat)); tabPeople.setAttribute('aria-selected', String(!isChat));
-      chatPanel.hidden = !isChat; peoplePanel.hidden = isChat;
-      if (!isChat) drawPeople();
+      const isChat = which === 'chat'; const isPeople = which === 'people'; const isPerms = which === 'perms';
+      tabChat.classList.toggle('active', isChat); tabPeople.classList.toggle('active', isPeople);
+      tabChat.setAttribute('aria-selected', String(isChat)); tabPeople.setAttribute('aria-selected', String(isPeople));
+      if (tabPerms) { tabPerms.classList.toggle('active', isPerms); tabPerms.setAttribute('aria-selected', String(isPerms)); }
+      chatPanel.hidden = !isChat; peoplePanel.hidden = !isPeople; permsPanel.hidden = !isPerms;
+      if (isPeople) drawPeople();
+      if (isPerms) drawPerms();
     };
     tabChat.addEventListener('click', () => showTab('chat'));
     tabPeople.addEventListener('click', () => showTab('people'));
+    if (tabPerms) tabPerms.addEventListener('click', () => showTab('perms'));
 
     // ---------- الشات ----------
     const chatList = h('div', { class: 'room-chat', role: 'log', 'aria-live': 'polite' });
@@ -355,7 +452,9 @@ export async function render(host, { params }) {
     const bubble = (who, mine) => h('div', { class: 'room-msg' + (mine ? ' mine' : '') }, h('span', { class: 'room-who' }, who || t('rm.friend')));
     function sendChat() {
       const text = String(chatIn.value || '').trim();
-      if (!text || !ctrl) return;
+      if (!text) return;
+      if (permsOn() && myPerms.can_chat === false) { toast(t('rm.perm_no_chat'), 'error'); return; }
+      if (!ctrl) { toast(t('rm.send_offline'), 'error'); return; }
       // @ai في أول الرسالة = سؤال للمساعد، مش رسالة للغرفة.
       if (/^@ai(\s|$)/i.test(text)) {
         if (!aiOn) { toast(t('rm.ai_off'), 'info'); return; }
@@ -383,6 +482,85 @@ export async function render(host, { params }) {
       b.append(a, h('div', { class: 'muted small' }, String(m.dur || 0) + 's'));
       chatList.append(b); atBottom();
     }
+    // سطر نظام في الشات: قرار صلاحية أو طرد بيتكتب في الشات نفسه، مش في الهوا.
+    const addSys = (text) => { if (!text) return; chatList.append(h('div', { class: 'room-msg sys' }, h('span', {}, text))); atBottom(); };
+    const permLabel = (f) => t('rm.perm_' + String(f).replace('can_', ''));
+    const permLine = (d) => {
+      const what = permLabel(d.field);
+      return t(d.value ? 'rm.sys_on' : 'rm.sys_off', { who: nameOf(d.key), what });
+    };
+    // تطبيق صلاحية على نفسي: المايك الممنوع بيتقفل فورًا، والشات/الصوتي بيتقفل زرهم.
+    const enforceMine = () => {
+      if (!permsOn()) return;
+      if (myPerms.can_mic === false && !myMuted) { myMuted = true; mutedMap.set(me.id, true); try { ctrl && ctrl.mute(true); } catch { /* ignore */ } }
+      try { setMicUi(); } catch { /* لسه ما اتبناش */ }
+      try { vnBtn.disabled = myPerms.can_vn === false; } catch { /* ignore */ }
+      try { sendBtn.disabled = myPerms.can_chat === false; } catch { /* ignore */ }
+      try { drawStage(); } catch { /* ignore */ }
+    };
+    // تغيير صلاحية عضو: السيرفر الأول، ولو نجح بنبلّغ الغرفة عشان الكتم يبقى في الاتجاهين.
+    const setPerm = async (key, field, value) => {
+      try { await C.rpc('room_set_perm', { p_slug: curSlug, p_target: key, p_field: field, p_value: !!value }); }
+      catch (e) {
+        const m = String((e && (e.message || e.msg)) || '');
+        toast(/function|not exist|schema|not found/i.test(m) ? t('rm.perm_off_server') : t('rm.perm_fail'), 'error');
+        return false;
+      }
+      const cur = permMap.get(String(key)) || {}; cur[field] = !!value; permMap.set(String(key), cur);
+      try { ctrl && ctrl.send({ t: 'perm', key: String(key), field, value: !!value }); } catch { /* ignore */ }
+      if (String(key) === myKey) { myPerms[field] = !!value; enforceMine(); }
+      applyAudioPerms(); addSys(permLine({ key: String(key), field, value: !!value }));
+      try { drawPeople(); drawPerms(); } catch { /* ignore */ }
+      return true;
+    };
+    const setAll = async (field, value) => {
+      try { await C.rpc('room_set_perm_all', { p_slug: curSlug, p_field: field, p_value: !!value }); }
+      catch (e) {
+        const m = String((e && (e.message || e.msg)) || '');
+        toast(/function|not exist|schema|not found/i.test(m) ? t('rm.perm_off_server') : t('rm.perm_fail'), 'error');
+        return;
+      }
+      for (const p of lastPeers) {
+        const m = serverMembers.find((x) => x && (x.name || '') === (p.name || ''));
+        if (!m) continue;
+        const cur = permMap.get(String(m.key)) || {}; cur[field] = !!value; permMap.set(String(m.key), cur);
+        try { ctrl && ctrl.send({ t: 'perm', key: String(m.key), field, value: !!value }); } catch { /* ignore */ }
+      }
+      applyAudioPerms(); addSys(t(value ? 'rm.sys_all_on' : 'rm.sys_all_off', { what: permLabel(field) }));
+      try { drawPeople(); drawPerms(); } catch { /* ignore */ }
+    };
+    const setRole = async (key, role, name) => {
+      try { await C.rpc('room_set_role', { p_slug: curSlug, p_target: key, p_role: role }); }
+      catch (e) {
+        const m = String((e && (e.message || e.msg)) || '');
+        toast(/function|not exist|schema|not found/i.test(m) ? t('rm.perm_off_server') : t('rm.perm_fail'), 'error');
+        return;
+      }
+      const sm = serverMembers.find((x) => x && String(x.key) === String(key));
+      if (sm) sm.role = role;
+      addSys(t(role === 'mod' ? 'rm.sys_mod_on' : 'rm.sys_mod_off', { who: name || t('rm.friend') }));
+      try { drawPerms(); drawPeople(); } catch { /* ignore */ }
+    };
+    // النبضة بترجّع الأعضاء بالأدوار والصلاحيات: بنحدّث وبنطبّق على نفسي.
+    hbHook = (r) => {
+      if (!PERMS_UI) return;
+      if (!r || r.closed || !Array.isArray(r.members)) return;
+      serverMembers = r.members;
+      for (const m of r.members) {
+        if (!m || !m.key) continue;
+        const cur = permMap.get(String(m.key)) || {};
+        if (typeof m.can_mic === 'boolean') cur.can_mic = m.can_mic;
+        if (typeof m.can_cam === 'boolean') cur.can_cam = m.can_cam;
+        if (typeof m.can_chat === 'boolean') cur.can_chat = m.can_chat;
+        if (typeof m.can_vn === 'boolean') cur.can_vn = m.can_vn;
+        permMap.set(String(m.key), cur);
+        if (String(m.key) === myKey) {
+          myPerms = { can_mic: cur.can_mic !== false, can_cam: !!cur.can_cam, can_chat: cur.can_chat !== false, can_vn: cur.can_vn !== false };
+          enforceMine();
+        }
+      }
+      applyAudioPerms();
+    };
     chatIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
 
     // رسالة صوتية: من 1 لـ60 ثانية، بتتبعت على نفس القناة، ومفيش أي تسجيل بيتخزن عند حد.
@@ -390,6 +568,7 @@ export async function render(host, { params }) {
     const toB64 = (blob) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result || '').split(',')[1] || ''); fr.readAsDataURL(blob); });
     async function toggleRec() {
       if (rec && rec.state === 'recording') { rec.stop(); return; }
+      if (permsOn() && myPerms.can_vn === false) { toast(t('rm.perm_no_vn'), 'error'); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast(t('rm.vn_fail'), 'error'); return; }
       let stream = null;
       try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast(t('rm.vn_denied'), 'error'); return; }
@@ -410,16 +589,18 @@ export async function render(host, { params }) {
         if (!blob.size) return;
         if (tooBig || blob.size > VN_MAX_BYTES) {
           const secs = Math.max(1, Math.round((Date.now() - recAt) / 1000));
-          toast('الرسالة الصوتية طويلة — وقفناها عند ' + secs + ' ثانية. أقصى حد ٦٠ ثانية، وجرّب أقصر.', 'info', 5000);
+          toast(t('rm.vn_too_long', { n: secs }), 'info', 5000);
           return;
         }
         const data = await toB64(blob);
-        if (!data || !ctrl) return;
+        if (!data) return;
+        if (!ctrl) { toast(t('rm.send_offline'), 'error'); return; }
         const id = 'v' + Date.now().toString(36);
         addVoice({ from: me.id, name: myName, dur, mime: blob.type, data, at: Date.now() });
         ctrl.send({ t: 'vn', id, dur, mime: blob.type, data, at: Date.now() });
       };
-      rec.start(); vnBtn.textContent = t('rm.vn_stop'); vnBtn.disabled = true;
+      // timeslice = جزء كل ثانية، عشان فحص الحجم يشتغل أثناء التسجيل مش بعد ما يخلص.
+      try { rec.start(1000); } catch { try { rec.start(); } catch { /* ignore */ } } vnBtn.textContent = t('rm.vn_stop'); vnBtn.disabled = true;
       recTimer = setTimeout(() => { if (rec && rec.state === 'recording') rec.stop(); }, 60000);
     }
     vnBtn.addEventListener('click', toggleRec);
@@ -428,16 +609,79 @@ export async function render(host, { params }) {
     const drawPeople = () => {
       clear(peoplePanel);
       const list = [{ id: me.id, name: myName, live: true }, ...lastPeers];
-      const times = [{ id: me.id, name: myName, at: myAt }, ...lastPeers.map((p) => ({ id: p.id, name: p.name, at: p.at || 0 }))];
-      const admin = times.filter((x) => x.at).sort((a, b) => a.at - b.at)[0];
       for (const p of list) {
-        const isAdmin = admin && admin.id === p.id;
+        const isAdmin = isAdminPerson(p);
         const mu = p.id === me.id ? myMuted : !!mutedMap.get(p.id);
         peoplePanel.append(h('div', { class: 'room-pline' },
           h('span', { class: 'room-pname' }, (p.name || t('rm.friend')) + (p.id === me.id ? ' · ' + t('rm.you') : '')),
           isAdmin ? h('span', { class: 'badge' }, t('rm.admin')) : null,
           h('span', { class: 'badge' }, mu ? t('rm.muted_badge') : t('rm.listening')),
-          hands.get(p.id) ? h('span', { class: 'badge' }, '✋') : null));
+          hands.get(p.id) ? h('span', { class: 'badge' }, '✋') : null,
+          (PERMS_UI && p.id !== me.id && isAdminPerson({ id: me.id, name: myName }))
+            ? h('button', { class: 'btn small', type: 'button', onclick: () => kickMember(p) }, t('rm.kick'))
+            : null));
+      }
+      // طابور الكلمة: صاحب الروم بيشوف اللي رفعوا إيدهم ويسمح لواحد منهم.
+      if (permsOn() && canManage()) {
+        const up = [...hands.entries()].filter(([id, on]) => on && id !== me.id);
+        if (up.length) {
+          peoplePanel.append(h('div', { class: 'room-pline', style: 'flex-wrap:wrap;gap:.3rem' },
+            h('span', { class: 'room-pname' }, t('rm.hand_queue'))));
+          for (const [id] of up) {
+            const p = lastPeers.find((x) => x && x.id === id);
+            const m = p && p.name ? serverMembers.find((x) => x && (x.name || '') === p.name) : null;
+            const btn = h('button', { class: 'btn small', type: 'button' }, t('rm.hand_allow'));
+            btn.addEventListener('click', () => { if (m) setPerm(String(m.key), 'can_mic', true); else toast(t('rm.perm_fail'), 'error'); });
+            peoplePanel.append(h('div', { class: 'room-pline' }, h('span', { class: 'room-pname' }, (p && p.name) || t('rm.friend')), btn));
+          }
+        }
+      }
+    };
+
+    // طرد: السيرفر بيمنع العضو من الدخول تاني، والعميل بيفصله من الغرفة على طول.
+    const kickMember = async (p) => {
+      const m = serverMembers.find((x) => x && (x.name || '') === (p.name || ''));
+      if (!m) { toast(t('rm.perm_fail'), 'error'); return; }
+      try { await C.rpc('room_kick', { p_slug: curSlug, p_member_key: String(m.key), p_ban: true }); }
+      catch (e) { toast(t('rm.perm_fail'), 'error'); return; }
+      try { ctrl && ctrl.send({ t: 'kick', key: String(m.key) }); } catch { /* ignore */ }
+      hands.delete(p.id); mutedMap.delete(p.id);
+      addSys(t('rm.sys_kick', { who: p.name || t('rm.friend') }));
+      drawPeople(); drawStage();
+    };
+
+    // ---------- تاب الصلاحيات ----------
+    const drawPerms = () => {
+      if (!PERMS_UI || !permsPanel) return;
+      clear(permsPanel);
+      if (!permsOn() || !canManage()) return;
+      permsPanel.append(h('p', { class: 'muted small', style: 'margin:.2rem 0 .5rem' }, t('rm.perm_hint')));
+      if (myRole === 'owner') {
+        permsPanel.append(h('div', { class: 'row gap wrap', style: 'margin-bottom:.5rem' },
+          h('button', { class: 'btn small', type: 'button', onclick: () => setAll('can_mic', true) }, t('rm.perm_all_on')),
+          h('button', { class: 'btn small', type: 'button', onclick: () => setAll('can_mic', false) }, t('rm.perm_all_off'))));
+      }
+      for (const p of lastPeers) {
+        const m = serverMembers.find((x) => x && (x.name || '') === (p.name || ''));
+        if (!m) continue;
+        const cur = permMap.get(String(m.key)) || {};
+        const row = h('div', { class: 'room-pline', style: 'flex-wrap:wrap;gap:.3rem' },
+          h('span', { class: 'room-pname' }, p.name || t('rm.friend')),
+          m.role === 'mod' ? h('span', { class: 'badge' }, t('rm.role_mod')) : null);
+        for (const f of ['can_mic', 'can_chat', 'can_vn']) {
+          const on = cur[f] !== false;
+          const b = h('button', { class: 'btn small', type: 'button', 'aria-pressed': String(on) }, permLabel(f));
+          if (on) b.classList.add('on');
+          b.addEventListener('click', () => setPerm(String(m.key), f, !on));
+          row.append(b);
+        }
+        if (myRole === 'owner') {
+          const isMod = m.role === 'mod';
+          const mb = h('button', { class: 'btn small', type: 'button' }, t(isMod ? 'rm.mod_off' : 'rm.mod_on'));
+          mb.addEventListener('click', () => setRole(String(m.key), isMod ? 'member' : 'mod', p.name));
+          row.append(mb);
+        }
+        permsPanel.append(row);
       }
     };
 
@@ -448,7 +692,13 @@ export async function render(host, { params }) {
       micBtn.setAttribute('aria-pressed', String(myMuted));
       micBtn.replaceChildren(icon(myMuted ? 'mic-off' : 'mic'), h('span', {}, myMuted ? t('rm.unmute') : t('rm.mute')));
     };
-    micBtn.addEventListener('click', () => {
+    micBtn.addEventListener('click', async () => {
+      // مفيش ميكروفون: الزرار بيطلب الإذن تاني بدل ما يبدّل كتم على صوت مش موجود.
+      if (noMic) {
+        const ok = await (ctrl && ctrl.retryMic ? ctrl.retryMic() : false);
+        if (!ok) toast(t('rm.mic_need'), 'error');
+        return;
+      }
       myMuted = !myMuted;
       mutedMap.set(me.id, myMuted);
       if (ctrl) ctrl.mute(myMuted);
@@ -626,8 +876,13 @@ export async function render(host, { params }) {
       pub = openLobby({
         token: access,
         roomKey: lk,
-        room: { slug: room, name: t('rm.pub_name', { n: myName || t('rm.friend') }), owner: myName || '', count: lastPeers.length + 1 },
-        onStatus: (s) => { if (s === 'denied' || s === 'fail') { stopPub(); pubLine.textContent = t('rm.pub_fail'); } },
+        room: { slug: room, name: curName || t('rm.pub_name', { n: myName || t('rm.friend') }), owner: myName || '', count: lastPeers.length + 1 },
+        onStatus: (s) => {
+          // حالة الإعلان الحقيقية: متصل / بيعيد المحاولة / وقف.
+          if (s === 'denied' || s === 'fail' || s === 'dead') { stopPub(); pubLine.textContent = t('rm.pub_fail'); topType.textContent = t('rm.private'); return; }
+          if (s === 'reconnecting') { pubLine.textContent = t('rm.pub_retry'); return; }
+          if (s === 'ok') pubLine.textContent = t('rm.pub_on');
+        },
       });
       pubStop = stopPub;
       pubWarn.hidden = false;
@@ -644,6 +899,8 @@ export async function render(host, { params }) {
 
     let pubStop = null; // بتتظبط لما الغرفة تبقى عامة، عشان الإعلان يتشال مع الخروج
     const hang = () => {
+      hbHook = null; // مفيش تحديث صلاحيات لشاشة اتقفلت
+      try { document.body.classList.remove('room-nonav'); } catch { /* ignore */ }
       try { clearTimeout(diagTimer); clearInterval(diagPoll); } catch { /* ignore */ }
       try { if (pubStop) pubStop(); } catch { /* اتقفل */ }
       try { if (active) active.leave(); } catch { /* اتقفل */ }
@@ -655,16 +912,17 @@ export async function render(host, { params }) {
     const live = h('section', { class: 'room-live' },
       h('header', { class: 'room-top' },
         h('div', { class: 'room-top-main' },
-          h('h1', { class: 'room-name' }, [icon('users'), ' ' + t('rm.title').trim()]),
+          h('h1', { class: 'room-name' }, [icon('users'), ' ' + (curName || t('rm.title').trim())]),
           h('div', { class: 'room-meta' }, topCount, topType, topAdmin)),
         h('div', { class: 'row gap wrap' }, linkBtn, leaveBtnTop)),
       stage,
       statusLine,
       diag,
       h('div', { class: 'row gap', style: 'justify-content:center' }, retryBtn, micRetryBtn),
-      h('div', { class: 'room-tabs', role: 'tablist' }, tabChat, tabPeople),
+      h('div', { class: 'room-tabs', role: 'tablist' }, tabChat, tabPeople, ...(tabPerms ? [tabPerms] : [])),
       chatPanel,
       peoplePanel,
+      permsPanel,
       docPanel,
       publicPanel,
       reactRow,
@@ -672,6 +930,7 @@ export async function render(host, { params }) {
     );
     root.append(live);
     drawStage();
+    try { enforceMine(); if (permsOn()) drawPerms(); } catch { /* ignore */ }
 
 
     const onGone = () => { serverLeave(); hang(); };
@@ -693,6 +952,18 @@ export async function render(host, { params }) {
       curStatus = 'ice-fail'; paintStatus();
     };
 
+    // إذن مقفول من إعدادات الموقع: المتصفح مش هيسأل تاني، فبنقول للمستخدم يفتحه من عنده
+    // بدل ما نفضل نقول «جرّب تاني» وهو مش هينفع.
+    try {
+      if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: 'microphone' }).then((st) => {
+          if (st.state === 'denied' && !micErr) { micPending = false; micErr = true; micState = 'mic-blocked'; noMic = true; myMuted = true; mutedMap.set(me.id, true); setMicUi(); drawStage(); paintStatus(); }
+        }).catch(() => { /* المتصفح مش بيدعم السؤال */ });
+      }
+    } catch { /* مش مشكلة */ }
+    // لو المتصفح ما ردّش على طلب الميكروفون في ١٠ ثواني، بنقول للمستخدم إننا مستنيين
+    // وبنوريه زرار المحاولة بدل ما الشاشة تفضل «بيطلب الإذن…» للأبد.
+    setTimeout(() => { if (micPending) { micPending = false; micErr = true; micState = 'mic-slow'; paintStatus(); } }, 10000);
     try {
       ctrl = joinVoiceRoom({
         room,
@@ -700,12 +971,17 @@ export async function render(host, { params }) {
         name: myName,
         token: access,
         roomKey,
-        onPeers: (list) => { lastPeers = list; drawStage(); },
+        onPeers: (list) => {
+          lastPeers = list; drawStage();
+          // العدد المعلن في اللوبي لازم يتحدّث فعلاً لما حد يدخل أو يخرج، مش يفضل ثابت.
+          try { if (pub && pub.update) pub.update({ count: list.length + 1, cap: CAP_ROOM }); } catch { /* ignore */ }
+        },
         onStatus: (s, detail) => {
           // حالات الميكروفون بقت مفصّلة: رفض، مفيش جهاز، مشغول، أو الرابط مش https.
           if (s === 'no-mic' || s.indexOf('mic-') === 0) {
-            if (s === 'mic-ok') { micErr = false; micState = ''; noMic = false; myMuted = false; mutedMap.set(me.id, false); setMicUi(); paintStatus(); return; }
-            micErr = true; micState = s; noMic = true; myMuted = true; mutedMap.set(me.id, true); setMicUi();
+            micPending = false;
+            if (s === 'mic-ok') { micErr = false; micState = ''; noMic = false; myMuted = false; mutedMap.set(me.id, false); setMicUi(); drawStage(); paintStatus(); return; }
+            micErr = true; micState = s; noMic = true; myMuted = true; mutedMap.set(me.id, true); setMicUi(); drawStage();
             paintStatus(); return;
           }
           if (s === 'ice-fail') showIceFail(detail);
@@ -727,6 +1003,21 @@ export async function render(host, { params }) {
           if (d.t === 'vn' && typeof d.data === 'string') addVoice(d);
           if (d.t === 'mute' && d.from) { mutedMap.set(d.from, !!d.on); drawStage(); }
           if (d.t === 'hand' && d.from) { hands.set(d.from, !!d.up); drawStage(); }
+          if (PERMS_UI && d.t === 'kick' && String(d.key) === myKey) {
+            addSys(t('rm.kicked'));
+            try { serverLeave(); } catch { /* ignore */ }
+            try { hang(); } catch { /* ignore */ }
+            toast(t('rm.kicked'), 'error', 6000);
+            location.hash = '#/rooms';
+            return;
+          }
+          if (PERMS_UI && d.t === 'perm' && d.key) {
+            const cur = permMap.get(String(d.key)) || {}; cur[d.field] = !!d.value; permMap.set(String(d.key), cur);
+            applyAudioPerms();
+            if (String(d.key) === myKey) { if (d.field in myPerms) myPerms[d.field] = !!d.value; enforceMine(); paintStatus(); }
+            addSys(permLine({ key: String(d.key), field: d.field, value: !!d.value }));
+            try { drawPeople(); drawPerms(); } catch { /* ignore */ }
+          }
           if (d.t === 'speak' && d.from) { speaking.set(d.from, !!d.on); drawStage(); }
           if (d.t === 'react' && d.e) showReact(d.from, d.e);
           if (d.t === 'pos' && typeof d.r === 'number') {
