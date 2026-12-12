@@ -563,6 +563,16 @@ export async function render(host, { params }) {
       applyAudioPerms();
     };
     chatIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
+    // لما الكيبورد يفتح الشريط الثابت بيطلع فوق القايمة، والقايمة مالهاش مكان تتحرك فيه.
+    // بننزّل الصفحة لآخرها وقت الكتابة عشان آخر رسالة تفضل فوق الشريط مش تحته.
+    const toBottom = () => { try { window.scrollTo(0, document.body.scrollHeight); } catch { /* ignore */ } };
+    chatIn.addEventListener('focus', () => { setTimeout(toBottom, 120); setTimeout(toBottom, 400); });
+    chatIn.addEventListener('input', toBottom);
+    try {
+      // --kb بيتغيّر على <html> لما الكيبورد يفتح/يقفل: بنتابع التغيير ده بدل ما نخمّن وقته.
+      const kbWatch = new MutationObserver(() => { try { if (document.activeElement === chatIn) toBottom(); } catch { /* ignore */ } });
+      kbWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    } catch { /* مش مشكلة */ }
 
     // رسالة صوتية: من 1 لـ60 ثانية، بتتبعت على نفس القناة، ومفيش أي تسجيل بيتخزن عند حد.
     let rec = null; let chunks = []; let recAt = 0; let recTimer = 0; let totalBytes = 0; let tooBig = false;
