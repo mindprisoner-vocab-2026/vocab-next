@@ -83,6 +83,11 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
   let tries = 0;
   let fails = 0;
   let dropped = false;
+  let closed = false;
+  let closePeers = () => {};
+  let peerIds = () => [];
+  let ref = 0;
+  let hb = null;
   function retry() {
     if (closed || retryTimer) return;
     tries++; fails++;
@@ -128,6 +133,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
   // طلب الميكروفون (أو إعادة طلبه بعد ما المستخدم يسمح): بيشتغل حتى لو الاتصال لسه ما فتحش،
   // وبينقل الصوت على أي اتصال قايم من غير ما يقطع المكالمة.
   async function askMic() {
+    if (closed) return false;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       // سببان مختلفان تمامًا: صفحة مش https (المتصفح بيمنع الميك) أو متصفح قديم مش بيدعم getUserMedia.
       const insecure = (typeof window !== 'undefined') && window.isSecureContext === false;
@@ -137,6 +143,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+      if (closed) { stream.getTracks().forEach((track) => track.stop()); return false; }
       const old = local; local = stream;
       if (old && old !== stream) { try { old.getTracks().forEach((x) => x.stop()); } catch { /* ignore */ } }
       const track = stream.getAudioTracks()[0];
@@ -147,6 +154,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
           else if (track) rec.pc.addTrack(track, stream);
         } catch { /* الاتصال ده هيتصلح لوحده */ }
       }
+      if (closed) return false;
       watchMic(stream);
       micState = 'ok'; micStatus('mic-ok');
       return true;
@@ -158,10 +166,9 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
   micPeers = peers;
   const pendingIce = new Map(); // userId -> مرشحين وصلوا قبل ما الطرف يتعرف عليه، عشان ما يضيعوش
   const remote = new Map(); // userId -> { name }
-  let ref = 0;
   let joinRef = null; // رقم طلب الدخول نفسه — مش رقم ثابت، أي رسالة قبله بتغيّر الترقيم
-  let hb = null;
-  let closed = false;
+  closePeers = () => { for (const id of [...peers.keys()]) dropPeer(id); };
+  peerIds = () => [...remote.keys()];
 
   const status = (s, detail) => { try { dbg.statuses.push(s); } catch { /* ignore */ } try { onStatus && onStatus(s, detail); } catch { /* عرض بس */ } };
   // عدادات تشخيص: QA بيقراها من window.__rtcDebug عشان نعرف رسايل الـICE بتتبعت وبتوصل ولا لأ.
@@ -354,7 +361,7 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
   }, 4000);
 
   return {
-    peers: () => [...remote.keys()],
+    peers: () => peerIds(),
     // محاولة فورية من غير ما يخرج ويدخل: بترجّع العدادات وتفتح القناة من جديد.
     retryNow() {
       if (closed) return;
@@ -374,11 +381,11 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     mute(on) { if (local) local.getAudioTracks().forEach((t) => { t.enabled = !on; }); },
     leave() {
       closed = true;
+      if (local) { local.getTracks().forEach((track) => track.stop()); local = null; }
       try { if (retryTimer) clearTimeout(retryTimer); } catch { /* ignore */ }
       try { clearInterval(wd); } catch { /* ignore */ }
       try { send(ws, topic, 'presence', { type: 'presence', event: 'untrack', payload: {} }, ++ref); } catch { /* اتقفل */ }
-      for (const id of [...peers.keys()]) dropPeer(id);
-      if (local) local.getTracks().forEach((t) => t.stop());
+      closePeers();
       clearInterval(hb);
       try { ws.close(); } catch { /* اتقفل */ }
     },
