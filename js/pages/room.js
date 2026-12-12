@@ -575,44 +575,72 @@ export async function render(host, { params }) {
     } catch { /* مش مشكلة */ }
 
     // رسالة صوتية: من 1 لـ60 ثانية، بتتبعت على نفس القناة، ومفيش أي تسجيل بيتخزن عند حد.
-    let rec = null; let chunks = []; let recAt = 0; let recTimer = 0; let totalBytes = 0; let tooBig = false;
-    const toB64 = (blob) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result || '').split(',')[1] || ''); fr.readAsDataURL(blob); });
+    let recording = null;
+    let roomEnded = false;
+    const stopVoiceTracks = (stream) => stream?.getTracks().forEach((track) => track.stop());
+    const cancelVoiceNote = () => {
+      const note = recording;
+      recording = null;
+      if (!note) return;
+      clearTimeout(note.timer);
+      stopVoiceTracks(note.stream);
+      if (note.recorder?.state === 'recording') {
+        try { note.recorder.stop(); } catch { /* stopped */ }
+      }
+    };
+    const toB64 = (blob) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result || '').split(',')[1] || ''); fr.onerror = () => res(''); fr.readAsDataURL(blob); });
     async function toggleRec() {
-      if (rec && rec.state === 'recording') { rec.stop(); return; }
+      if (roomEnded) return;
+      if (recording?.recorder?.state === 'recording') { recording.recorder.stop(); return; }
+      if (recording) return;
       if (permsOn() && myPerms.can_vn === false) { toast(t('rm.perm_no_vn'), 'error'); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast(t('rm.vn_fail'), 'error'); return; }
-      let stream = null;
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast(t('rm.vn_denied'), 'error'); return; }
-      chunks = []; recAt = Date.now(); totalBytes = 0; tooBig = false;
-      try { rec = new MediaRecorder(stream, { audioBitsPerSecond: 16000 }); } catch { rec = new MediaRecorder(stream); }
-      rec.ondataavailable = (e) => {
-        if (!e.data || !e.data.size) return;
-        chunks.push(e.data); totalBytes += e.data.size;
-        // وقف قبل الإرسال بدل ما الرسالة تفشل في صمت لما تعدّي السقف.
-        if (totalBytes > VN_MAX_BYTES && rec && rec.state === 'recording') { tooBig = true; try { rec.stop(); } catch { /* ignore */ } }
-      };
-      rec.onstop = async () => {
-        clearTimeout(recTimer);
-        vnBtn.textContent = t('rm.vn_record'); vnBtn.disabled = false;
-        try { stream.getTracks().forEach((tr) => tr.stop()); } catch { /* مقفول */ }
-        const dur = Math.max(1, Math.min(60, Math.round((Date.now() - recAt) / 1000)));
-        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
-        if (!blob.size) return;
-        if (tooBig || blob.size > VN_MAX_BYTES) {
-          const secs = Math.max(1, Math.round((Date.now() - recAt) / 1000));
-          toast(t('rm.vn_too_long', { n: secs }), 'info', 5000);
-          return;
-        }
-        const data = await toB64(blob);
-        if (!data) return;
-        if (!ctrl) { toast(t('rm.send_offline'), 'error'); return; }
-        const id = 'v' + Date.now().toString(36);
-        addVoice({ from: me.id, name: myName, dur, mime: blob.type, data, at: Date.now() });
-        ctrl.send({ t: 'vn', id, dur, mime: blob.type, data, at: Date.now() });
-      };
-      // timeslice = جزء كل ثانية، عشان فحص الحجم يشتغل أثناء التسجيل مش بعد ما يخلص.
-      try { rec.start(1000); } catch { try { rec.start(); } catch { /* ignore */ } } vnBtn.textContent = t('rm.vn_stop'); vnBtn.disabled = true;
-      recTimer = setTimeout(() => { if (rec && rec.state === 'recording') rec.stop(); }, 60000);
+      const note = { stream: null, recorder: null, timer: 0 };
+      recording = note;
+      vnBtn.disabled = true;
+      try { note.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch {
+        if (recording === note) { recording = null; vnBtn.disabled = false; toast(t('rm.vn_denied'), 'error'); }
+        return;
+      }
+      if (roomEnded || recording !== note) { stopVoiceTracks(note.stream); return; }
+      const chunks = []; const recAt = Date.now(); let totalBytes = 0;
+      try {
+        try { note.recorder = new MediaRecorder(note.stream, { audioBitsPerSecond: 16000 }); }
+        catch { note.recorder = new MediaRecorder(note.stream); }
+        const rec = note.recorder;
+        rec.ondataavailable = (e) => {
+          if (recording !== note || !e.data?.size) return;
+          chunks.push(e.data); totalBytes += e.data.size;
+          if (totalBytes > VN_MAX_BYTES && rec.state === 'recording') rec.stop();
+        };
+        rec.onstop = async () => {
+          clearTimeout(note.timer);
+          stopVoiceTracks(note.stream);
+          if (roomEnded || recording !== note) return;
+          try {
+            const secs = Math.max(1, Math.round((Date.now() - recAt) / 1000));
+            const dur = Math.min(60, secs);
+            const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+            if (!blob.size) return;
+            if (blob.size > VN_MAX_BYTES) { toast(t('rm.vn_too_long', { n: secs }), 'info', 5000); return; }
+            const data = await toB64(blob);
+            if (!data || roomEnded || recording !== note) return;
+            if (!ctrl) { toast(t('rm.send_offline'), 'error'); return; }
+            const id = 'v' + Date.now().toString(36);
+            addVoice({ from: me.id, name: myName, dur, mime: blob.type, data, at: Date.now() });
+            ctrl.send({ t: 'vn', id, dur, mime: blob.type, data, at: Date.now() });
+          } finally {
+            if (recording === note) { recording = null; vnBtn.textContent = t('rm.vn_record'); vnBtn.disabled = false; }
+          }
+        };
+        rec.start(1000);
+        vnBtn.textContent = t('rm.vn_stop'); vnBtn.disabled = false;
+        note.timer = setTimeout(() => { if (recording === note && rec.state === 'recording') rec.stop(); }, 60000);
+      } catch {
+        cancelVoiceNote();
+        vnBtn.disabled = false;
+        toast(t('rm.vn_fail'), 'error');
+      }
     }
     vnBtn.addEventListener('click', toggleRec);
 
@@ -910,11 +938,14 @@ export async function render(host, { params }) {
 
     let pubStop = null; // بتتظبط لما الغرفة تبقى عامة، عشان الإعلان يتشال مع الخروج
     const hang = () => {
+      if (roomEnded) return;
+      roomEnded = true;
+      cancelVoiceNote();
       hbHook = null; // مفيش تحديث صلاحيات لشاشة اتقفلت
       try { document.body.classList.remove('room-nonav'); } catch { /* ignore */ }
       try { clearTimeout(diagTimer); clearInterval(diagPoll); } catch { /* ignore */ }
       try { if (pubStop) pubStop(); } catch { /* اتقفل */ }
-      try { if (active) active.leave(); } catch { /* اتقفل */ }
+      try { if (ctrl) ctrl.leave(); } catch { /* اتقفل */ }
       try { if (AC && AC.state !== 'closed') AC.close(); } catch { /* اتقفل */ }
       active = null; cleanUp();
     };
