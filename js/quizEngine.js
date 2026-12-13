@@ -150,16 +150,31 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     return sample(ranked.length >= 3 ? ranked : pool, 3).map((w) => ({ text: w }));
   };
   // معاني عربية قصيرة للخيارات: كلمة أو كلمتين. أي تعريف قاموس طويل أو وصف جملة بيطلع بره.
+  // الأساس: معاني كلمات المستخدم نفسه (short_ar) — دي معاني حقيقية لكلمات بيدرسها.
   const arGlosses = [];
   for (const e of entries) {
     const sm = primarySense(e);
     const g = cleanArGloss(sm && sm.short_ar);
     if (g) arGlosses.push({ text: g, field: fieldOf((sm && sm.def_en) || '') || fieldOf(g) });
   }
+  // احتياطي لما كلمات المستخدم قليلة: قاموس المعاني القصيرة، ومن نفس النوع بس.
+  const arDictGlosses = [];
   for (const d of dp) {
     const g = cleanArGloss(d.ar);
-    if (g) arGlosses.push({ text: g, field: fieldOf(d.def || '') });
+    if (g) arDictGlosses.push({ text: g, field: fieldOf(d.def || '') });
   }
+  // خيارات عربية لسؤال: كلمات المستخدم الأول (نفس النوع مقدّم)، وبعدها القاموس القصير من نفس النوع.
+  const arOptions = (entry, correct, need) => {
+    const field = wordField.get(entry.term) || '';
+    const out = pickGlosses({ correct, pool: arGlosses, field, n: need });
+    if (out.length < need) {
+      for (const extra of pickGlosses({ correct, pool: arDictGlosses, field, n: need, strict: true })) {
+        if (out.length >= need) break;
+        if (!out.includes(extra)) out.push(extra);
+      }
+    }
+    return out;
+  };
   // جملة السياق لازم تبقى جملة حقيقية للكلمة (من نفس مصدر «أمثلة»: أمثلة القاموس أو جمل المستخدم)،
   // فيها الكلمة فعلًا، ٥ كلمات على الأقل، ومفيهاش محتوى حساس. مفيش جملة مناسبة = مفيش سؤال، مش جملة مولّدة.
   const realExample = (e, m, onlyMine = false) => {
@@ -176,7 +191,15 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   };
 
   const makers = {
-    meaning: (e, m) => { const txt = cleanOpt(m.def_en, 140); return (realDef(m) && txt) ? { prompt: tr('qe.what_is', { term: iso(e.term) }), speak: e.term, options: mkOptions({ text: txt }, wrongDefs(e, m.def_en, m.pos)), answerText: m.def_en } : null; },
+    // «يعني إيه X؟»: الخيارات معاني عربية قصيرة من كلمات المستخدم — ممنوع تعريف قاموس إنجليزي كخيار.
+    // مفيش ٣ معاني نضيفة = مفيش سؤال.
+    meaning: (e, m) => {
+      const correct = cleanArGloss(m.short_ar);
+      if (!correct) return null;
+      const wr = arOptions(e, correct, 3);
+      if (wr.length < 3) return null;
+      return { prompt: tr('qe.what_is', { term: iso(e.term) }), speak: e.term, options: mkOptions({ text: correct, ar: true }, wr.map((t) => ({ text: t, ar: true }))), answerText: correct };
+    },
     word: (e, m) => (realDef(m) && !sensitive(m.def_en) ? { prompt: tr('qe.9'), sentence: m.def_en, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
     cloze: (e, m) => {
       const ex = realExample(e, m, true) || realExample(e, m); if (!ex) return null;
@@ -191,7 +214,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       if (!correct) return null;
       if (Math.random() < 0.5) return { prompt: tr('qe.12'), arabic: correct, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
       // البدائل من نفس المجال الدلالي الأول، وكلها معاني قصيرة — ومفيش تعريف قاموس ولا وصف.
-      const wr = pickGlosses({ correct, pool: arGlosses, field: wordField.get(e.term) || '', n: 3 });
+      // بدائل من نفس نوع الكلمة بس (أكل مع أكل…). لو مفيش، السؤال ما يتعملش بدل خيار ملهوش علاقة.
+      const wr = arOptions(e, correct, 3);
       if (wr.length < 2) return null; // مش هنحط خيار وحش عشان نكمّل العدد
       return { prompt: tr('qe.pick_ar', { term: iso(e.term) }), speak: e.term, options: mkOptions({ text: correct, ar: true }, wr.map((t) => ({ text: t, ar: true }))), answerText: correct };
     },

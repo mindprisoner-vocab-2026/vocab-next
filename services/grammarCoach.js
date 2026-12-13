@@ -238,6 +238,8 @@ export function changeKind(block, sentence) {
     const a = w[0], b = r[0];
     if (a === b) return 'word';
     if (a === "don't" && b === "doesn't") return 'agree3';
+    // اختصار من غير فاصلة عليا (dont / cant / im…) أو don't بقت doesn't: نوع لوحده عشان ياخد شرحه.
+    if (APOS_FIX[a] && (b === APOS_FIX[a] || (a === 'dont' && b === "doesn't"))) return 'contraction';
     if (HAS_3RD.get(a) === b) return 'agree3';
     // الفعل بياخد s (she works) — لكن الاسم بيتجمع (two books)
     if (b === a + 's' || b === a + 'es' || (a.endsWith('y') && b === a.slice(0, -1) + 'ies')) return past || !BASE_VERBS.has(a) ? 'plural' : 'agree3';
@@ -258,6 +260,7 @@ export function changeKind(block, sentence) {
 }
 
 const EXPLAIN = {
+  contraction: (w, r) => `الاختصار بيتكتب بفاصلة عليا، وبيتبع الفاعل: ${w} → ${r}.`,
   agree3: (w, r) => `الفاعل مفرد غايب (he / she / it)، فالفعل بياخد s: ${w} → ${r}.`,
   past: (w, r) => `الكلام عن حاجة حصلت في الماضي، والفعل بيتصرف للماضي: ${w} → ${r}.`,
   present: (w, r) => `الكلام في المضارع، فالفعل بيرجع لصيغته الأساسية: ${w} → ${r}.`,
@@ -311,11 +314,13 @@ export function findLeftovers(corrected) {
 }
 
 export function buildResult(originalText, correctedText, config) {
-  const g = guardCorrection(originalText, correctedText);
+  // تصحيح الاختصارات بيتم قبل المقارنة، عشان يظهر في قايمة الأخطاء بشرحه مش يتغيّر في صمت.
+  const fixedText = fixContractions(correctedText);
+  const g = guardCorrection(originalText, fixedText);
   const ops = g.ops;
   const blocks = applyRules(editBlocks(ops), originalText, config);
   // الموديل مبيغيّرش حاجة؟ يبقى النص الصح هو اللي القواعد الحتمية صلّحته.
-  const modelChanged = String(correctedText || '').trim() !== String(originalText || '').trim();
+  const modelChanged = String(fixedText || '').trim() !== String(originalText || '').trim();
   // قواعد الأدوات حتمية وبتتطبق مرة واحدة بس (بعد التصحيح مش بتلاقي حاجة تصلّحها)
   const corrected = fixContractions(applyRuleFixes(modelChanged ? g.corrected : originalText, config));
   // ops بتتحسب من النص النهائي (بعد قواعد الأدوات) عشان سطر «الجملة الصح» يعرض التصحيح كامل
