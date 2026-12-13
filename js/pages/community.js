@@ -416,7 +416,16 @@ async function listsTab(box, me) {
     for (const r of rows) list.append(h('div', { class: 'card' }, h('div', { class: 'k-row' }, av(r.profile), h('div', { class: 'grow' }, h('strong', {}, r.name), h('div', { class: 'muted small' }, `${r.owner === me.id ? tr('cm.you') : nm(r.profile)} · ${tr('cm.words_n', { n: r.terms.length })}`))),
       h('p', { class: 'muted small', dir: 'ltr' }, r.terms.slice(0, 12).join(', ') + (r.terms.length > 12 ? '…' : '')),
       h('div', { class: 'row gap wrap' }, r.owner === me.id ? h('button', { class: 'btn', onclick: async () => { await C.deleteSharedList(r.id); toast(tr('cm.removed'), 'success'); listsTab(clear(box), me); } }, tr('cm.unpublish')) :
-        h('button', { class: 'btn primary', onclick: async (e) => { e.currentTarget.disabled = true; const l = await createList(r.name); await addTermsToList(l.id, r.terms); toast(tr('cm.added_to_lists'), 'success'); } }, tr('cm.add_to_my_lists')))));
+        h('button', { class: 'btn primary', onclick: async (e) => {
+          const btn = e.currentTarget; btn.disabled = true;
+          try {
+            const l = await createList(r.name);
+            const added = Number(await addTermsToList(l.id, r.terms)) || 0;
+            if (added && added < r.terms.length) toast(tr('err.partial_add', { n: num(added), m: num(r.terms.length) }), 'error', 6000);
+            else if (!added) toast(tr('err.add_failed'), 'error', 6000);
+            else toast(tr('cm.added_to_lists'), 'success');
+          } catch { toast(tr('err.add_failed'), 'error', 6000); btn.disabled = false; }
+        } }, tr('cm.add_to_my_lists')))));
   } catch (e) { clear(list); list.append(notice(msg(e), 'error')); }
 }
 async function docsTab(box, me) {
