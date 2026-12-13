@@ -107,7 +107,7 @@ export function applyRuleFixes(text, config) {
     let re; try { re = new RegExp(rule.find, 'gi'); } catch { continue; }
     out = out.replace(re, (...args) => fillFix(rule.fix, args.slice(0, -2)));
   }
-  return out;
+  return fixContractions(out);
 }
 
 export function applyRules(blocks, originalText, config) {
@@ -143,6 +143,41 @@ export function applyRules(blocks, originalText, config) {
     }
   }
   return out;
+}
+
+/* -------------------- تصحيح حتمي للاختصارات (مش من الموديل) -------------------- */
+// «dont / doesnt / cant…» من غير فاصلة: الموديل بيصلّحها مرة ومرة لأ، فبنصلّحها هنا بقاعدة ثابتة
+// بتشتغل في كل تشغيل. اللي مش كلمة إنجليزي أصلًا هو اللي بنلمسه، فمفيش خطر على كلمة صح.
+const APOS_FIX = {
+  dont: "don't", doesnt: "doesn't", didnt: "didn't", cant: "can't", wont: "won't",
+  isnt: "isn't", arent: "aren't", wasnt: "wasn't", werent: "weren't", aint: "ain't",
+  havent: "haven't", hasnt: "hasn't", hadnt: "hadn't",
+  couldnt: "couldn't", wouldnt: "wouldn't", shouldnt: "shouldn't", mustnt: "mustn't",
+  im: "I'm", ive: "I've", youre: "you're", theyre: "they're", weve: "we've", youve: "you've",
+  thats: "that's", whats: "what's", wheres: "where's", whos: "who's", heres: "here's", theres: "there's",
+  hes: "he's", shes: "she's", whod: "who'd", theyd: "they'd", youd: "you'd", wed: "we'd",
+};
+// فاعل مفرد غايب: «He dont like it» بتتصحح «doesn't» مش «don't».
+const THIRD_PERSON = new Set(['he', 'she', 'it', 'this', 'that', 'who', 'everyone', 'everybody', 'someone', 'somebody',
+  'nobody', 'anyone', 'anybody', 'each', 'neither', 'none', 'nothing', 'everything', 'something', 'one']);
+
+const keepCase = (src, out) => (/^[A-Z]/.test(src) ? out.charAt(0).toUpperCase() + out.slice(1) : out);
+
+export function fixContractions(text) {
+  const src = String(text || '');
+  if (!src) return src;
+  return src.replace(/\b([A-Za-z]+)\b/g, (word, _w, offset) => {
+    const low = word.toLowerCase();
+    const target = APOS_FIX[low];
+    if (!target) return word;
+    if (low === 'dont') {
+      const before = src.slice(0, offset).trimEnd().split(/\s+/).pop() || '';
+      const prev = before.toLowerCase().replace(/[^a-z']/g, '');
+      if (THIRD_PERSON.has(prev)) return keepCase(word, "doesn't");
+      return keepCase(word, "don't");
+    }
+    return keepCase(word, target);
+  });
 }
 
 /* ------------------------ حاجز بعد التصحيح (مش من الموديل) ------------------------ */
@@ -282,7 +317,7 @@ export function buildResult(originalText, correctedText, config) {
   // الموديل مبيغيّرش حاجة؟ يبقى النص الصح هو اللي القواعد الحتمية صلّحته.
   const modelChanged = String(correctedText || '').trim() !== String(originalText || '').trim();
   // قواعد الأدوات حتمية وبتتطبق مرة واحدة بس (بعد التصحيح مش بتلاقي حاجة تصلّحها)
-  const corrected = applyRuleFixes(modelChanged ? g.corrected : originalText, config);
+  const corrected = fixContractions(applyRuleFixes(modelChanged ? g.corrected : originalText, config));
   // ops بتتحسب من النص النهائي (بعد قواعد الأدوات) عشان سطر «الجملة الصح» يعرض التصحيح كامل
   const opsFinal = guardCorrection(originalText, corrected).ops;
   const mistakes = blocks.map((b) => {
@@ -438,7 +473,7 @@ export function createGrammarCoach(opts = {}) {
       for (const piece of use) {
         const d = await askWorker(piece, maxNewFor(piece, cap));
         if (ttft === null && d.ttftMs != null) ttft = d.ttftMs;
-        fixed.push(String(d.corrected || piece).trim());
+        fixed.push(fixContractions(String(d.corrected || piece).trim()));
       }
       const rest = parts.slice(SENT_LIMIT);
       if (rest.length) fixed.push(rest.join(' ')); // زيادة عن الحد: بتفضل زي ما هي بدل ما تتأخر
