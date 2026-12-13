@@ -4,7 +4,10 @@ import { dbAll, dbClear, dbPut } from '../js/db.js';
 import { kvGet, kvSet } from '../js/store.js';
 
 const STORES = ['lists', 'states', 'notes', 'activity'];
-const keepKv = (k) => k === 'settings' || k === 'imgHidden' || String(k).startsWith('ctx:');
+// مفاتيح صغيرة بتخص المستخدم نفسه، وكانت بتضيع لما يفتح من جهاز جديد: الهدف اليومي وهدفه الكبير،
+// سجل التحدي، ومسودة النص اللي كتبها. بقت جوه النسخة مع الإعدادات.
+const KEEP_KEYS = new Set(['settings', 'imgHidden', 'dailyGoal', 'goalTarget', 'challengeLog', 'docDraft']);
+const keepKv = (k) => KEEP_KEYS.has(k) || String(k).startsWith('ctx:');
 const C = () => import('./community.js');
 
 export async function cloudAvailable() { const c = await C(); return c.signedIn(); }
