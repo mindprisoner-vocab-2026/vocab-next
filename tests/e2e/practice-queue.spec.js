@@ -100,3 +100,107 @@ test('كلمة عندها شرح عربي بس (من غير gloss ومن غير 
   await start.click();
   await expect(page.locator('.q-card').first()).toBeVisible({ timeout: 25000 });
 });
+
+test('شكل بيانات QA بالظبط: كلمتين بشرح عربي + كلمتين فاضيين → التمرين بيفتح بيهم', async ({ page }) => {
+  await prepare(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e && e.message ? e.message : e)));
+  await openApp(page);
+  const seeded = await page.evaluate(async () => {
+    const s = await import('/js/store.js');
+    const q = await import('/js/quizEngine.js');
+    await s.saveWord({ term: 'nurse', meanings: [{ pos: 'verb', def_ar: 'يرضع الطفل، ويعتني بالمريض' }] });
+    await s.saveWord({ term: 'umbrella', meanings: [{ pos: 'noun', def_ar: 'بشكل عام، أي شيء يوفر الحماية' }] });
+    await s.saveWord({ term: 'areola', meanings: [{ pos: 'noun', def_ar: '' }] });
+    await s.saveWord({ term: 'zephyr', meanings: [] });
+    const L = await s.createList('شكل بيانات QA');
+    await s.addTermsToList(L.id, ['nurse', 'umbrella', 'areola', 'zephyr']);
+    const noDef = await q.termsWithoutMeaning(['nurse', 'umbrella', 'areola', 'zephyr']);
+    return { noDef, usable: 4 - noDef.length };
+  });
+  expect(seeded.noDef.sort(), 'الفيلتر لسه شايف كلمات ليها شرح عربي إنها فاضية').toEqual(['areola', 'zephyr']);
+  expect(seeded.usable, 'عدد الكلمات الصالحة').toBe(2);
+
+  await page.goto('./#/quiz', { waitUntil: 'domcontentloaded' });
+  const start = page.getByRole('button', { name: /ابدأ التمرين/ }).first();
+  await expect(start).toBeVisible({ timeout: 25000 });
+  await start.click();
+  await expect(page.locator('.q-card').first()).toBeVisible({ timeout: 25000 });
+  const body = await page.locator('#app').innerText();
+  expect(body, 'شاشة «من غير معنى» ظهرت رغم وجود كلمتين صالحتين').not.toContain('لسه من غير معنى حقيقي');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('كلمة متخزنة من غير gloss والقاموس فيه معناها (كاش الترجمة) → بتتمرن عادي', async ({ page }) => {
+  await prepare(page);
+  await openApp(page);
+  const r = await page.evaluate(async () => {
+    const s = await import('/js/store.js');
+    const q = await import('/js/quizEngine.js');
+    await s.saveWord({ term: 'zephyr', meanings: [{ pos: 'noun', def_en: 'a gentle breeze' }] });
+    await s.kvSet('gtx2:zephyr', { whole: 'نسيم خفيف', pos: {} });
+    const before = await s.getWord('zephyr');
+    const noDef = await q.termsWithoutMeaning(['zephyr']);
+    const after = await s.getWord('zephyr');
+    return {
+      beforeHasAr: !!(before.meanings || []).some((m) => String((m && m.short_ar) || '').trim()),
+      noDef,
+      afterShort: String((after.meanings || [])[0]?.short_ar || ''),
+    };
+  });
+  expect(r.beforeHasAr, 'المفروض الكلمة تبدأ من غير عربي').toBe(false);
+  expect(r.noDef, 'الفيلتر شافها فاضية رغم إن معناها في الكاش').toEqual([]);
+  expect(r.afterShort, 'المعنى اتقرا من الكاش واتخزن على الكلمة').toBe('نسيم خفيف');
+
+  await page.evaluate(async () => {
+    const s = await import('/js/store.js');
+    for (const [term, short_ar, def_en] of [['book', 'كتاب', 'a set of printed pages'], ['pen', 'قلم', 'a tool for writing']]) {
+      await s.saveWord({ term, meanings: [{ pos: 'noun', def_en, short_ar, examples: [] }] });
+    }
+    const L = await s.createList('كاش الترجمة');
+    await s.addTermsToList(L.id, ['book', 'pen', 'zephyr']);
+  });
+  await page.goto('./#/quiz', { waitUntil: 'domcontentloaded' });
+  const start = page.getByRole('button', { name: /ابدأ التمرين/ }).first();
+  await expect(start).toBeVisible({ timeout: 25000 });
+  await start.click();
+  await expect(page.locator('.q-card').first()).toBeVisible({ timeout: 25000 });
+});
+
+test('كلمة واحدة معناها شرح عربي بس (من غير تعريف إنجليزي) → التمرين بيفتح ويعرض سؤال', async ({ page }) => {
+  await prepare(page);
+  await openApp(page);
+  await page.evaluate(async () => {
+    const s = await import('/js/store.js');
+    await s.saveWord({ term: 'zephyr', meanings: [{ pos: 'noun', def_en: '', def_ar: 'نسيم عليل' }] });
+    const L = await s.createList('كلمة واحدة');
+    await s.addTermsToList(L.id, ['zephyr']);
+  });
+  await page.goto('./#/practice', { waitUntil: 'domcontentloaded' });
+  const start = page.getByRole('button', { name: /ابدأ التمرين/ }).first();
+  await expect(start).toBeVisible({ timeout: 25000 });
+  await start.click();
+  await expect(page.locator('.q-card').first()).toBeVisible({ timeout: 25000 });
+  await expect(page.locator('.q-card').first()).not.toHaveText('');
+});
+
+test('طابور مفيهوش ولا كلمة لها معنى → الصفحة بترجع لكروتها وأوضاعها مش شاشة فاضية', async ({ page }) => {
+  await prepare(page);
+  await openApp(page);
+  await page.evaluate(async () => {
+    const s = await import('/js/store.js');
+    await s.saveWord({ term: 'zephyr', meanings: [{ pos: 'noun', def_en: '' }] });
+    const L = await s.createList('فاضي');
+    await s.addTermsToList(L.id, ['zephyr']);
+  });
+  await page.goto('./#/practice', { waitUntil: 'domcontentloaded' });
+  const start = page.getByRole('button', { name: /ابدأ التمرين/ }).first();
+  await expect(start).toBeVisible({ timeout: 25000 });
+  await start.click();
+  // الكروت ترجع تظهر تاني (تحدي اليوم / اكتب الكلمة / امتحان / مراجعة قبل النوم)
+  await expect(page.getByText('تحدي اليوم').first()).toBeVisible({ timeout: 25000 });
+  await expect(page.locator('.mode-grid').first()).toBeVisible({ timeout: 15000 });
+  // ورسالة واضحة بدل شاشة فاضية
+  await expect(page.getByText(/لسه من غير معنى حقيقي|مفيش ولا سؤال اتجهّز/).first()).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('.q-card')).toHaveCount(0);
+});
