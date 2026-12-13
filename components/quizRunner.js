@@ -1,6 +1,6 @@
 import { icon } from './icons.js';
 import { confirmDialog } from './modal.js';
-import { h, ar, clear } from '../js/dom.js';
+import { h, ar, clear, notice } from '../js/dom.js';
 import { speak, speechSupported } from '../services/speechService.js';
 import { remoteLang } from '../services/ttsAudio.js';
 import { audible, estimateMs } from '../services/audioBus.js';
@@ -34,7 +34,17 @@ export function filterQuestions(questions, recent = []) {
 
 // Runs a list of questions inside `host`. Stops at the last question or when timeLimitSec runs out (whichever is first).
 export function runSession(host, questions, { kind = 'quiz', title = '', timeLimitSec = 0, listIds = [], onExit } = {}) {
-  questions = filterQuestions(questions, readRecent());
+  // فلتر «اتعرض قريب» + «الإجابة مش بين الخيارات» ممكن يشيل كل الأسئلة، وساعتها كانت الصفحة تفضل
+  // بالعدد بس من غير ولا سؤال (QA: «ابدأ التمرين · ٦ كلمة» ← «٣ كلمات» وبس).
+  // القاعدة: الجلسة ما تفضلش فاضية أبداً. لو الفلتر شال كل حاجة، بنعرض الأسئلة زي ما هي (التكرار أهون من شاشة ميتة).
+  const incoming = questions || [];
+  questions = filterQuestions(incoming, readRecent());
+  if (!questions.length && incoming.length) questions = incoming.filter(Boolean);
+  if (!questions.length) {
+    clear(host);
+    host.append(notice(tr('qr.none'), 'warn'), h('a', { class: 'btn', href: '#/' }, tr('qr.back')));
+    return;
+  }
   const shownNow = questions.map((q) => normQ(q.sentence || q.prompt || '')).filter(Boolean);
   let idx = 0, correct = 0; const wrong = []; let finished = false, answered = false, timer;
   let base = { total: 0, correct: 0, ms: 0 }; // بداية الشريحة الحالية (بعد «كمّل») عشان كل شريحة تتحفظ مرة
