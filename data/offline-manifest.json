@@ -68,6 +68,7 @@
     "js/db.js",
     "js/docThemes.js",
     "js/dom.js",
+    "js/gloss.js",
     "js/hard-refresh.js",
     "js/i18n.js",
     "js/lang-scroll.js",
@@ -161,7 +162,7 @@
     "i18n/core-en.js",
     "i18n/core-fr.js"
    ],
-   "bytes": 2846546,
+   "bytes": 2852149,
    "def": true
   },
   {
