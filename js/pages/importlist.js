@@ -52,5 +52,17 @@ export async function render(host, { params }) {
   const listName = pi > 0 && po > 1 ? tr('imp.part_name', { name, i: num(pi), o: num(po) }) : name;
   if (!name || !terms.length) { host.append(notice(tr('imp.bad_link'), 'error'), h('a', { class: 'btn', href: '#/lists' }, tr('dict.back_lists'))); return; }
   host.append(h('div', { class: 'card' }, h('h2', {}, listName), h('p', { class: 'muted' }, tr('imp.count', { n: terms.length })), h('p', {}, terms.slice(0, 40).join(', ') + (terms.length > 40 ? '…' : '')),
-    h('button', { class: 'btn primary wide big', onclick: async (e) => { e.currentTarget.disabled = true; const l = await createList(listName); await addTermsToList(l.id, terms); toast(tr('imp.added'), 'success'); location.hash = '#/list/' + l.id; import('../../services/autoMeaning.js').then((m) => m.fillMeanings(terms)).catch(() => {}); } }, tr('imp.add_to_mine'))));
+    h('button', { class: 'btn primary wide big', onclick: async (e) => {
+      const btn = e.currentTarget; btn.disabled = true;
+      try {
+        const l = await createList(listName);
+        const added = Number(await addTermsToList(l.id, terms)) || 0;
+        // لو دخل جزء بس، بنقول الأرقام بالظبط بدل ما نوعد بحاجة مش حصلت.
+        if (added && added < terms.length) toast(tr('err.partial_add', { n: num(added), m: num(terms.length) }), 'error', 6000);
+        else if (!added) toast(tr('err.add_failed'), 'error', 6000);
+        else toast(tr('imp.added'), 'success');
+        location.hash = '#/list/' + l.id;
+        import('../../services/autoMeaning.js').then((m) => m.fillMeanings(terms)).catch(() => {});
+      } catch { toast(tr('err.add_failed'), 'error', 6000); btn.disabled = false; }
+    } }, tr('imp.add_to_mine'))));
 }
