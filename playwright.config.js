@@ -21,13 +21,22 @@ module.exports = defineConfig({
     baseURL: LIVE ? LIVE_BASE : LOCAL_BASE,
     locale: 'ar-EG',
     viewport: { width: 390, height: 844 },
-    serviceWorkers: 'block',
-    permissions: ['microphone'],
-    launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
+    // الاختبار الحي لازم يسيب الـservice worker يشتغل (فيه اختبار بيتأكد إنه بيتسجل).
+    serviceWorkers: LIVE ? 'allow' : 'block',
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, locale: 'ar-EG' } },
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 390, height: 844 },
+        locale: 'ar-EG',
+        // الميك والكاميرا الوهمية للروم — كروم بس، فايرفوكس بيرفض الصلاحية دي.
+        permissions: ['microphone'],
+        launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
+      },
+    },
     { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 390, height: 844 }, locale: 'ar-EG' }, testIgnore: /e2e/ },
   ],
   webServer: LIVE
