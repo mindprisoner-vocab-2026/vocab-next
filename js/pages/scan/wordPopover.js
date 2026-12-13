@@ -102,6 +102,7 @@ async function readWord(tok, opts = {}) {
   clear(pop); pop.hidden = false;
   // وضع توفير البيانات: مفيش ترجمة تلقائية، فبنجيب زر «ترجم» بدالها بدل مكان فاضي.
   // «ترجم» لازم يدّي ردّ فعل ظاهر: جاري / تم / فشل — قبل كده كان بيسكت تمامًا لو الترجمة رجعت فاضية.
+  let lookupErr = null;
   const trNow = isBlocked('translate') ? h('button', { class: 'btn small', type: 'button', 'aria-label': tr('scan.tr_btn'), onclick: async () => {
     trNow.disabled = true; trNow.textContent = '…'; note(tr('scan.tr_working'));
     let out = '';
@@ -119,10 +120,17 @@ async function readWord(tok, opts = {}) {
   if (tok.dataset.heard && (tok.classList.contains('ra-bad') || tok.classList.contains('ra-unsure'))) pop.append(h('div', { class: 'wp-heard', dir: 'rtl' }, tr('scan.heard_line', { w: tok.dataset.heard }), h('span', { class: 'muted small' }, tr('scan.heard_note'))));
   placePop(tok);
   // مفيش معنى: سطر واضح + زرار إعادة للكلمة دي بس — بدل مكان ترجمة فاضي من غير أي تفسير.
+  // السبب الحقيقي بدل «المعنى مش جاي»: أوفلاين / وضع توفير البيانات / القاموس مش رد / مفيش ترجمة للكلمة.
+  const missReason = () => {
+    if (!isOnline()) return tr('scan.err_offline');
+    if (isBlocked('translate')) return tr('scan.err_saver');
+    if (lookupErr) return tr('scan.err_lookup');
+    return tr('scan.err_notrans');
+  };
   const missRow = () => {
     const old = pop.querySelector('.wp-miss'); if (old) return old;
     const row = h('div', { class: 'wp-miss', dir: 'rtl', lang: 'ar', style: 'display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap' },
-      h('span', { class: 'muted small' }, tr('scan.tr_retry')),
+      h('span', { class: 'muted small' }, missReason()),
       h('button', { class: 'btn small', type: 'button', onclick: (ev) => {
         ev.stopPropagation();
         pop.querySelector('.wp-miss')?.remove();
@@ -133,7 +141,7 @@ async function readWord(tok, opts = {}) {
     pop.append(row); return row;
   };
   if (!isOnline()) { arEl.textContent = ''; enEl.textContent = tr('scan.needs_net_tr'); placePop(tok); return; }
-  let r = null; for (const c of [w, ...lemmaCandidates(w)]) { try { r = await lookupWord(c, { force: !!opts.force, light: true }); if (r) break; } catch { /* try next */ } }
+  let r = null; lookupErr = null; for (const c of [w, ...lemmaCandidates(w)]) { try { r = await lookupWord(c, { force: !!opts.force, light: true }); if (r) break; } catch (err) { lookupErr = err; /* try next */ } }
   if (activeTok !== tok) return;
   const e = r && (r.entry || r); const ms = e?.meanings || []; if (e?.term) baseTerm = e.term;
   const arUI = getLang() === 'ar';
