@@ -103,18 +103,22 @@ async function frSearch(term) {
 export async function render(host, { arg }) {
   const raw = decodeURIComponent(arg || '').trim();
   const terms = parseTerms(raw);
+  // الصفحة دي هي «صفحة كلمة» لما المسار word وكلمة واحدة: الكارت مش محتاج زرار «افتح» لنفسه.
+  const onWordPage = /^#\/word\//.test(location.hash) && terms.length === 1;
   let stored = null; try { stored = localStorage.getItem(MODE_KEY); } catch { /* ignore */ }
   // A long paste goes straight to the long mode the first time; after that the chosen mode sticks.
   const autoLong = !stored && (terms.length > 4 || raw.length > 80);
   // A word or phrase search always opens in word mode; the long mode is for pasted text or an empty box.
   const mode = autoLong ? 'long' : (stored === 'long' && !raw ? 'long' : 'words');
   const setMode = (m) => { try { localStorage.setItem(MODE_KEY, m); } catch { /* ignore */ } clear(host); render(host, { arg: raw }); };
-  host.append(h('div', { class: 'tb mode-toggle', role: 'toolbar', 'aria-label': tr('search.mode_aria') },
+  // مفتاح «كلمات/جمل» بيظهر في البحث الفاضي بس: وانت فاتح كلمة مش محتاجه، وبياخد مساحة فوق الكارت.
+  if (!terms.length) host.append(h('div', { class: 'tb mode-toggle', role: 'toolbar', 'aria-label': tr('search.mode_aria') },
     h('div', { class: 'tb-seg', role: 'group' },
       h('button', { type: 'button', 'aria-pressed': String(mode === 'words'), onclick: () => setMode('words') }, tr('search.mode_words')),
       h('button', { type: 'button', 'aria-pressed': String(mode === 'long'), onclick: () => setMode('long') }, tr('search.mode_long')))));
   if (mode === 'long') { host.append(longBox(raw, autoLong)); return; }
-  host.append(searchForm(terms.join(', ')));
+  // صفحة كلمة واحدة: البحث يبقى سطر واحد فوق الكارت، ومفتاح «كلمات/جمل» بيتخفي — الكلمة مفتوحة خلاص.
+  host.append(searchForm(terms.join(', '), { compact: terms.length > 0 }));
   if (!terms.length) { host.append(notice(tr('search.empty'))); return; }
   const grid = h('div', { class: 'cards-grid' + (terms.length === 1 ? ' single' : '') });
   const found = [];
@@ -144,7 +148,7 @@ export async function render(host, { arg }) {
           // المعنى اللي بيظهر في الصفحة بيتحفظ في الإدخال على الجهاز على طول، وإلا المكتبة والجلسة
           // مايشوفوهوش (كانت الكلمة تتعرض بمعناها وتفضل «محتاج معنى» في القايمة).
           await saveMeaning(t, hit.ar || '', hit.en || '').catch(() => {});
-          const card = renderWordCard(entry, {});
+          const card = renderWordCard(entry, { page: onWordPage });
           slot.replaceWith(card); slots[i] = card; clearTimeout(t1); clearTimeout(t2); return;
         }
         // لغة الكلمة بس (مش لغة العالم): لو مسارها مالقاهاش، بنكمل القاموس الإنجليزي بدل ما نقول مش موجودة.
@@ -191,7 +195,7 @@ export async function render(host, { arg }) {
       const { entry, enrich } = res;
       clearTimeout(t1); clearTimeout(t2);
       if (!found.includes(entry.term)) found.push(entry.term);
-      const card = renderWordCard(entry, { enrich });
+      const card = renderWordCard(entry, { enrich, page: onWordPage });
       if (banner) { const wrap = h('div', { class: 'ar-wrap' }, banner, card); slot.replaceWith(wrap); slots[i] = wrap; } else { slot.replaceWith(card); slots[i] = grid.children[i]; }
     } catch (e) {
       clearTimeout(t1); clearTimeout(t2); console.error('[search]', t, e); clear(slot);
@@ -210,7 +214,12 @@ export async function render(host, { arg }) {
       const busy = wasBusy();
       if (busy) countBusy();
       const kind = busy ? 'warn' : (e instanceof OfflineError ? 'warn' : (e instanceof NotFoundError ? 'info' : 'error'));
-      slot.append(h('h3', {}, isArabic(t) ? h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t) : t), notice(busy ? tr('search.long_fail') : (e instanceof NotFoundError ? tr('search.not_found') : (e.message || tr('search.error'))), kind));
+      const reason = busy ? tr('search.long_fail')
+        : e instanceof NotFoundError ? tr('search.not_found')
+        : e instanceof OfflineError ? tr('search.err_offline')
+        : /reach|fetch|network|dictionary services|429|503/i.test(String(e && e.message)) ? tr('search.err_dict')
+        : tr('search.error');
+      slot.append(h('h3', {}, isArabic(t) ? h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t) : t), notice(reason, kind));
       if (e instanceof NotFoundError) slot.append(h('p', { class: 'muted small' }, tr('search.spelling')));
       else slot.append(h('button', { class: 'btn primary', onclick: () => searchOne(t, i) }, [icon('retry'), tr('search.retry')]));
       if (isArabic(t)) { const en = h('input', { class: 'input', type: 'text', placeholder: tr('search.type_en'), 'aria-label': tr('search.en_word'), lang: 'en', dir: 'ltr', onkeydown: (ev) => { if (ev.key === 'Enter') go(); } }); const go = () => { const v = en.value.trim(); if (v) searchOne(v, i); };
