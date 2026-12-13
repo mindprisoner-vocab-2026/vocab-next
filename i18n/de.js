@@ -2251,6 +2251,8 @@ export default {
   "of.pack_pack2000": "2.000 Wörter",
   "of.pack_bigpack": "20.000 Wörter",
   "of.pack_model": "Intelligente Korrekturbibliothek",
+  "of.dl_one": "Herunterladen",
+  "of.required": "Für die App nötig",
   "pwa.android_btn": "So installierst du auf Android",
   "pwa.android_title": "Installation auf Android",
   "pwa.android_note": "Wenn die Option fehlt, öffne Kalima über den Website-Link in Chrome, nicht in einer anderen App.",
