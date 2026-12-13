@@ -266,8 +266,9 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       // بدل ما الكلمة تتحسب «مفيهاش سؤال» وتقفل الجلسة. (الشرح هنا نص السؤال مش خيار، فطوله مش مشكلة.)
       const arDef = String((m && (m.def_ar || m.ar)) || '').trim();
       if (!correct && /[\u0600-\u06FF]/.test(arDef)) {
+        // البدائل بتتضمن بول القاموس (allWords)، فالطابور الصغير كفاية عشان السؤال يتعمل.
         const wrongs = wrongWords(e);
-        if (wrongs.length >= 3) return { prompt: tr('qe.pick_word_ar'), arabic: arDef, options: mkOptions({ text: e.term }, wrongs), answerText: e.term };
+        if (wrongs.length >= 2) return { prompt: tr('qe.pick_word_ar'), arabic: arDef, options: mkOptions({ text: e.term }, wrongs.slice(0, 3)), answerText: e.term };
       }
       if (!correct) return null;
       if (Math.random() < 0.5) return { prompt: tr('qe.12'), arabic: correct, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
@@ -309,7 +310,14 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     for (const m of e.meanings || []) for (const ex of m.examples || []) { if (ex.mine) return ex.en; if (!fallback) fallback = ex.en; }
     return fallback;
   };
-  const build = (e, kind, m) => { const mm = m || primarySense(e); const q = makers[kind]?.(e, mm); if (q && Array.isArray(q.options) && q.options.length < 2) return null; return q ? { type: kind, term: e.term, label: kindLabel(kind), example: firstExample(e), ...q } : null; };
+  // سؤال واحد بيرمي استثناء ما يقفلش الجلسة: بيتخطى ويكمّل بالباقي.
+  const build = (e, kind, m) => {
+    try {
+      const mm = m || primarySense(e); const q = makers[kind]?.(e, mm);
+      if (q && Array.isArray(q.options) && q.options.length < 2) return null;
+      return q ? { type: kind, term: e.term, label: kindLabel(kind), example: firstExample(e), ...q } : null;
+    } catch { return null; }
+  };
   const usable = (e) => quizSenses(e);
   const kindsFor = (e) => ((e && e.sentenceCard) ? ['cloze'] : kinds); // كارت الجملة: سؤال واحد بس، كمّل الجملة
 

@@ -19,22 +19,24 @@ export async function sourceTerms(source, listIds) {
   if (source === 'learned') return states.filter((s) => inLists.has(s.term) && s.status === 'learned').map((s) => s.term);
   return termsOfLists(listIds);
 }
-export async function startReview(host, { count, minutes, source, listIds, onExit, kinds, model = true, kind = 'review', minQuestions = 1 }) {
+export async function startReview(host, { count, minutes, source, listIds, onExit, kinds, model = true, kind = 'review', minQuestions = 1, onEmpty }) {
+  // onEmpty: لما الجلسة ما تتكوّنش، الصفحة اللي ندهت بترجّع حالتها العادية (كروتها وأوضاعها) بدل ما تفضل فاضية.
+  const fail = (key, tone = 'warn') => { if (onEmpty) return onEmpty(key); clear(host); host.append(notice(tr(key), tone), h('a', { class: 'btn', href: '#/quiz' }, tr('rv.3'))); };
   clear(host); host.append(spinner(tr('rv.1')));
   let pool;
   if (source === 'due') { const q = await smartDueQueue(listIds, 0, { model }); pool = q.queue; } else pool = await sourceTerms(source, listIds);
-  if (source === 'due' && !pool.length) { clear(host); host.append(notice(tr('rv.2'), 'info'), h('a', { class: 'btn', href: '#/quiz' }, tr('rv.3'))); return; }
-  if (!pool.length) { clear(host); host.append(notice(tr('rv.4'), 'warn'), h('a', { class: 'btn', href: '#/quiz' }, tr('rv.3'))); return; }
+  if (source === 'due' && !pool.length) return fail('rv.2', 'info');
+  if (!pool.length) return fail('rv.4');
   // الكلمات اللي ملهاش تعريف محفوظ على الجهاز بتتشال قبل العدّ والقص، عشان عدد أسئلة الجلسة يساوي
   // الرقم اللي زر «ابدأ التمرين» بيقوله (نفس حساب practice.js).
   const noDefSet = new Set(await termsWithoutMeaning(pool).catch(() => []));
   if (noDefSet.size) pool = pool.filter((t) => !noDefSet.has(t));
-  if (!pool.length) { clear(host); host.append(notice(tr('qz.nodef'), 'warn'), h('a', { class: 'btn', href: '#/quiz' }, tr('rv.3'))); return; }
+  if (!pool.length) return fail('qz.nodef');
   const terms = source === 'due' ? (count > 0 ? pool.slice(0, count) : pool) : await pickReviewTerms(pool, Math.max(1, count));   // due queue keeps its order: due first, then new
   const all = await buildQuestions({ terms, kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
   const qs = count > 0 ? all.slice(0, count) : all; // count = 0 (من لينك الإشعار) معناها: كل المستحق
   clear(host);
-  if (!qs.length) { host.append(notice(tr('rv.5'), 'warn')); return; }
+  if (!qs.length) return fail('pr.session_none');
   // جلسة بسؤال واحد مش جلسة: بنقول السبب بوضوح بدل جلسة شبه فاضية (الصفحة بتطلب ٢ على الأقل).
   // عدد أقل من المتوقع مش سبب لإغلاق الجلسة: بنتمرن على اللي موجود. الشاشة الميتة بس لما مفيش ولا سؤال.
   // (كانت بتظهر لما الطابور فيه كلمات بشرح عربي بس، وعدد أسئلتها أقل من الحد الأدنى.)
