@@ -253,3 +253,45 @@ test('كلمة حساسة لوحدها في الطابور → برضه بيتب
   expect(r.n, 'شبكة الأمان ما اشتغلتش').toBeGreaterThan(0);
   expect(r.opts).toBeGreaterThan(1);
 });
+
+test('«كمّل الجملة»: الفراغ بيحل محل الكلمة نفسها بس، مش تصريف ولا كلمة تانية', async ({ page }) => {
+  await prepare(page);
+  await openApp(page);
+  const r = await page.evaluate(async () => {
+    const s = await import('/js/store.js');
+    const q = await import('/js/quizEngine.js');
+    await s.saveWord({ term: 'lemon', meanings: [{ pos: 'noun', def_en: 'A yellowish citrus fruit used in cooking.', examples: [{ en: 'You can start the vegetables cooking while you are lemoning the fish.' }] }] });
+    await s.saveWord({ term: 'harbor', meanings: [{ pos: 'noun', def_en: 'A place where ships shelter from storms.', examples: [{ en: 'The boat found a safe harbor before the storm hit.' }] }] });
+    const qs = await q.buildQuestions({ terms: ['lemon', 'harbor'], kinds: ['cloze', 'context'], hasAudio: false, count: 10 });
+    const lemon = qs.filter((x) => x.term === 'lemon');
+    const harbor = qs.filter((x) => x.term === 'harbor');
+    const harborOk = harbor.every((x) => String(x.sentence).includes('_____') && String(x.answerText).toLowerCase() === 'harbor');
+    return { lemon: lemon.map((x) => x.sentence), harbor: harbor.map((x) => x.sentence), harborOk };
+  });
+  expect(r.lemon, 'اتعمل سؤال من صيغة مش الكلمة نفسها').toEqual([]);
+  expect(r.harbor.length, 'المثال الصحيح ما اتحولش لسؤال').toBeGreaterThan(0);
+  expect(r.harborOk).toBe(true);
+});
+
+test('فلتر «اتعرض قريب» بيمتد عبر الجلسات ومحفوظ على الجهاز', async ({ page }) => {
+  await prepare(page);
+  await openApp(page);
+  const r = await page.evaluate(async () => {
+    const s = await import('/js/store.js');
+    const q = await import('/js/quizEngine.js');
+    const runner = await import('/components/quizRunner.js');
+    await s.saveWord({ term: 'harbor', meanings: [{ pos: 'noun', def_en: 'A place where ships shelter from storms.', examples: [{ en: 'The boat found a safe harbor before the storm hit.' }] }] });
+    await s.saveWord({ term: 'lantern', meanings: [{ pos: 'noun', def_en: 'A lamp with a case around the flame.', examples: [{ en: 'He carried a small lantern along the dark path.' }] }] });
+    const qs = await q.buildQuestions({ terms: ['harbor', 'lantern'], kinds: ['cloze'], hasAudio: false, count: 4 });
+    const host = document.createElement('div'); document.body.append(host);
+    runner.runSession(host, qs.slice(0, 1), { kind: 'quiz', title: 't', listIds: [], onExit: () => {} });
+    await new Promise((r2) => setTimeout(r2, 800));
+    const stored = JSON.parse(localStorage.getItem('kalima:recentSentences') || '[]');
+    const key = String(qs[0].sentence || qs[0].prompt || '').toLowerCase().replace(/\s+/g, ' ').replace(/[.!?؟!"«»\u201c\u201d]/g, '').trim();
+    const kept = runner.filterQuestions(qs.slice(0, 1), [key]);
+    return { storedShape: Array.isArray(stored) && stored.length ? typeof stored[0] : 'empty', storedN: stored.length, keptAfter: kept.length };
+  });
+  expect(r.storedShape, 'الفلتر مش محفوظ بشكل دائم على الجهاز').toBe('object');
+  expect(r.storedN).toBeGreaterThan(0);
+  expect(r.keptAfter, 'الفلتر ما شالش سؤال اتعرض في جلسة سابقة').toBe(0);
+});

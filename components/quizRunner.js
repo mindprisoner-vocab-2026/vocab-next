@@ -11,8 +11,25 @@ import { t as tr, num } from '../js/i18n.js';
 // نص الجملة/السؤال بعد التطبيع: بيهمنا نمنع تكرار نفس الجملة في نفس الجلسة ولا في الجلسات القريبة.
 const normQ = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/[.!?؟!"«»\u201c\u201d]/g, '').trim();
 const RECENT_SENTENCES = 'kalima:recentSentences';
-const readRecent = () => { try { const a = JSON.parse(localStorage.getItem(RECENT_SENTENCES) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
-const writeRecent = (list) => { try { localStorage.setItem(RECENT_SENTENCES, JSON.stringify([...new Set(list)].slice(-80))); } catch { /* ignore */ } };
+const RECENT_MAX = 400;              // آخر ٤٠٠ سؤال شوفها المستخدم
+const RECENT_DAYS = 30;              // ولسه بتتحسب «قريبة» لمدة ٣٠ يوم
+const readRecentStamped = () => {
+  try {
+    const a = JSON.parse(localStorage.getItem(RECENT_SENTENCES) || '[]');
+    if (!Array.isArray(a)) return [];
+    const cutoff = Date.now() - RECENT_DAYS * 864e5;
+    // الشكل الجديد [{k,t}]; الشكل القديم نصوص — بنتعامل مع الاتنين.
+    return a.map((x) => (typeof x === 'string' ? { k: x, t: 0 } : x)).filter((x) => x && x.k && (x.t || 0) >= cutoff);
+  } catch { return []; }
+};
+const readRecent = () => readRecentStamped().map((x) => x.k);
+const writeRecent = (keys) => {
+  try {
+    const now = Date.now();
+    const old = readRecentStamped().filter((x) => !keys.includes(x.k));
+    localStorage.setItem(RECENT_SENTENCES, JSON.stringify([...old, ...keys.map((k) => ({ k, t: now }))].slice(-RECENT_MAX)));
+  } catch { /* ignore */ }
+};
 // شرط قبول أي سؤال: (١) لو ليه خيارات، الإجابة الصح لازم تكون واحدة منهم بالحرف — غير كده السؤال مش ليه حل.
 // (٢) نفس نص الجملة ما يتكررش في الجلسة ولا في آخر ٨٠ جملة اتسألت.
 export function filterQuestions(questions, recent = []) {
@@ -39,7 +56,11 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
   // القاعدة: الجلسة ما تفضلش فاضية أبداً. لو الفلتر شال كل حاجة، بنعرض الأسئلة زي ما هي (التكرار أهون من شاشة ميتة).
   const incoming = questions || [];
   questions = filterQuestions(incoming, readRecent());
-  if (!questions.length && incoming.length) questions = incoming.filter(Boolean);
+  if (!questions.length && incoming.length) {
+    // كل حاجة اتشافت قريب: نعرض الأقدم ظهورًا الأول، عشان التكرار يبقى أقل ما يمكن مش نفس ٣ أسئلة.
+    const stamp = new Map(readRecentStamped().map((x) => [x.k, x.t || 0]));
+    questions = incoming.filter(Boolean).slice().sort((a, b) => (stamp.get(normQ(a.sentence || a.prompt || '')) || 0) - (stamp.get(normQ(b.sentence || b.prompt || '')) || 0));
+  }
   if (!questions.length) {
     clear(host);
     host.append(notice(tr('qr.none'), 'warn'), h('a', { class: 'btn', href: '#/' }, tr('qr.back')));
@@ -78,7 +99,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
     else if (e.key === 'Enter' && answered) host.querySelector('#next-btn')?.click();
   };
   const attach = () => { document.addEventListener('keydown', onKey); document.addEventListener('visibilitychange', onVis); };
-  if (shownNow.length) writeRecent([...readRecent(), ...shownNow]);
+  if (shownNow.length) writeRecent(shownNow);
   const cleanup = () => { clearInterval(timer); clearInterval(audioPoll); clearTimeout(audioCap); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
   // تشغيل الساعة من الأول: لو الصفحة مخفية بنستنى لحد ما ترجع، ولو فيه وقفة تانية (التصحيح) بنسيبها شغالة.
   const startClock = () => {

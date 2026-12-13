@@ -68,6 +68,9 @@ const cut = (s, n = 120) => {
   const head = s.slice(0, n); const sp = head.lastIndexOf(' ');
   return (sp > n * 0.5 ? head.slice(0, sp) : head).replace(/[\s,;:.\-–]+$/, '') + '…';
 };
+// مطابقة الكلمة نفسها بس (مش تصريف ولا جمع ولا جزء من كلمة تانية): الفراغ لازم يحل محل الكلمة المستهدفة زي ما هي
+// في المثال الأصلي. «lemon» جوه «lemoning» مش سؤال، والفراغ اللي بيتحط مكان حاجة تانية بيطلع سؤال مش منطقي.
+const wholeRe = (term) => new RegExp('\\b' + escapeRegExp(String(term || '').trim()) + '\\b', 'i');
 const stemRe = (term) => {
   const words = term.split(' '); const w = words[0];
   const stem = words.length === 1 ? (w.length > 4 ? w.slice(0, w.length - 2) : w) : (w.length > 4 ? w.slice(0, w.length - 2) : w);
@@ -125,7 +128,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     const mine = ctx.map((c) => ({ en: c.s, ar: '', mine: true, hit: c.w })); // the user's own sentences, used for fill-in-the-blank
     return { ...e, meanings: means.map((m) => ({ ...(m || {}), examples: [...mine, ...((m && m.examples) || [])] })) };
   }))).filter(Boolean).filter((e) => !sensitiveTerm(e.term));
-  if (!entries.length) return emergencyQuestions(terms, count);
+  if (!entries.length) return (kinds.length > 1 || kinds.includes('translation')) ? emergencyQuestions(terms, count) : [];
   const dp = await pool();
   const imgMap = new Map(); for (const e of entries) { const u = await getMainImageUrl(e); if (u) imgMap.set(e.term, u); }
   const distImgs = imgMap.size && imgMap.size < 3 ? await getDistractorImages(3 - imgMap.size + 1, entries.map((e) => e.term)) : [];
@@ -276,8 +279,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     cloze: (e, m) => {
       // مفيش جملة نضيمة للكلمة = مفيش سؤال «كمّل الجملة» (زي «اختار المعنى»).
       const ex = realExample(e, m, true, true) || realExample(e, m, false, true); if (!ex) return null;
-      const re0 = stemRe(e.term);
-      const re = ex.mine ? new RegExp('\\b' + escapeRegExp(ex.hit) + '\\b', 'i') : re0;
+      // الكلمة المستهدفة لازم تكون موجودة بنفسها في الجملة (مش تصريف ولا جزء من كلمة تانية).
+      const re = ex.mine && ex.hit ? new RegExp('\\b' + escapeRegExp(ex.hit) + '\\b', 'i') : wholeRe(e.term);
       if (!re.test(ex.en)) return null;
       return { prompt: ex.mine ? tr('qe.10') : tr('qe.11'), sentence: ex.en.replace(re, '_____'), options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term, reveal: ex.en };
     },
@@ -308,16 +311,9 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     context: (e, m) => {
       if (!realDef(m)) return null;
       const ex = realExample(e, m) || realExample(e, m, true); if (!ex) return null;
-      const re = stemRe(e.term);
-      // المرادف لازم يكون كلمة تانية فعلًا: صيغة جمع/تصريف لنفس الكلمة مش سؤال.
-      const sameStem = (a, b) => { const A = a.toLowerCase(), B = b.toLowerCase(); if (A === B) return true; const n = Math.min(A.length, B.length, 5); return n >= 4 && A.slice(0, n) === B.slice(0, n); };
-      const syn = (m.synonyms || []).map((x) => String(x || '').trim()).filter((x) => x && !sameStem(x, e.term) && !sensitive(x) && !sensitiveTerm(x));
-      if (syn.length) {
-        const correct = syn[0];
-        const wrongs = wrongWords(e).filter((w) => w.text.toLowerCase() !== correct.toLowerCase());
-        if (wrongs.length >= 3) return { prompt: tr('qe.syn_in_sentence', { term: iso(e.term) }), sentence: ex.en.replace(re, (x) => `«${x}»`), options: mkOptions({ text: correct }, wrongs.slice(0, 3)), answerText: correct };
-      }
-      const blanked = ex.en.replace(re, '_____');
+      // فرع المرادف اتشال: كان بيسأل عن مرادف مالوش علاقة بالجملة (relation ← recount، balloon ← fumetto).
+      // القاعدة: الجملة بتاعة الكلمة نفسها، والفراغ بيحل محل الكلمة، مش مرادف مجهول المصدر.
+      const blanked = ex.en.replace(wholeRe(e.term), '_____');
       if (blanked === ex.en) return null;
       return { prompt: tr('qe.fit_in_sentence', { term: iso(e.term) }), sentence: blanked, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
     },
@@ -355,7 +351,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       if (q) { out.push(q); last = q.type; }
     }
     // نفس شبكة الأمان للمسار ده كمان: مفيش ولا سؤال → سؤال احتياطي بدل جلسة فاضية.
-    if (!out.length) { const fb = await emergencyQuestions(terms, count); if (fb.length) return fb; }
+    if (!out.length && (kinds.length > 1 || kinds.includes('translation'))) { const fb = await emergencyQuestions(terms, count); if (fb.length) return fb; }
     return out;
   }
   // صندوق الأخطاء: كلمات غلط فيها بتاخد الأولوية، فبتدخل الجلسة مهما كان عدد الأسئلة صغير.
@@ -377,7 +373,9 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   const ordered = shuffle(out);
   // شبكة أمان أخيرة: لو كل الفلاتر سابت صفر أسئلة والطابور فيه كلمات فعلاً، بنعمل سؤال بسيط وآمن
   // (المعنى العربي ← اختار الكلمة) من بول القاموس، بدل ما الجلسة تفضل فاضية.
-  if (!ordered.length && terms.length) {
+  // الاحتياطي للجلسات العامة بس (أكتر من نوع). طلب نوع واحد بعينه (cloze مثلاً) مايتلخبطش بسؤال نوع تاني.
+  const generalKinds = kinds.length > 1 || kinds.includes('translation');
+  if (!ordered.length && terms.length && generalKinds) {
     const fb = await emergencyQuestions(terms, count);
     if (fb.length) return fb;
   }
