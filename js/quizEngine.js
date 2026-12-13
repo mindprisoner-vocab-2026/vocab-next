@@ -1,5 +1,5 @@
 // Builds quiz / review questions from cached word entries. Pure logic, no DOM.
-import { getWord, getState, getContexts } from './store.js';
+import { getWord, saveWord, getState, getContexts } from './store.js';
 import { getMainImageUrl, getDistractorImages } from '../services/imageService.js';
 import { shuffle, sample, escapeRegExp, iso } from './utils.js';
 import { realDef, primarySense, quizSenses, primaryOnlyKind } from './quizSenses.js';
@@ -61,9 +61,37 @@ export const hasRealMeaning = (e) => !!(e && Array.isArray(e.meanings) && e.mean
 // فكلمة زي nurse (شرحها «يرضع…») كانت بتقفل التمرين كله.
 const arText = (m) => [m && m.short_ar, m && m.def_ar, m && m.ar].map((x) => String(x || '').trim()).find((x) => /[\u0600-\u06FF]/.test(x)) || '';
 export const canQuiz = (e) => !!(e && Array.isArray(e.meanings) && e.meanings.some((m) => realDef(m) || arText(m)));
+// معنى الكلمة ممكن يكون موجود في القاموس/كاش الترجمة ومش متخزّن على كلمة الجهاز (اتضافت قبل ما معناها يوصل).
+// بنقرأ من نفس مصدر الكارت (arabicSenses / lookupWord) ونحدّث المخزن، بدل ما نحكم من نسخة قديمة.
+const arFromSenses = (sn) => {
+  if (!sn) return '';
+  const whole = String(sn.whole || '').trim();
+  if (/[\u0600-\u06FF]/.test(whole)) return whole;
+  const first = Object.values(sn.pos || {}).flat().map((g) => (g && g.gloss) || '').find((x) => /[\u0600-\u06FF]/.test(x)) || '';
+  return first;
+};
+export async function ensureMeaning(term) {
+  const e = await getWord(term);
+  const hasAr = !!(e && Array.isArray(e.meanings) && e.meanings.some((m) => arText(m)));
+  // لو الكلمة عندها عربي متخزن خلاص، مفيش حاجة نعملها. لو لأ، بنجيب المعنى من الكاش/القاموس ونخزنه.
+  if (hasAr && canQuiz(e)) return e;
+  let ar = '';
+  try { const { arabicSenses } = await import('../services/translationService.js'); ar = arFromSenses(await arabicSenses(term)); } catch { /* الكاش مش متاح */ }
+  if (!ar) {
+    try { const { lookupWord } = await import('../services/dictionaryService.js'); const r = await lookupWord(term); const fr = (r && (r.entry || r)) || null; if (canQuiz(fr)) { await saveWord({ ...(e || {}), ...fr, term }); return fr; } } catch { /* مش متاح */ }
+  }
+  if (ar) {
+    const ms = Array.isArray(e && e.meanings) ? e.meanings : [];
+    const next = ms.length ? ms.map((m, i) => (i === 0 ? { ...m, short_ar: String((m && m.short_ar) || '').trim() || ar } : m)) : [{ pos: '', def_en: '', short_ar: ar, examples: [] }];
+    const upd = { ...(e || {}), term, meanings: next };
+    await saveWord(upd);
+    return upd;
+  }
+  return e;
+}
 export async function termsWithoutMeaning(terms) {
   const out = [];
-  for (const t of terms) { const e = await getWord(t); if (!canQuiz(e)) out.push(t); }
+  for (const t of terms) { const e = await ensureMeaning(t); if (!canQuiz(e)) out.push(t); }
   return out;
 }
 
@@ -234,6 +262,13 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     translation: (e, m) => {
       // الخيار الصح نفسه لازم يكون معنى قصير؛ لو المعنى المحفوظ طويل أو مقطوع مفيش سؤال ترجمة.
       const correct = cleanArGloss(m.short_ar);
+      // كلمة عندها شرح عربي بس (من غير gloss): السؤال بيبقى بالشرح العربي كمقدمة والخيارات كلمات —
+      // بدل ما الكلمة تتحسب «مفيهاش سؤال» وتقفل الجلسة. (الشرح هنا نص السؤال مش خيار، فطوله مش مشكلة.)
+      const arDef = String((m && (m.def_ar || m.ar)) || '').trim();
+      if (!correct && /[\u0600-\u06FF]/.test(arDef)) {
+        const wrongs = wrongWords(e);
+        if (wrongs.length >= 3) return { prompt: tr('qe.pick_word_ar'), arabic: arDef, options: mkOptions({ text: e.term }, wrongs), answerText: e.term };
+      }
       if (!correct) return null;
       if (Math.random() < 0.5) return { prompt: tr('qe.12'), arabic: correct, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
       // البدائل من نفس المجال الدلالي الأول، وكلها معاني قصيرة — ومفيش تعريف قاموس ولا وصف.
