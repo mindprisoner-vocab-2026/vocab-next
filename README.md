@@ -14,13 +14,15 @@ Live: https://mindprisoner-vocab-2026.github.io/vocab-next/
 - `css/styles.css`: all styles.
 - `data/`: word packs and distractors. `assets/`: curated local images (only local images are allowed).
 - `sw.js`: service worker. Bump `const VERSION` on every deploy, in the same push as the change.
-- `tests/e2e/`: automated Playwright suite (see Tests). `tools/build-offline-manifest.py`: regenerates `data/offline-manifest.json` after app files change.
+- `tests/e2e/`: automated Playwright suite (see Tests). `tools/build-offline-manifest.py`: regenerates `data/offline-manifest.json` after app files change. `tools/build-dist.py`: builds `dist/` (see Deploy).
 - `prev/`, `prev10/`: frozen older builds kept as rollback links (`noindex`). Do not edit.
 - `supabase/functions/`: edge functions (source copy, see below). `sql/`: database notes.
 
 ## Deploy
-1. Edit the source file, then copy it to `dist/<same path>` (the deploy script reads `dist/`).
-2. Bump `VERSION` in `sw.js` (and copy it to `dist/sw.js`).
+1. Edit the source files, then `python3 tools/build-dist.py --version next-XXXXXXXX`. One command rebuilds `dist/`
+   from the tracked source, sets that `VERSION` in `dist/sw.js`, drops stale files, and regenerates
+   `data/offline-manifest.json` inside `dist/`. `python3 tools/build-dist.py --check` tells you whether `dist/`
+   still matches the source (exit 1 if not).
 3. `python3 deploy.py <token-file> <path> [<path> ...]` pushes an explicit list of files through the GitHub Contents API and prints OK/FAIL with the blob SHA. Never use `--delete` casually.
 4. Check `raw.githubusercontent.com` for what is live. github.io caches for about 2 to 4 minutes.
 The token comes from the vault entry "GitHub token (vocab-next)".
