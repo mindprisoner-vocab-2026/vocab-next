@@ -804,6 +804,8 @@ export async function render(host, { params }) {
     // ---------- المستند المشترك ----------
     const docTitle = h('div', { class: 'muted small' }, t('rm.shared_doc'));
     let docOrig = null; let readCancel = null; let recog = null;
+    // نص المستند الحقيقي بس. رسائل «اختار مستند» و«بيفتح» والأخطاء عمرها ما تدخل هنا.
+    let docText = '';
     const btnRead = h('button', { class: 'btn', type: 'button' }, t('rm.read_me'));
     const btnTogether = h('button', { class: 'btn', type: 'button' }, t('rm.read_together'));
     const btnMine = h('button', { class: 'btn', type: 'button' }, t('rm.read_mine'));
@@ -812,10 +814,14 @@ export async function render(host, { params }) {
     const docBody = h('div', { style: 'white-space:pre-wrap; max-height:32vh; overflow:auto; margin-top:.5rem' }, h('span', { class: 'muted small' }, t('rm.pick_or_wait')));
     attachWordTools(docBody);
     const docPanel = h('details', { class: 'card', style: 'margin-top:.8rem' }, h('summary', {}, t('rm.shared_doc')), docTitle, docBody, readBar);
+    // مفيش مستند فيه نص = مفيش نطق ومفيش طلب ميك.
+    const hasDoc = () => !!String(docText || '').trim();
+    function syncReadButtons() { const off = !hasDoc(); btnRead.disabled = off; btnTogether.disabled = off; btnMine.disabled = off; }
+    syncReadButtons();
 
     // ---------- القراءة في المستند ----------
     function docSentences() {
-      const txt = (docOrig !== null ? docOrig : (docBody.textContent || '')).trim();
+      const txt = (docOrig !== null ? docOrig : docText).trim();
       return txt ? (txt.match(/[^.!?؟\n]+[.!?؟]?/g) || [txt]) : [];
     }
     function stopReading() {
@@ -828,7 +834,7 @@ export async function render(host, { params }) {
         recognition.onend = recognition.onresult = recognition.onerror = null;
         try { recognition.abort(); } catch { try { recognition.stop(); } catch { /* already stopped */ } }
       }
-      btnStop.hidden = true; btnRead.disabled = false; btnTogether.disabled = false; btnMine.disabled = false;
+      btnStop.hidden = true; syncReadButtons();
       if (docOrig !== null) { docBody.textContent = docOrig; docOrig = null; }
     }
     function paintSentences(sents) {
@@ -839,7 +845,7 @@ export async function render(host, { params }) {
       const sents = docSentences();
       if (!sents.length) { toast(t('rm.read_empty'), 'info'); return; }
       if (!('speechSynthesis' in window)) { toast(t('rm.read_unsupported'), 'error'); return; }
-      const raw = docOrig !== null ? docOrig : docBody.textContent;
+      const raw = docOrig !== null ? docOrig : docText;
       stopReading(); busStop();
       docOrig = raw;
       const spans = paintSentences(sents);
@@ -868,7 +874,7 @@ export async function render(host, { params }) {
       if (!SR) { toast(t('rm.read_unsupported'), 'error'); return; }
       const sents = docSentences();
       if (!sents.length) { toast(t('rm.read_empty'), 'info'); return; }
-      const raw = docOrig !== null ? docOrig : docBody.textContent;
+      const raw = docOrig !== null ? docOrig : docText;
       stopReading();
       docOrig = raw;
       const spans = paintSentences(sents);
@@ -1046,7 +1052,7 @@ export async function render(host, { params }) {
             docTitle.textContent = t('rm.shared_doc_t', { t: d.title || '' });
             // المحتوى بييجي مع الرسالة نفسها، عشان الطرف التاني مش عضو في المستند
             // وسياسة القراءة على السيرفر بتمنعه يقرأه لوحده.
-            if (typeof d.body === 'string') { docBody.textContent = d.body || t('rm.doc_empty'); } else showDoc(d.id);
+            if (typeof d.body === 'string') { docText = d.body || ''; docBody.textContent = d.body || t('rm.doc_empty'); syncReadButtons(); } else showDoc(d.id);
             try { toast(t('rm.shared_toast', { who: d.name || t('rm.someone') }), 'info'); } catch { /* التنبيه مش أساسي */ }
           }
           if (d.t === 'chat' && typeof d.text === 'string') addText(d);
@@ -1112,14 +1118,16 @@ export async function render(host, { params }) {
 
     // المستند المشترك: أي حد يعرض مستند، الكل يشوفه، والسكرول بيمشي مع اللي بيحركه.
     async function showDoc(id) {
+      docText = ''; syncReadButtons();
       docBody.textContent = t('rm.opening');
       try {
         const rows = await C.rest('GET', 'docs?select=id,title,body&id=eq.' + encodeURIComponent(id));
         const d = rows && rows[0];
-        if (!d) { docBody.textContent = t('rm.doc_missing'); return; }
+        if (!d) { docText = ''; syncReadButtons(); docBody.textContent = t('rm.doc_missing'); return; }
         docTitle.textContent = t('rm.shared_doc_t', { t: d.title });
+        docText = d.body || ''; syncReadButtons();
         docBody.textContent = d.body || t('rm.doc_empty');
-      } catch { docBody.textContent = t('rm.doc_fail'); }
+      } catch { docText = ''; syncReadButtons(); docBody.textContent = t('rm.doc_fail'); }
     }
 
     docBody.addEventListener('scroll', () => {
