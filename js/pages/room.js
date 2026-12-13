@@ -466,8 +466,11 @@ export async function render(host, { params }) {
         return;
       }
       const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      // الإرسال الأول، والفقاعة بعد النجاح بس: قبل كده كانت الفقاعة بتظهر والنص بيتمسح
+      // حتى لو السوكت كان مقفول والرسالة ما خرجتش من الجهاز أصلًا.
+      const sent = ctrl.send({ t: 'chat', id, text: text.slice(0, 800), at: Date.now() });
+      if (!sent) { toast(t('rm.send_failed'), 'error'); chatIn.focus(); return; }
       addText({ from: me.id, name: myName, text, at: Date.now() });
-      ctrl.send({ t: 'chat', id, text: text.slice(0, 800), at: Date.now() });
       chatIn.value = '';
     }
     function addText(m) {
