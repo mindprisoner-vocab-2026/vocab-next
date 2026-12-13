@@ -113,7 +113,13 @@ export async function langOf(term) {
 export const accentOf = (lang) => (lang === 'de' ? 'de-DE' : lang === 'fr' ? 'fr-FR' : lang === 'ar' ? 'ar-EG' : 'en-US');
 
 // ترحيل قايمات المستخدم القديمة مرة واحدة.
+// بيتخطّى لو المستخدم مش مختار ينزّل أي قاموس: الترحيل بينزّل باك الـ٢٠ ألف (٣٣٠ كيلو) في الخلفية،
+// ومن غير القواميس بيسجّل لغة غلط للكلمات. الكلمات بتتوسم وقت الاستخدام بدل كده.
 export async function migrateLangs() {
+  try {
+    const { wantsItem } = await import('./offlinePrefs.js');
+    if (!(wantsItem('pack2000') || wantsItem('bigpack') || wantsItem('de'))) return;
+  } catch { /* لو الإعدادات مش متاحة نكمل زي الأول */ }
   try { await repairLangs(); } catch { /* ignore */ }
   try {
     const { getLists } = await import('../js/store.js');
