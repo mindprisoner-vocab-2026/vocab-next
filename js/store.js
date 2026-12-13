@@ -140,7 +140,20 @@ export function cleanEntry(e) {
   return e;
 }
 export const getWord = async (term) => cleanEntry(rankMeanings(await dbGet('words', normalizeTerm(term))));
-export const saveWord = (entry) => dbPut('words', rankMeanings(cleanEntry(entry)));
+// كلمة فاضية أو بلا حروف خالص مش كلمة: ممنوع تدخل المخزن أصلاً.
+const usableTerm = (t) => { const v = String(t || '').trim(); return !!v && /[A-Za-z\u0600-\u06FF]/.test(v); };
+export const isUsableTerm = usableTerm;
+export const saveWord = (entry) => (usableTerm(entry && entry.term) ? dbPut('words', rankMeanings(cleanEntry(entry))) : Promise.resolve(null));
+// تنضيف الكلمات البايظة اللي دخلت قبل الحماية: كلمة فاضية أو بلا حروف + حالتها.
+export async function purgeBadTerms() {
+  const done = await kvGet('badTermsPurgeV'); if (done === 1) return 0;
+  const words = await dbAll('words').catch(() => []); const states = await dbAll('states').catch(() => []);
+  let n = 0;
+  for (const w of words) { if (!usableTerm(w && w.term)) { await dbDelete('words', w.term).catch(() => {}); n++; } }
+  for (const st of states) { if (!usableTerm(st && st.term)) await dbDelete('states', st.term).catch(() => {}); }
+  await kvSet('badTermsPurgeV', 1);
+  return n;
+}
 // تنضيف مرة واحدة: صور محفوظة وصور مولّدة وصور المستخدم لأي كلمة حساسة بتتشال من القاموس والكاش.
 export async function purgeSensitive() {
   const done = await kvGet('sensitivePurgeV'); if (done === 1) return { words: 0, images: 0, own: 0, examples: 0 };
@@ -265,7 +278,8 @@ export async function listsContaining(term) { return (await getLists()).filter((
 export async function termsOfLists(ids) {
   const lists = await getLists(); const set = new Set();
   for (const l of lists) if (!ids || ids.includes(l.id)) l.terms.forEach((t) => set.add(t));
-  return [...set];
+  // أي طابور تمرين بيستبعد الكلمات البايظة (فاضية أو بلا حروف) من غير ما نلمس القايمة نفسها.
+  return [...set].filter((t) => /[A-Za-z\u0600-\u06FF]/.test(String(t || '')));
 }
 
 /* ---------- learning state + spaced repetition (SM-2 style) ---------- */
