@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-12091765';
+const VERSION = 'next-12091775';
 const SHELL = ['./components/addToList.js', './components/atomWorld.js', './components/audioFail.js', './components/charts.js', './components/counterBar.js',
   './components/dailyGoal.js', './components/depictions.js', './components/docThemePicker.js', './components/eyeComfort.js',
   './components/floatMenu.js', './components/icons.js', './components/longPress.js', './components/modal.js', './components/pdfOriginal.js',
@@ -11,7 +11,7 @@ const SHELL = ['./components/addToList.js', './components/atomWorld.js', './comp
   './data/grammar-de.js', './data/letters-de.js', './data/offline-manifest.json', './data/photoMap.js', './data/phrases.json', './data/sensitive.js',
   './fonts/theme/k-ruqaa.ttf', './i18n/core-ar.js', './i18n/core-en.js', './i18n/core-de.js', './i18n/core-fr.js', './i18n/ar.js', './i18n/core-ar.js', './i18n/core-de.js', './i18n/core-en.js', './i18n/core-fr.js', './i18n/de.js', './i18n/en.js', './i18n/fr.js', './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon.svg', './index.html', './js/app.js', './js/bgMotion.js', './js/bidi.js', './js/boot-mode.js', './js/db.js', './js/docThemes.js',
-  './js/dom.js', './js/hard-refresh.js', './js/i18n.js', './js/lang-scroll.js', './js/navBadge.js', './js/pages/ask.js', './js/pages/challenge.js',
+  './js/dom.js', './js/gloss.js', './js/hard-refresh.js', './js/i18n.js', './js/lang-scroll.js', './js/navBadge.js', './js/pages/ask.js', './js/pages/challenge.js',
   './js/pages/coach.js', './js/pages/community.js', './js/pages/dictionary.js', './js/pages/gallery.js', './js/pages/grammar.js', './js/pages/home.js',
   './js/pages/importlist.js', './js/pages/letters.js', './js/pages/listen.js', './js/pages/lists.js', './js/pages/practice.js',
   './js/pages/progress.js', './js/pages/quiz.js', './js/pages/review.js', './js/pages/room.js', './js/pages/rooms.js', './js/pages/scan.js',
