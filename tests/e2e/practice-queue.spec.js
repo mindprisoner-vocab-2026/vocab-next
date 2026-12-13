@@ -204,3 +204,38 @@ test('طابور مفيهوش ولا كلمة لها معنى → الصفحة �
   await expect(page.getByText(/لسه من غير معنى حقيقي|مفيش ولا سؤال اتجهّز/).first()).toBeVisible({ timeout: 15000 });
   await expect(page.locator('.q-card')).toHaveCount(0);
 });
+
+test('٣ كلمات معناها عربي بس → ٣ أسئلة مختلفة، مش سؤال واحد مكرر ولا صفحة فاضية', async ({ page }) => {
+  await prepare(page);
+  await openApp(page);
+  const r = await page.evaluate(async () => {
+    const s = await import('/js/store.js');
+    const q = await import('/js/quizEngine.js');
+    for (const [term, def_ar] of [['areola', 'هَالَة'], ['zephyr', 'نسيم عليل'], ['penumbra', 'ظل جزئي']]) await s.saveWord({ term, meanings: [{ pos: 'noun', def_en: '', def_ar }] });
+    const qs = await q.buildQuestions({ terms: ['areola', 'zephyr', 'penumbra'], kinds: ['translation'], hasAudio: false });
+    return { n: qs.length, keys: qs.map((x) => String(x.sentence || x.prompt)) };
+  });
+  expect(r.n, 'الأسئلة اتلخبطت في فلتر التكرار').toBe(3);
+  expect(new Set(r.keys).size).toBe(3);
+});
+
+test('جلسة تانية على نفس الكلمات فوراً → بتعرض سؤال، مش صفحة بعدد وبس', async ({ page }) => {
+  await prepare(page);
+  await openApp(page);
+  await page.evaluate(async () => {
+    const s = await import('/js/store.js');
+    for (const [term, short_ar, def_en] of [['nurse', 'مُمَرِّض', 'a person who cares for sick people'], ['umbrella', 'وَاقٍ', 'a thing you hold to keep dry'], ['bridge', 'جسر', 'a structure carrying a road over water']]) await s.saveWord({ term, meanings: [{ pos: 'noun', def_en, short_ar, examples: [] }] });
+    for (const [term, def_ar] of [['areola', 'هَالَة'], ['zephyr', 'نسيم عليل'], ['penumbra', 'ظل جزئي']]) await s.saveWord({ term, meanings: [{ pos: 'noun', def_en: '', def_ar }] });
+    const L = await s.createList('ستة');
+    await s.addTermsToList(L.id, ['nurse', 'umbrella', 'bridge', 'areola', 'zephyr', 'penumbra']);
+  });
+  for (let round = 0; round < 3; round++) {
+    await page.goto('./#/practice', { waitUntil: 'domcontentloaded' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const start = page.getByRole('button', { name: /ابدأ التمرين/ }).first();
+    await expect(start).toBeVisible({ timeout: 25000 });
+    await start.click();
+    // كل جولة لازم تعرض سؤال حقيقي، مش «N كلمات» وبس
+    await expect(page.locator('.q-card').first()).toBeVisible({ timeout: 25000 });
+  }
+});

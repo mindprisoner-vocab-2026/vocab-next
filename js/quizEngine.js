@@ -268,7 +268,9 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       if (!correct && /[\u0600-\u06FF]/.test(arDef)) {
         // البدائل بتتضمن بول القاموس (allWords)، فالطابور الصغير كفاية عشان السؤال يتعمل.
         const wrongs = wrongWords(e);
-        if (wrongs.length >= 2) return { prompt: tr('qe.pick_word_ar'), arabic: arDef, options: mkOptions({ text: e.term }, wrongs.slice(0, 3)), answerText: e.term };
+        // النص العربي بيتحط في sentence مش arabic: فلتر التكرار بيستخدم نص السؤال، ولو النص كان ثابت
+        // (prompt بس) كل أسئلة الكلمات دي بتتحسب سؤال واحد فبتتشال كلها وتفضل الصفحة فاضية.
+        if (wrongs.length >= 2) return { prompt: tr('qe.pick_word_ar'), sentence: arDef, options: mkOptions({ text: e.term }, wrongs.slice(0, 3)), answerText: e.term };
       }
       if (!correct) return null;
       if (Math.random() < 0.5) return { prompt: tr('qe.12'), arabic: correct, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
