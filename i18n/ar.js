@@ -2251,6 +2251,8 @@ export default {
   "of.pack_pack2000": "٢٠٠٠ كلمة",
   "of.pack_bigpack": "٢٠ ألف كلمة",
   "of.pack_model": "مكتبة التصحيح الذكي",
+  "of.dl_one": "تنزيل",
+  "of.required": "لازم للتطبيق",
   "pwa.android_btn": "إزاي تثبّت على أندرويد",
   "pwa.android_title": "تثبيت على أندرويد",
   "pwa.android_note": "لو الخيار مش ظاهر، افتح «كلمة» من لينك الموقع في كروم، مش من جوه تطبيق تاني.",
