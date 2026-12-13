@@ -35,10 +35,12 @@ export function primarySense(entry) {
 }
 
 // المعاني المسموح الكويز يسأل عنها لهذه الكلمة.
+// كلمة معناها عربي بس (شرح أو gloss) من غير تعريف إنجليزي: برضه ليها معنى يتسأل عنه.
+const hasAr = (m) => /[\u0600-\u06FF]/.test(String((m && (m.short_ar || m.def_ar || m.ar)) || ''));
 export function quizSenses(entry) {
   const ms = (entry && entry.meanings) || [];
   const p = primarySense(entry);
-  const out = realDef(p) ? [p] : [];
+  const out = (realDef(p) || hasAr(p)) ? [p] : [];
   for (const m of ms) {
     if (m === p || !realDef(m)) continue;
     if (!m.common || isDatedSense(m) || !reliableDef(m) || !ownExample(entry, m)) continue;
