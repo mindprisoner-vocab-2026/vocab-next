@@ -37,7 +37,7 @@ module.exports = defineConfig({
         launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
       },
     },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 390, height: 844 }, locale: 'ar-EG' }, testIgnore: /e2e/ },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 390, height: 844 }, locale: 'ar-EG' } },
   ],
   webServer: LIVE
     ? undefined
