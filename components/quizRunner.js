@@ -8,8 +8,34 @@ import { recordAnswer, saveResult } from '../js/store.js';
 import { fmtDuration, arNum, iso } from '../js/utils.js';
 import { t as tr, num } from '../js/i18n.js';
 
+// نص الجملة/السؤال بعد التطبيع: بيهمنا نمنع تكرار نفس الجملة في نفس الجلسة ولا في الجلسات القريبة.
+const normQ = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/[.!?؟!"«»\u201c\u201d]/g, '').trim();
+const RECENT_SENTENCES = 'kalima:recentSentences';
+const readRecent = () => { try { const a = JSON.parse(localStorage.getItem(RECENT_SENTENCES) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+const writeRecent = (list) => { try { localStorage.setItem(RECENT_SENTENCES, JSON.stringify([...new Set(list)].slice(-80))); } catch { /* ignore */ } };
+// شرط قبول أي سؤال: (١) لو ليه خيارات، الإجابة الصح لازم تكون واحدة منهم بالحرف — غير كده السؤال مش ليه حل.
+// (٢) نفس نص الجملة ما يتكررش في الجلسة ولا في آخر ٨٠ جملة اتسألت.
+export function filterQuestions(questions, recent = []) {
+  const seen = new Set(); const kept = []; const recentSet = new Set(recent);
+  for (const q of (questions || [])) {
+    if (!q) continue;
+    const key = normQ(q.sentence || q.prompt || '');
+    if (key && (seen.has(key) || recentSet.has(key))) continue;
+    if (Array.isArray(q.options) && q.options.length && q.answerText) {
+      const want = String(q.answerText).trim().toLowerCase();
+      const has = q.options.some((o) => String((o && o.text) || '').trim().toLowerCase() === want);
+      if (!has) continue; // الإجابة مش بين الخيارات: السؤال بيتشال
+    }
+    if (key) seen.add(key);
+    kept.push(q);
+  }
+  return kept;
+}
+
 // Runs a list of questions inside `host`. Stops at the last question or when timeLimitSec runs out (whichever is first).
 export function runSession(host, questions, { kind = 'quiz', title = '', timeLimitSec = 0, listIds = [], onExit } = {}) {
+  questions = filterQuestions(questions, readRecent());
+  const shownNow = questions.map((q) => normQ(q.sentence || q.prompt || '')).filter(Boolean);
   let idx = 0, correct = 0; const wrong = []; let finished = false, answered = false, timer;
   let base = { total: 0, correct: 0, ms: 0 }; // بداية الشريحة الحالية (بعد «كمّل») عشان كل شريحة تتحفظ مرة
   // المؤقّت بيتوقف وقت التصحيح (وانت بتقرأ الإجابة) ووقت ما الصفحة مش في المقدمة (شاشة مقفولة أو التطبيق في
@@ -42,6 +68,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
     else if (e.key === 'Enter' && answered) host.querySelector('#next-btn')?.click();
   };
   const attach = () => { document.addEventListener('keydown', onKey); document.addEventListener('visibilitychange', onVis); };
+  if (shownNow.length) writeRecent([...readRecent(), ...shownNow]);
   const cleanup = () => { clearInterval(timer); clearInterval(audioPoll); clearTimeout(audioCap); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); };
   // تشغيل الساعة من الأول: لو الصفحة مخفية بنستنى لحد ما ترجع، ولو فيه وقفة تانية (التصحيح) بنسيبها شغالة.
   const startClock = () => {
