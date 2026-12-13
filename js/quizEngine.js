@@ -177,7 +177,22 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   };
   // جملة السياق لازم تبقى جملة حقيقية للكلمة (من نفس مصدر «أمثلة»: أمثلة القاموس أو جمل المستخدم)،
   // فيها الكلمة فعلًا، ٥ كلمات على الأقل، ومفيهاش محتوى حساس. مفيش جملة مناسبة = مفيش سؤال، مش جملة مولّدة.
-  const realExample = (e, m, onlyMine = false) => {
+  // جملة «كمّل الجملة» لازم تبقى جملة طبيعية بسيطة: ممنوع سنة/تاريخ، اقتباس أو عنوان في علامات تنصيص،
+  // اسم صحيفة أو شركة، أو أكتر من اسم علم — دي اقتباسات قاموس (تاريخ + مؤلف + مصدر) مستحيل الطالب يستنتجها.
+  const cleanSentence = (s) => {
+    const t = String(s || '').trim();
+    const words = t.split(/\s+/).filter(Boolean);
+    if (words.length < 4 || words.length > 12) return false;
+    if (/\b(1[5-9]\d{2}|20\d{2})\b/.test(t)) return false;                       // سنة
+    if (/["“”«»‘’]/.test(t)) return false;                                            // اقتباس
+    if (/'[^']{2,40}'/.test(t)) return false;                                         // عنوان بين علامتي تنصيص
+    if (/\b\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i.test(t)) return false; // تاريخ
+    if (/\b(Independent|Times|Guardian|Telegraph|Post|Reuters|BBC|CNN|AP)\b/.test(t)) return false;      // صحيفة
+    if (/\b(Inc|Ltd|Corp|Co)\./.test(t)) return false;                               // شركة
+    if (words.slice(1).filter((w) => /^[A-Z][a-z]/.test(w)).length > 1) return false;  // أكتر من اسم علم
+    return true;
+  };
+  const realExample = (e, m, onlyMine = false, clean = false) => {
     const re = stemRe(e.term);
     for (const x of (m.examples || [])) {
       const en = String((x && x.en) || '').trim();
@@ -185,6 +200,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       if (onlyMine && !x.mine) continue;
       if (!re.test(en)) continue;
       if (en.split(/\s+/).length < 5) continue;
+      if (clean && !cleanSentence(en)) continue;
       return x;
     }
     return null;
@@ -202,7 +218,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     },
     word: (e, m) => (realDef(m) && !sensitive(m.def_en) ? { prompt: tr('qe.9'), sentence: m.def_en, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
     cloze: (e, m) => {
-      const ex = realExample(e, m, true) || realExample(e, m); if (!ex) return null;
+      // مفيش جملة نضيمة للكلمة = مفيش سؤال «كمّل الجملة» (زي «اختار المعنى»).
+      const ex = realExample(e, m, true, true) || realExample(e, m, false, true); if (!ex) return null;
       const re0 = stemRe(e.term);
       const re = ex.mine ? new RegExp('\\b' + escapeRegExp(ex.hit) + '\\b', 'i') : re0;
       if (!re.test(ex.en)) return null;
