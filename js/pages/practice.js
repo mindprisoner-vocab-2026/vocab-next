@@ -63,12 +63,15 @@ export async function render(host, { params }) {
   // الترتيب الذكي: معاد التكرار المتباعد نفسه ما بيتغيّرش، الترتيب بس — والمستخدم يقدر يقفله.
   const settings = await getSettings();
   const smartChk = h('input', { type: 'checkbox', checked: settings.smartOrder !== false, 'aria-label': tr('rv.smart_order'), onchange: (e) => saveSettings({ smartOrder: !!e.target.checked }) });
+  const restorePage = (key) => { clear(host); render(host, { params: {} }).then(() => { if (key) host.prepend(notice(tr(key), 'warn')); }); };
   const go = (over = {}) => {
     clear(err); const source = over.source || sourceSel.value; const chosen = [...listChecks.querySelectorAll('input:checked')].map((i) => i.value);
     if (source === 'lists' && !chosen.length) { err.append(notice(tr('pr.22'), 'warn')); return; }
     // الزر الأساسي في صفحة «تمرين» بيتحسب «تمرين» في «تقدّمي»، مش «مراجعة»: قبل كده كان بيدخل تحت
     // المراجعة فـ«تمارين خلصتها» كان بيفضل صفر. جلسات المستحق/اليوم/المؤقّت (من الإشعار أو الأوضاع) بتفضل «مراجعة».
-    startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: source === 'lists' ? chosen : (over.listIds || null), model: smartChk.checked, kind: 'quiz', minQuestions: 2 });
+    // لو الجلسة ما اتكوّنتش (مفيش ولا سؤال)، الصفحة بترجع لكروتها وأوضاعها زي ما كانت + سبب واضح،
+    // بدل ما تفضل شاشة فاضية والمستخدم مش قادر يدخل أي وضع تاني.
+    startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: source === 'lists' ? chosen : (over.listIds || null), model: smartChk.checked, kind: 'quiz', minQuestions: 2, onEmpty: restorePage });
   };
   // حجم الجلسة = مستحق + جديد لحد ٣٠، عشان رقم «مستحقة النهاردة» والزر والجلسة يقولوا نفس الحاجة
   // (قبل كده كان بياخد المستحق بس لما يكون فيه مستحق).
