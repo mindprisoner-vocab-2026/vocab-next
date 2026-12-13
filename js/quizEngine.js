@@ -40,6 +40,28 @@ const SENSITIVE_TERM_RE = /^(nigger|negro|mulatto|hymen|prostitut\w*|whore|slut|
 const sensitiveTerm = (w) => SENSITIVE_TERM_RE.test(String(w || '').trim());
 let distractorPool;
 async function pool() { if (!distractorPool) { try { distractorPool = await (await fetch('./data/distractors.json')).json(); } catch { distractorPool = []; } } return distractorPool; }
+// سؤال احتياطي آمن لما كل المسارات العادية تطلع صفر: المعنى العربي ← اختار الكلمة (البدائل من بول القاموس).
+// الغرض إن الجلسة ما تفضلش فاضية أبداً لو الطابور فيه كلمات فعلاً.
+async function emergencyQuestions(terms, count = 10) {
+  const dp = await pool().catch(() => []);
+  // كلمات آمنة ثابتة كخط أخير: البول ممكن يكون مش محمّل (أوفلاين) وساعتها البدائل لازم تيجي من هنا.
+  const SAFE = ['table', 'window', 'river', 'letter', 'orange', 'teacher', 'market', 'garden', 'silver', 'engine'];
+  const words = [...new Set([...dp.map((d) => d && d.w), ...SAFE])].filter((w) => w && !sensitiveTerm(w));
+  const out = [];
+  for (const t of terms || []) {
+    try {
+      const e = await getWord(t); if (!e) continue;
+      const m = primarySense(e) || {};
+      const ar = String(m.def_ar || m.short_ar || m.ar || '').trim();
+      if (!/[\u0600-\u06FF]/.test(ar)) continue;
+      const wrongs = sample(words.filter((w) => w !== e.term && !w.includes(e.term) && !e.term.includes(w)), 3).map((w) => ({ text: w }));
+      if (wrongs.length < 2) continue;
+      out.push({ type: 'translation', term: e.term, label: kindLabel('translation'), prompt: tr('qe.pick_word_ar'), sentence: ar,
+        options: shuffle([{ text: e.term, correct: true }, ...wrongs.map((w) => ({ ...w, correct: false }))]), answerText: e.term });
+    } catch { /* كلمة مش متاحة */ }
+  }
+  return out.slice(0, Math.max(1, count));
+}
 // قص عند آخر كلمة كاملة، حد أقصى ١٢٠ حرف.
 const cut = (s, n = 120) => {
   s = String(s || '').trim(); if (s.length <= n) return s;
@@ -103,7 +125,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     const mine = ctx.map((c) => ({ en: c.s, ar: '', mine: true, hit: c.w })); // the user's own sentences, used for fill-in-the-blank
     return { ...e, meanings: means.map((m) => ({ ...(m || {}), examples: [...mine, ...((m && m.examples) || [])] })) };
   }))).filter(Boolean).filter((e) => !sensitiveTerm(e.term));
-  if (!entries.length) return [];
+  if (!entries.length) return emergencyQuestions(terms, count);
   const dp = await pool();
   const imgMap = new Map(); for (const e of entries) { const u = await getMainImageUrl(e); if (u) imgMap.set(e.term, u); }
   const distImgs = imgMap.size && imgMap.size < 3 ? await getDistractorImages(3 - imgMap.size + 1, entries.map((e) => e.term)) : [];
@@ -332,6 +354,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       for (const k of order) { const pick = primaryOnlyKind(k) ? primarySense(e) : ms[Math.floor(Math.random() * ms.length)]; q = build(e, k, pick); if (q) break; }
       if (q) { out.push(q); last = q.type; }
     }
+    // نفس شبكة الأمان للمسار ده كمان: مفيش ولا سؤال → سؤال احتياطي بدل جلسة فاضية.
+    if (!out.length) { const fb = await emergencyQuestions(terms, count); if (fb.length) return fb; }
     return out;
   }
   // صندوق الأخطاء: كلمات غلط فيها بتاخد الأولوية، فبتدخل الجلسة مهما كان عدد الأسئلة صغير.
@@ -351,6 +375,12 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   const limit = entries.length === 1 ? Math.min(count, 8) : count;
   while (out.length < limit && perWord.some((l) => l.length)) { const l = perWord[i++ % perWord.length]; if (l.length) out.push(l.shift()); }
   const ordered = shuffle(out);
+  // شبكة أمان أخيرة: لو كل الفلاتر سابت صفر أسئلة والطابور فيه كلمات فعلاً، بنعمل سؤال بسيط وآمن
+  // (المعنى العربي ← اختار الكلمة) من بول القاموس، بدل ما الجلسة تفضل فاضية.
+  if (!ordered.length && terms.length) {
+    const fb = await emergencyQuestions(terms, count);
+    if (fb.length) return fb;
+  }
   // صندوق الأخطاء: أسئلة الكلمات اللي بيغلط فيها بتيجي الأول في الجلسة.
   if (!firstTerms.length) return ordered;
   const first = new Set(firstTerms);

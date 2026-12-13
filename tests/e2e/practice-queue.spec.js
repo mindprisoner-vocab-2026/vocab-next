@@ -224,10 +224,10 @@ test('جلسة تانية على نفس الكلمات فوراً → بتعرض
   await openApp(page);
   await page.evaluate(async () => {
     const s = await import('/js/store.js');
-    for (const [term, short_ar, def_en] of [['nurse', 'مُمَرِّض', 'a person who cares for sick people'], ['umbrella', 'وَاقٍ', 'a thing you hold to keep dry'], ['bridge', 'جسر', 'a structure carrying a road over water']]) await s.saveWord({ term, meanings: [{ pos: 'noun', def_en, short_ar, examples: [] }] });
-    for (const [term, def_ar] of [['areola', 'هَالَة'], ['zephyr', 'نسيم عليل'], ['penumbra', 'ظل جزئي']]) await s.saveWord({ term, meanings: [{ pos: 'noun', def_en: '', def_ar }] });
-    const L = await s.createList('ستة');
-    await s.addTermsToList(L.id, ['nurse', 'umbrella', 'bridge', 'areola', 'zephyr', 'penumbra']);
+    for (const [term, short_ar, def_en] of [['nurse', 'مُمَرِّض', 'a person who cares for sick people'], ['umbrella', 'وَاقٍ', 'a thing you hold to keep dry']]) await s.saveWord({ term, meanings: [{ pos: 'noun', def_en, short_ar, examples: [] }] });
+    for (const [term, def_ar] of [['areola', 'هَالَة'], ['zephyr', 'نسيم عليل']]) await s.saveWord({ term, meanings: [{ pos: 'noun', def_en: '', def_ar }] });
+    const L = await s.createList('اربعة');
+    await s.addTermsToList(L.id, ['nurse', 'umbrella', 'areola', 'zephyr']);
   });
   for (let round = 0; round < 3; round++) {
     await page.goto('./#/practice', { waitUntil: 'domcontentloaded' });
@@ -238,4 +238,18 @@ test('جلسة تانية على نفس الكلمات فوراً → بتعرض
     // كل جولة لازم تعرض سؤال حقيقي، مش «N كلمات» وبس
     await expect(page.locator('.q-card').first()).toBeVisible({ timeout: 25000 });
   }
+});
+
+test('كلمة حساسة لوحدها في الطابور → برضه بيتبني سؤال بدل جلسة فاضية', async ({ page }) => {
+  await prepare(page);
+  await openApp(page);
+  const r = await page.evaluate(async () => {
+    const s = await import('/js/store.js');
+    const q = await import('/js/quizEngine.js');
+    await s.saveWord({ term: 'areola', meanings: [{ pos: 'noun', def_en: '', def_ar: 'هَالَة' }] });
+    const qs = await q.buildQuestions({ terms: ['areola'], kinds: q.REVIEW_KINDS, oneEach: true, hasAudio: false });
+    return { n: qs.length, opts: qs[0] ? (qs[0].options || []).length : 0 };
+  });
+  expect(r.n, 'شبكة الأمان ما اشتغلتش').toBeGreaterThan(0);
+  expect(r.opts).toBeGreaterThan(1);
 });

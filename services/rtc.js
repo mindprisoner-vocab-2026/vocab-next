@@ -377,7 +377,9 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
     // الحالة الحقيقية للميكروفون للواجهة: pending/ok/mic-denied/mic-missing/mic-busy/mic-unsupported/mic-failed/mic-lost
     micInfo: () => ({ state: micState, live: !!liveTrack() }),
     // بث رسالة لكل اللي في الغرفة (المستند المشترك، موضع القراءة، أي حالة غرفة).
-    send(body) { try { send(ws, topic, 'broadcast', { type: 'broadcast', event: 'data', payload: { from: me, name: name || '', ...body } }, ++ref); } catch { /* اتقفل */ } },
+    // بترجّع نتيجة الإرسال الحقيقية: false معناها الرسالة ما خرجتش من الجهاز (السوكت مقفول)،
+    // والواجهة لازم تسيب النص في الخانة وتقول للمستخدم، مش تعرض فقاعة نجاح كدابة.
+    send(body) { try { return send(ws, topic, 'broadcast', { type: 'broadcast', event: 'data', payload: { from: me, name: name || '', ...body } }, ++ref); } catch { return false; } },
     mute(on) { if (local) local.getAudioTracks().forEach((t) => { t.enabled = !on; }); },
     leave() {
       closed = true;
