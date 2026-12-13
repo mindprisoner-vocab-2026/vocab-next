@@ -12,7 +12,7 @@ import { getWord } from '../store.js';
 import { speak } from '../../services/speechService.js';
 
 // Optional voice input (Web Speech API). English / Arabic toggle; always stops itself; clear message when the browser has no support.
-function voiceButton(input, submit) {
+function voiceButton(input, submit, { compact = false } = {}) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null; let timer;
   // اللغتين اللي المربع بيقبلهم فعلًا: الإنجليزي + لغة العالم الحالي. الليبل بيوريهم الاتنين، والضغط بيبدّل النشِط.
   const wl = (document.documentElement.lang || 'en').slice(0, 2);
@@ -37,13 +37,17 @@ function voiceButton(input, submit) {
     try { rec.start(); timer = setTimeout(stop, 12000); } catch { stop(); note.textContent = tr('home.12'); }
   };
   window.addEventListener('pagehide', stop);
-  const wrap = h('span', { class: 'voice-wrap' }, mic, tog, note); return wrap;
+  const wrap = h('span', { class: 'voice-wrap' }, mic, compact ? null : tog, note); return wrap;
 }
-export function searchForm(initial = '') {
+// compact: سطر بحث واحد (حقل + مايك + زرار أيقونة) لصفحة الكلمة، بدل الفورم الكبير اللي كان بياخد نص الشاشة قبل الكارت.
+export function searchForm(initial = '', { compact = false } = {}) {
   const input = h('input', { id: 'search-input', class: 'input search-input', type: 'search', value: initial, placeholder: tr('home.13'), 'aria-label': tr('home.14'), autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' });
   setTimeout(() => { if (sessionStorage.getItem('kFocusAdd')) { sessionStorage.removeItem('kFocusAdd'); input.scrollIntoView({ block: 'center' }); input.focus(); } }, 300);
-  const form = h('form', { class: 'search-form', role: 'search', onsubmit: (e) => { e.preventDefault(); const t = parseTerms(input.value); if (!t.length) { input.focus(); return; } location.hash = '#/search/' + encodeURIComponent(t.join(', ')); } },
-    input, voiceButton(input, () => form.requestSubmit()), h('button', { class: 'btn primary big', type: 'submit' }, [icon('search'), tr('home.15')]));
+  const form = h('form', { class: 'search-form' + (compact ? ' compact' : ''), role: 'search', onsubmit: (e) => { e.preventDefault(); const t = parseTerms(input.value); if (!t.length) { input.focus(); return; } location.hash = '#/search/' + encodeURIComponent(t.join(', ')); } },
+    input, voiceButton(input, () => form.requestSubmit(), { compact }),
+    compact
+      ? h('button', { class: 'btn primary icon-submit', type: 'submit', 'aria-label': tr('home.15'), title: tr('home.15') }, [icon('search')])
+      : h('button', { class: 'btn primary big', type: 'submit' }, [icon('search'), tr('home.15')]));
   return form;
 }
 
@@ -98,7 +102,6 @@ export async function render(host) {
   // ---- search + greeting ----
   const hero = h('section', { class: 'home-hero' },
     h('div', { class: 'home-hi' },
-      h('span', { class: 'home-eyebrow' }, tr('home.32')),
       h('h1', { class: 'home-greet' }, greeting()),
       h('p', { class: 'muted home-sub' }, tr('home.33'))),
     searchForm(),
