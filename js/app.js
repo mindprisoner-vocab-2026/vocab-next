@@ -297,6 +297,8 @@ async function boot() {
   // كلمة من غير معنى عمرها ما هتتسأل في التمرين: كنسة خفيفة بعد الإقلاع تجيب معاني الكلمات اللي اتضافت
   // من نص (سقف ٢٠، بالتتابع، وبتحترم وضع توفير البيانات).
   setTimeout(() => import('../services/autoMeaning.js').then(async (m) => m.sweepMissingMeanings(await termsOfLists(null))).catch(() => {}), 9000);
+  // كلمة فاضية أو بلا حروف (بيانات بايظة) بتتشال مرة واحدة عند الإقلاع، وقبلها بقت ممنوعة تدخل أصلاً.
+  setTimeout(() => import('./store.js').then((m) => m.purgeBadTerms && m.purgeBadTerms()).catch(() => {}), 3000);
   setTimeout(() => import('../services/notifyCenter.js').then((m) => m.syncPrefs()).catch(() => {}), 12000);
   document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const i = document.getElementById('search-input'); if (i) { e.preventDefault(); i.focus(); } else location.hash = '#/'; } });
   if ('serviceWorker' in navigator) {

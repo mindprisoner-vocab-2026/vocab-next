@@ -31,11 +31,20 @@ export async function render(host, { params } = {}) {
   async function start(terms, opts = {}) {
     clear(area); area.append(spinner(tr('qz.10')));
     const kinds = opts.kinds || kindBoxes.map((l) => l.querySelector('input')).filter((i) => i.checked).map((i) => i.value);
-    const qs = await buildQuestions({ terms, count: +count.value, kinds: kinds.length ? kinds : QUIZ_KINDS, hasAudio: speechSupported(), firstTerms: opts.firstTerms || [] });
+    // الكلمة اللي لسه من غير معنى عربي بتتخطى، والتمرين بيكمّل بالباقي — كلمة وحشة واحدة ما تقفلش الجلسة.
+    // (لو كل الطابور من غير معاني، ساعتها بس بتظهر شاشة «محتاجة معنى».)
+    const clean = (terms || []).filter((t) => /[A-Za-z\u0600-\u06FF]/.test(String(t || '')));
+    const noDef = clean.length ? await termsWithoutMeaning(clean).catch(() => []) : [];
+    const noDefSet = new Set(noDef);
+    const usable = clean.filter((t) => !noDefSet.has(t));
+    const forSession = usable.length ? usable : clean;
+    // الكلمات اللي اتخطت بتتحاول تجيب معناها في الخلفية بدل ما تفضل معلّقة للأبد.
+    if (noDef.length && usable.length) { import('../services/autoMeaning.js').then((m) => m.sweepMissingMeanings(noDef)).catch(() => {}); }
+    const qs = await buildQuestions({ terms: forSession, count: +count.value, kinds: kinds.length ? kinds : QUIZ_KINDS, hasAudio: speechSupported(), firstTerms: opts.firstTerms || [] });
     clear(area);
-    if (!qs.length) { const noDef = await termsWithoutMeaning(terms).catch(() => []); area.append(notice(noDef.length ? tr('qz.nodef') : tr('qz.11'), 'warn'), h('button', { class: 'btn', onclick: () => location.reload() }, tr('qz.12'))); return; }
+    if (!qs.length) { area.append(notice(noDef.length ? tr('qz.nodef') : tr('qz.11'), 'warn'), h('button', { class: 'btn', onclick: () => location.reload() }, tr('qz.12'))); return; }
     const sub = h('div', {}); area.append(sub);
-    runSession(sub, qs, { kind: 'quiz', title: terms.length === 1 ? terms[0] : tr('qz.13'), listIds: [], onExit: () => { location.hash = '#/progress'; } });
+    runSession(sub, qs, { kind: 'quiz', title: forSession.length === 1 ? forSession[0] : tr('qz.13'), listIds: [], onExit: () => { location.hash = '#/progress'; } });
   }
   host.append(h('h1', {}, [icon('quiz'), tr('qz.13')]), area);
   if (params.term) { { const h1 = host.querySelector('h1'); clear(h1); h1.append(icon('quiz'), tr('qz.exam_of', { term: params.term })); } return start([params.term]); }
