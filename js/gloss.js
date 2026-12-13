@@ -22,7 +22,7 @@ export function cleanArGloss(raw, { maxWords = 3, maxLen = 26 } = {}) {
 }
 
 // اختيار بدائل غلط نضيفة: نفس المجال الأول، وبعدين أي معنى قصير تاني، بدون تكرار.
-export function pickGlosses({ correct, pool = [], field = '', n = 3 }) {
+export function pickGlosses({ correct, pool = [], field = '', n = 3, strict = false }) {
   const key = (s) => String(s || '').trim().toLowerCase();
   const bad = key(correct);
   const seen = new Set([bad]);
@@ -33,6 +33,8 @@ export function pickGlosses({ correct, pool = [], field = '', n = 3 }) {
     .map((p) => (p && p.text ? { text: cleanArGloss(p.text), field: p.field || '' } : null))
     .filter((p) => p && p.text);
   if (field && take(clean.filter((p) => p.field === field))) return out;
+  // strict: بدائل من نفس النوع بس. مفيش بديل من نوع تاني «قريب» — السؤال يتشال أحسن.
+  if (strict) return out;
   take(clean);
   return out;
 }
