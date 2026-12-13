@@ -42,7 +42,15 @@ export async function render(host, { params } = {}) {
     if (noDef.length && usable.length) { import('../services/autoMeaning.js').then((m) => m.sweepMissingMeanings(noDef)).catch(() => {}); }
     const qs = await buildQuestions({ terms: forSession, count: +count.value, kinds: kinds.length ? kinds : QUIZ_KINDS, hasAudio: speechSupported(), firstTerms: opts.firstTerms || [] });
     clear(area);
-    if (!qs.length) { area.append(notice(noDef.length ? tr('qz.nodef') : tr('qz.11'), 'warn'), h('button', { class: 'btn', onclick: () => location.reload() }, tr('qz.12'))); return; }
+    if (!qs.length) {
+      // مش طريق مسدود: رسالة + زرار يفتح الكلمة عشان المستخدم يضيف معناها + إعادة محاولة.
+      const stuck = noDef.length ? noDef : forSession;
+      const row = h('div', { class: 'row gap wrap' });
+      if (stuck.length) row.append(h('a', { class: 'btn primary', href: '#/word/' + encodeURIComponent(stuck[0]) }, tr('qz.open_word')));
+      row.append(h('button', { class: 'btn', onclick: () => location.reload() }, tr('qz.12')));
+      area.append(notice(noDef.length ? tr('qz.nodef') : tr('qz.11'), 'warn'), row);
+      return;
+    }
     const sub = h('div', {}); area.append(sub);
     runSession(sub, qs, { kind: 'quiz', title: forSession.length === 1 ? forSession[0] : tr('qz.13'), listIds: [], onExit: () => { location.hash = '#/progress'; } });
   }
