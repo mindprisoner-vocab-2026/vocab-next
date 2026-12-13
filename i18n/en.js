@@ -2251,6 +2251,8 @@ export default {
   "of.pack_pack2000": "2,000 words",
   "of.pack_bigpack": "20,000 words",
   "of.pack_model": "Smart correction library",
+  "of.dl_one": "Download",
+  "of.required": "Required for the app",
   "pwa.android_btn": "How to install on Android",
   "pwa.android_title": "Install on Android",
   "pwa.android_note": "If the option isn't there, open Kalima from the site link in Chrome, not inside another app.",

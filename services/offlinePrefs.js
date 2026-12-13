@@ -8,12 +8,14 @@ export async function manifest() {
   if (!MAN) { try { const r = await fetch('data/offline-manifest.json', { cache: 'no-cache' }); MAN = r.ok ? await r.json() : { items: [] }; } catch { MAN = { items: [] }; } }
   return MAN;
 }
+// الواجهة نفسها مش اختيارية: من غير ملفاتها التطبيق مش بيفتح أوفلاين، فبتفضل دايمًا متختارة.
+const norm = (s) => ({ ...s, shell: true });
 export function selection() {
-  try { const s = JSON.parse(localStorage.getItem(SEL) || 'null'); if (s && typeof s === 'object') return s; } catch { /* ignore */ }
+  try { const s = JSON.parse(localStorage.getItem(SEL) || 'null'); if (s && typeof s === 'object') return norm(s); } catch { /* ignore */ }
   try {
     const c = localStorage.getItem(KEY);
-    if (c === 'yes') return { shell: true, images: true, de: true, pack2000: true, bigpack: true, model: false };
-    if (c === 'no') return { shell: false, images: false, de: false, pack2000: false, bigpack: false, model: false };
+    if (c === 'yes') return norm({ shell: true, images: true, de: true, pack2000: true, bigpack: true, model: false });
+    if (c === 'no') return norm({ shell: true, images: false, de: false, pack2000: false, bigpack: false, model: false });
   } catch { /* ignore */ }
   return null;
 }
@@ -79,7 +81,8 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
   const items = man.items.filter((it) => !it.lang || it.lang === worldLang);
   const langLabel = (it) => (it.lang ? t('of.lang_' + it.lang) + ' · ' : '');
   // الافتراضي: كل حاجة متعلمة إلا اللي متحدد صراحة إنه مش افتراضي (الموديل)
-  const sel = selection() || Object.fromEntries(items.map((it) => [it.id, it.def !== false]));
+  // الافتراضي: الواجهة بس. أي حاجة تانية المستخدم بيختارها بنفسه، ومش بتتنزّل غير لما يختارها.
+  const sel = selection() || Object.fromEntries(items.map((it) => [it.id, it.id === 'shell']));
   const box = h('div', {});
   const rows = new Map();
   const totalEl = h('p', { class: 'small', style: 'margin:.7rem 0 0;font-weight:600' }, '');
@@ -106,18 +109,21 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
     // بدل ما نعرض مفتاح خام.
     const trName = t('of.pack_' + it.id);
     const nm = langLabel(it) + (trName && trName !== 'of.pack_' + it.id ? trName : ((getLang() === 'de' && it.nameDe) ? it.nameDe : (getLang() === 'fr' && it.nameFr) ? it.nameFr : it.name)); // اللغة في أول الاسم
+    // ملفات التطبيق نفسه لازم تتنزّل عشان يفتح من غير نت، فمش بنسيب المستخدم يقفلها ويفتكر إنه قفل حاجة شغالة.
+    const required = it.id === 'shell';
     const cb = h('input', { type: 'checkbox', 'aria-label': nm });
-    cb.checked = !!sel[it.id];
+    cb.checked = required || !!sel[it.id];
+    if (required) { cb.disabled = true; sel[it.id] = true; }
     const clearBtn = h('button', { class: 'btn small', type: 'button', hidden: true, onclick: async () => { await clearItem(it); await refresh(); } }, t('of.clear'));
     cb.addEventListener('change', () => { sel[it.id] = cb.checked; paintTotal(); });
-    // زرار إعادة المحاولة: بينزّل الملفات الناقصة بس (اللي موجود في الكاش مش بيتحمّل تاني).
-    const retryBtn = h('button', { class: 'btn small', type: 'button', onclick: async () => {
-      retryBtn.disabled = true; busy(true);
-      try { await warmItem(it, (pct) => setProgress(pct, 100)); } catch { /* لو فشل تاني الحالة هتقول */ }
-      busy(false); retryBtn.disabled = false; await refresh();
-    } }, t('of.retry'));
+    // تنزيل العنصر لوحده: بينزّل اللي ناقص بس (اللي موجود في الكاش مش بيتحمّل تاني)، من غير ما يستنى «طبّق».
+    const dlBtn = h('button', { class: 'btn small', type: 'button', onclick: async () => {
+      dlBtn.disabled = true; busy(true);
+      try { await warmItem(it, (pct) => setProgress(pct, 100)); } catch { /* لو فشل الحالة هتقول */ }
+      busy(false); dlBtn.disabled = false; await refresh();
+    } }, t('of.dl_one'));
     const missText = h('span', { class: 'muted small grow' }, '');
-    const missEl = h('div', { class: 'row gap wrap', hidden: true, style: 'margin-top:2px' }, missText, retryBtn);
+    const missEl = h('div', { class: 'row gap wrap', hidden: true, style: 'margin-top:2px' }, missText);
     const baseName = (f) => String(f || '').split('/').pop();
     // الحالة الصادقة: عدد الملفات اللي فعلاً في الكاش، مش تقدير الحجم.
     const setState = (bytes, haveList) => {
@@ -135,6 +141,9 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
       missEl.hidden = !showMiss;
       if (showMiss) missText.textContent = t('of.missing_which', { f: missing.join('، ') });
       clearBtn.hidden = !(bytes || got);
+      // «تنزيل» بيبان بس لما العنصر ناقص: كامل = مفيش زرار، وناقص = «نزّل الناقص».
+      dlBtn.hidden = complete;
+      dlBtn.textContent = got ? t('of.retry') : t('of.dl_one');
     };
     const refresh = async () => {
       const have = await itemHave(it);
@@ -153,8 +162,12 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
       stateEl.textContent = t('of.dling_pct', { p: pct });
     };
     const busy = (on) => { active = !!on; if (on) { bar.hidden = false; fill.style.width = '0%'; stateEl.textContent = t('of.dling'); } else { bar.hidden = true; fill.style.width = '0%'; } };
-    box.append(h('div', { style: 'margin-top:.7rem' },
-      h('label', { class: 'row gap', style: 'align-items:center' }, cb, h('span', { class: 'grow' }, h('strong', { style: 'display:block' }, nm), h('span', { class: 'muted small', style: 'display:block;margin-top:1px' }, fmtBytes(it.bytes))), clearBtn),
+    box.append(h('div', { 'data-item': it.id, style: 'margin-top:.7rem' },
+      h('div', { class: 'row gap', style: 'align-items:center' },
+        h('label', { class: 'row gap', style: 'align-items:center;min-width:0;flex:1 1 auto' }, cb,
+          h('span', { class: 'grow' }, h('strong', { style: 'display:block' }, nm),
+            h('span', { class: 'muted small', style: 'display:block;margin-top:1px' }, fmtBytes(it.bytes) + (required ? ' · ' + t('of.required') : '')))),
+        dlBtn, clearBtn),
       bar, stateEl, missEl));
     rows.set(it.id, { refresh, setProgress, busy });
     refresh();
@@ -192,7 +205,7 @@ export async function askOnce() {
     const body = h('div', {}, h('p', {}, t('of.pick_lead')), panel,
       h('p', { class: 'muted small' }, t('of.pick_note')));
     const m = openModal({ title: t('of.pick_title'), body, onClose: () => { if (!done) { done = true; resolve(false); } },
-      actions: [h('button', { class: 'btn', onclick: () => { setSelection(Object.fromEntries(Object.keys(panel.__selection()).map((k) => [k, false]))); finish(false); } }, t('of.no')),
+      actions: [h('button', { class: 'btn', onclick: () => { setSelection(Object.fromEntries(Object.keys(panel.__selection()).map((k) => [k, k === 'shell']))); finish(false); } }, t('of.no')),
         h('button', { class: 'btn primary', onclick: () => { const sel = panel.__selection(); setSelection(sel); for (const it of Object.keys(sel)) if (sel[it]) warmItemById(it); finish(Object.values(sel).some(Boolean)); } }, t('of.dl'))] });
   });
 }
