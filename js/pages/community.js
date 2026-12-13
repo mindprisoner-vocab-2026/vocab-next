@@ -8,7 +8,7 @@ import { createList, addTermsToList, getLists, getAllStates, getStats, kvGet, kv
 import { toast } from '../../components/toast.js';
 import { promptDialog, confirmDialog, choiceDialog } from '../../components/modal.js';
 import { attachWordTools } from '../../components/wordTap.js';
-import { t as tr, num, uiDir, uiLang, fmtDate, fmtTime } from '../i18n.js';
+import { t as tr, num, uiDir, uiLang, fmtDate, fmtTime, fullTranslationsReady } from '../i18n.js';
 import { pendingCount, refreshPending } from '../navBadge.js';
 
 const ERR = { bad_username: 'cm.err_username', 'User already registered': 'cm.err_taken', 'Invalid login credentials': 'cm.err_login', 'too many lookups': 'cm.err_lookups', 'Password should be at least 8 characters.': 'cm.err_pw_short',
@@ -113,7 +113,7 @@ export async function render(host, { params }) {
   try { const r = sessionStorage.getItem('kRoom'); if (r && C.signedIn()) { sessionStorage.removeItem('kRoom'); location.hash = '#/room?r=' + r; return; } } catch { /* مش مشكلة */ }
   const root = h('div', { class: 'community', dir: uiDir(), lang: uiLang() }); host.append(root);
   if (params.add) sessionStorage.setItem('kAdd', String(params.add).toLowerCase().slice(0, 20));
-  if (!C.signedIn()) return authView(root);
+  if (!C.signedIn()) return await authView(root);
   // السبينر قبل أي انتظار: لو الشبكة علّقت، المستخدم يشوف إن فيه حاجة بتحصل مش شاشة فاضية.
   root.append(spinner(tr('cm.loading')));
   try { await withTimeout(C.loadHiddenImages(), 10000); }
@@ -127,11 +127,13 @@ export async function render(host, { params }) {
     return;
   }
   if (!me && (C.isGoogleSession() || C.isEmailSession())) return googleUsernameView(clear(root));
-  if (!me) { C.signOut(); return authView(clear(root)); }
+  if (!me) { C.signOut(); return await authView(clear(root)); }
   clear(root); mainView(root, me, host);
 }
 
-function authView(root, startMode = 'up') {
+// صفحة الدخول فيها نصوص من القاموس الكامل (cm.*) — بنستنى وصوله قبل الرسم بدل ما المفاتيح الخام تلمع ثانية.
+async function authView(root, startMode = 'up') {
+  await fullTranslationsReady(2000);
   let mode = startMode; const box = h('div', {});
   const draw = () => {
     clear(box); const u = h('input', { class: 'input', placeholder: tr('cm.ph_username'), autocapitalize: 'none', autocomplete: 'username', 'aria-label': tr('cm.username'), dir: 'ltr' });
@@ -535,7 +537,7 @@ export async function renderAccount(host) {
   const box = h('div', { dir: uiDir() });
   host.append(box);
   // مش داخل؟ نعرض فورم الدخول على طول بدل إشعار بيودّي لصفحة تانية.
-  if (!C.signedIn()) { authView(box, 'in'); return; }
+  if (!C.signedIn()) { await authView(box, 'in'); return; }
   let me = null;
   box.append(spinner(tr('cm.loading')));
   try { me = await withTimeout(C.myProfile(), 10000); }

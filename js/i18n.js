@@ -29,7 +29,7 @@ function detect() {
 async function load(id) { return (await import(`../i18n/${id}.js`)).default; }
 // الحزمة الأساسية: مفاتيح الهيدر والقايمة السفلية والرئيسية بس، عشان أول رسم ما يستناش القاموس كله (١٤٠ كيلو خام).
 async function loadCore(id) { try { return (await import(`../i18n/core-${id}.js`)).default; } catch { return null; } }
-let fullLoaded = false;
+let fullLoaded = false; let fullDone = false;
 // الباقي بيوصل في الخلفية وبيترجم نفسه لما يوصل (حدث i18n:full)، فالصفحات التانية بتلاقي مفاتيحها.
 async function loadFull() {
   if (fullLoaded) return; fullLoaded = true;
@@ -42,6 +42,7 @@ async function loadFull() {
     if (fullLang) Object.assign(dict, fullLang);
     if (fullAr || fullLang) { try { document.dispatchEvent(new CustomEvent('i18n:full')); } catch { /* ignore */ } }
   } catch { /* الحزمة الأساسية كفاية لحد ما النت يرجع */ }
+  fullDone = true;
 }
 function apply() {
   const el = document.documentElement; el.lang = lang; el.dir = info().dir;
@@ -63,6 +64,17 @@ export async function initI18n() {
   pending = null;
   for (const fn of readyFns.splice(0)) { try { fn(); } catch { /* ignore */ } }
   try { document.dispatchEvent(new CustomEvent('i18n:ready')); } catch { /* ignore */ }
+}
+// صفحة فيها نصوص من القاموس الكامل (زي الدخول) بتستنى دي قبل ما ترسم، عشان مفيش مفاتيح خام تلمع في الشاشة.
+// لو القاموس الكامل لسه ما بدأش، بنبدأه هنا على طول. السقف موجود عشان شبكة ميتة ما تقفلش الصفحة.
+export function fullTranslationsReady(ms = 2000) {
+  if (fullDone) return Promise.resolve();
+  if (!fullLoaded) { loadFull(); }
+  return new Promise((res) => {
+    let done = false; const fin = () => { if (done) return; done = true; res(); };
+    try { document.addEventListener('i18n:full', fin, { once: true }); } catch { /* ignore */ }
+    setTimeout(fin, ms);
+  });
 }
 // بينده بعد أول رسم (من app.js): بيجيب باقي القاموس في الخلفية ويترجم النصوص الثابتة تاني.
 export function loadFullTranslations() { return loadFull(); }
