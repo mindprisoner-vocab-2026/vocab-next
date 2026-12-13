@@ -10,7 +10,7 @@ const LOCAL_BASE = 'http://127.0.0.1:' + PORT + '/';
 
 module.exports = defineConfig({
   testDir: './tests',
-  testIgnore: LIVE ? ['./tests/e2e/**'] : ['./tests/smoke.spec.js'],
+  testIgnore: LIVE ? ['**/e2e/**'] : ['**/smoke.spec.js'],
   timeout: 90_000,
   expect: { timeout: 20_000 },
   fullyParallel: false,
