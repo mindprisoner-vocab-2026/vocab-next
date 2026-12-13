@@ -190,6 +190,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     if (/\b(Independent|Times|Guardian|Telegraph|Post|Reuters|BBC|CNN|AP)\b/.test(t)) return false;      // صحيفة
     if (/\b(Inc|Ltd|Corp|Co)\./.test(t)) return false;                               // شركة
     if (words.slice(1).filter((w) => /^[A-Z][a-z]/.test(w)).length > 1) return false;  // أكتر من اسم علم
+    if (/;/.test(t)) return false;                                                    // قايمة تراكيب مش جملة
+    if (!/[.?!]$/.test(t)) return false;                                              // مقطوعة مش جملة كاملة
     return true;
   };
   const realExample = (e, m, onlyMine = false, clean = false) => {
