@@ -189,7 +189,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     if (/\b\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i.test(t)) return false; // تاريخ
     if (/\b(Independent|Times|Guardian|Telegraph|Post|Reuters|BBC|CNN|AP)\b/.test(t)) return false;      // صحيفة
     if (/\b(Inc|Ltd|Corp|Co)\./.test(t)) return false;                               // شركة
-    if (words.slice(1).filter((w) => /^[A-Z][a-z]/.test(w)).length > 1) return false;  // أكتر من اسم علم
+    if (words.slice(1).some((w) => /^[A-Z][a-z]/.test(w) && w !== 'I')) return false;      // اسم علم جوه الجملة
     if (/;/.test(t)) return false;                                                    // قايمة تراكيب مش جملة
     if (!/[.?!]$/.test(t)) return false;                                              // مقطوعة مش جملة كاملة
     return true;
