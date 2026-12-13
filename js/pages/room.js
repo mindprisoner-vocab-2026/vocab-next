@@ -822,7 +822,12 @@ export async function render(host, { params }) {
       try { if (readCancel) readCancel(); } catch (e) { /* مفيش */ }
       readCancel = null;
       try { speechSynthesis.cancel(); } catch (e) { /* مفيش */ }
-      try { if (recog) { recog.stop(); recog = null; } } catch (e) { /* مفيش */ }
+      const recognition = recog;
+      recog = null;
+      if (recognition) {
+        recognition.onend = recognition.onresult = recognition.onerror = null;
+        try { recognition.abort(); } catch { try { recognition.stop(); } catch { /* already stopped */ } }
+      }
       btnStop.hidden = true; btnRead.disabled = false; btnTogether.disabled = false; btnMine.disabled = false;
       if (docOrig !== null) { docBody.textContent = docOrig; docOrig = null; }
     }
@@ -858,6 +863,7 @@ export async function render(host, { params }) {
       step();
     }
     function startMine() {
+      if (roomEnded) return;
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) { toast(t('rm.read_unsupported'), 'error'); return; }
       const sents = docSentences();
@@ -868,7 +874,8 @@ export async function render(host, { params }) {
       const spans = paintSentences(sents);
       const norm = (x) => String(x || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
       try {
-        recog = new SR();
+        const recognition = new SR();
+        recog = recognition;
         recog.lang = /[\u0600-\u06FF]/.test(raw) ? 'ar-EG' : 'en-US';
         recog.continuous = true; recog.interimResults = true;
         let said = '';
@@ -880,7 +887,7 @@ export async function render(host, { params }) {
           spans.forEach((el, idx) => el.classList.toggle('reading', idx === best));
           try { spans[best].scrollIntoView({ block: 'nearest' }); } catch (e) { /* مفيش */ }
         };
-        recog.onend = () => { if (recog) { try { recog.start(); } catch (e) { /* خلص */ } } };
+        recog.onend = () => { if (!roomEnded && recog === recognition) { try { recognition.start(); } catch { /* انتهى */ } } };
         recog.onerror = () => { toast(t('rm.read_unsupported'), 'error'); };
         recog.start();
         btnStop.hidden = false; btnRead.disabled = true; btnTogether.disabled = true; btnMine.disabled = true;
@@ -941,6 +948,7 @@ export async function render(host, { params }) {
       if (roomEnded) return;
       roomEnded = true;
       cancelVoiceNote();
+      stopReading();
       hbHook = null; // مفيش تحديث صلاحيات لشاشة اتقفلت
       try { document.body.classList.remove('room-nonav'); } catch { /* ignore */ }
       try { clearTimeout(diagTimer); clearInterval(diagPoll); } catch { /* ignore */ }
