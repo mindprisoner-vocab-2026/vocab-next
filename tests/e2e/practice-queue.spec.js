@@ -73,3 +73,30 @@ test('لو كل الطابور من غير معاني: ساعتها بس بتظ�
   const body = await page.locator('#app').innerText();
   expect(body, 'المفروض تظهر شاشة «محتاجة معنى» لما كل الكلمات من غير معاني').toContain('لسه من غير معنى حقيقي');
 });
+
+test('كلمة عندها شرح عربي بس (من غير gloss ومن غير تعريف إنجليزي) بتتمرن عادي', async ({ page }) => {
+  await prepare(page);
+  await openApp(page);
+  const r = await page.evaluate(async () => {
+    const s = await import('/js/store.js'); const q = await import('/js/quizEngine.js');
+    await s.saveWord({ term: 'nurse', meanings: [{ pos: 'verb', def_ar: 'يرضع الطفل، ويعتني بالمريض' }] });
+    const e = await s.getWord('nurse');
+    return { canQuiz: q.canQuiz(e), noDef: await q.termsWithoutMeaning(['nurse']) };
+  });
+  expect(r.canQuiz, 'كلمة بشرح عربي بس اتحسبت من غير معنى').toBe(true);
+  expect(r.noDef, 'الفيلتر شافها من غير معنى').toEqual([]);
+
+  await page.evaluate(async () => {
+    const s = await import('/js/store.js');
+    for (const [term, short_ar, def_en] of [['book', 'كتاب', 'a set of printed pages'], ['pen', 'قلم', 'a tool for writing'], ['table', 'طاولة', 'a piece of furniture']]) {
+      await s.saveWord({ term, meanings: [{ pos: 'noun', def_en, short_ar, examples: [] }] });
+    }
+    const L = await s.createList('شرح عربي بس');
+    await s.addTermsToList(L.id, ['book', 'pen', 'table', 'nurse']);
+  });
+  await page.goto('./#/quiz', { waitUntil: 'domcontentloaded' });
+  const start = page.getByRole('button', { name: /ابدأ التمرين/ }).first();
+  await expect(start).toBeVisible({ timeout: 25000 });
+  await start.click();
+  await expect(page.locator('.q-card').first()).toBeVisible({ timeout: 25000 });
+});
