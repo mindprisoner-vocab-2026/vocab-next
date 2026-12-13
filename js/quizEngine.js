@@ -56,7 +56,11 @@ const stemRe = (term) => {
 export const hasRealMeaning = (e) => !!(e && Array.isArray(e.meanings) && e.meanings.some(realDef));
 // كلمة ليها معنى عربي بس (من غير تعريف إنجليزي) بتتحسب كلمة لها معنى: الكويز بيسأل عنها بترجمة/سماع،
 // وكانت بتتشال من الجلسة كأنها فاضية فما كانتش بتتذاكر أبدًا.
-export const canQuiz = (e) => !!(e && Array.isArray(e.meanings) && e.meanings.some((m) => realDef(m) || String((m && m.short_ar) || '').trim()));
+// الكلمة «ليها معنى» لو فيها أي محتوى عربي (gloss قصير أو شرح عربي) أو تعريف إنجليزي حقيقي —
+// نفس اللي كارت الكلمة بيعرضه للمستخدم. قبل كده كان الشرح العربي لوحده بيتحسب «مفيش معنى»،
+// فكلمة زي nurse (شرحها «يرضع…») كانت بتقفل التمرين كله.
+const arText = (m) => [m && m.short_ar, m && m.def_ar, m && m.ar].map((x) => String(x || '').trim()).find((x) => /[\u0600-\u06FF]/.test(x)) || '';
+export const canQuiz = (e) => !!(e && Array.isArray(e.meanings) && e.meanings.some((m) => realDef(m) || arText(m)));
 export async function termsWithoutMeaning(terms) {
   const out = [];
   for (const t of terms) { const e = await getWord(t); if (!canQuiz(e)) out.push(t); }
