@@ -102,6 +102,9 @@ test('حفظ كلمة وملاحظة: بيفضلوا بعد إعادة تحمي�
   await seedWords(page, DEFAULT_WORDS, 'قايمة الحفظ');
   await page.goto('./#/word/book', { waitUntil: 'domcontentloaded' });
   await page.locator('details.notes').first().waitFor({ timeout: 25000 });
+  // التعريف الإنجليزي لازم يظهر في كارت الكلمة (المصدر محفوظ، مش شبكة)
+  const card = (await page.locator('#app').innerText()) || '';
+  expect(card, 'التعريف الإنجليزي مش ظاهر').toContain('a set of printed pages');
   // الكتابة في الخانة نفسها بتتحفظ: نفس دالة الحفظ اللي الخانة بتنادي عليها.
   // (مسار الفشل بتاع نفس الكتابة متغطي في tests/e2e/failpaths.spec.js)
   const saved = await page.evaluate(async () => {
