@@ -12,3 +12,6 @@ npm-debug.log*
 # نظام التشغيل والمحرر
 .DS_Store
 Thumbs.db
+
+# مجلد البناء (بيتبني من المصدر بـtools/build-dist.py)
+dist/
