@@ -5,6 +5,7 @@ import { shuffle, sample, escapeRegExp, iso } from './utils.js';
 import { realDef, primarySense, quizSenses, primaryOnlyKind } from './quizSenses.js';
 import { t as tr } from './i18n.js';
 import { hasSensitive } from '../data/sensitive.js';
+import { cleanArGloss, pickGlosses } from './gloss.js';
 
 export const QUIZ_KINDS = ['meaning', 'cloze', 'picture', 'word', 'listen', 'translation', 'context'];
 export const REVIEW_KINDS = ['word', 'meaning', 'cloze', 'picture', 'listen', 'context', 'recall'];
@@ -148,7 +149,17 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     const ranked = pool.slice().sort((a, b) => rank(a) - rank(b)).slice(0, 10);
     return sample(ranked.length >= 3 ? ranked : pool, 3).map((w) => ({ text: w }));
   };
-  const arPool = dp.map((d) => d.ar).concat(entries.map((e) => e.translation_ar).filter(Boolean));
+  // معاني عربية قصيرة للخيارات: كلمة أو كلمتين. أي تعريف قاموس طويل أو وصف جملة بيطلع بره.
+  const arGlosses = [];
+  for (const e of entries) {
+    const sm = primarySense(e);
+    const g = cleanArGloss(sm && sm.short_ar);
+    if (g) arGlosses.push({ text: g, field: fieldOf((sm && sm.def_en) || '') || fieldOf(g) });
+  }
+  for (const d of dp) {
+    const g = cleanArGloss(d.ar);
+    if (g) arGlosses.push({ text: g, field: fieldOf(d.def || '') });
+  }
   // جملة السياق لازم تبقى جملة حقيقية للكلمة (من نفس مصدر «أمثلة»: أمثلة القاموس أو جمل المستخدم)،
   // فيها الكلمة فعلًا، ٥ كلمات على الأقل، ومفيهاش محتوى حساس. مفيش جملة مناسبة = مفيش سؤال، مش جملة مولّدة.
   const realExample = (e, m, onlyMine = false) => {
@@ -175,10 +186,14 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       return { prompt: ex.mine ? tr('qe.10') : tr('qe.11'), sentence: ex.en.replace(re, '_____'), options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term, reveal: ex.en };
     },
     translation: (e, m) => {
-      if (!m.short_ar) return null;
-      if (Math.random() < 0.5) return { prompt: tr('qe.12'), arabic: m.short_ar, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
-      const wr = sample(arPool.filter((a) => a !== m.short_ar), 3); if (wr.length < 3) return null;
-      return { prompt: tr('qe.pick_ar', { term: iso(e.term) }), speak: e.term, options: mkOptions({ text: m.short_ar, ar: true }, wr.map((t) => ({ text: t, ar: true }))), answerText: m.short_ar };
+      // الخيار الصح نفسه لازم يكون معنى قصير؛ لو المعنى المحفوظ طويل أو مقطوع مفيش سؤال ترجمة.
+      const correct = cleanArGloss(m.short_ar);
+      if (!correct) return null;
+      if (Math.random() < 0.5) return { prompt: tr('qe.12'), arabic: correct, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
+      // البدائل من نفس المجال الدلالي الأول، وكلها معاني قصيرة — ومفيش تعريف قاموس ولا وصف.
+      const wr = pickGlosses({ correct, pool: arGlosses, field: wordField.get(e.term) || '', n: 3 });
+      if (wr.length < 2) return null; // مش هنحط خيار وحش عشان نكمّل العدد
+      return { prompt: tr('qe.pick_ar', { term: iso(e.term) }), speak: e.term, options: mkOptions({ text: correct, ar: true }, wr.map((t) => ({ text: t, ar: true }))), answerText: correct };
     },
     listen: (e) => (hasAudio ? { prompt: tr('qe.13'), audio: e.term, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
     // «المعنى في السياق»: الجملة حقيقية والخيارات كلمات — مش تعريفات كلمات تانية (كانت بتبيّن الإجابة).
@@ -212,7 +227,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     for (const m of e.meanings || []) for (const ex of m.examples || []) { if (ex.mine) return ex.en; if (!fallback) fallback = ex.en; }
     return fallback;
   };
-  const build = (e, kind, m) => { const mm = m || primarySense(e); const q = makers[kind]?.(e, mm); if (q && Array.isArray(q.options) && q.options.length < 3) return null; return q ? { type: kind, term: e.term, label: kindLabel(kind), example: firstExample(e), ...q } : null; };
+  const build = (e, kind, m) => { const mm = m || primarySense(e); const q = makers[kind]?.(e, mm); if (q && Array.isArray(q.options) && q.options.length < 2) return null; return q ? { type: kind, term: e.term, label: kindLabel(kind), example: firstExample(e), ...q } : null; };
   const usable = (e) => quizSenses(e);
   const kindsFor = (e) => ((e && e.sentenceCard) ? ['cloze'] : kinds); // كارت الجملة: سؤال واحد بس، كمّل الجملة
 
