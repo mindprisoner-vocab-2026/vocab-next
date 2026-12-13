@@ -36,7 +36,8 @@ export async function startReview(host, { count, minutes, source, listIds, onExi
   clear(host);
   if (!qs.length) { host.append(notice(tr('rv.5'), 'warn')); return; }
   // جلسة بسؤال واحد مش جلسة: بنقول السبب بوضوح بدل جلسة شبه فاضية (الصفحة بتطلب ٢ على الأقل).
-  if (qs.length < Math.max(1, minQuestions)) { host.append(notice(tr('qz.nodef'), 'warn'), h('a', { class: 'btn', href: '#/quiz' }, tr('rv.3'))); return; }
+  // عدد أقل من المتوقع مش سبب لإغلاق الجلسة: بنتمرن على اللي موجود. الشاشة الميتة بس لما مفيش ولا سؤال.
+  // (كانت بتظهر لما الطابور فيه كلمات بشرح عربي بس، وعدد أسئلتها أقل من الحد الأدنى.)
   const sub = h('div', {}); host.append(h('p', { class: 'muted' }, minutes ? tr('rv.count_limit', { n: qs.length, m: num(minutes) }) : tr('rv.count_only', { n: qs.length })), sub);
   runSession(sub, qs, { kind, title: tr('rv.6'), timeLimitSec: minutes ? minutes * 60 : 0, listIds: source === 'custom' ? [] : listIds, onExit: onExit || (() => { location.hash = '#/progress'; }) });
 }
