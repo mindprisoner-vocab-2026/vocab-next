@@ -370,19 +370,23 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
     draw().catch(() => {});
     return host;
   }
+  let noteDraft = null; // اللي المستخدم كتبه ولسه ما اتحفظش
   function noteBlock() {
     const ta = h('textarea', { class: 'input', rows: 3, placeholder: tr('wc.note_ph'), 'aria-label': tr('wc.note_aria', { w: entry.term }) });
     const wrap = h('details', { class: 'notes' }, h('summary', {}, [icon('edit'), tr('wc.notes')]), ta);
-    getNote(entry.term).then((t) => { ta.value = t; if (t) wrap.open = true; });
+    // المسودة بتفضل في الذاكرة: الكارت بيتعاد رسمه أحيانًا (تعبئة العربي، إصلاح تعريف، تحديث حالة)،
+    // ولو الحفظ فشل كان النص بيضيع من الخانة مع إن الرسالة بتقول «النص لسه في الخانة».
+    if (noteDraft != null) { ta.value = noteDraft; wrap.open = true; }
+    getNote(entry.term).then((t) => { if (noteDraft != null) return; ta.value = t; if (t) wrap.open = true; });
     // الحفظ التلقائي بيتأكد من النتيجة: لو الكتابة على الجهاز فشلت بنقول للمستخدم على طول،
     // وممنوع يفضل فاكر إن الملاحظة اتحفظت وهي لأ. رسالة واحدة بس لحد ما تنجح مرة.
     let timer; let noteFailed = false;
     const saveNow = async () => {
       clearTimeout(timer);
-      try { await saveNote(entry.term, ta.value); noteFailed = false; }
+      try { await saveNote(entry.term, ta.value); noteFailed = false; if (noteDraft === ta.value) noteDraft = null; }
       catch { if (!noteFailed) { noteFailed = true; toast(tr('err.note_failed'), 'error', 6000); } }
     };
-    ta.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { saveNow(); }, 400); });
+    ta.addEventListener('input', () => { noteDraft = ta.value; clearTimeout(timer); timer = setTimeout(() => { saveNow(); }, 400); });
     ta.addEventListener('blur', () => { saveNow(); });
     return wrap;
   }
