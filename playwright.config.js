@@ -37,7 +37,16 @@ module.exports = defineConfig({
         launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
       },
     },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 390, height: 844 }, locale: 'ar-EG' } },
+    {
+      name: 'firefox',
+      use: {
+        ...devices['Desktop Firefox'],
+        viewport: { width: 390, height: 844 },
+        locale: 'ar-EG',
+        // فايرفوكس مفيهوش صلاحية microphone زي كروم: بنفعّل الميك الوهمي بالـprefs بتاعته.
+        firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true },
+      },
+    },
   ],
   webServer: LIVE
     ? undefined
