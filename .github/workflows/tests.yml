@@ -16,10 +16,12 @@ jobs:
           node-version: 20
       - name: install deps
         run: npm ci --no-audit --no-fund
-      - name: install chromium
-        run: npx playwright install --with-deps chromium
-      - name: run tests
-        run: npx playwright test --project=chromium
+      - name: install browsers
+        run: npx playwright install --with-deps chromium firefox
+      # نفس الاختبارات على كروم وفايرفوكس: أي حاجة بتختلف بين المحركين بتظهر هنا.
+      # webkit مستبعد مؤقتًا: رَنَّر جيت هاب ناقصه مكتبات webkit فالتثبيت بيفشل.
+      - name: run tests (chromium + firefox)
+        run: npx playwright test --project=chromium --project=firefox
         env:
           CI: true
       - name: upload report on failure
