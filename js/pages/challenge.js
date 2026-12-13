@@ -65,7 +65,8 @@ export async function render(host, { params }) {
     }
     async function finish() {
       if (over) return; over = true; clearInterval(timer); const sec = Math.min(SECONDS, Math.round((Date.now() - t0) / 1000)); const total = order.length;
-      try { await saveResult({ kind: 'challenge', total: Math.min(total, i + (0)), correct: score, durationSec: sec, wrongTerms: wrong, listIds: [] }); } catch { /* ignore */ }
+      try { await saveResult({ kind: 'challenge', total: Math.min(total, i + (0)), correct: score, durationSec: sec, wrongTerms: wrong, listIds: [] }); }
+      catch { toast(tr('err.result_failed'), 'error', 5000); }
       const l = ((await kvGet('challengeLog')) || []).slice(-60); l.push({ day: today, score, total, sec, friend: !!friend }); await kvSet('challengeLog', l);
       import('../../services/community.js').then((c) => c.signedIn() && !friend && c.postEvent('challenge', { score, total, sec })).catch(() => {});
       // لو اللي بيبعت التحدي مسجل، بنحط اسمه في اللينك عشان اللي يرد يعرف يبعتله النتيجة.
