@@ -374,8 +374,16 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
     const ta = h('textarea', { class: 'input', rows: 3, placeholder: tr('wc.note_ph'), 'aria-label': tr('wc.note_aria', { w: entry.term }) });
     const wrap = h('details', { class: 'notes' }, h('summary', {}, [icon('edit'), tr('wc.notes')]), ta);
     getNote(entry.term).then((t) => { ta.value = t; if (t) wrap.open = true; });
-    let timer; ta.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => saveNote(entry.term, ta.value), 400); });
-    ta.addEventListener('blur', () => saveNote(entry.term, ta.value));
+    // الحفظ التلقائي بيتأكد من النتيجة: لو الكتابة على الجهاز فشلت بنقول للمستخدم على طول،
+    // وممنوع يفضل فاكر إن الملاحظة اتحفظت وهي لأ. رسالة واحدة بس لحد ما تنجح مرة.
+    let timer; let noteFailed = false;
+    const saveNow = async () => {
+      clearTimeout(timer);
+      try { await saveNote(entry.term, ta.value); noteFailed = false; }
+      catch { if (!noteFailed) { noteFailed = true; toast(tr('err.note_failed'), 'error', 6000); } }
+    };
+    ta.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { saveNow(); }, 400); });
+    ta.addEventListener('blur', () => { saveNow(); });
     return wrap;
   }
   // الجملة اللي الكلمة اتخدت منها بتتحمّل مرة واحدة، وبتتحل مكان «مفيش مثال» لأنها أقرب حاجة لمثال حقيقي عنده

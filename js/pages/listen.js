@@ -162,7 +162,7 @@ export async function render(host, { params } = {}) {
         const ar = String((got && got[i]) || '').trim(); if (!ar) continue;
         miss[i].ar = ar;
         const e = await getWord(miss[i].term).catch(() => null);
-        if (e) { e.translation_ar = ar; await saveWord(e).catch(() => {}); }
+        if (e) { e.translation_ar = ar; try { await saveWord(e); } catch { try { const m = await import('../../components/toast.js'); m.toast(tr('err.save_failed'), 'error', 5000); } catch { /* مفيش */ } } }
       }
     } catch { /* فشلت: السطر بيفضل ظاهر والمستخدم يدوس تاني */ }
     finally { setForceTranslate(false); arBusy = false; if (view) draw(); }

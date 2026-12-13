@@ -125,7 +125,10 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
     const persist = async () => {
       const dt = total - base.total, dc = correct - base.correct, dm = Math.round((elapsedMs() - base.ms) / 1000);
       if (dt <= 0) return;
-      await saveResult({ kind, total: dt, correct: dc, durationSec: dm, wrongTerms: need.slice(Math.max(0, need.length - (dt - dc))), listIds });
+      const row = { kind, total: dt, correct: dc, durationSec: dm, wrongTerms: need.slice(Math.max(0, need.length - (dt - dc))), listIds };
+      // النتيجة بتتحفظ أو بتتعاد المحاولة، ولو فشلت بنقول للمستخدم — والخروج بيشتغل في كل الأحوال.
+      try { await saveResult(row); }
+      catch { try { await saveResult(row); } catch { try { const m = await import('./toast.js'); m.toast(tr('err.result_failed'), 'error', 6000); } catch { /* مفيش */ } } }
       // الجلسة بتغيّر المستحق: بنرفع الرقم للسيرفر بعدها فورًا عشان إشعار اليوم ما يجيش على كلمات خلصت.
       import('../services/push.js').then((m) => m.syncReviewMeta()).catch(() => {});
     };
@@ -143,8 +146,8 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
       need.length ? h('div', {}, h('h3', {}, tr('qr.24')), h('div', { class: 'row gap wrap' }, need.map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t)))) : h('p', {}, total ? tr('qr.25') : tr('qr.26')),
       h('div', { class: 'row gap wrap' },
         timeUp && remaining ? h('button', { class: 'btn primary', onclick: cont }, tr('qr.timeup_continue')) : null,
-        h('button', { class: 'btn' + (timeUp && remaining ? '' : ' primary'), onclick: async () => { await persist(); onExit?.(); } }, tr('qr.27')))));
-    if (total) await persist();
+        h('button', { class: 'btn' + (timeUp && remaining ? '' : ' primary'), onclick: async () => { try { await persist(); } catch { /* اتقال للمستخدم جوه persist */ } onExit?.(); } }, tr('qr.27')))));
+    if (total) persist().catch(() => {});
     // مسار المراجعة: بعد ما تخلص، الأدوات الذكية على طول جنب النتيجة.
     host.append(h('section', { class: 'card ai-card' },
       h('h3', {}, [icon('sparkles'), tr('ai.tools_h')]),
