@@ -87,13 +87,14 @@ export async function render(host) {
         l.nursing ? h('span', { class: 'chip' }, tr('lists.nursing_tag')) : null,
         l.fresh ? h('span', { class: 'chip new' }, tr('lists.chip_new', { n: l.fresh })) : null,
         h('span', { class: 'chip' }, tr('lists.chip_learning', { n: l.learning }))),
+      // صف واحد: افتح (أساسي) + تمرين + قايمة الباقي. إعادة الترتيب وتغيير الاسم مكانهم الطبيعي جوه «⋯».
       h('div', { class: 'row gap wrap lc-actions' },
         h('a', { class: 'btn primary small', href: '#/list/' + l.id }, [icon('list'), tr('common.open')]),
         h('a', { class: 'btn small', href: '#/quiz?list=' + l.id }, [icon('quiz'), tr('nav.practice')]),
-        h('button', { class: 'icon-btn small', title: tr('lists.rename'), 'aria-label': tr('lists.rename_aria', { name: l.name }), onclick: () => rename(l) }, icon('edit')),
-        h('button', { class: 'icon-btn small', title: tr('lists.up'), 'aria-label': tr('lists.up_aria', { name: l.name }), disabled: i <= 0, onclick: async () => { if (await moveList(l.id, -1)) draw(); } }, icon('up')),
-        h('button', { class: 'icon-btn small', title: tr('lists.down'), 'aria-label': tr('lists.down_aria', { name: l.name }), disabled: i < 0 || i >= rows.length - 1, onclick: async () => { if (await moveList(l.id, 1)) draw(); } }, icon('down')),
         moreMenu([
+          [tr('lists.rename'), 'edit', () => rename(l)],
+          [tr('lists.up'), 'up', async () => { if (await moveList(l.id, -1)) draw(); }],
+          [tr('lists.down'), 'down', async () => { if (await moveList(l.id, 1)) draw(); }],
           [tr('lists.share_link'), 'share', () => shareListLink(l.id)],
           [tr('lists.publish'), 'users', () => publishListById(l.id)],
           [l.nursing ? tr('lists.nursing_off') : tr('lists.nursing_on'), 'star', async () => { await setListFlag(l.id, 'nursing', !l.nursing); await draw(); toast(tr('st.saved'), 'success'); }],

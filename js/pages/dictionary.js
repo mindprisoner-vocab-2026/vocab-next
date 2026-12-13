@@ -7,13 +7,23 @@ import { shownDef } from '../quizSenses.js';
 import { t as tr } from '../i18n.js';
 import { speak } from '../../services/speechService.js';
 
+// تطبيع البحث: بيشيل التشكيل والتطويل ويوحّد الهمزات والتاء/الياء، عشان «تفاحة» تلاقي «تفاحه» و«اِسْم» تلاقي «اسم».
+const normQ = (x) => String(x || '').toLowerCase()
+  .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+  .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+  .replace(/[\u200c\u200d]/g, '')
+  .replace(/\s+/g, ' ').trim();
+// كل نص بيدور عليه البحث: الكلمة نفسها + كل ترجماتها وتعريفاتها العربية.
+const rowHay = (r) => normQ([r.t, ...(r.w?.meanings || []).flatMap((m) => [m.short_ar, m.def_ar])].filter(Boolean).join(' | '));
+
 export async function render(host) {
   const input = h('input', { class: 'input', type: 'search', placeholder: tr('dict.search_ph'), 'aria-label': tr('dict.search_ph') }); const box = h('div', {});
   host.append(h('a', { href: '#/lists', class: 'muted' }, tr('dict.back_lists')), h('h1', {}, [icon('book'), tr('dict.title')]), input, box);
   const terms = (await termsOfLists(null)).sort((a, b) => a.localeCompare(b)); const rows = [];
-  for (const t of terms) { const w = await getWord(t); const ctx = await getContexts(t); rows.push({ t, w, ctx }); }
+  for (const t of terms) { const w = await getWord(t); const ctx = await getContexts(t); rows.push({ t, w, ctx, hay: '' }); }
+  for (const r of rows) r.hay = rowHay(r);
   const draw = () => {
-    clear(box); const q = input.value.trim().toLowerCase(); const list = rows.filter((r) => !q || r.t.includes(q));
+    clear(box); const q = normQ(input.value); const list = rows.filter((r) => !q || r.hay.includes(q));
     if (!list.length) { box.append(h('p', { class: 'muted' }, rows.length ? tr('dict.no_results') : tr('dict.empty'))); return; }
     let letter = '';
     for (const r of list) {

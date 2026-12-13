@@ -22,16 +22,18 @@ function syncMini() {
   if (activeSession && activeSession.isDone() && !/^#\/listen/.test(location.hash)) { activeSession.halt(); return; } // خلصت القايمة وانت في تاب تاني: الجلسة بتتقفل لوحدها
   window.__listenActive = !!activeSession;
   const show = !!activeSession && !activeSession.isDone() && !/^#\/listen/.test(location.hash);
-  if (!show) { if (mini) mini.hidden = true; return; }
+  if (!show) { if (mini) mini.hidden = true; document.body.classList.remove('ls-mini-on'); return; }
   if (!mini) {
     mini = h('div', { class: 'ls-mini', role: 'region', 'aria-label': tr('ls.mini_aria') });
     document.body.append(mini);
   }
-  const s = activeSession; clear(mini); mini.hidden = false;
+  const s = activeSession; clear(mini); mini.hidden = false; document.body.classList.add('ls-mini-on');
+  // زرارين مختلفين شكلًا وكلامًا: «إيقاف مؤقت» (مربع/سهم) و«اقفل» (×). قبل كده كانوا «إيقاف» و«وقّف» جنب
+  // بعض، وكان شكلهم زي زرارين وقف.
   mini.append(
     h('a', { class: 'ls-mini-word', href: '#/listen', dir: 'ltr', lang: 'en' }, icon('headphones'), h('span', {}, s.label())),
-    h('button', { class: 'btn small', type: 'button', onclick: () => (s.isPlaying() ? s.pause() : s.resume()) }, s.isPlaying() ? tr('ls.pause') : tr('ls.resume')),
-    h('button', { class: 'btn small danger-outline', type: 'button', onclick: () => s.halt() }, tr('ls.mini_stop')));
+    h('button', { class: 'btn small ls-mini-pause', type: 'button', 'aria-label': s.isPlaying() ? tr('ls.pause') : tr('ls.resume'), title: s.isPlaying() ? tr('ls.pause') : tr('ls.resume'), onclick: () => (s.isPlaying() ? s.pause() : s.resume()) }, [icon(s.isPlaying() ? 'pause' : 'play'), h('span', {}, s.isPlaying() ? tr('ls.pause') : tr('ls.resume'))]),
+    h('button', { class: 'btn small danger-outline ls-mini-stop', type: 'button', 'aria-label': tr('ls.mini_stop'), title: tr('ls.mini_stop'), onclick: () => s.halt() }, [icon('x'), h('span', {}, tr('ls.mini_stop'))]));
 }
 window.addEventListener('hashchange', () => { if (activeSession && activeSession.isDone()) activeSession.halt(); syncMini(); });
 

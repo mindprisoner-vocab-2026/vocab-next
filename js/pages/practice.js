@@ -104,7 +104,8 @@ export async function render(host, { params }) {
           h('span', { class: 'muted small' }, tr('pr.due_line', { due: num(dc.due), fresh: num(dc.fresh), learning: num(learning) })))),
       heroBtn,
       h('label', { class: 'check-inline' }, smartChk, ' ' + tr('rv.smart_order')),
-      h('p', { class: 'muted small' }, tr('rv.smart_order_hint')),
+      // الشرح الطويل بيتفتح عند الطلب: كان ٤ سطور بتزق أزرار الأوضاع تحت الشاشة.
+      h('details', { class: 'mini-help' }, h('summary', {}, tr('pr.smart_why')), h('p', { class: 'muted small' }, tr('rv.smart_order_hint'))),
       err),
     h('div', { class: 'mode-grid' },
       modeTile('#/challenge', 'sparkles', tr('pr.25'), tr('pr.26')),

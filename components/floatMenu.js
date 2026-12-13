@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import { getSettings, worldSettings } from '../js/store.js';
 import { worldGlyph } from '../js/worldGlyphs.js';
 
-const SIZE = 56, EDGE = 16, VGAP = 8, TAP = 8;
+const SIZE = 48, EDGE = 14, VGAP = 8, TAP = 8;
 const CSS = `
 .kf-btn{position:fixed;z-index:60;width:${SIZE}px;height:${SIZE}px;border-radius:50%;border:0;display:grid;place-items:center;
 background:var(--primary,#7a5c2e);color:var(--on-primary,#fff);box-shadow:0 6px 18px rgba(0,0,0,.28);touch-action:none;cursor:grab;padding:0;

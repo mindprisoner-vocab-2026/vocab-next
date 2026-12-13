@@ -4,11 +4,39 @@ import { getMainImageUrl, getDistractorImages } from '../services/imageService.j
 import { shuffle, sample, escapeRegExp, iso } from './utils.js';
 import { realDef, primarySense, quizSenses, primaryOnlyKind } from './quizSenses.js';
 import { t as tr } from './i18n.js';
+import { hasSensitive } from '../data/sensitive.js';
 
 export const QUIZ_KINDS = ['meaning', 'cloze', 'picture', 'word', 'listen', 'translation', 'context'];
 export const REVIEW_KINDS = ['word', 'meaning', 'cloze', 'picture', 'listen', 'context', 'recall'];
-export const KIND_LABELS = { meaning: tr('qe.1'), cloze: tr('qe.2'), picture: tr('qe.3'), word: tr('qe.4'),
-  listen: tr('qe.5'), translation: tr('qe.6'), context: tr('qe.7'), recall: tr('qe.8') };
+// الترجمة بتتقرا وقت الاستخدام (getter) مش وقت تحميل الموديول: قبل كده لو الملف اتحمّل قبل ملف الترجمة،
+// الليبل كان بيفضل المفتاح الخام «qe.5» ويظهر للمستخدم كده في شاشة التمرين.
+const KIND_KEYS = { meaning: 'qe.1', cloze: 'qe.2', picture: 'qe.3', word: 'qe.4',
+  listen: 'qe.5', translation: 'qe.6', context: 'qe.7', recall: 'qe.8' };
+export const KIND_LABELS = new Proxy({}, { get: (_t, k) => (KIND_KEYS[k] ? tr(KIND_KEYS[k]) : '') });
+export const kindLabel = (k) => (KIND_KEYS[k] ? tr(KIND_KEYS[k]) : '');
+
+// حاجز المحتوى الحساس (مستوى الموديول): بيستخدمه مولّد الأسئلة قبل أي اختيار خيارات.
+const SENSITIVE_RE = new RegExp([
+  // عرق / إثنية / لون بشرة
+  '(dark|light|fair|brown|black|white)[- ]skinn?ed',
+  '(person|people|man|woman|child|boy|girl|individual)[^.]{0,28}\\bskin\\b',
+  'skin (colou?r|tone)',
+  '\\b(racial|racist|ethnic|ethnicity|tribal)\\b',
+  'of (african|asian|european|hispanic|native) (descent|origin)',
+  // دين
+  '\\b(muslim|islam|islamic|christian|christianity|jew|jewish|judaism|hindu|sikh|buddhist|catholic|protestant|religion|religious)\\b',
+  // جنس / هوية / محتوى جنسي
+  '\\b(gay|lesbian|homosexual|bisexual|transgender|transsexual|queer)\\b',
+  '\\b(sexual|intercourse|hymen|virginity|reproductive|genitals?|vagina\\w*|penis|womb|uterus|puberty)\\b',
+  '\\b(female|male)\\s+(body|anatomy|organ)s?\\b',
+  // إساءة / عنصرية
+  '\\b(nigger|negro|colou?red people|retard|retarded|midget|cripple|whore|slut|rape|rapist|nazi|hitler)\\b',
+  'prostitut',
+].join('|'), 'i');
+const sensitive = (x) => SENSITIVE_RE.test(String(x || '')) || hasSensitive(x);
+// كلمات نفسها حساسة (مش تعريفها بس): بتتشال من الأسئلة ومن بدائل الكلمات.
+const SENSITIVE_TERM_RE = /^(nigger|negro|mulatto|hymen|prostitut\w*|whore|slut|rape|rapist|nazi|hitler|jew|jews|muslim|christian|hindu|sikh|pagan|atheist|gay|lesbian|transgender|tranny|fag\w*|retard|midget|cripple|semen|penis|vagina)$/i;
+const sensitiveTerm = (w) => SENSITIVE_TERM_RE.test(String(w || '').trim());
 let distractorPool;
 async function pool() { if (!distractorPool) { try { distractorPool = await (await fetch('./data/distractors.json')).json(); } catch { distractorPool = []; } } return distractorPool; }
 // قص عند آخر كلمة كاملة، حد أقصى ١٢٠ حرف.
@@ -41,24 +69,109 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     const ctx = await getContexts(e.term); if (!ctx.length) return { ...e, meanings: means };
     const mine = ctx.map((c) => ({ en: c.s, ar: '', mine: true, hit: c.w })); // the user's own sentences, used for fill-in-the-blank
     return { ...e, meanings: means.map((m) => ({ ...(m || {}), examples: [...mine, ...((m && m.examples) || [])] })) };
-  }))).filter(Boolean);
+  }))).filter(Boolean).filter((e) => !sensitiveTerm(e.term));
   if (!entries.length) return [];
   const dp = await pool();
   const imgMap = new Map(); for (const e of entries) { const u = await getMainImageUrl(e); if (u) imgMap.set(e.term, u); }
   const distImgs = imgMap.size && imgMap.size < 3 ? await getDistractorImages(3 - imgMap.size + 1, entries.map((e) => e.term)) : [];
-  const allDefs = entries.flatMap((e) => (e.meanings || []).filter(realDef).map((m) => ({ term: e.term, text: m.def_en }))).concat(dp.map((d) => ({ term: d.w, text: d.def })));
-  const allWords = [...new Set(entries.map((e) => e.term).concat(dp.map((d) => d.w)))];
+  const allDefs = entries.flatMap((e) => (e.meanings || []).filter(realDef).map((m) => ({ term: e.term, text: m.def_en, pos: m.pos }))).concat(dp.map((d) => ({ term: d.w, text: d.def, pos: d.pos || d.p })));
+  // أي كلمة تعريفها نفسه حساس بتتشال من الجلسة ومن بدائل الكلمات (مش بس تعريفها).
+  // الحاجز بيتحسب من كل تعريفات الكلمة (مش بس اللي بتصلح كسؤال): كلمة تعريفها حساس بتتشال بالكامل.
+  const everyDef = entries.flatMap((e) => (e.meanings || []).flatMap((m) => [{ term: e.term, text: m.def_en }, { term: e.term, text: m.short_ar }, { term: e.term, text: m.def_ar }]));
+  const badTerms = new Set(everyDef.filter((d) => sensitive(d.text) || sensitiveTerm(d.term)).map((d) => d.term));
+  for (let i = entries.length - 1; i >= 0; i--) if (badTerms.has(entries[i].term)) entries.splice(i, 1);
+  const allWords = [...new Set(entries.map((e) => e.term).concat(dp.map((d) => d.w)))].filter((w) => !sensitiveTerm(w) && !badTerms.has(w));
   const mkOptions = (correct, wrongs) => shuffle([{ ...correct, correct: true }, ...wrongs.map((w) => ({ ...w, correct: false }))]);
-  const wrongDefs = (entry, correctText) => sample(allDefs.filter((d) => d.term !== entry.term && d.text !== correctText), 3).map((d) => ({ text: cut(d.text) }));
-  const wrongWords = (entry) => sample(allWords.filter((w) => w !== entry.term), 3).map((w) => ({ text: w }));
+  // خيارات التمرين: نص كامل ومفهوم — ممنوع تعريف مقطوع بـ«…»، وممنوع ملاحظات قاموس زي «(archaic)» أو «See also»،
+  // وممنوع أي محتوى فيه وصف عرقي/إثني/بشرة/دين/جنس أو إساءة. القايمة دي حاجز أول، مش بديل عن مراجعة عيّنة.
+
+  // مجال دلالي تقريبي من كلمات التعريف نفسها: بيخلّي البدائل من نفس العالَم بدل عشوائي من القاموس كله.
+  const CATS = [
+    ['food', /\b(fruit|vegetable|food|meal|eat|edible|drink|cook|cooking|dish|bread|meat|sweet|sour|taste|flavou?r|kitchen|recipe|ripe|seed|juicy|dessert|snack)\b/i],
+    ['health', /\b(medicine|medical|disease|illness|symptom|patient|nurse|doctor|hospital|treatment|dose|dosage|infection|health|hygiene|therapy|pain|injury|wound|drug)\b/i],
+    ['body', /\b(body|head|hand|foot|eye|ear|skin|hair|bone|blood|heart|brain|muscle|organ|face|arm|leg)\b/i],
+    ['furniture', /\b(furniture|table|chair|bed|sofa|couch|shelf|cupboard|desk|lamp|cabinet)\b/i],
+    ['nature', /\b(river|water|sea|ocean|lake|rain|wind|sky|sun|moon|tree|plant|flower|forest|mountain|stone|earth|weather|animal|bird|fish|insect|fire|air)\b/i],
+    ['place', /\b(building|house|room|city|town|street|road|village|country|school|shop|store|office|garden|park|market|station|airport)\b/i],
+    ['person', /\b(person|people|man|woman|child|friend|family|worker|student|teacher|leader|group|member|team)\b/i],
+    ['feeling', /\b(feeling|emotion|happy|sad|angry|afraid|fear|joy|love|hate|worried|calm|proud|shame|hope|anxious)\b/i],
+    ['time', /\b(time|day|night|year|month|week|hour|minute|morning|evening|season|past|future|period|moment)\b/i],
+    ['money', /\b(money|price|cost|pay|paid|buy|sell|business|trade|bank|profit|tax|salary|debt|loan|cheap|expensive)\b/i],
+    ['movement', /\b(move|walk|run|travel|leave|arrive|carry|push|pull|throw|jump|drive|fly|climb)\b/i],
+    ['speech', /\b(say|speak|talk|word|language|write|read|tell|ask|answer|story|book|letter|name)\b/i],
+    ['mind', /\b(think|idea|mind|know|understand|learn|remember|decide|reason|logic|belief|opinion|plan)\b/i],
+    ['work', /\b(work|job|task|project|tool|machine|build|make|fix|use|equipment|device)\b/i],
+  ];
+  const fieldOf = (x) => { const v = String(x || ''); for (const [k, re] of CATS) if (re.test(v)) return k; return ''; };
+  const NOTE_RE = /^(see|cf\.|compare|synonym|antonym|plural of|past tense|past participle|present participle|misspelling|variant of|archaic|obsolete|dated|historical|informal|slang|vulgar|chiefly|mainly|british|american|also)\b/i;
+  const cleanOpt = (raw, max = 120) => {
+    let x = String(raw || '').replace(/\s+/g, ' ').trim();
+    x = x.replace(/^\([^)]{1,26}\)\s*/, '').replace(/\s*\[[^\]]{1,26}\]/g, '').trim(); // «(transitive)» / «[obs.]»
+    if (!x || /…|\.\.\./.test(x)) return '';                     // مقطوع: بنستبعده
+    if (NOTE_RE.test(x)) return '';                                 // ملاحظة قاموس مش معنى
+    if (sensitive(x)) return '';                                    // محتوى حساس/مسيء: ممنوع في الخيارات وفي نص السؤال
+    if (!/[A-Za-z\u0600-\u06FF]/.test(x)) return '';
+    if (x.split(' ').length > 18) return '';                        // جملة طويلة = مش خيار
+    if (x.length > max) return '';                                  // بدل ما نقصّه بـ«…»، بنشيله
+    return x.replace(/\s*[;:,]+$/, '').trim();
+  };
+  const sameBand = (a, b) => Math.abs(String(a).length - String(b).length) <= Math.max(24, String(b).length * 0.7);
+  // البدائل الغلط: نفس المجال الدلالي الأول، وبعده نفس نوع الكلمة، وبعده الأقرب في الطول.
+  const wrongDefs = (entry, correctText, pos) => {
+    const correct = String(correctText || '');
+    const p = String(pos || '').toLowerCase();
+    const field = fieldOf(correct);
+    const cands = allDefs
+      .filter((d) => d.term !== entry.term && d.text !== correct)
+      .map((d) => ({ text: cleanOpt(d.text), pos: String(d.pos || '').toLowerCase(), field: fieldOf(d.text) }))
+      .filter((d) => d.text && d.text !== correct && !d.text.toLowerCase().startsWith(correct.slice(0, 16).toLowerCase()));
+    // «قريب في المعنى»: كلمات محتوى مشتركة مع التعريف الصح (بعد شيل كلمات الوصل) بترفع الترتيب.
+    const STOPW = new Set('the a an of to in on for with and or is are was were be been being that this it its as at by from you your they their his her he she we our not no if then than so such very more most other another same own only just also can could would should may might will shall do does did done have has had who whom which what when where why how one ones'.split(' '));
+    const toksOf = (x) => new Set(String(x || '').toLowerCase().match(/[a-z]{3,}/g)?.filter((w) => !STOPW.has(w)) || []);
+    const ct = toksOf(correct);
+    const shares = (x) => { const t = toksOf(x); let n = 0; for (const w of t) if (ct.has(w)) n++; return n; };
+    const rank = (d) => (shares(d.text) ? 0 : 2) + (field && d.field === field ? 0 : 4) + (p && d.pos === p ? 0 : p && d.pos ? 2 : 1) + (sameBand(d.text, correct) ? 0 : 1);
+    const ranked = cands.map((d) => ({ d, r: rank(d) })).sort((a, b) => a.r - b.r).map((x) => x.d);
+    // لو فيه بدائل كفاية من نفس المجال، بنستخدمهم بس؛ غير كده بنكمّل بالمرتّب.
+    const sameField = field ? ranked.filter((d) => d.field === field) : [];
+    const pick = (sameField.length >= 3 ? sameField : ranked);
+    const seen = new Set(); const out = [];
+    for (const d of pick) { const k = d.text.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push({ text: d.text }); if (out.length === 3) break; }
+    return out;
+  };
+  const wordField = new Map(allDefs.map((d) => [d.term, fieldOf(d.text)]));
+  const wrongWords = (entry) => {
+    const t = entry.term; const field = wordField.get(t) || '';
+    const pool = allWords.filter((w) => w && w !== t && !w.includes(t) && !t.includes(w));
+    const rank = (w) => (field && wordField.get(w) === field ? 0 : 4) + Math.min(3, Math.abs(w.length - t.length) / 3);
+    // أفضل ١٠ حسب الترتيب، وبعدين عشوائي بينهم: الترتيب يبان، والسؤال ما يتكررش بنفس البدائل كل مرة.
+    const ranked = pool.slice().sort((a, b) => rank(a) - rank(b)).slice(0, 10);
+    return sample(ranked.length >= 3 ? ranked : pool, 3).map((w) => ({ text: w }));
+  };
   const arPool = dp.map((d) => d.ar).concat(entries.map((e) => e.translation_ar).filter(Boolean));
+  // جملة السياق لازم تبقى جملة حقيقية للكلمة (من نفس مصدر «أمثلة»: أمثلة القاموس أو جمل المستخدم)،
+  // فيها الكلمة فعلًا، ٥ كلمات على الأقل، ومفيهاش محتوى حساس. مفيش جملة مناسبة = مفيش سؤال، مش جملة مولّدة.
+  const realExample = (e, m, onlyMine = false) => {
+    const re = stemRe(e.term);
+    for (const x of (m.examples || [])) {
+      const en = String((x && x.en) || '').trim();
+      if (!en || sensitive(en)) continue;
+      if (onlyMine && !x.mine) continue;
+      if (!re.test(en)) continue;
+      if (en.split(/\s+/).length < 5) continue;
+      return x;
+    }
+    return null;
+  };
 
   const makers = {
-    meaning: (e, m) => (realDef(m) ? { prompt: tr('qe.what_is', { term: iso(e.term) }), speak: e.term, options: mkOptions({ text: cut(m.def_en) }, wrongDefs(e, m.def_en)), answerText: m.def_en } : null),
-    word: (e, m) => (realDef(m) ? { prompt: tr('qe.9'), sentence: m.def_en, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
+    meaning: (e, m) => { const txt = cleanOpt(m.def_en, 140); return (realDef(m) && txt) ? { prompt: tr('qe.what_is', { term: iso(e.term) }), speak: e.term, options: mkOptions({ text: txt }, wrongDefs(e, m.def_en, m.pos)), answerText: m.def_en } : null; },
+    word: (e, m) => (realDef(m) && !sensitive(m.def_en) ? { prompt: tr('qe.9'), sentence: m.def_en, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
     cloze: (e, m) => {
-      const re0 = stemRe(e.term); const ex = (m.examples || []).find((x) => x.mine || re0.test(x.en)); if (!ex) return null;
-      const re = ex.mine ? new RegExp('\\b' + escapeRegExp(ex.hit) + '\\b', 'i') : re0; if (ex.mine && !re.test(ex.en)) return null;
+      const ex = realExample(e, m, true) || realExample(e, m); if (!ex) return null;
+      const re0 = stemRe(e.term);
+      const re = ex.mine ? new RegExp('\\b' + escapeRegExp(ex.hit) + '\\b', 'i') : re0;
+      if (!re.test(ex.en)) return null;
       return { prompt: ex.mine ? tr('qe.10') : tr('qe.11'), sentence: ex.en.replace(re, '_____'), options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term, reveal: ex.en };
     },
     translation: (e, m) => {
@@ -68,11 +181,23 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       return { prompt: tr('qe.pick_ar', { term: iso(e.term) }), speak: e.term, options: mkOptions({ text: m.short_ar, ar: true }, wr.map((t) => ({ text: t, ar: true }))), answerText: m.short_ar };
     },
     listen: (e) => (hasAudio ? { prompt: tr('qe.13'), audio: e.term, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
+    // «المعنى في السياق»: الجملة حقيقية والخيارات كلمات — مش تعريفات كلمات تانية (كانت بتبيّن الإجابة).
+    // لو للكلمة مرادف محفوظ: السؤال عن المرادف؛ غير كده: اختار الكلمة اللي تنفع مكانها في نفس الجملة.
     context: (e, m) => {
       if (!realDef(m)) return null;
-      const ex = (m.examples || []).find((x) => !x.mine); if (!ex) return null; const re = stemRe(e.term);
-      // البدائل من كلمات تانية بس: معنى تاني لنفس الكلمة مش بديل غلط، ممكن يكون صح في نفس الجملة.
-      return { prompt: tr('qe.what_in_sentence', { term: iso(e.term) }), sentence: ex.en.replace(re, (x) => `«${x}»`), options: mkOptions({ text: cut(m.def_en) }, wrongDefs(e, m.def_en)), answerText: m.def_en };
+      const ex = realExample(e, m) || realExample(e, m, true); if (!ex) return null;
+      const re = stemRe(e.term);
+      // المرادف لازم يكون كلمة تانية فعلًا: صيغة جمع/تصريف لنفس الكلمة مش سؤال.
+      const sameStem = (a, b) => { const A = a.toLowerCase(), B = b.toLowerCase(); if (A === B) return true; const n = Math.min(A.length, B.length, 5); return n >= 4 && A.slice(0, n) === B.slice(0, n); };
+      const syn = (m.synonyms || []).map((x) => String(x || '').trim()).filter((x) => x && !sameStem(x, e.term) && !sensitive(x) && !sensitiveTerm(x));
+      if (syn.length) {
+        const correct = syn[0];
+        const wrongs = wrongWords(e).filter((w) => w.text.toLowerCase() !== correct.toLowerCase());
+        if (wrongs.length >= 3) return { prompt: tr('qe.syn_in_sentence', { term: iso(e.term) }), sentence: ex.en.replace(re, (x) => `«${x}»`), options: mkOptions({ text: correct }, wrongs.slice(0, 3)), answerText: correct };
+      }
+      const blanked = ex.en.replace(re, '_____');
+      if (blanked === ex.en) return null;
+      return { prompt: tr('qe.fit_in_sentence', { term: iso(e.term) }), sentence: blanked, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
     },
     picture: (e) => {
       if (!imgMap.has(e.term)) return null;
@@ -87,7 +212,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     for (const m of e.meanings || []) for (const ex of m.examples || []) { if (ex.mine) return ex.en; if (!fallback) fallback = ex.en; }
     return fallback;
   };
-  const build = (e, kind, m) => { const mm = m || primarySense(e); const q = makers[kind]?.(e, mm); if (q && Array.isArray(q.options) && q.options.length < 3) return null; return q ? { type: kind, term: e.term, label: KIND_LABELS[kind], example: firstExample(e), ...q } : null; };
+  const build = (e, kind, m) => { const mm = m || primarySense(e); const q = makers[kind]?.(e, mm); if (q && Array.isArray(q.options) && q.options.length < 3) return null; return q ? { type: kind, term: e.term, label: kindLabel(kind), example: firstExample(e), ...q } : null; };
   const usable = (e) => quizSenses(e);
   const kindsFor = (e) => ((e && e.sentenceCard) ? ['cloze'] : kinds); // كارت الجملة: سؤال واحد بس، كمّل الجملة
 

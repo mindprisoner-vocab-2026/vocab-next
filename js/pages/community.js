@@ -243,7 +243,7 @@ function photoBtn(me) {
 }
 async function syncStats(me) { try { if (!me.show_stats) return; const st = await getStats(); const words = (st.learning || 0) + (st.learned || 0); if (me.stat_words !== words || me.stat_streak !== st.streak) await C.updateProfile({ stat_words: words, stat_streak: st.streak }); } catch { /* optional */ } }
 async function showProfile(p, redraw) {
-  const dlg = h('dialog', { class: 'card', dir: uiDir(), style: 'max-width:380px;width:92%;border:1px solid var(--border);border-radius:16px' });
+  const dlg = h('dialog', { class: 'card profile-dialog', dir: uiDir() });
   document.body.append(dlg); dlg.addEventListener('close', () => dlg.remove());
   dlg.append(spinner(tr('cm.loading'))); dlg.showModal();
   let me = null, fo = [], fl = [];
@@ -504,7 +504,7 @@ function openChat(box, me, p, redraw) {
 
 async function accountDialog(me) {
   const pushOn = P.pushSupported() ? await P.pushEnabled() : null;
-  const dlg = h('dialog', { class: 'card', dir: uiDir(), style: 'max-width:380px;width:92%;border:1px solid var(--border);border-radius:16px' }); document.body.append(dlg); dlg.addEventListener('close', () => dlg.remove());
+  const dlg = h('dialog', { class: 'card acc-dialog', dir: uiDir() }); document.body.append(dlg); dlg.addEventListener('close', () => dlg.remove());
   const out = h('div', {});
   // Close the sheet before opening any sub-dialog, so nothing stacks or hides behind it.
   const row = (label, help, fn, cls = 'btn') => h('div', { style: 'margin:.7rem 0' }, h('button', { class: cls, type: 'button', style: 'width:100%', onclick: async () => { try { dlg.close(); } catch { /* already closed */ } await fn(); } }, label), help ? h('p', { class: 'muted small' }, help) : null);
