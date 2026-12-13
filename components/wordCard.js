@@ -56,7 +56,7 @@ async function repairClipped(entry) {
     return changed;
   } catch { return false; }
 }
-export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
+export function renderWordCard(entry, { compact = false, enrich = null, page = false } = {}) {
   const root = h('article', { class: 'card word-card', 'aria-label': tr('wc.card_aria', { w: entry.term }) });
   let showAll = false; let accent = 'us'; let world = 'ar';
   let wdef = null; // تعريف ومثالين بلغة العالم // عالم الألماني/الفرنسي بينطق بلغته، مش بالإنجليزي
@@ -133,7 +133,7 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
   // لغة الكلمة: أربع لغات، والاختيار بيتخزن مع الكلمة نفسها وبيغيّر لغة النطق فورًا.
   function langButton() {
     const names = { de: tr('accent.de'), fr: tr('accent.fr'), en: tr('accent.en'), ar: tr('accent.ar') };
-    const btn = h('button', { class: 'btn pill', type: 'button', 'aria-label': tr('wc.word_lang'), title: tr('wc.word_lang') },
+    const btn = h('button', { class: 'btn pill wc-lang', type: 'button', 'aria-label': tr('wc.word_lang'), title: tr('wc.word_lang') },
       tr('wc.word_lang') + ': ' + (names[wl] || names.en));
     btn.onclick = () => {
       const body = h('div', { class: 'row gap wrap', role: 'group', 'aria-label': tr('wc.word_lang') });
@@ -145,15 +145,29 @@ export function renderWordCard(entry, { compact = false, enrich = null } = {}) {
     return btn;
   }
 
+  // الترجمة العربية القصيرة مكانها تحت الكلمة على طول: قبل النطق والصور والشرح.
+  // (قبل كده كانت جوه بلوك الشرح، فكانت بتختفي تحت شاشة كاملة من أزرار الصوت.)
+  function glossBlock(first) {
+    if (!first) return null;
+    const showGloss = mShort(first) && (anyDef() || first.arUser || first.arSrc === 'dict');
+    const mt = mShort(first) && first.arSrc === 'mt';
+    const mine = first.arUser && first.short_ar;
+    if (!showGloss && !mt && !mine) return null;
+    return h('div', { class: 'wc-gloss' },
+      showGloss ? h('div', { class: 'short-ar big pickable', role: 'button', tabindex: '0', 'aria-label': tr('wc.pick_title'), dir: isArabicText(mShort(first)) ? 'rtl' : 'ltr', onclick: () => openPicker(first), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(first); } } }, arText(mShort(first)), first.arSrc === 'mt' ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : (first.arCands && first.arCands.length <= 1 && first.arSrc !== 'dict') ? h('span', { class: 'badge dot', 'aria-hidden': 'true' }) : null) : null,
+      mt ? h('button', { class: 'link-btn small', type: 'button', onclick: async (ev) => { ev.stopPropagation(); try { const C = await import('../services/community.js'); const me = await C.myProfile(); if (!me) { toast(tr('wc.tr_report_signin'), 'error'); return; } await C.report(me.username, 'ترجمة: ' + entry.term + ' | ' + mShort(first) + ' | ' + (first.arSrc || 'auto')); toast(tr('wc.tr_reported'), 'success'); } catch (e) { toast(tr('wc.tr_report_fail'), 'error'); } } }, tr('wc.tr_wrong')) : null,
+      mine ? h('p', { class: 'pick-mine', dir: 'auto' }, tr('wc.pick_yours', { w: first.short_ar })) : null);
+  }
+
   function listenButtons() {
     const set = async (a) => { accent = a; await saveSettings({ accent: a }); speak(entry.term, a, entry.audio, spHint()); draw(); };
     const listen = h('button', { class: 'btn primary', 'aria-label': tr('wc.listen_aria'), onclick: () => { if (!speak(entry.term, wAccent(), entry.audio, spHint())) toast(tr('wc.no_speech_api'), 'error'); } }, [icon('volume'), tr('wc.listen')]);
     // عالم الألماني/الفرنسي: لهجة واحدة بس — لغة العالم نفسها. لهجات الإنجليزي مالهاش لازمة هنا.
     if (wl === 'de' || wl === 'fr') {
-      return h('div', { class: 'row gap wrap', role: 'group', 'aria-label': tr('wc.pron_aria') },
+      return h('div', { class: 'row gap wrap wc-pron', role: 'group', 'aria-label': tr('wc.pron_aria') },
         listen, sayItButton(), langButton());
     }
-    return h('div', { class: 'row gap wrap', role: 'group', 'aria-label': tr('wc.pron_aria') },
+    return h('div', { class: 'row gap wrap wc-pron', role: 'group', 'aria-label': tr('wc.pron_aria') },
       listen, sayItButton(), langButton(),
       h('button', { class: 'btn pill', 'aria-pressed': accent === 'us', onclick: () => set('us') }, tr('accent.us')),
       h('button', { class: 'btn pill', 'aria-pressed': accent === 'uk', onclick: () => set('uk') }, tr('accent.uk')),
@@ -280,19 +294,16 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
         h('div', { class: 'row gap wrap' }, h('span', { class: 'badge type-' + entry.type }, tr(TYPE_LABELS[entry.type] || 'wc.word')),
           entry.type === 'word' ? pos.filter((p) => p && posAr(p)).map((p) => h('span', { class: 'badge' }, posAr(p))) : null,
           entry.phonetic ? h('span', { class: 'phonetic', 'aria-label': tr('wc.phonetic_aria') }, entry.phonetic) : null)),
-        h('a', { class: 'btn small', href: '#/word/' + encodeURIComponent(entry.term) }, tr('common.open'))),
+        page ? null : h('a', { class: 'btn small', href: '#/word/' + encodeURIComponent(entry.term) }, tr('common.open'))),
       wrong ? h('div', { class: 'notice warn misspell', role: 'note' },
         h('div', { class: 'row gap wrap' }, h('span', {}, tr('wc.misspell_title')), h('a', { class: 'btn small primary', href: rightHref, dir: 'ltr', lang: 'en' }, wrong)),
         h('div', { class: 'muted small' }, tr('wc.misspell_note'))) : null,
+      glossBlock(first),
       listenButtons(),
       // مفيش صورة = مفيش صندوق خالص (الصندوق الرمادي الفاضي كان بيبان كأنه صورة مكسورة).
       blockedImg ? h('p', { class: 'muted small no-img' }, tr('wc.no_image')) : imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: tr('wc.image_alt', { w: entry.term }), class: 'zoomable', title: tr('wc.zoom_hint'), onclick: () => openLightbox(imgUrl, entry.term, credit) }),
         h('figcaption', { class: 'muted small img-credit', title: credit }, tr('wc.image_credit', { c: credit }))) : null,
       first ? h('div', { class: 'summary' },
-        // السطر الكبير قابل للضغط: بيفتح مرشحين المعنى، والمستخدم هو اللي بيحسم المعنى من جملته.
-        (mShort(first) && (anyDef() || first.arUser || first.arSrc === 'dict')) ? h('div', { class: 'short-ar big pickable', role: 'button', tabindex: '0', 'aria-label': tr('wc.pick_title'), dir: isArabicText(mShort(first)) ? 'rtl' : 'ltr', onclick: () => openPicker(first), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(first); } } }, arText(mShort(first)), first.arSrc === 'mt' ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : (first.arCands && first.arCands.length <= 1 && first.arSrc !== 'dict') ? h('span', { class: 'badge dot', 'aria-hidden': 'true' }) : null) : null,
-        (mShort(first) && first.arSrc === 'mt') ? h('button', { class: 'link-btn small', type: 'button', onclick: async (ev) => { ev.stopPropagation(); try { const C = await import('../services/community.js'); const me = await C.myProfile(); if (!me) { toast(tr('wc.tr_report_signin'), 'error'); return; } await C.report(me.username, 'ترجمة: ' + entry.term + ' | ' + mShort(first) + ' | ' + (first.arSrc || 'auto')); toast(tr('wc.tr_reported'), 'success'); } catch (e) { toast(tr('wc.tr_report_fail'), 'error'); } } }, tr('wc.tr_wrong')) : null,
-        (first.arUser && first.short_ar) ? h('p', { class: 'pick-mine', dir: 'auto' }, tr('wc.pick_yours', { w: first.short_ar })) : null,
         (showEnDef(first)) ? h('div', { class: 'def-pair' }, h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.def_en')), shownDef(first)), (mDef(first) && mDef(first) !== mShort(first) && String(mDef(first)).trim() !== String(first.def_en || '').trim()) ? h('p', { class: 'ar-def def-tr', dir: isArabicText(mDef(first)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, tr('wc.def_tr')), arText(mDef(first))) : null) : null,
         (explainLang === 'ar' && hasArDef(first)) ? h('p', { class: 'ar-def def-tr', dir: isArabicText(mDef(first)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, tr('wc.def_ar')), arText(mDef(first))) : null,
         // الترجمة مش جاية (داتا سيفر أو المزوّدين فشلوا): الشرح الإنجليزي بيفضل ظاهر، وبنقول للمستخدم ليه.
