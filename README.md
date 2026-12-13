@@ -14,6 +14,7 @@ Live: https://mindprisoner-vocab-2026.github.io/vocab-next/
 - `css/styles.css`: all styles.
 - `data/`: word packs and distractors. `assets/`: curated local images (only local images are allowed).
 - `sw.js`: service worker. Bump `const VERSION` on every deploy, in the same push as the change.
+- `tests/e2e/`: automated Playwright suite (see Tests). `tools/build-offline-manifest.py`: regenerates `data/offline-manifest.json` after app files change.
 - `prev/`, `prev10/`: frozen older builds kept as rollback links (`noindex`). Do not edit.
 - `supabase/functions/`: edge functions (source copy, see below). `sql/`: database notes.
 
@@ -33,5 +34,23 @@ The token comes from the vault entry "GitHub token (vocab-next)".
 - Row-level security protects the data. The publishable key in `services/community.js` is meant to be public.
 - `.github/workflows/keepalive.yml` pings Supabase every 3 days so the free project stays awake.
 
-## Testing
-No automated tests yet. Changes are checked with headless Chrome (Playwright) on the live site at 390px width.
+## Tests (automated)
+`tests/e2e/` is a real Playwright suite that runs on a local static server: no network, no real account, no database
+(Supabase is stubbed with route handlers). It covers sign-up/sign-in, saving a word and a note, cloud snapshot and
+restore, sentence correction, the "pick the meaning" and "fill the gap" question builders, the room join/leave, and the
+failure paths (forced write errors must show a message to the user).
+
+```
+npm ci
+npx playwright install chromium
+npx playwright test --project=chromium      # local suite (tests/e2e)
+LIVE_ONLY=1 BASE_URL=https://mindprisoner-vocab-2026.github.io/vocab-next/ npx playwright test   # live smoke
+```
+
+`.github/workflows/tests.yml` runs the local suite on every push and pull request.
+`.github/workflows/smoke.yml` runs `tests/smoke.spec.js` against the published site.
+
+Rule for generated questions: a question built from a dictionary entry must be inferable from a natural sentence.
+A cloze sentence with a date, a citation, a quote, a newspaper or company name, a proper name, more than 12 words, a
+semicolon list, or no closing punctuation is rejected, and if no clean sentence is left the question is not made
+(`js/quizEngine.js`).
