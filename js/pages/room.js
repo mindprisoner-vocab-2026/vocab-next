@@ -1052,6 +1052,9 @@ export async function render(host, { params }) {
         },
         onData: (d) => {
           if (d.t === 'doc' && d.id) {
+            // وقف القراءة الجارية قبل تغيير العنوان والنص: كانت بتكمل تقرا المستند القديم
+            // والعنوان بيبقى للمستند الجديد، و«وقف» بيرجّع نص القديم تحت عنوان الجديد.
+            stopReading();
             docTitle.textContent = t('rm.shared_doc_t', { t: d.title || '' });
             // المحتوى بييجي مع الرسالة نفسها، عشان الطرف التاني مش عضو في المستند
             // وسياسة القراءة على السيرفر بتمنعه يقرأه لوحده.
@@ -1121,6 +1124,8 @@ export async function render(host, { params }) {
 
     // المستند المشترك: أي حد يعرض مستند، الكل يشوفه، والسكرول بيمشي مع اللي بيحركه.
     async function showDoc(id) {
+      // نفس الترتيب لما المستخدم يفتح مستند بنفسه: وقف القراءة الأول وبعدين بدّل النص.
+      stopReading();
       docText = ''; syncReadButtons();
       docBody.textContent = t('rm.opening');
       try {
