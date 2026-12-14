@@ -19,7 +19,7 @@ export async function sourceTerms(source, listIds) {
   if (source === 'learned') return states.filter((s) => inLists.has(s.term) && s.status === 'learned').map((s) => s.term);
   return termsOfLists(listIds);
 }
-export async function startReview(host, { count, minutes, source, listIds, onExit, kinds, model = true, kind = 'review', minQuestions = 1, onEmpty }) {
+export async function startReview(host, { count, minutes, source, listIds, onExit, kinds, model = true, kind = 'review', minQuestions = 1, onEmpty, prebuilt = null }) {
   // onEmpty: لما الجلسة ما تتكوّنش، الصفحة اللي ندهت بترجّع حالتها العادية (كروتها وأوضاعها) بدل ما تفضل فاضية.
   const fail = (key, tone = 'warn') => { if (onEmpty) return onEmpty(key); clear(host); host.append(notice(tr(key), tone), h('a', { class: 'btn', href: '#/quiz' }, tr('rv.3'))); };
   clear(host); host.append(spinner(tr('rv.1')));
@@ -35,7 +35,9 @@ export async function startReview(host, { count, minutes, source, listIds, onExi
   // بنبني من الطابور كله وبعدين نقص الأسئلة على العدد المطلوب: القص على الكلمات الأول كان بيخلّي
   // الجلسة أصغر من الرقم المعلن، لأن مش كل كلمة بتطلّع سؤال (بلا تعريف/حساسة بتتشال جوه المحرّك).
   const terms = source === 'due' ? pool : await pickReviewTerms(pool, Math.max(1, count));
-  const all = await buildQuestions({ terms, kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
+  // لو الصفحة بنت الأسئلة بالفعل عشان تعدّها للزر، بنستخدم نفسها: البناء عشوائي في اختيار نوع السؤال،
+  // فإعادة البناء بتطلّع رقم مختلف والزر بيوعد بحاجة والجلسة بتسلّم حاجة تانية.
+  const all = (prebuilt && prebuilt.length) ? prebuilt : await buildQuestions({ terms, kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
   const qs = count > 0 ? all.slice(0, count) : all; // count = 0 (من لينك الإشعار) معناها: كل المستحق
   clear(host);
   if (!qs.length) return fail('pr.session_none');
