@@ -319,7 +319,8 @@ export async function render(host, { params }) {
     const blockedAudio = new Set();
     const audioBtn = h('button', { class: 'btn primary', type: 'button', style: 'display:none;margin:.4rem auto' }, t('rm.audio_btn'));
     const syncAudioBtn = () => { audioBtn.style.display = blockedAudio.size ? '' : 'none'; };
-    const tryPlay = (id, a) => a.play().then(() => { blockedAudio.delete(id); syncAudioBtn(); }).catch(() => { blockedAudio.add(id); syncAudioBtn(); });
+    // نتيجة play() بتتجاهل لو العنصر اتشال قبل ما الوعد يرجع (المشارك خرج وهو ممنوع).
+    const tryPlay = (id, a) => a.play().then(() => { if (AUDIO.get(id) !== a) return; blockedAudio.delete(id); syncAudioBtn(); }).catch(() => { if (AUDIO.get(id) !== a) return; blockedAudio.add(id); syncAudioBtn(); });
     audioBtn.addEventListener('click', async () => {
       for (const [id, a] of AUDIO) {
         if (!a.paused) { blockedAudio.delete(id); continue; }
@@ -1126,6 +1127,18 @@ export async function render(host, { params }) {
         roomKey,
         onPeers: (list) => {
           lastPeers = list; drawStage();
+          // المشارك اللي خرج: عنصره الصوتي وحالته في blockedAudio بيتشالوا، وإلا زرار
+          // «شغّل صوت الغرفة» يفضل ظاهر ومفيش صوت يتشغّل.
+          try {
+            const alive = new Set((list || []).map((p) => p && p.id));
+            let dropped = false;
+            for (const [id, a] of [...AUDIO]) {
+              if (alive.has(id)) continue;
+              AUDIO.delete(id); blockedAudio.delete(id); dropped = true;
+              try { a.srcObject = null; a.remove(); } catch { /* راح */ }
+            }
+            if (dropped) syncAudioBtn();
+          } catch { /* مش مشكلة */ }
           // العدد المعلن في اللوبي لازم يتحدّث فعلاً لما حد يدخل أو يخرج، مش يفضل ثابت.
           try { if (pub && pub.update) pub.update({ count: list.length + 1, cap: CAP_ROOM }); } catch { /* ignore */ }
         },
@@ -1258,4 +1271,4 @@ export async function render(host, { params }) {
       docPanel.append(h('div', { class: 'row gap', style: 'margin-top:.5rem' }, sel, shareBtn), docBody);
     }).catch(() => docPanel.append(h('p', { class: 'muted small' }, t('rm.docs_fail'))));
   }
-                      }
+    }
