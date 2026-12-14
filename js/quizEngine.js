@@ -274,6 +274,36 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     return null;
   };
 
+  // تعريف «اختار الكلمة الصح» بييجي من قاموس قديم: قوايم معاني متلزقة بفاصلة منقوطة،
+  // وإحالات زي «compare …»، وتعريفات موسوعية طويلة. بننضّفه قبل ما يبقى نص سؤال،
+  // وبنشيل السؤال بس لو مفيش معنى صالح بعد التنضيف (الشيل آخر حل).
+  const cleanDef = (raw, term) => {
+    let t = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!t) return '';
+    t = t.replace(/[,;]?\s*\b(compare|see also|cf\.)\b[^.;]*/gi, ' ');       // إحالة قاموس
+    t = t.replace(/\s*\((?:archaic|obsolete|dated|rare)\)\s*/gi, ' ');
+    const wc = (x) => x.split(/\s+/).filter(Boolean).length;
+    const clauses = t.split(';').map((x) => x.trim().replace(/[,.]$/, '')).filter(Boolean);
+    if (!clauses.length) return '';
+    let out = clauses[0];
+    for (let i = 1; i < clauses.length && wc(out) < 4; i++) out += ', ' + clauses[i];
+    if (wc(out) > 18) {
+      const parts = out.split(', ');
+      let acc = '';
+      for (const part of parts) {
+        const next = acc ? acc + ', ' + part : part;
+        if (wc(next) > 18) break;
+        acc = next;
+      }
+      out = acc || out.split(/\s+/).slice(0, 18).join(' ');
+    }
+    out = out.trim().replace(/[\s,;:.]+$/, '');
+    if (wc(out) < 2) return '';
+    if (/\b(plural of|past tense of|past participle of|synonym of)\b/i.test(out)) return '';
+    if (String(term || '').toLowerCase() === out.toLowerCase()) return '';
+    return out.charAt(0).toUpperCase() + out.slice(1) + '.';
+  };
+
   const makers = {
     // «يعني إيه X؟»: الخيارات معاني عربية قصيرة من كلمات المستخدم — ممنوع تعريف قاموس إنجليزي كخيار.
     // مفيش ٣ معاني نضيفة = مفيش سؤال.
@@ -284,7 +314,12 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       if (wr.length < 3) return null;
       return { prompt: tr('qe.what_is', { term: iso(e.term) }), speak: e.term, options: mkOptions({ text: correct, ar: true }, wr.map((t) => ({ text: t, ar: true }))), answerText: correct };
     },
-    word: (e, m) => (realDef(m) && !sensitive(m.def_en) ? { prompt: tr('qe.9'), sentence: m.def_en, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
+    word: (e, m) => {
+      if (!realDef(m) || sensitive(m.def_en)) return null;
+      const def = cleanDef(m.def_en, e.term);            // التعريف بيتنضّف قبل ما يبقى نص السؤال
+      if (!def) return null;
+      return { prompt: tr('qe.9'), sentence: def, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
+    },
     cloze: (e, m) => {
       // مفيش جملة نضيمة للكلمة = مفيش سؤال «كمّل الجملة» (زي «اختار المعنى»).
       const ex = realExample(e, m, true, true) || realExample(e, m, false, true); if (!ex) return null;
@@ -319,7 +354,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     // لو للكلمة مرادف محفوظ: السؤال عن المرادف؛ غير كده: اختار الكلمة اللي تنفع مكانها في نفس الجملة.
     context: (e, m) => {
       if (!realDef(m)) return null;
-      const ex = realExample(e, m) || realExample(e, m, true); if (!ex) return null;
+      // نفس فلتر الجملة النضيفة اللي «كمّل الجملة» بيستخدمه: ممنوع مثال ملخبط أو قايمة تراكيب.
+      const ex = realExample(e, m, false, true) || realExample(e, m, true, true); if (!ex) return null;
       // فرع المرادف اتشال: كان بيسأل عن مرادف مالوش علاقة بالجملة (relation ← recount، balloon ← fumetto).
       // القاعدة: الجملة بتاعة الكلمة نفسها، والفراغ بيحل محل الكلمة، مش مرادف مجهول المصدر.
       const blanked = ex.en.replace(wholeRe(e.term), '_____');
