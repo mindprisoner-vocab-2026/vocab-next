@@ -81,7 +81,13 @@ export async function render(host, { params }) {
   const pool0 = poolQ.queue || [];
   const noDef0 = await termsWithoutMeaning(pool0).catch(() => []);
   const usableN = Math.max(0, pool0.length - noDef0.length);
-  const startN = usableN || Math.min(10, Math.max(1, avail));
+  // العدد اللي الزر بيقوله لازم يساوي اللي الجلسة بتسلّمه فعلًا: بنبني عيّنة من نفس المصدر
+  // وبنعدّ الأسئلة القابلة للحل (المحرّك بيشيل كلمات بلا تعريف أو حساسة، فالتقدير لوحده بيكدب).
+  let startN = usableN || Math.min(10, Math.max(1, avail));
+  try {
+    const pv = await buildQuestions({ terms: pool0.slice(0, startN), kinds: REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
+    if (pv && pv.length) startN = pv.length;
+  } catch { /* التقدير القديم أحسن من صفر */ }
   // لو عدد أسئلة الجلسة أقل من عدد الكلمات (كلمات من غير تعريف محفوظ)، الزر بيقول النسبة
   // «١٠ من ١٣» بدل ما يوعد برقم الجلسة غلط. ولما الرقمين يتساووا بيرجع «١٣ كلمة».
   const poolTotal = (dc.due + dc.fresh) || pool0.length; // المستنياك كله، مش سقف الجلسة (٣٠ قاعدة داخلية)
