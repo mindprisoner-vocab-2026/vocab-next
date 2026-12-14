@@ -71,7 +71,7 @@ export async function render(host, { params }) {
     // المراجعة فـ«تمارين خلصتها» كان بيفضل صفر. جلسات المستحق/اليوم/المؤقّت (من الإشعار أو الأوضاع) بتفضل «مراجعة».
     // لو الجلسة ما اتكوّنتش (مفيش ولا سؤال)، الصفحة بترجع لكروتها وأوضاعها زي ما كانت + سبب واضح،
     // بدل ما تفضل شاشة فاضية والمستخدم مش قادر يدخل أي وضع تاني.
-    startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: source === 'lists' ? chosen : (over.listIds || null), model: smartChk.checked, kind: 'quiz', minQuestions: 2, onEmpty: restorePage });
+    startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: source === 'lists' ? chosen : (over.listIds || null), model: smartChk.checked, kind: 'quiz', minQuestions: 2, onEmpty: restorePage, prebuilt: (!cfgTouched && source === defSource && !over.listIds && source !== 'lists') ? prebuilt : null });
   };
   // حجم الجلسة = مستحق + جديد لحد ٣٠، عشان رقم «مستحقة النهاردة» والزر والجلسة يقولوا نفس الحاجة
   // (قبل كده كان بياخد المستحق بس لما يكون فيه مستحق).
@@ -84,6 +84,7 @@ export async function render(host, { params }) {
   // العدد اللي الزر بيقوله لازم يساوي اللي الجلسة بتسلّمه فعلًا: بنبني عيّنة من نفس المصدر
   // وبنعدّ الأسئلة القابلة للحل (المحرّك بيشيل كلمات بلا تعريف أو حساسة، فالتقدير لوحده بيكدب).
   let startN = usableN || Math.min(10, Math.max(1, avail));
+  let prebuilt = null; // نفس الأسئلة اللي اتعدّت للزر — الجلسة بتستخدمها زي ما هي عشان الرقمين يتطابقوا
   try {
     // نفس ترتيب الجلسة بالظبط: الجلسة بتاخد الطابور بـmodel حسب «الترتيب الذكي»،
     // فلو حسبنا العيّنة بترتيب تاني الرقم بيختلف عن اللي هيتسلّم.
@@ -91,7 +92,7 @@ export async function render(host, { params }) {
     const pvQ = await smartDueQueue(null, 0, { model: smartDefault }).catch(() => ({ queue: pool0 }));
     const pvPool = (pvQ && pvQ.queue && pvQ.queue.length) ? pvQ.queue : pool0;
     const pv = await buildQuestions({ terms: pvPool.slice(0, Math.min(pvPool.length, 60)), kinds: REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
-    if (pv && pv.length) startN = pv.length;
+    if (pv && pv.length) { startN = pv.length; prebuilt = pv; }
   } catch { /* التقدير القديم أحسن من صفر */ }
   // لو عدد أسئلة الجلسة أقل من عدد الكلمات (كلمات من غير تعريف محفوظ)، الزر بيقول النسبة
   // «١٠ من ١٣» بدل ما يوعد برقم الجلسة غلط. ولما الرقمين يتساووا بيرجع «١٣ كلمة».
