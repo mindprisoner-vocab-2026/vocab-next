@@ -314,6 +314,20 @@ export async function render(host, { params }) {
     // ---------- شبكة المشاركين ----------
     const stage = h('div', { class: 'room-stage' });
     const statusLine = h('p', { class: 'room-status', role: 'status' }, t('rm.s_connecting'));
+    // المتصفح ممكن يرفض تشغيل صوت المشاركين تلقائيًا. قبل كده كنا بنقول «دوس على الشاشة» ومفيش حاجة بتتغطس،
+    // والصوت بيفضل واقف. دلوقتي فيه زرار حقيقي بيعيد تشغيل كل صوت ما اشتغلتش، من غير ما يغيّر الكتم.
+    const blockedAudio = new Set();
+    const audioBtn = h('button', { class: 'btn primary', type: 'button', style: 'display:none;margin:.4rem auto' }, t('rm.audio_btn'));
+    const syncAudioBtn = () => { audioBtn.style.display = blockedAudio.size ? '' : 'none'; };
+    const tryPlay = (id, a) => a.play().then(() => { blockedAudio.delete(id); syncAudioBtn(); }).catch(() => { blockedAudio.add(id); syncAudioBtn(); });
+    audioBtn.addEventListener('click', async () => {
+      for (const [id, a] of AUDIO) {
+        if (!a.paused) { blockedAudio.delete(id); continue; }
+        try { await a.play(); blockedAudio.delete(id); } catch { blockedAudio.add(id); }
+      }
+      syncAudioBtn();
+      if (blockedAudio.size) toast(t('rm.audio_still'), 'error');
+    });
     // الحالة بتتحسب من حالة الاتصال الحقيقية (connectionState) مش من وجود اليوزر في الغرفة.
     let curStatus = 'connecting';
     let retryN = 1;      // رقم محاولة إعادة الاتصال الحالية
@@ -1047,6 +1061,7 @@ export async function render(host, { params }) {
         h('div', { class: 'row gap wrap' }, linkBtn, leaveBtnTop)),
       stage,
       statusLine,
+      audioBtn,
       diag,
       h('div', { class: 'row gap', style: 'justify-content:center' }, retryBtn, micRetryBtn),
       h('div', { class: 'room-tabs', role: 'tablist' }, tabChat, tabPeople, ...(tabPerms ? [tabPerms] : [])),
@@ -1170,7 +1185,7 @@ export async function render(host, { params }) {
           let a = AUDIO.get(id);
           if (!a) { a = h('audio', { autoplay: true, playsinline: true }); a.style.display = 'none'; document.body.append(a); AUDIO.set(id, a); }
           a.srcObject = stream;
-          a.play().catch(() => toast(t('rm.tap_audio'), 'info'));
+          tryPlay(id, a);
           attach(id, stream);
         },
       });
@@ -1243,4 +1258,4 @@ export async function render(host, { params }) {
       docPanel.append(h('div', { class: 'row gap', style: 'margin-top:.5rem' }, sel, shareBtn), docBody);
     }).catch(() => docPanel.append(h('p', { class: 'muted small' }, t('rm.docs_fail'))));
   }
-                                 }
+                      }
