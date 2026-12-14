@@ -2270,7 +2270,7 @@ export default {
   "upd.checking": "Checking for an update…",
   "upd.check_same": "You're on the newest version ({v}).",
   "upd.check_new": "A new version ({v}) is ready. Tap \"Update\" at the top.",
-  "upd.check_off": "Can't check without a connection. Try again when you're back online."
+  "upd.check_off": "Can't check without a connection. Try again when you're back online.",
   "ad.title": "Admin",
   "ad.back": "Back",
   "ad.checking": "Checking permission…",
