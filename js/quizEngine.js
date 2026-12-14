@@ -304,6 +304,28 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     return out.charAt(0).toUpperCase() + out.slice(1) + '.';
   };
 
+  // جملة السياق: بنجرّب المثال النضيف، ولو مفيش بنصلّح الأمثلة الطويلة بتقسيمها جمل
+  // (مثال من جملتين: التانية فيها الكلمة وممكن تبقى سؤال نضيف لوحدها).
+  // الكلمة لازم تكون ظاهرة مرة واحدة بالظبط، عشان الفراغ يبان ومفيش نسخة تانية مكشوفة.
+  const contextSentence = (e, m) => {
+    const one = new RegExp('\\b' + escapeRegExp(e.term) + '\\b', 'gi');
+    const pick = (onlyMine) => {
+      for (const x of (m.examples || [])) {
+        const en = String((x && x.en) || '').trim();
+        if (!en || sensitive(en)) continue;
+        if (onlyMine && !x.mine) continue;
+        for (const part of en.split(/(?<=[.!?])\s+/)) {
+          const p = part.trim();
+          if (!cleanSentence(p)) continue;
+          if ((p.match(one) || []).length !== 1) continue;
+          return p;
+        }
+      }
+      return '';
+    };
+    return pick(true) || pick(false) || '';
+  };
+
   const makers = {
     // «يعني إيه X؟»: الخيارات معاني عربية قصيرة من كلمات المستخدم — ممنوع تعريف قاموس إنجليزي كخيار.
     // مفيش ٣ معاني نضيفة = مفيش سؤال.
@@ -354,14 +376,12 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     // لو للكلمة مرادف محفوظ: السؤال عن المرادف؛ غير كده: اختار الكلمة اللي تنفع مكانها في نفس الجملة.
     context: (e, m) => {
       if (!realDef(m)) return null;
-      // نفس فلتر الجملة النضيفة اللي «كمّل الجملة» بيستخدمه: ممنوع مثال ملخبط أو قايمة تراكيب.
-      const ex = realExample(e, m, false, true) || realExample(e, m, true, true); if (!ex) return null;
+      // جملة نضيفة (نفس فلتر «كمّل الجملة»)، وبإصلاح قبل الشيل: مثال من جملتين بناخد منه الجملة النضيفة.
+      const sent = contextSentence(e, m); if (!sent) return null;
       // فرع المرادف اتشال: كان بيسأل عن مرادف مالوش علاقة بالجملة (relation ← recount، balloon ← fumetto).
       // القاعدة: الجملة بتاعة الكلمة نفسها، والفراغ بيحل محل الكلمة، مش مرادف مجهول المصدر.
-      const blanked = ex.en.replace(wholeRe(e.term), '_____');
-      if (blanked === ex.en) return null;
-      // لو الكلمة اتكررت في المثال، تفريغ أول ظهور مش كفاية وبتفضل مكتوبة → السؤال يتشال.
-      if (new RegExp(`(^|[^A-Za-z])${escapeRegExp(e.term)}([^A-Za-z]|$)`, 'i').test(blanked)) return null;
+      const blanked = sent.replace(wholeRe(e.term), '_____');
+      if (blanked === sent) return null;
       // نص السؤال ما يسمّيش الكلمة: كانت مكتوبة في السؤال ونفسها من الخيارات، فالطالب يجاوب
       // من غير ما يعرف معناها. الفراغ في الجملة هو السؤال.
       return { prompt: tr('qe.fit_blank'), sentence: blanked, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
