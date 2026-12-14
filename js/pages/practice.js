@@ -4,7 +4,7 @@ import { h, clear, notice, spinner } from '../dom.js';
 import { sample, arNum, arWords } from '../utils.js';
 import { getLists, dueCounts, termsOfLists, dueQueue, getSettings, saveSettings, smartDueQueue } from '../store.js';
 import { buildQuestions, REVIEW_KINDS, QUIZ_KINDS, termsWithoutMeaning } from '../quizEngine.js';
-import { runSession } from '../../components/quizRunner.js';
+import { runSession, filterQuestions } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
 import { startReview, sourceTerms } from './review.js';
 import { t as tr, num } from '../i18n.js';
@@ -92,7 +92,10 @@ export async function render(host, { params }) {
     const pvQ = await smartDueQueue(null, 0, { model: smartDefault }).catch(() => ({ queue: pool0 }));
     const pvPool = (pvQ && pvQ.queue && pvQ.queue.length) ? pvQ.queue : pool0;
     const pv = await buildQuestions({ terms: pvPool.slice(0, Math.min(pvPool.length, 60)), kinds: REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
-    if (pv && pv.length) { startN = pv.length; prebuilt = pv; }
+    // الجلسة بتشيل كمان الأسئلة اللي إجابتها مش بين الخيارات، فبنعدّ بعد نفس الفلتر
+    // وإلا الزر يوعد برقم والجلسة تسلّم أقل.
+    const usable = filterQuestions(pv || [], []);
+    if (usable.length) { startN = usable.length; prebuilt = usable; }
   } catch { /* التقدير القديم أحسن من صفر */ }
   // لو عدد أسئلة الجلسة أقل من عدد الكلمات (كلمات من غير تعريف محفوظ)، الزر بيقول النسبة
   // «١٠ من ١٣» بدل ما يوعد برقم الجلسة غلط. ولما الرقمين يتساووا بيرجع «١٣ كلمة».
