@@ -276,16 +276,23 @@ export async function render(host, { params }) {
 
     // ---------- تحليل الصوت: الإطار بيتحرك مع الكلام ----------
     let AC = null;
-    const an = new Map(); // id -> { node, data }
+    const an = new Map(); // id -> { src, node, data, stream }
     const attach = (id, stream) => {
+      if (!stream) return;
       try {
+        const old = an.get(id);
+        // نفس الستريم: مفيش حاجة نعملها (الفحص بينادي كل شوية).
+        if (old && old.stream === stream && old.node) return;
+        // ستريم جديد (الميك اتفصل ورجع، أو زرار «جرّب الميكروفون»): نفك القديم ونربط الجديد،
+        // وإلا المؤشر بيفضل واقف على ستريم ميت مهما اتكلمت.
+        if (old) { try { old.src && old.src.disconnect(); } catch { /* اتفصل */ } try { old.node && old.node.disconnect(); } catch { /* اتفصل */ } an.delete(id); }
         if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
         if (AC.state === 'suspended') AC.resume().catch(() => {});
         const src = AC.createMediaStreamSource(stream);
         const node = AC.createAnalyser();
         node.fftSize = 512;
         src.connect(node);
-        an.set(id, { node, data: new Uint8Array(node.frequencyBinCount) });
+        an.set(id, { src, node, data: new Uint8Array(node.frequencyBinCount), stream });
       } catch { /* المتصفح مش مساعد */ }
     };
     const levelOf = (id) => {
@@ -1178,8 +1185,9 @@ export async function render(host, { params }) {
     speakPoll = setInterval(() => {
       // الغرفة اتقفلت: الفحص بيرجع فورًا بدل ما يفضل شغال على شاشة ميتة.
       if (roomEnded || !curSlug) return;
-      // المايك بيتفتح بعد ما القناة تتوصل، فبنحاول نربط تحليل الصوت كل شوية لحد ما يبقى موجود.
-      try { if (!an.has(me.id) && ctrl && ctrl.localStream) { const ls = ctrl.localStream(); if (ls) attach(me.id, ls); } } catch { /* مفيش مايك */ }
+      // المايك بيتفتح بعد ما القناة تتوصل، وبيتغير لما الميك يتفصل ويرجع: بنربط تحليل الصوت
+      // على الستريم الحالي طول ما هو مختلف عن اللي عندنا — مش أول مرة بس.
+      try { if (ctrl && ctrl.localStream) { const ls = ctrl.localStream(); const rec = an.get(me.id); if (ls && (!rec || rec.stream !== ls)) attach(me.id, ls); } } catch { /* مفيش مايك */ }
       try { if (AC && AC.state === 'suspended') AC.resume(); } catch { /* مش مسموح */ }
       let changed = false;
       for (const id of an.keys()) {
@@ -1235,4 +1243,4 @@ export async function render(host, { params }) {
       docPanel.append(h('div', { class: 'row gap', style: 'margin-top:.5rem' }, sel, shareBtn), docBody);
     }).catch(() => docPanel.append(h('p', { class: 'muted small' }, t('rm.docs_fail'))));
   }
-                                                                                                              }
+                                 }
