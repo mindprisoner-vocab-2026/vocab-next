@@ -85,7 +85,12 @@ export async function render(host, { params }) {
   // وبنعدّ الأسئلة القابلة للحل (المحرّك بيشيل كلمات بلا تعريف أو حساسة، فالتقدير لوحده بيكدب).
   let startN = usableN || Math.min(10, Math.max(1, avail));
   try {
-    const pv = await buildQuestions({ terms: pool0.slice(0, startN), kinds: REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
+    // نفس ترتيب الجلسة بالظبط: الجلسة بتاخد الطابور بـmodel حسب «الترتيب الذكي»،
+    // فلو حسبنا العيّنة بترتيب تاني الرقم بيختلف عن اللي هيتسلّم.
+    const smartDefault = (await getSettings()).smartOrder !== false;
+    const pvQ = await smartDueQueue(null, 0, { model: smartDefault }).catch(() => ({ queue: pool0 }));
+    const pvPool = (pvQ && pvQ.queue && pvQ.queue.length) ? pvQ.queue : pool0;
+    const pv = await buildQuestions({ terms: pvPool.slice(0, startN), kinds: REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
     if (pv && pv.length) startN = pv.length;
   } catch { /* التقدير القديم أحسن من صفر */ }
   // لو عدد أسئلة الجلسة أقل من عدد الكلمات (كلمات من غير تعريف محفوظ)، الزر بيقول النسبة
