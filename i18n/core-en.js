@@ -62,4 +62,5 @@ export default {"a11y.skip": "Skip to content", "a11y.home": "Kalima, home", "a1
   "ad.h_now": "Server time",
   "rm.audio_btn": "Play room audio",
   "rm.audio_still": "The browser still blocks audio. Tap again, or open the page in a new tab.",
+  "qe.fit_blank": "Pick the word that fits in the blank",
 };
