@@ -7,7 +7,7 @@ import { initI18n, t, getLang, i18nLoaded, onI18nReady, hadMissedKeys, clearMiss
 document.querySelectorAll('i[data-i]').forEach((el) => el.replaceWith(icon(el.dataset.i)));
 import { h, clear, spinner, notice } from './dom.js';
 import { getSettings, saveSettings, termsOfLists, bus, worldSettings } from './store.js';
-import { isOnline, onNetworkChange } from '../services/network.js';
+import { isOnline, onNetworkChange, probeOnline } from '../services/network.js';
 import { todayKey } from './utils.js';
 import { PALETTES, paletteById, isDarkNow, mixHex, hexA, readableOn, contrast } from '../components/themeChooser.js';
 
@@ -151,8 +151,13 @@ export async function applyTheme() {
 
 function mountNetworkIndicator() {
   const el = document.getElementById('net-status'); const banner = document.getElementById('offline-banner');
-  const set = (on) => { el.style.whiteSpace = 'nowrap'; el.textContent = on ? t('net.on') : t('net.off'); el.className = 'net ' + (on ? 'on' : 'off'); el.setAttribute('aria-label', on ? t('net.on') : t('net.off')); banner.hidden = on; if (on) backfill(); };
-  onNetworkChange(set); set(isOnline());
+  let last = null;
+  const set = (on) => { if (on === last) return; last = on; el.style.whiteSpace = 'nowrap'; el.textContent = on ? t('net.on') : t('net.off'); el.className = 'net ' + (on ? 'on' : 'off'); el.setAttribute('aria-label', on ? t('net.on') : t('net.off')); banner.hidden = on; if (on) backfill(); };
+  // الحالة من نداء حقيقي مش من مؤشر المتصفح: المؤشر بيكدب وبيسيب الشاشة «أوفلاين» والنت شغال.
+  const check = () => { probeOnline().then(set).catch(() => set(false)); };
+  onNetworkChange(check);
+  check();
+  setInterval(check, 30000);
 }
 // Download details for list words that were added while offline.
 async function backfill() {
