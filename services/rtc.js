@@ -338,6 +338,9 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
         const metas = (joins[k] && joins[k].metas) || [];
         const info = metas[0] || {};
         remote.set(k, { name: info.name || '', at: info.at || 0 });
+        // اللي دخل جديد مش بيوصله حضور اللي قبله (السيرفر ما بيبعتش presence_state هنا)،
+        // فبنعلن نفسنا تاني لما حد يدخل — الإعلان بيوصل الجديد ويخليه يشوفنا في القايمة.
+        send(ws, topic, 'presence', { type: 'presence', event: 'track', payload: { user: me, name: name || '', at: Date.now() } }, ++ref);
         // اللي معاه أصغر id هو اللي يبدأ، عشان مفيش عرضين في نفس الوقت.
         if (me < k) offer(k);
       }
