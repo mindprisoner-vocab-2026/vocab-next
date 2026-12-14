@@ -205,6 +205,7 @@ export async function render(host, { params }) {
   let noMic = false;
   // الميكروفون لسه ما اتقررش (بنسأل المتصفح على الإذن): الشاشة ما تقولش «شغال» في اللحظة دي.
   let micPending = true;
+  let memberPoll = null; // تحديث دوري لقايمة الأعضاء من السيرفر (مصدر الحقيقة)
 
   function enter() {
     clear(root);
@@ -425,6 +426,16 @@ export async function render(host, { params }) {
     const drawStage = () => {
       clear(stage);
       const list = [{ id: me.id, name: myName, live: true, state: 'connected' }, ...lastPeers];
+      // الأعضاء من السيرفر (room_join) هم المصدر: اللي داخل جديد ما بيوصلهش حضور اللي قبله،
+      // فالقايمة كانت بتفضل «انت بس لسه». بنضيف من السيرفر أي حد مش في قناة الحضور.
+      const seenNames = new Set(list.map((p) => (p.name || '').trim()));
+      for (const m of serverMembers) {
+        if (!m || !m.key || String(m.key) === myKey) continue;
+        const nm = String(m.name || '').trim();
+        if (nm && seenNames.has(nm)) continue;
+        if (nm) seenNames.add(nm);
+        list.push({ id: 'srv:' + String(m.key), name: nm || t('rm.someone'), live: false, state: 'new' });
+      }
       for (const p of list) stage.append(tile(p));
       topCount.textContent = list.length > 1 ? t('rm.in_room', { n: list.length }) : t('rm.only_you');
       // الأدمن من بيانات السيرفر (صاحب الروم، وترتيب الانضمام بوقت السيرفر) مش من ساعة كل جهاز.
@@ -1012,6 +1023,8 @@ export async function render(host, { params }) {
       try { clearTimeout(diagTimer); clearInterval(diagPoll); } catch { /* ignore */ }
       try { if (speakPoll) clearInterval(speakPoll); } catch { /* ignore */ }
       speakPoll = null;
+      try { if (memberPoll) clearInterval(memberPoll); } catch { /* ignore */ }
+      memberPoll = null;
       try { if (pubStop) pubStop(); } catch { /* اتقفل */ }
       try { if (ctrl) ctrl.leave(); } catch { /* اتقفل */ }
       try { if (AC && AC.state !== 'closed') AC.close(); } catch { /* اتقفل */ }
@@ -1040,6 +1053,14 @@ export async function render(host, { params }) {
     );
     root.append(live);
     drawStage();
+    // قايمة الأعضاء مصدرها السيرفر: تحديث خفيف كل ١٠ ثواني. لو النداء فشل بنسيب القايمة القديمة بهدوء.
+    memberPoll = setInterval(async () => {
+      if (roomEnded || !curSlug) return;
+      try {
+        const r = await rpcT('room_join', { p_slug: curSlug, p_display: myName }, 8000);
+        if (r && Array.isArray(r.members)) { serverMembers = r.members; drawStage(); }
+      } catch { /* نسيب القايمة القديمة */ }
+    }, 10000);
     try { enforceMine(); if (permsOn()) drawPerms(); } catch { /* ignore */ }
 
 
@@ -1214,4 +1235,4 @@ export async function render(host, { params }) {
       docPanel.append(h('div', { class: 'row gap', style: 'margin-top:.5rem' }, sel, shareBtn), docBody);
     }).catch(() => docPanel.append(h('p', { class: 'muted small' }, t('rm.docs_fail'))));
   }
-      }
+                                                                                                              }
