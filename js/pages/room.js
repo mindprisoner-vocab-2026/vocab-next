@@ -125,19 +125,26 @@ export async function render(host, { params }) {
   catch (e) { clear(root); root.append(notice(t('rm.need_account'), 'error'), h('a', { class: 'btn primary', href: '#/friends' }, t('rm.open_account'))); return; }
   if (!roomKey) { clear(root); root.append(notice(t('rm.open_fail', { m: 'no_room_key' }), 'error')); return; }
 
+  // حاجز وقت على نداءات السيرفر: قفل الجلسة في العميل ممكن يعلّق النداء للأبد،
+  // والزرار كان بيفضل معطّل والشاشة واقفة من غير أي رسالة. بعد ٨ ثواني بنقول الحقيقة.
+  const rpcT = (fn, args, ms = 8000) => Promise.race([
+    C.rpc(fn, args),
+    new Promise((_, rej) => setTimeout(() => { const er = new Error('rpc_timeout'); er.code = 'rpc_timeout'; rej(er); }, ms)),
+  ]);
+
   const startBtn = h('button', { class: 'btn primary big', onclick: async () => {
     startBtn.disabled = true;
     const disp = (me.display_name || me.username || '') || (C.isGuest() ? t('rm.guest_name') : null);
     // الغرفة الشخصية كودها بيتولد على الجهاز ومش موجود على السيرفر: بنعمل صفها مرة واحدة (room_ensure)
     // وبعدها نعيد المحاولة. الدالة إضافية على السيرفر، وبتعيد استخدام قيود room_create.
     let j = null; let resolved = room;
-    try { j = await C.rpc('room_join', { p_slug: room, p_display: disp }); }
+    try { j = await rpcT('room_join', { p_slug: room, p_display: disp }); }
     catch (e0) {
       const em = String((e0 && (e0.message || e0.msg)) || '');
       if (!(em.includes('room_not_found') && isPersonalCode(room))) throw e0;
       // الكود القصير بيتحوّل لسلَغ روم حقيقي (الدالة إضافية على السيرفر، وبتحترم حدود room_create).
-      resolved = String(await C.rpc('room_ensure', { p_code: room }) || room);
-      j = await C.rpc('room_join', { p_slug: resolved, p_display: disp });
+      resolved = String(await rpcT('room_ensure', { p_code: room }) || room);
+      j = await rpcT('room_join', { p_slug: resolved, p_display: disp });
     }
     try { curSlug = resolved; curPublic = !!(j && j.is_public); curName = String((j && j.name) || '').trim(); if (j) { serverMembers = Array.isArray(j.members) ? j.members : []; myKey = String(j.my_key || ''); hostKey = String(j.host_key || '');
         try { myRole = String(j.role || ''); ownerId = String(j.owner_id || ''); if (j.perms) myPerms = { can_mic: j.perms.can_mic !== false, can_cam: !!j.perms.can_cam, can_chat: j.perms.can_chat !== false, can_vn: j.perms.can_vn !== false }; } catch { /* سيرفر قديم */ } try { sessionStorage.removeItem('kRoom'); } catch { /* مش مشكلة */ } } if (PERMS_UI) { try { await loadPerms(); } catch { /* السيرفر لسه من غير دوال الصلاحيات */ } } }
@@ -158,7 +165,11 @@ export async function render(host, { params }) {
         );
         return;
       }
-      checkLine.textContent = joinErr(e);
+      // النداء ما ردّش في الوقت: رسالة مفهومة بدل زرار معطّل للأبد.
+      const em2 = String((e && (e.code || e.message || e.msg)) || '');
+      checkLine.textContent = em2.includes('rpc_timeout')
+        ? 'السيرفر مش بيرد دلوقتي. اقفل الصفحة وافتحها تاني، ولو فضلت كده جرّب بعد شوية.'
+        : joinErr(e);
       return;
     }
     startBtn.disabled = false;
@@ -1203,4 +1214,4 @@ export async function render(host, { params }) {
       docPanel.append(h('div', { class: 'row gap', style: 'margin-top:.5rem' }, sel, shareBtn), docBody);
     }).catch(() => docPanel.append(h('p', { class: 'muted small' }, t('rm.docs_fail'))));
   }
-}
+      }
