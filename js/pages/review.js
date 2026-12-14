@@ -32,25 +32,10 @@ export async function startReview(host, { count, minutes, source, listIds, onExi
   const noDefSet = new Set(await termsWithoutMeaning(pool).catch(() => []));
   if (noDefSet.size) pool = pool.filter((t) => !noDefSet.has(t));
   if (!pool.length) return fail('qz.nodef');
-  const terms = source === 'due' ? (count > 0 ? pool.slice(0, count) : pool) : await pickReviewTerms(pool, Math.max(1, count));   // due queue keeps its order: due first, then new
-  let all = await buildQuestions({ terms, kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
-  // العدد اللي الزر بيقوله = عدد أسئلة الجلسة. المحرّك بيشيل كلمات (بلا تعريف/حساسة)، فلو طلع أقل
-  // بنكمّل بكلمات زيادة من نفس الطابور بدل ما نسلّم جلسة أصغر من اللي وعدنا بيه.
-  if (count > 0 && all.length < count && pool.length > terms.length) {
-    const keyOf = (x) => String((x && x.term) || x || '').trim().toLowerCase();
-    const used = new Set(terms.map(keyOf));
-    const rest = pool.filter((t) => !used.has(keyOf(t))).slice(0, (count - all.length) + 8);
-    if (rest.length) {
-      const extra = await buildQuestions({ terms: rest, kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() }).catch(() => []);
-      const have = new Set(all.map((q) => String(q.sentence || q.prompt || '').trim()));
-      for (const q of extra) {
-        if (all.length >= count) break;
-        const k = String(q.sentence || q.prompt || '').trim();
-        if (have.has(k)) continue;
-        have.add(k); all.push(q);
-      }
-    }
-  }
+  // بنبني من الطابور كله وبعدين نقص الأسئلة على العدد المطلوب: القص على الكلمات الأول كان بيخلّي
+  // الجلسة أصغر من الرقم المعلن، لأن مش كل كلمة بتطلّع سؤال (بلا تعريف/حساسة بتتشال جوه المحرّك).
+  const terms = source === 'due' ? pool : await pickReviewTerms(pool, Math.max(1, count));
+  const all = await buildQuestions({ terms, kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
   const qs = count > 0 ? all.slice(0, count) : all; // count = 0 (من لينك الإشعار) معناها: كل المستحق
   clear(host);
   if (!qs.length) return fail('pr.session_none');
