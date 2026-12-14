@@ -310,8 +310,24 @@ export function joinVoiceRoom({ room, me, name, token, roomKey, onPeers, onStatu
       const wasDropped = dropped;
       dropped = false;
       send(ws, topic, 'presence', { type: 'presence', event: 'track', payload: { user: me, name: name || '', at: Date.now() } }, ++ref);
+      // اللي داخل جديد ما كانش بيشوف اللي قبله في الغرفة: السيرفر بيبعت له حالة الحضور
+      // الحالية مع رد الانضمام، وكنا بنتجاهلها فالقايمة كانت بتبان «انت بس لسه».
+      const seed = (m.payload.response && m.payload.response.presences) || null;
+      if (seed) { for (const k of Object.keys(seed)) { if (k === me) continue; const metas = (seed[k] && seed[k].metas) || []; const info = metas[0] || {}; remote.set(k, { name: info.name || '', at: info.at || 0 }); } peersOut(); }
       status(wasDropped ? 'back' : 'online');
       for (const id of remote.keys()) if (me < id) offer(id);
+      return;
+    }
+    if (m.event === 'presence_state' && m.payload) {
+      // الحضور الكامل اللي بييجي مرة واحدة بعد الانضمام: من غيره اللي داخل ما بيشوفش الموجودين.
+      for (const k of Object.keys(m.payload)) {
+        if (k === me) continue;
+        const metas = (m.payload[k] && m.payload[k].metas) || [];
+        const info = metas[0] || {};
+        remote.set(k, { name: info.name || '', at: info.at || 0 });
+        if (me < k) offer(k);
+      }
+      peersOut();
       return;
     }
     if (m.event === 'presence_diff' && m.payload) {
