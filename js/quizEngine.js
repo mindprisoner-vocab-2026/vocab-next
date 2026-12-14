@@ -324,6 +324,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       // القاعدة: الجملة بتاعة الكلمة نفسها، والفراغ بيحل محل الكلمة، مش مرادف مجهول المصدر.
       const blanked = ex.en.replace(wholeRe(e.term), '_____');
       if (blanked === ex.en) return null;
+      // لو الكلمة اتكررت في المثال، تفريغ أول ظهور مش كفاية وبتفضل مكتوبة → السؤال يتشال.
+      if (new RegExp(`(^|[^A-Za-z])${escapeRegExp(e.term)}([^A-Za-z]|$)`, 'i').test(blanked)) return null;
       // نص السؤال ما يسمّيش الكلمة: كانت مكتوبة في السؤال ونفسها من الخيارات، فالطالب يجاوب
       // من غير ما يعرف معناها. الفراغ في الجملة هو السؤال.
       return { prompt: tr('qe.fit_blank'), sentence: blanked, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
