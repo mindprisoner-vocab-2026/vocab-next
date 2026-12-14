@@ -198,10 +198,19 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     return out;
   };
   const wordField = new Map(allDefs.map((d) => [d.term, fieldOf(d.text)]));
+  // نوع الكلمة (اسم/فعل/صفة) من المعاني المحفوظة أو من القاموس — بنستخدمه في اختيار البدائل
+  const posOf = (t) => {
+    const e = entries.find((x) => x && x.term === t);
+    const m = e && primarySense(e);
+    if (m && m.pos) return String(m.pos).toLowerCase();
+    const d = dp.find((x) => x && x.w === t);
+    return (d && d.pos) ? String(d.pos).toLowerCase() : '';
+  };
   const wrongWords = (entry) => {
-    const t = entry.term; const field = wordField.get(t) || '';
+    const t = entry.term; const field = wordField.get(t) || ''; const wantPos = posOf(t);
     const pool = allWords.filter((w) => w && w !== t && !w.includes(t) && !t.includes(w));
-    const rank = (w) => (field && wordField.get(w) === field ? 0 : 4) + Math.min(3, Math.abs(w.length - t.length) / 3);
+    // نفس النوع الأول، وبعده نفس المجال الدلالي، وبعده الطول. البديل الغريب بيخلّي السؤال سهل أو غلط.
+    const rank = (w) => (wantPos && posOf(w) === wantPos ? 0 : 2) + (field && wordField.get(w) === field ? 0 : 4) + Math.min(3, Math.abs(w.length - t.length) / 3);
     // أفضل ١٠ حسب الترتيب، وبعدين عشوائي بينهم: الترتيب يبان، والسؤال ما يتكررش بنفس البدائل كل مرة.
     const ranked = pool.slice().sort((a, b) => rank(a) - rank(b)).slice(0, 10);
     return sample(ranked.length >= 3 ? ranked : pool, 3).map((w) => ({ text: w }));
@@ -315,7 +324,9 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       // القاعدة: الجملة بتاعة الكلمة نفسها، والفراغ بيحل محل الكلمة، مش مرادف مجهول المصدر.
       const blanked = ex.en.replace(wholeRe(e.term), '_____');
       if (blanked === ex.en) return null;
-      return { prompt: tr('qe.fit_in_sentence', { term: iso(e.term) }), sentence: blanked, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
+      // نص السؤال ما يسمّيش الكلمة: كانت مكتوبة في السؤال ونفسها من الخيارات، فالطالب يجاوب
+      // من غير ما يعرف معناها. الفراغ في الجملة هو السؤال.
+      return { prompt: tr('qe.fit_blank'), sentence: blanked, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
     },
     picture: (e) => {
       if (!imgMap.has(e.term)) return null;
