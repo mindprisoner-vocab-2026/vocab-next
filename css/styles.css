@@ -1537,3 +1537,14 @@ body.room-nonav .kf-btn{display:none} /* زرار المساعدة العايم 
   .atl-new>.input{flex:1 1 100%}
   .atl-new>.btn{flex:1 1 100%;white-space:nowrap}
 }
+
+/* لوحة الإدارة: شبكة أرقام + صفوف قابلة للقراءة على الموبايل */
+.admin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.6rem;margin:.2rem 0 .6rem}
+.admin-cell{background:var(--card2,#f6f7fb);border-radius:.7rem;padding:.6rem .7rem;text-align:center}
+.admin-num{font-weight:700;font-size:1.35rem;line-height:1.2}
+.admin-num.small{font-size:.95rem;font-weight:600}
+.admin-table{display:flex;flex-direction:column;gap:.4rem}
+.admin-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;padding:.45rem .2rem;border-bottom:1px solid var(--line,#e8e8ef)}
+.admin-cell-main{display:flex;flex-direction:column;gap:.1rem;min-width:0}
+.admin-cell-main strong{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:520px){ .admin-row>.row{width:100%;justify-content:flex-end} }
