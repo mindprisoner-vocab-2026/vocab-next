@@ -16,6 +16,7 @@ export async function dailyGoalCard({ learnedByDay, practicedByDay, learned }) {
   if (!TARGETS.includes(target)) target = 1000;
 
   const count = h('div', { class: 'goal-count' });
+  const title = h('h2', { style: 'margin:0' }, tr('pr.goal_title'));
   const fill = h('div', {});
   const bar = h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': '0' }, fill);
   const proj = h('p', { class: 'muted small', style: 'margin:.4rem 0 0' });
@@ -36,6 +37,8 @@ export async function dailyGoalCard({ learnedByDay, practicedByDay, learned }) {
     const done = Number(practicedByDay?.[todayKey()]) || 0;
     const goalWord = Number(goal) === 1 ? 'كلمة واحدة' : arWords(goal); // ١ كلمة واحدة، ٢ كلمتين، ٣-١٠ كلمات، ١١+ كلمة
     // لو عدّى الهدف: مفيش «١٢ من ١٠». بنقول العدد وهدفه، والشريط بيفضل زي ما هو.
+    // فوق الهدف: العنوان بيتشال خالص، والجملة لوحدها بتقول الرقم والهدف من غير تكرار.
+    title.hidden = done > goal;
     count.textContent = done > goal
       ? tr('pr.goal_count_over', { done: num(done), goal: num(goal) })
       : tr('pr.goal_count', { done: num(done), goal: num(goal), goalWord });
@@ -57,7 +60,7 @@ export async function dailyGoalCard({ learnedByDay, practicedByDay, learned }) {
   paint();
 
   return h('section', { class: 'card goal-card compact' },
-    h('div', { class: 'row between gap' }, h('h2', { style: 'margin:0' }, tr('pr.goal_title')), count),
+    h('div', { class: 'row between gap' }, title, count),
     bar,
     goalRow,
     targetRow,
