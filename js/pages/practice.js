@@ -90,7 +90,7 @@ export async function render(host, { params }) {
     const smartDefault = (await getSettings()).smartOrder !== false;
     const pvQ = await smartDueQueue(null, 0, { model: smartDefault }).catch(() => ({ queue: pool0 }));
     const pvPool = (pvQ && pvQ.queue && pvQ.queue.length) ? pvQ.queue : pool0;
-    const pv = await buildQuestions({ terms: pvPool.slice(0, startN), kinds: REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
+    const pv = await buildQuestions({ terms: pvPool.slice(0, Math.min(pvPool.length, 60)), kinds: REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
     if (pv && pv.length) startN = pv.length;
   } catch { /* التقدير القديم أحسن من صفر */ }
   // لو عدد أسئلة الجلسة أقل من عدد الكلمات (كلمات من غير تعريف محفوظ)، الزر بيقول النسبة
