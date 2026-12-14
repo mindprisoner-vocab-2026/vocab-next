@@ -2299,7 +2299,7 @@ export default {
   "ad.p_broadcast": "إشعار بث",
   "ad.p_health": "صحة النظام",
   "ad.s_users": "مستخدمين",
-  "ad.s_active": "نشطين (٧ أيام)",
+  "ad.s_active": "عندهم كلمات",
   "ad.s_new": "جدد (٧ أيام)",
   "ad.s_blocked": "محظورين",
   "ad.s_rooms": "غرف مفتوحة",
