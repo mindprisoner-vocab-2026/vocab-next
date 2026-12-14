@@ -54,13 +54,18 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
   // فلتر «اتعرض قريب» + «الإجابة مش بين الخيارات» ممكن يشيل كل الأسئلة، وساعتها كانت الصفحة تفضل
   // بالعدد بس من غير ولا سؤال (QA: «ابدأ التمرين · ٦ كلمة» ← «٣ كلمات» وبس).
   // القاعدة: الجلسة ما تفضلش فاضية أبداً. لو الفلتر شال كل حاجة، بنعرض الأسئلة زي ما هي (التكرار أهون من شاشة ميتة).
-  const incoming = questions || [];
-  questions = filterQuestions(incoming, readRecent());
-  if (!questions.length && incoming.length) {
-    // كل حاجة اتشافت قريب: نعرض الأقدم ظهورًا الأول، عشان التكرار يبقى أقل ما يمكن مش نفس ٣ أسئلة.
-    const stamp = new Map(readRecentStamped().map((x) => [x.k, x.t || 0]));
-    questions = incoming.filter(Boolean).slice().sort((a, b) => (stamp.get(normQ(a.sentence || a.prompt || '')) || 0) - (stamp.get(normQ(b.sentence || b.prompt || '')) || 0));
-  }
+  // اللي الزر وعده بيه = عدد الأسئلة اللي اتبنت له. الفلتر ما يقلّلوش.
+  // القاعدة: «اتشافت قريب» تفضيل في الترتيب مش شرط للقبول، واللي إجابته مش بين الخيارات بيتشال فعلاً
+  // لأنه مش قابل للحل. قبل كده لو الفلتر ساب سؤال واحد، الجلسة كانت تسلّم سؤال واحد والزر يقول ٣٠.
+  const incoming = (questions || []).filter(Boolean);
+  const solvable = filterQuestions(incoming, []);   // تكرار جوه الجلسة + إجابة مش بين الخيارات
+  const recentSet = new Set(readRecent());
+  const stamp = new Map(readRecentStamped().map((x) => [x.k, x.t || 0]));
+  const keyOf = (q) => normQ(q.sentence || q.prompt || '');
+  const fresh = solvable.filter((q) => !recentSet.has(keyOf(q)));
+  const seenBefore = solvable.filter((q) => recentSet.has(keyOf(q)))
+    .sort((a, b) => (stamp.get(keyOf(a)) || 0) - (stamp.get(keyOf(b)) || 0));
+  questions = fresh.concat(seenBefore).slice(0, Math.max(1, incoming.length));
   if (!questions.length) {
     clear(host);
     host.append(notice(tr('qr.none'), 'warn'), h('a', { class: 'btn', href: '#/' }, tr('qr.back')));
