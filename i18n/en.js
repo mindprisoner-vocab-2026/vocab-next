@@ -2293,7 +2293,7 @@ export default {
   "ad.p_broadcast": "Broadcast",
   "ad.p_health": "System health",
   "ad.s_users": "Users",
-  "ad.s_active": "Active (7d)",
+  "ad.s_active": "With words",
   "ad.s_new": "New (7d)",
   "ad.s_blocked": "Blocked",
   "ad.s_rooms": "Open rooms",
