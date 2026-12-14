@@ -8,3 +8,16 @@ export function onNetworkChange(cb) {
   window.addEventListener('online', () => cb(true));
   window.addEventListener('offline', () => cb(false));
 }
+
+// الحالة الحقيقية للشبكة: مؤشر المتصفح (navigator.onLine) بيكدب — بيقول أوفلاين والنت شغال.
+// بنسأل نداء حقيقي: أي رد من سيرفر سوبابيز (حتى 401) معناه الشبكة شغالة.
+const PROBE_URL = 'https://ihuspujnudlrtiafxbyd.supabase.co/rest/v1/?ping=';
+export async function probeOnline() {
+  try {
+    const ac = new AbortController();
+    const tm = setTimeout(() => ac.abort(), 6000);
+    await fetch(PROBE_URL + Date.now(), { method: 'HEAD', cache: 'no-store', signal: ac.signal });
+    clearTimeout(tm);
+    return true;
+  } catch { return false; }
+}
