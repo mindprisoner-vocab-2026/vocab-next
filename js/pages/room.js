@@ -57,6 +57,7 @@ function startHb(onClosed, onTick, onBanned) {
 }
 function joinErr(e) {
   const m = String((e && (e.message || e.msg)) || '');
+  if (m.includes('room_not_found')) return t('rm.no_such');
   if (m.includes('room_full')) return t('rm.err_full');
   if (m.includes('banned')) return t('rm.err_banned');
   if (m.includes('expired') || m.includes('room_closed')) return t('rm.err_expired');
@@ -127,8 +128,19 @@ export async function render(host, { params }) {
   const startBtn = h('button', { class: 'btn primary big', onclick: async () => {
     startBtn.disabled = true;
     const disp = (me.display_name || me.username || '') || (C.isGuest() ? t('rm.guest_name') : null);
-    try { const j = await C.rpc('room_join', { p_slug: room, p_display: disp }); curSlug = room; curPublic = !!(j && j.is_public); curName = String((j && j.name) || '').trim(); if (j) { serverMembers = Array.isArray(j.members) ? j.members : []; myKey = String(j.my_key || ''); hostKey = String(j.host_key || '');
-        try { myRole = String(j.role || ''); ownerId = String(j.owner_id || ''); if (j.perms) myPerms = { can_mic: j.perms.can_mic !== false, can_cam: !!j.perms.can_cam, can_chat: j.perms.can_chat !== false, can_vn: j.perms.can_vn !== false }; } catch { /* سيرفر قديم */ } try { sessionStorage.removeItem('kRoom'); } catch { /* مش مشكلة */ } } }
+    // الغرفة الشخصية كودها بيتولد على الجهاز ومش موجود على السيرفر: بنعمل صفها مرة واحدة (room_ensure)
+    // وبعدها نعيد المحاولة. الدالة إضافية على السيرفر، وبتعيد استخدام قيود room_create.
+    let j = null; let resolved = room;
+    try { j = await C.rpc('room_join', { p_slug: room, p_display: disp }); }
+    catch (e0) {
+      const em = String((e0 && (e0.message || e0.msg)) || '');
+      if (!(em.includes('room_not_found') && isPersonalCode(room))) throw e0;
+      // الكود القصير بيتحوّل لسلَغ روم حقيقي (الدالة إضافية على السيرفر، وبتحترم حدود room_create).
+      resolved = String(await C.rpc('room_ensure', { p_code: room }) || room);
+      j = await C.rpc('room_join', { p_slug: resolved, p_display: disp });
+    }
+    try { curSlug = resolved; curPublic = !!(j && j.is_public); curName = String((j && j.name) || '').trim(); if (j) { serverMembers = Array.isArray(j.members) ? j.members : []; myKey = String(j.my_key || ''); hostKey = String(j.host_key || '');
+        try { myRole = String(j.role || ''); ownerId = String(j.owner_id || ''); if (j.perms) myPerms = { can_mic: j.perms.can_mic !== false, can_cam: !!j.perms.can_cam, can_chat: j.perms.can_chat !== false, can_vn: j.perms.can_vn !== false }; } catch { /* سيرفر قديم */ } try { sessionStorage.removeItem('kRoom'); } catch { /* مش مشكلة */ } } if (PERMS_UI) { try { await loadPerms(); } catch { /* السيرفر لسه من غير دوال الصلاحيات */ } } }
     catch (e) {
       const m = String((e && (e.message || e.msg)) || '');
       startBtn.disabled = false;
@@ -223,6 +235,31 @@ export async function render(host, { params }) {
         const cur = m ? permMap.get(String(m.key)) : null;
         a.muted = !!(cur && cur.can_mic === false);
       }
+    };
+
+    // قراءة الصلاحيات من السيرفر (room_perms_get): بتملا permMap وتحدد دوري (owner/mod/member).
+    // مفيش أي تعديل على room_join؛ النداء ده إضافي وبيتقفل مع PERMS_UI.
+    const loadPerms = async () => {
+      if (!curSlug) return null;
+      const pg = await C.rpc('room_perms_get', { p_slug: curSlug });
+      if (!pg || !Array.isArray(pg.perms)) return null;
+      permMap.clear();
+      for (const row of pg.perms) {
+        if (!row || !row.member_key) continue;
+        permMap.set(String(row.member_key), {
+          can_mic: row.can_mic !== false, can_cam: !!row.can_cam, can_chat: row.can_chat !== false, can_vn: row.can_vn !== false,
+          role: String(row.role || 'member'),
+        });
+      }
+      const hk = String(pg.host_key || hostKey || '');
+      const mine = permMap.get(String(myKey)) || null;
+      if (mine) myPerms = { can_mic: mine.can_mic, can_cam: mine.can_cam, can_chat: mine.can_chat, can_vn: mine.can_vn };
+      myRole = myKey && hk && String(myKey) === hk ? 'owner' : (mine && mine.role === 'mod' ? 'mod' : 'member');
+      ownerId = hk;
+      try { enforceMine(); } catch { /* لسه ما اتبناش */ }
+      try { applyAudioPerms(); } catch { /* ignore */ }
+      try { drawPeople(); drawPerms(); } catch { /* ignore */ }
+      return pg;
     };
 
     // ---------- تحليل الصوت: الإطار بيتحرك مع الكلام ----------
@@ -953,6 +990,7 @@ export async function render(host, { params }) {
       pubWarn);
 
     let pubStop = null; // بتتظبط لما الغرفة تبقى عامة، عشان الإعلان يتشال مع الخروج
+    let speakPoll = null; // مؤقت مؤشر «بيتكلم»: بيتخزن عشان يتلغي مع الخروج، مش يفضل شغال كل مرة
     const hang = () => {
       if (roomEnded) return;
       roomEnded = true;
@@ -961,6 +999,8 @@ export async function render(host, { params }) {
       hbHook = null; // مفيش تحديث صلاحيات لشاشة اتقفلت
       try { document.body.classList.remove('room-nonav'); } catch { /* ignore */ }
       try { clearTimeout(diagTimer); clearInterval(diagPoll); } catch { /* ignore */ }
+      try { if (speakPoll) clearInterval(speakPoll); } catch { /* ignore */ }
+      speakPoll = null;
       try { if (pubStop) pubStop(); } catch { /* اتقفل */ }
       try { if (ctrl) ctrl.leave(); } catch { /* اتقفل */ }
       try { if (AC && AC.state !== 'closed') AC.close(); } catch { /* اتقفل */ }
@@ -1103,7 +1143,9 @@ export async function render(host, { params }) {
     // الصوت بتاعي كمان بيتحلّل، عشان دايرتي تتحرك لما أتكلم.
     try { const ls = ctrl.localStream && ctrl.localStream(); if (ls) attach(me.id, ls); } catch { /* مفيش مايك */ }
     let lastSpeakSent = null, lastSpeakAt = 0;
-    setInterval(() => {
+    speakPoll = setInterval(() => {
+      // الغرفة اتقفلت: الفحص بيرجع فورًا بدل ما يفضل شغال على شاشة ميتة.
+      if (roomEnded || !curSlug) return;
       // المايك بيتفتح بعد ما القناة تتوصل، فبنحاول نربط تحليل الصوت كل شوية لحد ما يبقى موجود.
       try { if (!an.has(me.id) && ctrl && ctrl.localStream) { const ls = ctrl.localStream(); if (ls) attach(me.id, ls); } } catch { /* مفيش مايك */ }
       try { if (AC && AC.state === 'suspended') AC.resume(); } catch { /* مش مسموح */ }
