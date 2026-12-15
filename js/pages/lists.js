@@ -241,7 +241,13 @@ export async function renderDetail(host, { arg }) {
               h('button', { class: 'link-btn', type: 'button', onclick: async (ev) => {
                 ev.preventDefault(); ev.stopPropagation();
                 const b = ev.currentTarget; b.disabled = true; b.textContent = '…';
-                try { await fillArabic(w, { force: true }); await saveWord(w); } catch { /* يفضل زي ما هو */ }
+                let okAr = false;
+                try {
+                  await fillArabic(w, { force: true }); await saveWord(w);
+                  okAr = /[\u0600-\u06FF]/.test(String((w.meanings || [])[0]?.short_ar || ''));
+                } catch { okAr = false; }
+                // فشل صامت ممنوع: لو مفيش ترجمة جاية، المستخدم لازم يعرف إنها فشلت مش يستنى.
+                if (!okAr) toast(tr('scan.tr_failed'), 'error');
                 draw();
               } }, tr('scan.tr_btn'))]);
           })(),
@@ -374,4 +380,4 @@ function moreMenu(items) {
     h('div', { class: 'menu' }, items.map(([label, ic, fn, danger]) => h('button', { type: 'button', class: danger ? 'danger' : '', onclick: async () => { d.open = false; await fn(); } }, [icon(ic), label]))));
   document.addEventListener('pointerdown', (e) => { if (d.open && !d.contains(e.target)) d.open = false; });
   return d;
-}
+                                                                   }
