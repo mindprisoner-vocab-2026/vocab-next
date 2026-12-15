@@ -323,7 +323,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
           if (!/[.!?]$/.test(p)) p += '.';        // إصلاح: أمثلة كتير من غير نقطة في الآخر
           if (!cleanSentence(p)) continue;
           if ((p.match(one) || []).length !== 1) continue;
-          return p;
+          return p.charAt(0).toUpperCase() + p.slice(1);   // الجملة تبدأ بحرف كبير زي الجمل العادية
+
         }
       }
       return '';
