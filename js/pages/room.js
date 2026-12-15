@@ -14,6 +14,7 @@ import { attachWordTools } from '../../components/wordTap.js';
 import { askFree } from '../../services/askAI.js';
 
 const AUDIO = new Map(); // userId -> audio element
+const CHAT_MAX = 800; // أقصى طول رسالة في الشات (نفس الحد اللي السيرفر والواجهة بيستخدموه)
 // لو المستخدم خرج من شاشة الروم بالرجوع في المتصفح، الكلاس لازم يتشال وإلا شريط التنقل يفضل مخفي.
 if (typeof window !== 'undefined' && !window.__kRoomNonav) {
   window.__kRoomNonav = true;
@@ -546,10 +547,13 @@ export async function render(host, { params }) {
         askAssistant(q);
         return;
       }
+      // حد الرسالة: ٨٠٠ حرف. النص الأطول ما بيتبعتش خالص — قبل كده كان بيتقص في صمت
+      // (أول ٨٠٠ بس يوصل، والخانة تتمسح، فآخر الرسالة يضيع من غير ما حد يعرف).
+      if (text.length > CHAT_MAX) { toast(t('rm.msg_too_long', { n: CHAT_MAX }), 'error'); chatIn.focus(); return; }
       const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       // الإرسال الأول، والفقاعة بعد النجاح بس: قبل كده كانت الفقاعة بتظهر والنص بيتمسح
       // حتى لو السوكت كان مقفول والرسالة ما خرجتش من الجهاز أصلًا.
-      const sent = ctrl.send({ t: 'chat', id, text: text.slice(0, 800), at: Date.now() });
+      const sent = ctrl.send({ t: 'chat', id, text, at: Date.now() });
       if (!sent) { toast(t('rm.send_failed'), 'error'); chatIn.focus(); return; }
       addText({ from: me.id, name: myName, text, at: Date.now() });
       chatIn.value = '';
@@ -1271,4 +1275,4 @@ export async function render(host, { params }) {
       docPanel.append(h('div', { class: 'row gap', style: 'margin-top:.5rem' }, sel, shareBtn), docBody);
     }).catch(() => docPanel.append(h('p', { class: 'muted small' }, t('rm.docs_fail'))));
   }
-    }
+            }
