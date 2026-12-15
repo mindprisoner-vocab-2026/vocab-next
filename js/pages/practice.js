@@ -4,7 +4,7 @@ import { h, clear, notice, spinner } from '../dom.js';
 import { sample, arNum, arWords } from '../utils.js';
 import { getLists, dueCounts, termsOfLists, dueQueue, getSettings, saveSettings, smartDueQueue } from '../store.js';
 import { buildQuestions, REVIEW_KINDS, QUIZ_KINDS, termsWithoutMeaning } from '../quizEngine.js';
-import { runSession, filterQuestions } from '../../components/quizRunner.js';
+import { runSession, filterQuestions, prepareQuestions } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
 import { startReview, sourceTerms } from './review.js';
 import { t as tr, num } from '../i18n.js';
@@ -30,9 +30,11 @@ export async function render(host, { params }) {
   if (params.mode === 'exam') {
     area.append(spinner(tr('pr.5'))); const pool = await termsOfLists(null);
     const qs = await buildQuestions({ terms: sample(pool, 10), count: 10, kinds: QUIZ_KINDS, oneEach: true, hasAudio: speechSupported() }); clear(area);
-    if (qs.length < 3) { area.append(notice(tr('pr.6'), 'warn')); return; }
-    area.append(h('p', { class: 'muted' }, tr('pr.exam_head', { n: qs.length }))); const sub = h('div', {}); area.append(sub);
-    return runSession(sub, qs, { kind: 'quiz', title: tr('pr.7'), timeLimitSec: 300, listIds: [], onExit: () => { location.hash = '#/progress'; } });
+    // العنوان بيتحسب من الأسئلة اللي هتتعرض فعلًا (بعد فلتر الجلسة)، مش من اللي اتبنى.
+    const ready = prepareQuestions(qs);
+    if (ready.length < 3) { area.append(notice(tr('pr.6'), 'warn')); return; }
+    area.append(h('p', { class: 'muted' }, tr('pr.exam_head', { n: ready.length }))); const sub = h('div', {}); area.append(sub);
+    return runSession(sub, ready, { kind: 'quiz', title: tr('pr.7'), timeLimitSec: 300, listIds: [], onExit: () => { location.hash = '#/progress'; } });
   }
   if (params.term) { // "Quiz this word": a few different questions about one word
     area.append(spinner(tr('pr.8')));
