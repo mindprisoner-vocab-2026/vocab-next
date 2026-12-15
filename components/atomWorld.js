@@ -308,7 +308,14 @@ function layout(shape, atoms, n, S = 1, dep = '') {
 const realDef = (d) => typeof d === 'string' && d.trim().length > 8 && !/^no dictionary entry was found/i.test(d.trim());
 const HOME = { yaw: 0, pitch: 0.18, dist: 7.2, panX: 0, panY: 0 };
 
-export function atomWorld(host, groups, { onPick, height = 420 } = {}) {
+export function atomWorld(host, groupsIn, { onPick, height = 420 } = {}) {
+  // الكلمة الواحدة ممكن تكون في أكتر من قايمة: بتتحسب مرة واحدة بس، وبتتسند لأول قايمة فيها،
+  // عشان أرقام اللوحة تساوي أرقام الصفحة وما تتكررش في عالمين.
+  const seenTerms = new Set();
+  const groups = (groupsIn || []).map((g) => ({
+    ...g,
+    terms: (g.terms || []).filter((t) => { const k = String((t && t.term) || ''); if (!k || seenTerms.has(k)) return false; seenTerms.add(k); return true; }),
+  })).filter((g) => g.terms.length);
   const wrap = h('div', { class: 'atom-wrap is-entering', role: 'img', 'aria-label': tr('aw.11') });
   const canvas = h('canvas', { class: 'atom-canvas', width: 720, height: height * 2 });
   wrap.append(canvas);
@@ -804,4 +811,4 @@ let saveT = 0; function save() { depMap[shapeId] = depId; clearTimeout(saveT); s
   requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.remove('is-entering')));
   setTimeout(hintOff, 7000);
   return wrap;
-}
+                                  }
