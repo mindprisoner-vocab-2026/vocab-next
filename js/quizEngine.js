@@ -285,17 +285,20 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     const wc = (x) => x.split(/\s+/).filter(Boolean).length;
     const clauses = t.split(';').map((x) => x.trim().replace(/[,.]$/, '')).filter(Boolean);
     if (!clauses.length) return '';
+    // القايمة المتلزقة بفاصلة منقوطة: بناخد أول معنى كامل، وبنضم اللي بعده بس لو الأول قصير أوي.
     let out = clauses[0];
     for (let i = 1; i < clauses.length && wc(out) < 4; i++) out += ', ' + clauses[i];
-    if (wc(out) > 18) {
-      const parts = out.split(', ');
-      let acc = '';
-      for (const part of parts) {
-        const next = acc ? acc + ', ' + part : part;
-        if (wc(next) > 18) break;
-        acc = next;
+    // الطويل بيتقصّر عند فاصلة على المستوى الأعلى بس (مش جوه قوسين) وبحد ٢٨ كلمة؛
+    // ومفيش فاصلة مناسبة → التعريف يفضل كامل، لأن التعريف المقطوع أسوأ من الطويل.
+    if (wc(out) > 28) {
+      let depth = 0, cut = -1;
+      for (let i = 0; i < out.length; i++) {
+        const ch = out[i];
+        if (ch === '(' || ch === '[') depth++;
+        else if (ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
+        else if (ch === ',' && depth === 0 && wc(out.slice(0, i)) <= 28) cut = i;
       }
-      out = acc || out.split(/\s+/).slice(0, 18).join(' ');
+      if (cut > 0) out = out.slice(0, cut);
     }
     out = out.trim().replace(/[\s,;:.]+$/, '');
     if (wc(out) < 2) return '';
