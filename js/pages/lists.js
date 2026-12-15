@@ -5,12 +5,13 @@ import {
   getLists, getList, createList, renameList, deleteList, duplicateList, moveList, sortListsByName,
   addTermsToList, removeTermFromList, removeTermsFromList, moveTerm, moveTermsToList, sortListTerms, editTerm,
   getCounts, setStatus, getAllWords, getAllStates, getNote, saveNote, getContexts, setListFlag,
-  isDueState, isNewState, fmtDue,
+  isDueState, isNewState, fmtDue, saveWord,
 } from '../store.js';
 import { dbAll } from '../db.js';
-import { lookupWord } from '../../services/dictionaryService.js';
+import { lookupWord, fillArabic } from '../../services/dictionaryService.js';
 import { canQuiz } from '../quizEngine.js';
 import { shownDef } from '../quizSenses.js';
+import { getWL } from '../wlang.js';
 // كلمة من غير معنى بتفضل ظاهرة في القايمة بعلامة واضحة بدل ما تختفي من التمرين من غير ما المستخدم يعرف ليه.
 const needsMeaning = (w) => !canQuiz(w);
 import { openModal, promptDialog, confirmDialog } from '../../components/modal.js';
@@ -194,7 +195,12 @@ export async function renderDetail(host, { arg }) {
       await draw();
       if (isOnline()) {
         let got = false;
-        for (const t of terms) { try { await lookupWord(t); got = true; } catch { /* offline copy shown later */ } }
+        for (const t of terms) {
+          // كلمة في عالم غير الإنجليزي (ألماني مثلًا) ممنوع تتبحث في قاموس إنجليزي: «schule» كانت بترجع
+          // «Alternative form of shul» وتتخزن كأنها معناها. البحث التلقائي للإنجليزي بس.
+          const wl = getWL(t); if (wl && wl !== 'en') continue;
+          try { await lookupWord(t); got = true; } catch { /* offline copy shown later */ }
+        }
         if (got) await draw();
       }
     }
@@ -225,7 +231,20 @@ export async function renderDetail(host, { arg }) {
             h('a', { class: 'word-link', dir: 'auto', style: 'text-align:start', href: '#/word/' + encodeURIComponent(t) }, t),
             (() => { const sh = w?.meanings?.[0]?.short_ar; if (!sh) return null; const isAr = /[\u0600-\u06FF]/.test(sh); return isAr ? h('span', { class: 'wed-ar' }, ar(sh)) : h('span', { class: 'wed-ar', dir: 'ltr', style: 'text-align:start' }, sh); })(),
             h('button', { type: 'button', class: 'pill pill-btn ' + (isLearned ? 'learned' : 'learning'), 'aria-pressed': String(isLearned), 'aria-label': tr('lists.tap_status_aria', { w: t }), title: tr('lists.tap_status_title'), onclick: async (e) => { e.preventDefault(); e.stopPropagation(); const b = e.currentTarget; const next = isLearned ? 'learning' : 'learned'; b.disabled = true; try { await setStatus(t, next); } catch { b.disabled = false; return; } const now = next === 'learned'; b.className = 'pill pill-btn ' + (now ? 'learned' : 'learning'); b.setAttribute('aria-pressed', String(now)); b.textContent = now ? tr('counter.learned') : tr('counter.learning'); b.disabled = false; await draw({ headOnly: true }); } }, isLearned ? tr('counter.learned') : tr('counter.learning'))),
-          needsMeaning(w) ? h('p', { class: 'muted small wed-def' }, [icon('warn'), ' ', tr('lists.needs_meaning')]) : (shownDef(w?.meanings?.[0]) ? (() => { const d2 = clip(shownDef(w.meanings[0]), 90); return h('p', { class: 'muted small wed-def', dir: /[\u0600-\u06FF]/.test(d2) ? 'rtl' : 'ltr', style: 'text-align:start' }, d2); })() : null),
+          // معنى عربي محفوظ؟ لو لأ، بنقول «لسه مفيش معنى» + «ترجم». ممنوع نعرض تعريف قاموس بلغة تانية
+          // مكان الترجمة (كان بيطلع «Alternative form of shul» لكلمة ألمانية).
+          (() => {
+            const arGloss = String(w?.meanings?.[0]?.short_ar || '').trim();
+            if (/[\u0600-\u06FF]/.test(arGloss)) return null;
+            if (!w) return h('p', { class: 'muted small wed-def' }, [icon('warn'), ' ', tr('lists.no_meaning_yet')]);
+            return h('p', { class: 'muted small wed-def' }, [icon('warn'), ' ', tr('lists.no_meaning_yet'), ' ',
+              h('button', { class: 'link-btn', type: 'button', onclick: async (ev) => {
+                ev.preventDefault(); ev.stopPropagation();
+                const b = ev.currentTarget; b.disabled = true; b.textContent = '…';
+                try { await fillArabic(w, { force: true }); await saveWord(w); } catch { /* يفضل زي ما هو */ }
+                draw();
+              } }, tr('scan.tr_btn'))]);
+          })(),
           h('p', { class: 'muted small due-txt' }, fmtDue(st)),
           exLine ? h('p', { class: 'ex-line', dir: 'ltr', lang: 'en' }, exLine) : null,
           notes.get(t) ? h('p', { class: 'wed-note' }, [icon('note'), ' ', notes.get(t)]) : null),

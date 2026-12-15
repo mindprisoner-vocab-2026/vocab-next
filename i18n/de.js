@@ -2271,5 +2271,6 @@ export default {
   "upd.check_same": "Du hast die neueste Version ({v}).",
   "upd.check_new": "Eine neue Version ({v}) ist bereit. Tippe oben auf „Aktualisieren“.",
   "upd.check_off": "Ohne Verbindung kann ich nicht prüfen. Versuch es, wenn du wieder online bist.",
-  "rm.msg_too_long": "Die Nachricht ist länger als {n} Zeichen. Kürze sie oder sende sie in zwei Teilen."
+  "rm.msg_too_long": "Die Nachricht ist länger als {n} Zeichen. Kürze sie oder sende sie in zwei Teilen.",
+  "lists.no_meaning_yet": "Noch keine Bedeutung"
     }
