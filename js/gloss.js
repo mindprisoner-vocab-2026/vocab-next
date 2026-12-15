@@ -38,3 +38,30 @@ export function pickGlosses({ correct, pool = [], field = '', n = 3, strict = fa
   take(clean);
   return out;
 }
+
+// شرح عربي نضيف للكارت: القاموس بيسيب «عمل/فعل/عملية» في أول شرح الاسم («عمل التعاون» ← «التعاون»).
+// بنشيلها بس لما اللي بعدها اسم واضح، عشان ما نكسرش الجملة.
+const ACT_PREFIX_RE = /^(?:عمل|فعل|عملية)\s+([\s\S]+)$/;
+export function tidyArDef(raw, pos = '') {
+  const x = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+  if (!x) return x;
+  if (String(pos || '').toLowerCase() !== 'noun') return x;
+  const m = x.match(ACT_PREFIX_RE);
+  if (!m) return x;
+  const rest = m[1].trim();
+  const head = (rest.split(/\s+/)[0] || '').replace(/[.۔,،]+$/, '');
+  const definite = /^ال/.test(rest);
+  const bareNoun = rest.split(/\s+/).length <= 2 && !/ي$/.test(head) && !/^(أو|و|ب|ل|في|من|عن)\b/.test(rest);
+  if (!definite && !bareNoun) return x;                             // «إنتاجي أو إبداعي…» مش اسم واضح
+  if (/(^|\s)(التي|الذي|الذين|اللاتي)(\s|$)/.test(rest)) return x;  // «صنع القرار التي تسعى…» هتتكسر
+  return rest;
+}
+
+// الشرح القصير: ممنوع نقطة في الآخر، وممنوع يبدأ بـ«والـ» (زي «والأفكار»).
+export function tidyShortGloss(raw) {
+  let x = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+  if (!x) return '';
+  x = x.replace(/[.۔]+$/, '').trim();
+  if (/^و(?:ال|أ|إ)/.test(x) && x.split(/\s+/).length <= 2) return '';
+  return x;
+}
