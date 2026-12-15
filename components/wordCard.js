@@ -22,6 +22,7 @@ import { openModal } from './modal.js';
 import { toast } from './toast.js';
 import { practiceBlock } from './practice.js';
 import { iso, dedupeGloss } from '../js/utils.js';
+import { tidyArDef, tidyShortGloss } from '../js/gloss.js';
 
 // Parts of speech come from the dictionary data in English.
 const POS_KEY = { noun: 'pos.noun', verb: 'pos.verb', adjective: 'pos.adjective', adverb: 'pos.adverb', pronoun: 'pos.pronoun', preposition: 'pos.preposition', conjunction: 'pos.conjunction', interjection: 'pos.interjection', determiner: 'pos.determiner', numeral: 'pos.numeral', phrase: 'pos.phrase', idiom: 'pos.idiom', 'phrasal verb': 'pos.phrasal_verb', 'auxiliary verb': 'pos.auxiliary_verb' };
@@ -88,6 +89,9 @@ export function renderWordCard(entry, { compact = false, enrich = null, page = f
   // فيه تعريف أصلي في الكارت كله؟ لو مفيش، بلوك واحد بدل صفوف معاني فاضية.
   const anyDef = () => (entry.meanings || []).some((x) => !!shownDef(x));
   const arText = (x) => { if (typeof x !== 'string') return x; return isArabicText(x) ? ar(dedupeGloss(x)) : x; };
+  // نضيفين قبل العرض: «عمل التعاون» ← «التعاون»، والنقطة الأخيرة في الشرح القصير تتشال.
+  const defText = (x, pos) => (typeof x === 'string' ? arText(tidyArDef(x, pos)) : x);
+  const shortText = (x) => (typeof x === 'string' ? arText(tidyShortGloss(x)) : x);
   meaningTarget().then(async (lang) => { ml = lang; if (lang === 'ar') return; const b = await meaningBundle(entry.term, entry.meanings, lang).catch(() => null); if (b) { gb = b; if (root.isConnected) draw(); } }).catch(() => {});
   langOf(entry.term).then((l) => { if (l && l !== wl) { wl = l; if (root.isConnected) draw(); } }).catch(() => {});
   // لغة الشرح = لغة الكلمة، والاستثناء الوحيد: كلمة إنجليزي + واجهة عربي ← الشرح عربي.
@@ -154,7 +158,7 @@ export function renderWordCard(entry, { compact = false, enrich = null, page = f
     const mine = first.arUser && first.short_ar;
     if (!showGloss && !mt && !mine) return null;
     return h('div', { class: 'wc-gloss' },
-      showGloss ? h('div', { class: 'short-ar big pickable', role: 'button', tabindex: '0', 'aria-label': tr('wc.pick_title'), dir: isArabicText(mShort(first)) ? 'rtl' : 'ltr', onclick: () => openPicker(first), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(first); } } }, arText(mShort(first)), first.arSrc === 'mt' ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : (first.arCands && first.arCands.length <= 1 && first.arSrc !== 'dict') ? h('span', { class: 'badge dot', 'aria-hidden': 'true' }) : null) : null,
+      showGloss ? h('div', { class: 'short-ar big pickable', role: 'button', tabindex: '0', 'aria-label': tr('wc.pick_title'), dir: isArabicText(mShort(first)) ? 'rtl' : 'ltr', onclick: () => openPicker(first), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(first); } } }, shortText(mShort(first)), first.arSrc === 'mt' ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : (first.arCands && first.arCands.length <= 1 && first.arSrc !== 'dict') ? h('span', { class: 'badge dot', 'aria-hidden': 'true' }) : null) : null,
       mt ? h('button', { class: 'link-btn small', type: 'button', onclick: async (ev) => { ev.stopPropagation(); try { const C = await import('../services/community.js'); const me = await C.myProfile(); if (!me) { toast(tr('wc.tr_report_signin'), 'error'); return; } await C.report(me.username, 'ترجمة: ' + entry.term + ' | ' + mShort(first) + ' | ' + (first.arSrc || 'auto')); toast(tr('wc.tr_reported'), 'success'); } catch (e) { toast(tr('wc.tr_report_fail'), 'error'); } } }, tr('wc.tr_wrong')) : null,
       mine ? h('p', { class: 'pick-mine', dir: 'auto' }, tr('wc.pick_yours', { w: first.short_ar })) : null);
   }
@@ -230,10 +234,10 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
     const mTitle = multi ? tr('wc.meaning_n', { n: i + 1 }) : tr('wc.meaning');
     return h('section', { class: 'meaning', 'aria-label': mTitle },
       h('div', { class: 'meaning-head' }, h('h3', {}, mTitle), (m.pos && posAr(m.pos)) ? h('span', { class: 'badge' }, posAr(m.pos)) : null, i > 0 ? h('span', { class: 'badge diff' }, tr('wc.other_meaning')) : null),
-      isFirst ? null : (mShort(m) ? h('div', { class: 'short-ar', dir: isArabicText(mShort(m)) ? 'rtl' : 'ltr' }, arText(mShort(m)), m.arSrc && m.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr(m.arSrc === 'unsure' ? 'wc.unsure_gloss' : 'wc.mt_gloss')) : null) : (ml !== 'ar' || anyAr() || serviceBusyMs() > 0 || isBlocked('translate') ? null : h('div', { class: 'muted small' }, entry.arV === 2 ? tr('wc.no_ar_reliable') : (arFailed ? tr('wc.ar_failed') : tr('wc.ar_loading'))))),
+      isFirst ? null : (mShort(m) ? h('div', { class: 'short-ar', dir: isArabicText(mShort(m)) ? 'rtl' : 'ltr' }, shortText(mShort(m)), m.arSrc && m.arSrc !== 'dict' ? h('span', { class: 'badge mt' }, tr(m.arSrc === 'unsure' ? 'wc.unsure_gloss' : 'wc.mt_gloss')) : null) : (ml !== 'ar' || anyAr() || serviceBusyMs() > 0 || isBlocked('translate') ? null : h('div', { class: 'muted small' }, entry.arV === 2 ? tr('wc.no_ar_reliable') : (arFailed ? tr('wc.ar_failed') : tr('wc.ar_loading'))))),
       ((isFirst && !(ml === 'ar' && selfRef(mDef(m), mShort(m)))) || !shownDef(m) || !showEnDef(m)) ? null : h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.en')), shownDef(m)),
       // الليبل بيتبع النص اللي بيتعرض فعلاً، مش لغة الواجهة: لو رجعنا للعربي يبان «عربي» مش «DEUTSCH».
-      (!isFirst && mDef(m) && mDef(m) !== mShort(m) && String(mDef(m)).trim() !== String(m.def_en || '').trim()) ? h('p', { class: 'ar-def', dir: isArabicText(mDef(m)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, (ml === 'ar' || isArabicText(mDef(m))) ? tr('wc.ar') : langName(ml)), arText(mDef(m)), (ml === 'ar' && selfRef(mDef(m), mShort(m))) ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : null) : null,
+      (!isFirst && mDef(m) && mDef(m) !== mShort(m) && String(mDef(m)).trim() !== String(m.def_en || '').trim()) ? h('p', { class: 'ar-def', dir: isArabicText(mDef(m)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, (ml === 'ar' || isArabicText(mDef(m))) ? tr('wc.ar') : langName(ml)), defText(mDef(m), m.pos), (ml === 'ar' && selfRef(mDef(m), mShort(m))) ? h('span', { class: 'badge mt' }, tr('wc.mt_gloss')) : null) : null,
       // الأمثلة الفاضية (نص إنجليزي وعربي فاضيين) ما تتعرضش: هيدر «أمثلة (١)» من غير نص عيب ظاهر.
       (() => { const exs = (m.examples || []).filter((ex) => String((ex && ex.en) || '').trim() || String((ex && ex.ar) || '').trim());
       // مثال المعنى الأساسي مفتوح افتراضياً: المثال هو اللي بيثبّت المعنى، ومكانه مش مخفي ورا ضغطة.
@@ -304,8 +308,8 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
       blockedImg ? h('p', { class: 'muted small no-img' }, tr('wc.no_image')) : imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: tr('wc.image_alt', { w: entry.term }), class: 'zoomable', title: tr('wc.zoom_hint'), onclick: () => openLightbox(imgUrl, entry.term, credit) }),
         h('figcaption', { class: 'muted small img-credit', title: credit }, tr('wc.image_credit', { c: credit }))) : null,
       first ? h('div', { class: 'summary' },
-        (showEnDef(first)) ? h('div', { class: 'def-pair' }, h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.def_en')), shownDef(first)), (mDef(first) && mDef(first) !== mShort(first) && String(mDef(first)).trim() !== String(first.def_en || '').trim()) ? h('p', { class: 'ar-def def-tr', dir: isArabicText(mDef(first)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, tr('wc.def_tr')), arText(mDef(first))) : null) : null,
-        (explainLang === 'ar' && hasArDef(first)) ? h('p', { class: 'ar-def def-tr', dir: isArabicText(mDef(first)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, tr('wc.def_ar')), arText(mDef(first))) : null,
+        (showEnDef(first)) ? h('div', { class: 'def-pair' }, h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.def_en')), shownDef(first)), (mDef(first) && mDef(first) !== mShort(first) && String(mDef(first)).trim() !== String(first.def_en || '').trim()) ? h('p', { class: 'ar-def def-tr', dir: isArabicText(mDef(first)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, tr('wc.def_tr')), defText(mDef(first), first.pos)) : null) : null,
+        (explainLang === 'ar' && hasArDef(first)) ? h('p', { class: 'ar-def def-tr', dir: isArabicText(mDef(first)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, tr('wc.def_ar')), defText(mDef(first), first.pos)) : null,
         // الترجمة مش جاية (داتا سيفر أو المزوّدين فشلوا): الشرح الإنجليزي بيفضل ظاهر، وبنقول للمستخدم ليه.
         (explainLang === 'ar' && !hasArDef(first) && arDefDone && !arDefBusy && !mShort(first)) ? h('p', { class: 'muted small', role: 'status' }, tr('wc.ar_def_na')) : null,
         null) : null, pickHost,
