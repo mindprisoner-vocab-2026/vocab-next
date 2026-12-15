@@ -2,7 +2,7 @@ import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
 import { getLists, termsOfLists, getAllStates, getSettings, saveSettings, dueQueue, dueCounts, dueSnapshot, smartDueQueue } from '../store.js';
 import { buildQuestions, pickReviewTerms, REVIEW_KINDS, termsWithoutMeaning } from '../quizEngine.js';
-import { runSession } from '../../components/quizRunner.js';
+import { runSession, prepareQuestions } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
 import { uid, todayKey, arNum, arWords } from '../utils.js';
 import { t as tr, num } from '../i18n.js';
@@ -38,7 +38,9 @@ export async function startReview(host, { count, minutes, source, listIds, onExi
   // لو الصفحة بنت الأسئلة بالفعل عشان تعدّها للزر، بنستخدم نفسها: البناء عشوائي في اختيار نوع السؤال،
   // فإعادة البناء بتطلّع رقم مختلف والزر بيوعد بحاجة والجلسة بتسلّم حاجة تانية.
   const all = (prebuilt && prebuilt.length) ? prebuilt : await buildQuestions({ terms, kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
-  const qs = count > 0 ? all.slice(0, count) : all; // count = 0 (من لينك الإشعار) معناها: كل المستحق
+  // الرقم اللي بيتعرض للمستخدم لازم يساوي اللي هيتسلّم فعلًا: نفس فلتر الجلسة بيتطبّق قبل العدّ
+  // (كان العنوان يقول «N كلمة» والعداد جوه يقول «السؤال ١ من M» لما الجلسة تشيل سؤال).
+  const qs = prepareQuestions(count > 0 ? all.slice(0, count) : all); // count = 0 (من لينك الإشعار) معناها: كل المستحق
   clear(host);
   if (!qs.length) return fail('pr.session_none');
   // جلسة بسؤال واحد مش جلسة: بنقول السبب بوضوح بدل جلسة شبه فاضية (الصفحة بتطلب ٢ على الأقل).
