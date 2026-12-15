@@ -11,6 +11,14 @@ const trBlocked = (force) => !force && trForce === 0 && isBlocked('translate');
 // نفس البوابة بس بتتأكد إن حالة وضع التوفير متحمّلة قبل ما تقرر: قبل كده كانت أول لحظة في الصفحة
 // (الإعدادات لسه ما وصلتش) بتعدّي كأن وضع التوفير مقفول، فالترجمة بتتصرف من غير طلب.
 const blockedNow = async (force) => { if (force || trForce > 0) return false; await ensureSaver(); return isBlocked('translate'); };
+// طلب يدوي صريح (زرار «ترجم») لازم يعدّي من حاجز الشبكة كمان، مش من الفحص المحلي بس:
+// setForceTranslate بيرفع العدّاد اللي fetchJson بيقراه. من غير كده الطلب اليدوي كان بيترفض
+// ويرجع فاضي، والمستخدم يشوف رسالة بتقوله دوس الزرار اللي داسه.
+const withForce = async (force, fn) => {
+  if (!force) return fn();
+  setForceTranslate(true);
+  try { return await fn(); } finally { setForceTranslate(false); }
+};
 // سبب منع الترجمة دلوقتي، للشاشة اللي لازم تفرّق بين الحالات بدل رسالة واحدة لكل فشل:
 // 'saver' = وضع التوفير قافل الترجمة (إعادة المحاولة لوحدها مش هتنفع)، 'offline' = مفيش نت،
 // 'busy' = المزوّد مشغول/واقف مؤقتًا (استنى)، 'ok' = البوابة مفتوحة.
@@ -178,6 +186,10 @@ export async function translateToArabic(text, opts = {}) {
   text = String(text || '').trim(); if (!text) return '';
   // وضع توفير البيانات: مفيش ترجمة تلقائية أول ما الكلمة تتفتح. اللي بيتنادى من زر «ترجم» بيعدّي بـ force.
   if (await blockedNow(opts.force)) { noteBlocked('translate'); return ''; }
+  if (opts.force) return withForce(true, () => translateToArabicRun(text, opts));
+  return translateToArabicRun(text, opts);
+}
+async function translateToArabicRun(text, opts = {}) {
   const key = 'tr3:en|ar:' + text.toLowerCase(); const cached = await kvGet(key); if (cached) return cached;
   if (!isOnline()) return '';
   // كلمة واحدة: جوجل الأول لأنه بيرجّع ترجمة واحدة ونوعها أدق، وميمزوري احتياطي.
@@ -375,6 +387,10 @@ async function isRealWord(w) { if (w.includes(' ')) return true; try { const j =
 // -> { arabic, words: [english candidates, best first] }. Throws OfflineError / NotFoundError with a clear message.
 export async function translateToEnglish(arabicText, opts = {}) {
   if (await blockedNow(opts.force)) return { arabic: String(arabicText || ''), words: [] };
+  if (opts.force) return withForce(true, () => translateToEnglishRun(arabicText, opts));
+  return translateToEnglishRun(arabicText, opts);
+}
+async function translateToEnglishRun(arabicText, opts = {}) {
   const text = String(arabicText || '').replace(/\s+/g, ' ').trim(); const key = 'ar2en:' + text;
   const cached = await kvGet(key); if (cached?.length) return { arabic: text, words: cached };
   if (!isOnline()) throw new OfflineError('Arabic search needs an internet connection to find the English word. Type the English word, or open a word you saved earlier.');
