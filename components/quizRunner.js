@@ -73,6 +73,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
   }
   const shownNow = questions.map((q) => normQ(q.sentence || q.prompt || '')).filter(Boolean);
   let idx = 0, correct = 0; const wrong = []; let finished = false, answered = false, timer;
+  let saving = null; // حفظ الشريحة اللي شغال دلوقتي (نداء واحد بس في نفس الوقت)
   let base = { total: 0, correct: 0, ms: 0 }; // بداية الشريحة الحالية (بعد «كمّل») عشان كل شريحة تتحفظ مرة
   // المؤقّت بيتوقف وقت التصحيح (وانت بتقرأ الإجابة) ووقت ما الصفحة مش في المقدمة (شاشة مقفولة أو التطبيق في
   // الخلفية)، وبيكمّل من حيث وقف. اللي بيتحسب هو وقت الحل بس.
@@ -186,15 +187,26 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
     const need = [...new Set(wrong)];
     // كل شريحة بتتحفظ لوحدها: لو المستخدم كمّل بعد ما الوقت خلص، الشريحة الجديدة بتتحفظ لوحدها
     // من غير ما نعدّ الأسئلة اللي اتجاوبت مرتين.
+    // الحفظ مرة واحدة لكل شريحة: شاشة النتيجة بتحفظ لوحدها و«تم» بينادي نفس الدالة، فقبل كده
+    // كانت بتتكتب مرتين (صف جديد كل مرة + وقت مذاكرة مضاعف في «تقدّمي»). دلوقتي النداء التاني
+    // بيستنى الحفظ اللي شغال بدل ما يبدأ واحد جديد، وبعد نجاح الحفظ بنحرّك نقطة بداية الشريحة
+    // فالشريحة دي ما تتحفظش تاني أبدًا.
     const persist = async () => {
+      if (saving) return saving;
       const dt = total - base.total, dc = correct - base.correct, dm = Math.round((elapsedMs() - base.ms) / 1000);
       if (dt <= 0) return;
       const row = { kind, total: dt, correct: dc, durationSec: dm, wrongTerms: need.slice(Math.max(0, need.length - (dt - dc))), listIds };
       // النتيجة بتتحفظ أو بتتعاد المحاولة، ولو فشلت بنقول للمستخدم — والخروج بيشتغل في كل الأحوال.
-      try { await saveResult(row); }
-      catch { try { await saveResult(row); } catch { try { const m = await import('./toast.js'); m.toast(tr('err.result_failed'), 'error', 6000); } catch { /* مفيش */ } } }
-      // الجلسة بتغيّر المستحق: بنرفع الرقم للسيرفر بعدها فورًا عشان إشعار اليوم ما يجيش على كلمات خلصت.
-      import('../services/push.js').then((m) => m.syncReviewMeta()).catch(() => {});
+      saving = (async () => {
+        let ok = false;
+        try { await saveResult(row); ok = true; }
+        catch { try { await saveResult(row); ok = true; } catch { try { const m = await import('./toast.js'); m.toast(tr('err.result_failed'), 'error', 6000); } catch { /* مفيش */ } } }
+        // اتحفظت فعلاً: الشريحة دي خلصت. لو فشلت، النقطة ما بتتحركش عشان «تم» يقدر يعيد المحاولة.
+        if (ok) base = { total, correct, ms: elapsedMs() };
+        // الجلسة بتغيّر المستحق: بنرفع الرقم للسيرفر بعدها فورًا عشان إشعار اليوم ما يجيش على كلمات خلصت.
+        import('../services/push.js').then((m) => m.syncReviewMeta()).catch(() => {});
+      })();
+      try { await saving; } finally { saving = null; }
     };
     const cont = () => {
       if (!remaining) return;
