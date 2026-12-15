@@ -310,6 +310,16 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   // جملة السياق: بنجرّب المثال النضيف، ولو مفيش بنصلّح الأمثلة الطويلة بتقسيمها جمل
   // (مثال من جملتين: التانية فيها الكلمة وممكن تبقى سؤال نضيف لوحدها).
   // الكلمة لازم تكون ظاهرة مرة واحدة بالظبط، عشان الفراغ يبان ومفيش نسخة تانية مكشوفة.
+  // الجملة لازم يكون فيها فعل: «On the _____ of maturity.» خمس كلمات بس ومفيش فعل، فالسؤال شكله مكسور.
+  // (فلتر الطول كان بيقبلها لأن الحد ٥ كلمات.)
+  const VERB_RE = /\b(am|is|are|was|were|be|been|being|has|have|had|do|does|did|can|could|will|would|shall|should|may|might|must|let|make|makes|made|get|gets|got|go|goes|going|went|take|takes|took|given?|gives|gave|seem|seems|seemed|become|becomes|became|feel|feels|felt|keep|keeps|kept|put|puts|say|says|said|know|knows|knew|think|thinks|thought|find|finds|found|use|uses|used|need|needs|needed|want|wants|wanted|come|comes|came|look|looks|looked|show|shows|showed|shown|help|helps|helped|begin|began|begun|start|starts|started|turn|turns|turned|bring|brings|brought|hold|holds|held|write|writes|wrote|written|stand|stands|stood|hear|hears|heard|set|sets|run|runs|ran|move|moves|moved|live|lives|lived|believe|believes|believed|happen|happens|happened|face|faces|faced|remain|remains|remained|follow|follows|followed|lead|leads|led|grow|grows|grew|grown|win|wins|won|lose|loses|lost|pay|pays|paid|sell|sells|sold|buy|buys|bought|send|sends|sent|build|builds|built|break|breaks|broke|broken|cut|cuts|drive|drives|drove|eat|eats|ate|eaten|fall|falls|fell|fallen|fight|fights|fought|hit|hits|join|joins|joined|learn|learns|learned|leave|leaves|left|meet|meets|met|offer|offers|offered|open|opens|opened|pass|passes|passed|play|plays|played|pull|pulls|pulled|push|pushes|pushed|read|reads|reach|reaches|reached|remember|remembers|remembered|return|returns|returned|rise|rises|rose|risen|sit|sits|sat|sleep|sleeps|slept|speak|speaks|spoke|spoken|spend|spends|spent|stay|stays|stayed|stop|stops|stopped|teach|teaches|taught|tell|tells|told|throw|throws|threw|thrown|try|tries|tried|wait|waits|waited|walk|walks|walked|wash|washes|washed|watch|watches|watched|wear|wears|wore|worn|wish|wishes|wished|work|works|worked)\b/i;
+  const NOT_VERB_ING = /^(during|morning|evening|nothing|something|anything|everything|wedding|ceiling|string|king|ring|spring|thing|wing|building|clothing|feeling|meeting|opening|ending|beginning|meaning|painting|reading|writing|setting|saying)$/i;
+  const hasVerb = (sentence) => {
+    if (VERB_RE.test(sentence)) return true;
+    // كلمة على وزن الماضي/المضارع المستمر مش كلمة اسمية معروفة = فعل.
+    return (sentence.match(/[A-Za-z]{3,}(?:ed|ing)\b/g) || []).some((w) => !NOT_VERB_ING.test(w) && !/^(need|seed|speed|bed|red|shed|feed|breed|weed|hundred|kindred|sacred|naked|wicked|learned|aged|beloved|blessed|dogged|crooked|ragged|rugged|jagged)$/i.test(w));
+  };
+
   const contextSentence = (e, m) => {
     const one = new RegExp('\\b' + escapeRegExp(e.term) + '\\b', 'gi');
     const pick = (onlyMine) => {
@@ -322,6 +332,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
           if (!p) continue;
           if (!/[.!?]$/.test(p)) p += '.';        // إصلاح: أمثلة كتير من غير نقطة في الآخر
           if (!cleanSentence(p)) continue;
+          if (!hasVerb(p)) continue;                                   // شبه جملة من غير فعل = سؤال مكسور
           if ((p.match(one) || []).length !== 1) continue;
           return p.charAt(0).toUpperCase() + p.slice(1);   // الجملة تبدأ بحرف كبير زي الجمل العادية
 

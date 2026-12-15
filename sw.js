@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + runtime caching. Bump VERSION on each deploy (build.mjs does it). */
-const VERSION = 'next-12092315';
+const VERSION = 'next-12092325';
 const SHELL = ['./components/addToList.js', './components/atomWorld.js', './components/audioFail.js', './components/charts.js', './components/counterBar.js',
   './components/dailyGoal.js', './components/depictions.js', './components/docThemePicker.js', './components/eyeComfort.js',
   './components/floatMenu.js', './components/icons.js', './components/longPress.js', './components/modal.js', './components/pdfOriginal.js',
@@ -46,7 +46,9 @@ self.addEventListener('install', (e) => { e.waitUntil((async () => {
   const conn = (self.navigator && self.navigator.connection) || {};
   const slowNet = !!(conn.saveData || /(^|-)[23]g$/.test(String(conn.effectiveType || '')));
   if (!slowNet) { try { await warmShell(); } catch { /* اللي ناقص هيتكمّل بعدين */ } }
-  // مش بنعمل skipWaiting هنا: النسخة الجديدة بتستنى، والتطبيق بيعرض شريط «فيه نسخة جديدة» والمستخدم بيدوس تحديث.
+  // النسخة الجديدة بتاخد السيطرة على طول: قبل كده كانت بتستنى لحد ما المستخدم يدوس «تحديث»،
+  // وجهاز فضل شهور على service worker قديم بيدور على ملفات اتشالت (404 كل تحميل).
+  try { await self.skipWaiting(); } catch { /* ignore */ }
 })()); });
 // بينزّل أي صورة لسه مش على الجهاز (5 ورا بعض). بيتكرر كل ما التطبيق يفتح لحد ما الكل يكتمل، فلو النت قطع النص بيكمّل.
 // بعد ما التطبيق يهدى: نجهّز ملفات الواجهة (SHELL) على الجهاز، فالزيارة الجاية تفتح على طول.
@@ -115,12 +117,16 @@ self.addEventListener('activate', (e) => { e.waitUntil((async () => {
   // مش بنمسح النسخة القديمة غير لما نتأكد إن كاش النسخة الجديدة فيه الشل كله.
   // لو الجديد ناقص، القديم يفضل مكانه والأوفلاين يفضل شغال بدل ما يبقى فيه فراغ.
   try {
+    // بنمسح كل كاش النسخ القديمة دايمًا. الشرط القديم (نمسح بس لو الشل الجديد كامل) كان بيسيب
+    // كاش قديم فيه ملفات اتشالت، فالجهاز يفضل يطلبها ويرجع 404.
+    const ks = await caches.keys();
+    await Promise.all(ks.filter((k) => k.startsWith('next-') && k !== VERSION).map((k) => caches.delete(k)));
+    // ونظّف من كاش النسخة الحالية أي ملف مش في المانيفست الحالي (بقايا نسخة سابقة).
     const c = await caches.open(VERSION);
-    const have = new Set((await c.keys()).map((r) => relOf(r.url).replace(/^\.\//, '')));
-    const need = SHELL.filter((u) => u !== './' && u !== './index.html').map((u) => u.replace(/^\.\//, ''));
-    if (need.every((u) => have.has(u))) {
-      const ks = await caches.keys();
-      await Promise.all(ks.filter((k) => k.startsWith('next-') && k !== VERSION).map((k) => caches.delete(k)));
+    const keep = new Set(SHELL.map((u) => relOf(new URL(u, self.registration.scope).href)));
+    for (const req of await c.keys()) {
+      const rel = relOf(req.url);
+      if (rel && !keep.has(rel) && !rel.startsWith('assets/') && !rel.startsWith('data/packs/') && !rel.includes('/__share/')) await c.delete(req).catch(() => {});
     }
   } catch { /* ignore */ }
   await self.clients.claim();
@@ -215,6 +221,8 @@ self.addEventListener('fetch', (e) => {
     // والرجوع للكاش بالمطابقة بالظبط مش بالبحث المتساهل، فأي نسخة قديمة ما تتخدمش بالغلط.
     e.respondWith(netFirst(req, 8000).then((res) => {
       if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)).catch(() => {}); }
+      // ملف مش موجود (404): نشيل أي نسخة مخزنة منه، عشان ما تفضلش تترجع للأبد.
+      else if (res && res.status === 404) { caches.open(VERSION).then((c) => c.delete(req)).catch(() => {}); }
       return res;
     }).catch(() => caches.match(req).then((hit) => hit || caches.match(req, { ignoreSearch: true })).then((hit) => hit || Response.error())));
   }
