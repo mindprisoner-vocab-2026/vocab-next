@@ -650,7 +650,8 @@ export async function render(host, { params }) {
       }
       applyAudioPerms();
     };
-    chatIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
+    // Enter وقت تركيب النص (IME) مش إرسال: المستخدم لسه بيركّب كلمة بلوحة المفاتيح.
+    chatIn.addEventListener('keydown', (e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
     // لما الكيبورد يفتح الشريط الثابت بيطلع فوق القايمة، والقايمة مالهاش مكان تتحرك فيه.
     // بننزّل الصفحة لآخرها وقت الكتابة عشان آخر رسالة تفضل فوق الشريط مش تحته.
     const toBottom = () => { try { window.scrollTo(0, document.body.scrollHeight); } catch { /* ignore */ } };
@@ -1275,4 +1276,4 @@ export async function render(host, { params }) {
       docPanel.append(h('div', { class: 'row gap', style: 'margin-top:.5rem' }, sel, shareBtn), docBody);
     }).catch(() => docPanel.append(h('p', { class: 'muted small' }, t('rm.docs_fail'))));
   }
-            }
+        }
