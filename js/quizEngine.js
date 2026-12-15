@@ -343,6 +343,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     return pick(true) || pick(false) || '';
   };
 
+  // وضع «اكتب الكلمة» هو الجلسة اللي أنواعها سؤال واحد بس: recall.
+  const recallArOnly = kinds.length === 1 && kinds[0] === 'recall';
   const makers = {
     // «يعني إيه X؟»: الخيارات معاني عربية قصيرة من كلمات المستخدم — ممنوع تعريف قاموس إنجليزي كخيار.
     // مفيش ٣ معاني نضيفة = مفيش سؤال.
@@ -409,7 +411,19 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       if (others.length < 2) return null;
       return { prompt: tr('qe.pick_image', { term: iso(e.term) }), speak: e.term, options: mkOptions({ img: imgMap.get(e.term), text: e.term }, sample(others, 2)), answerText: e.term };
     },
-    recall: (e, m) => (realDef(m) ? { prompt: tr('qe.14'), sentence: m.def_en, arabic: m.short_ar, hint: e.term[0] + ' ' + '_ '.repeat(Math.max(0, e.term.length - 1)).trim(), answerText: e.term, free: true } : null),
+    // «اكتب الكلمة» كان بيطلب تعريف إنجليزي (realDef) وخلاص: كلمة ألماني معناها العربي محفوظ من قاموس
+    // الجهاز ومافيش لها تعريف إنجليزي كانت بتتشال، والوضع كله يقول «مفيش سؤال جاهز» والمعنى قدام المستخدم
+    // في الكارت. المعنى العربي المحفوظ كفاية يسأل عليه: السؤال هو المعنى العربي والإجابة الكلمة نفسها.
+    // الشرط مقصور على وضع الكتابة (recallArOnly): جلسات المراجعة المخلوطة زي ما هي، ما ينفعش تتحول
+    // لسؤال كتابة من غير ما المستخدم يطلبه.
+    recall: (e, m) => {
+      const ar = recallArOnly ? arText(m) : '';
+      if (!realDef(m) && !ar) return null;
+      const hint = e.term[0] + ' ' + '_ '.repeat(Math.max(0, e.term.length - 1)).trim();
+      return realDef(m)
+        ? { prompt: tr('qe.14'), sentence: m.def_en, arabic: m.short_ar, hint, answerText: e.term, free: true }
+        : { prompt: tr('qe.14'), sentence: '', arabic: ar, hint, answerText: e.term, free: true };
+    },
   };
   const firstExample = (e) => {
     let fallback = '';
