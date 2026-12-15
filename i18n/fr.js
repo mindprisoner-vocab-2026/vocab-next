@@ -2272,5 +2272,6 @@ export default {
   "upd.check_new": "Une nouvelle version ({v}) est prête. Appuie sur « Mettre à jour » en haut.",
   "upd.check_off": "Impossible de vérifier sans connexion. Réessaie quand tu seras en ligne.",
   "rm.msg_too_long": "Le message dépasse {n} caractères. Raccourcis-le ou envoie-le en deux parties.",
-  "lists.no_meaning_yet": "Pas encore de sens"
+  "lists.no_meaning_yet": "Pas encore de sens",
+  "search.add_partial": "Enregistrement de {n} sur {m}"
     }

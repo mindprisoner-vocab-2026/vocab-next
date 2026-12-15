@@ -122,7 +122,10 @@ export async function render(host, { arg }) {
   if (!terms.length) { host.append(notice(tr('search.empty'))); return; }
   const grid = h('div', { class: 'cards-grid' + (terms.length === 1 ? ' single' : '') });
   const found = [];
-  host.append(terms.length > 1 ? h('div', { class: 'row gap wrap bar' }, h('span', { class: 'muted' }, tr('counter.words', { n: terms.length })), h('button', { class: 'btn', onclick: () => found.length && openAddToList(found) }, [icon('star'), tr('search.add_all')])) : null, grid);
+  // عدّاد جانبي: لو بعض نتايج البحث فشلت، المستخدم لازم يعرف كام كلمة هتتحفظ فعلاً قبل ما يدوس.
+  const addNote = h('span', { class: 'muted small' }, '');
+  const syncAdd = () => { addNote.textContent = (found.length && found.length < terms.length) ? tr('search.add_partial', { n: found.length, m: terms.length }) : ''; };
+  host.append(terms.length > 1 ? h('div', { class: 'row gap wrap bar' }, h('span', { class: 'muted' }, tr('counter.words', { n: terms.length })), h('button', { class: 'btn', onclick: () => found.length && openAddToList(found) }, [icon('star'), tr('search.add_all')]), addNote) : null, grid);
   const slots = terms.map(() => { const s = h('div', { class: 'card' }); grid.append(s); return s; });
 
   async function searchOne(t, i, pick = null) {
@@ -148,6 +151,10 @@ export async function render(host, { arg }) {
           // المعنى اللي بيظهر في الصفحة بيتحفظ في الإدخال على الجهاز على طول، وإلا المكتبة والجلسة
           // مايشوفوهوش (كانت الكلمة تتعرض بمعناها وتفضل «محتاج معنى» في القايمة).
           await saveMeaning(t, hit.ar || '', hit.en || '').catch(() => {});
+          // «ضيف الكل» بيقرا من found: المسار ده كان بيرسم الكارت ويرجع من غير ما يسجّل الكلمة،
+          // فالكلمات الألماني كانت بتتعرض وزر «ضيف الكل» يتجاهلها.
+          if (!found.includes(entry.term)) found.push(entry.term);
+          syncAdd();
           const card = renderWordCard(entry, { page: onWordPage });
           slot.replaceWith(card); slots[i] = card; clearTimeout(t1); clearTimeout(t2); return;
         }
