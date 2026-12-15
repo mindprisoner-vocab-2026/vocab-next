@@ -49,14 +49,9 @@ export function filterQuestions(questions, recent = []) {
   return kept;
 }
 
-// Runs a list of questions inside `host`. Stops at the last question or when timeLimitSec runs out (whichever is first).
-export function runSession(host, questions, { kind = 'quiz', title = '', timeLimitSec = 0, listIds = [], onExit } = {}) {
-  // فلتر «اتعرض قريب» + «الإجابة مش بين الخيارات» ممكن يشيل كل الأسئلة، وساعتها كانت الصفحة تفضل
-  // بالعدد بس من غير ولا سؤال (QA: «ابدأ التمرين · ٦ كلمة» ← «٣ كلمات» وبس).
-  // القاعدة: الجلسة ما تفضلش فاضية أبداً. لو الفلتر شال كل حاجة، بنعرض الأسئلة زي ما هي (التكرار أهون من شاشة ميتة).
-  // اللي الزر وعده بيه = عدد الأسئلة اللي اتبنت له. الفلتر ما يقلّلوش.
-  // القاعدة: «اتشافت قريب» تفضيل في الترتيب مش شرط للقبول، واللي إجابته مش بين الخيارات بيتشال فعلاً
-  // لأنه مش قابل للحل. قبل كده لو الفلتر ساب سؤال واحد، الجلسة كانت تسلّم سؤال واحد والزر يقول ٣٠.
+// الأسئلة اللي هتتسلّم فعلًا في الجلسة: نفس الفلتر اللي الجلسة بتستخدمه، مكشوف عشان الصفحة
+// تحسب أرقامها من اللي هيتعرض مش من اللي اتبنى (كان العنوان يقول «٧ أسئلة» والعداد «السؤال ١ من ٦»).
+export function prepareQuestions(questions) {
   const incoming = (questions || []).filter(Boolean);
   const solvable = filterQuestions(incoming, []);   // تكرار جوه الجلسة + إجابة مش بين الخيارات
   const recentSet = new Set(readRecent());
@@ -65,7 +60,18 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
   const fresh = solvable.filter((q) => !recentSet.has(keyOf(q)));
   const seenBefore = solvable.filter((q) => recentSet.has(keyOf(q)))
     .sort((a, b) => (stamp.get(keyOf(a)) || 0) - (stamp.get(keyOf(b)) || 0));
-  questions = fresh.concat(seenBefore).slice(0, Math.max(1, incoming.length));
+  return fresh.concat(seenBefore).slice(0, Math.max(1, incoming.length));
+}
+
+// Runs a list of questions inside `host`. Stops at the last question or when timeLimitSec runs out (whichever is first).
+export function runSession(host, questions, { kind = 'quiz', title = '', timeLimitSec = 0, listIds = [], onExit } = {}) {
+  // فلتر «اتعرض قريب» + «الإجابة مش بين الخيارات» ممكن يشيل كل الأسئلة، وساعتها كانت الصفحة تفضل
+  // بالعدد بس من غير ولا سؤال (QA: «ابدأ التمرين · ٦ كلمة» ← «٣ كلمات» وبس).
+  // القاعدة: الجلسة ما تفضلش فاضية أبداً. لو الفلتر شال كل حاجة، بنعرض الأسئلة زي ما هي (التكرار أهون من شاشة ميتة).
+  // اللي الزر وعده بيه = عدد الأسئلة اللي اتبنت له. الفلتر ما يقلّلوش.
+  // القاعدة: «اتشافت قريب» تفضيل في الترتيب مش شرط للقبول، واللي إجابته مش بين الخيارات بيتشال فعلاً
+  // لأنه مش قابل للحل. قبل كده لو الفلتر ساب سؤال واحد، الجلسة كانت تسلّم سؤال واحد والزر يقول ٣٠.
+  questions = prepareQuestions(questions);
   if (!questions.length) {
     clear(host);
     host.append(notice(tr('qr.none'), 'warn'), h('a', { class: 'btn', href: '#/' }, tr('qr.back')));
@@ -97,7 +103,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
     }, 250);
     audioCap = setTimeout(audioDone, Math.max(4000, estimateMs(text) * 2));
   };
-  const timerEl = h('span', { class: 'timer', role: 'timer', 'aria-label': tr('qr.1') });
+  const timerEl = h('span', { class: 'timer', role: 'timer', 'aria-label': tr('qr.1'), style: 'flex:none' });
   const tick = () => { const left = Math.max(0, timeLimitSec - elapsedMs() / 1000); clear(timerEl); timerEl.append(icon('clock'), ' ' + fmtDuration(left)); if (left <= 0) finish(true); };
   const onKey = (e) => {
     if (finished || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
@@ -167,7 +173,11 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
       }));
     }
     host.append(
-      h('div', { class: 'quiz-top' }, exitBtn(), h('span', { class: 'muted', style: 'flex:1;min-width:0;padding:0 8px' }, (title ? title + ' · ' : '') + tr('qr.progress', { n: idx + 1, total: num(questions.length) })), timeLimitSec ? timerEl : null),
+      // على ٣٩٠ بكسل «امتحان · السؤال ١ من ٦» كان بيلف سطرين جنب المؤقّت: العنوان بيقصّ بنقط،
+      // والعداد بيفضل سطر واحد، والمؤقّت ما بيتصغّرش.
+      h('div', { class: 'quiz-top' }, exitBtn(), h('span', { class: 'muted', style: 'flex:1;min-width:0;padding:0 6px;display:flex;gap:4px;align-items:baseline;white-space:nowrap;overflow:hidden' },
+        title ? h('span', { style: 'min-width:0;overflow:hidden;text-overflow:ellipsis' }, title + ' ·') : null,
+        h('span', { style: 'flex:none' }, tr('qr.progress', { n: idx + 1, total: num(questions.length) }))), timeLimitSec ? timerEl : null),
       h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': questions.length, 'aria-valuenow': idx }, h('div', { style: `width:${(idx / questions.length) * 100}%` })),
       h('div', { class: 'card q-card' }, h('span', { class: 'badge' }, q.label), h('h2', { class: 'q-prompt' }, q.prompt),
         q.arabic ? h('div', { class: 'short-ar big' }, ar(q.arabic)) : null, q.sentence ? h('p', { class: 'q-sentence' }, q.sentence) : null,
@@ -233,5 +243,5 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
         h('a', { class: 'btn', href: '#/coach' }, [icon('sparkles'), tr('ai.coach')]))));
   }
   show();
-  return { stop: () => { finished = true; cleanup(); } };
+  return { stop: () => { finished = true; cleanup(); }, count: questions.length };
 }
