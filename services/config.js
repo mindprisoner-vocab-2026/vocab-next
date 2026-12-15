@@ -6,6 +6,7 @@ export const SERVICE_CONFIG = {
   requestTimeoutMs: 7000,
 };
 import { proxied } from './proxy.js';
+import { markOnline, markOffline } from './network.js';
 // حاجز واحد على مستوى الشبكة: أي نداء ترجمة (جوجل gt أو MyMemory mm) بيتقفل هنا لما وضع التوفير يمنع الترجمة،
 // مهما كان المسار اللي طلبه — صفحة الكلمة، المسح، البطاقة، أي حاجة.
 const TRANSLATE_HOSTS = ['translate.googleapis.com', 'api.mymemory.translated.net'];
@@ -44,7 +45,14 @@ export async function fetchJson(url, opts = {}) {
     const ck = memKey(target);
     if (!opts.noCache) { const hit = memGet(ck); if (hit !== undefined) return hit; const run = inflight.get(ck); if (run) return await run; }
     const job = (async () => {
-    const res = await fetch(target, { ...opts, signal: ctrl.signal });
+    let res;
+    try { res = await fetch(target, { ...opts, signal: ctrl.signal }); }
+    catch (e) {
+      // فشل شبكي حقيقي (مش إلغاء بمهلة ومش حجب مقصود) = مش متصل. الإلغاء مش دليل على حاجة.
+      if (e && (e.name === 'TypeError' || e.name === 'NetworkError')) markOffline();
+      throw e;
+    }
+    markOnline(); // أي رد (حتى 401) معناه الشبكة شغالة: الشاشة مالهاش حق تفضل «أوفلاين».
     if (!res.ok) { const e = new Error('HTTP ' + res.status); e.status = res.status; throw e; }
     const data = await res.json();
     if (!opts.noCache) memSet(ck, data);
@@ -54,4 +62,3 @@ export async function fetchJson(url, opts = {}) {
     return await job;
   } finally { clearTimeout(t); }
 }
-
