@@ -161,7 +161,19 @@ export function initUpdater(registration) {
     if (reg.waiting && navigator.serviceWorker.controller) checkForUpdate();
     reg.addEventListener('updatefound', () => {
       const w = reg.installing; if (!w) return;
-      w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) checkForUpdate(); });
+      w.addEventListener('statechange', () => {
+        if (w.state !== 'installed' || !navigator.serviceWorker.controller) return;
+        checkForUpdate();
+        // النسخة الجديدة بتاخد السيطرة على طول (skipWaiting)، وactivate بيمسح الكاش القديم.
+        // من غير كده جهاز ممكن يفضل شهور على service worker قديم بيدور على ملفات اتشالت → 404 كل تحميل.
+        try { w.postMessage({ type: 'SKIP_WAITING' }); } catch { /* ignore */ }
+        // إعادة تحميل هادية، بس لما مفيش كتابة ولا تمرين شغال، عشان ما نضيّعش شغل حد.
+        if (!busy() && !applied) setTimeout(() => {
+          if (busy() || applied) return;
+          try { sessionStorage.setItem('kalima:upd-reloaded', '1'); } catch { /* ignore */ }
+          location.reload();
+        }, 1200);
+      });
     });
     setInterval(() => { if (!document.hidden) reg.update().catch(() => {}); }, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
