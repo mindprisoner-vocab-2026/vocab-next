@@ -42,11 +42,9 @@ export function pickGlosses({ correct, pool = [], field = '', n = 3, strict = fa
 // شرح عربي نضيف للكارت: القاموس بيسيب «عمل/فعل/عملية» في أول شرح الاسم («عمل التعاون» ← «التعاون»).
 // بنشيلها بس لما اللي بعدها اسم واضح، عشان ما نكسرش الجملة.
 const ACT_PREFIX_RE = /^(?:عمل|فعل|عملية)\s+([\s\S]+)$/;
-export function tidyArDef(raw, pos = '') {
-  const x = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
-  if (!x) return x;
-  if (String(pos || '').toLowerCase() !== 'noun') return x;
-  const m = x.match(ACT_PREFIX_RE);
+// بيشيل «عمل/فعل/عملية» من أول الشرح بس لما اللي بعدها اسم واضح، عشان ما نكسرش الجملة.
+function stripActPrefix(x) {
+  const m = String(x || '').match(ACT_PREFIX_RE);
   if (!m) return x;
   const rest = m[1].trim();
   const head = (rest.split(/\s+/)[0] || '').replace(/[.۔,،]+$/, '');
@@ -56,11 +54,19 @@ export function tidyArDef(raw, pos = '') {
   if (/(^|\s)(التي|الذي|الذين|اللاتي)(\s|$)/.test(rest)) return x;  // «صنع القرار التي تسعى…» هتتكسر
   return rest;
 }
+export function tidyArDef(raw, pos = '') {
+  const x = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+  if (!x) return x;
+  if (String(pos || '').toLowerCase() !== 'noun') return x;
+  return stripActPrefix(x);
+}
 
-// الشرح القصير: ممنوع نقطة في الآخر، وممنوع يبدأ بـ«والـ» (زي «والأفكار»).
+// الشرح القصير: ممنوع نقطة في الآخر، وممنوع يبدأ بـ«والـ» (زي «والأفكار»)،
+// وممنوع «عمل التعاون» لأن الشرح القصير في الكارت اسم مش جملة.
 export function tidyShortGloss(raw) {
   let x = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
   if (!x) return '';
+  x = stripActPrefix(x);
   x = x.replace(/[.۔]+$/, '').trim();
   if (/^و(?:ال|أ|إ)/.test(x) && x.split(/\s+/).length <= 2) return '';
   return x;
