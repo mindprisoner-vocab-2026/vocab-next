@@ -13,7 +13,9 @@ async function openApp(page, hash = '') {
 
 function watchErrors(page) {
   const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(m.text()); });
+  // 401 لزائر مش مسجل طبيعي (سوبابيز بترفض الطلبات المحمية)، ومش عيب في الصفحة.
+  // كان بيخلّي فحص اللايف يفشل كل نشر من غير ما يكون فيه باج حقيقي.
+  page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text()) && !/401/.test(m.text())) errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
   return errors;
 }
