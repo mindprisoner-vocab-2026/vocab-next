@@ -123,7 +123,6 @@ async function readWord(tok, opts = {}) {
   // السبب الحقيقي بدل «المعنى مش جاي»: أوفلاين / وضع توفير البيانات / القاموس مش رد / مفيش ترجمة للكلمة.
   const missReason = () => {
     if (!isOnline()) return tr('scan.err_offline');
-    if (isBlocked('translate')) return tr('scan.err_saver');
     if (lookupErr) return tr('scan.err_lookup');
     return tr('scan.err_notrans');
   };
