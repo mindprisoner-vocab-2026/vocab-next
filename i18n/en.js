@@ -2335,5 +2335,6 @@ export default {
   "rm.audio_btn": "Play room audio",
   "rm.audio_still": "The browser still blocks audio. Tap again, or open the page in a new tab.",
   "qe.fit_blank": "Pick the word that fits in the blank",
-  "rm.msg_too_long": "The message is longer than {n} characters. Shorten it or send it in two parts."
+  "rm.msg_too_long": "The message is longer than {n} characters. Shorten it or send it in two parts.",
+  "lists.no_meaning_yet": "No meaning yet"
   }
