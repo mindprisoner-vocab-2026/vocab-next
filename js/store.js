@@ -268,8 +268,18 @@ export async function editTerm(listId, oldTerm, newTerm) {
   if (to !== from && l.terms.includes(to)) l.terms.splice(i, 1); else l.terms[i] = to;
   await dbPut('lists', l);
   if (to !== from) {
-    const st = await dbGet('states', from); if (st && !(await dbGet('states', to))) { st.term = to; await dbPut('states', st); await dbDelete('states', from); }
-    const nt = await dbGet('notes', from); if (nt && !(await dbGet('notes', to))) { nt.term = to; await dbPut('notes', to); await dbDelete('notes', from); }
+    // التهجئة القديمة لو لسه موجودة في قايمة تانية، ما ينفعش ننقل حالتها ونمسحها: القايمة التانية
+    // كانت الكلمة تظهر فيها كأنها جديدة وتقدّمها وملاحظتها يختفوا. بننسخ للتهجئة الجديدة ونسيب الأصل،
+    // والنقل والمسح بس لما التهجئة القديمة تبقى مش مستخدمة في أي قايمة.
+    const stillUsed = (await listsContaining(from)).length > 0;
+    const carry = async (store) => {
+      const src = await dbGet(store, from); if (!src) return;
+      if (await dbGet(store, to)) return; // التهجئة الجديدة عندها حالتها خلاص: مش بنكتب فوقها
+      await dbPut(store, { ...src, term: to });
+      if (!stillUsed) await dbDelete(store, from);
+    };
+    await carry('states');
+    await carry('notes');
     const ctx = await kvGet(ctxKey(from)); if (ctx) await kvSet(ctxKey(to), ctx);
   }
   await ensureState(to); notifyChange(); return true;
