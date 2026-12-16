@@ -9,6 +9,7 @@ import { getMainImageUrl, imageCredit } from '../services/imageService.js';
 import { isOnline } from '../services/network.js';
 import { meaningTarget, meaningBundle, glossAt, defAt, isArabicText, langName } from '../services/meaningLang.js';
 import { shownDef } from '../js/quizSenses.js';
+import { cleanArGloss } from '../js/gloss.js';
 import { glossCandidates, mmPaused, serviceBusyMs } from '../services/translationService.js';
 import { isBlocked, ensureSaver } from '../services/dataSaver.js';
 import { worldSettings, getSettings, saveSettings, getNote, saveNote, getContexts, removeContext, sentencesWith, listsContaining, getState, setStatus, bus, fmtDue, kvGet, kvSet } from '../js/store.js';
@@ -108,19 +109,34 @@ export function renderWordCard(entry, { compact = false, enrich = null, page = f
   // الشرح العربي: كلمة إنجليزي في واجهة عربي لازم شرحها عربي. لو مفيش تعريف مترجم، بنترجمه مرة واحدة
   // بنفس نداء الأمثلة (طلب واحد، بيتخزن مع الكلمة)، ولو فشل بنسيب الشرح الإنجليزي ونسجّل السبب.
   let arDefBusy = false; let arDefTried = false; let arDefDone = false; // خلص المحاولة (نجحت أو فشلت)
+  // أول كام حس ظاهر في الكارت: دول اللي بنجيب لهم شرح عربي ومعنى قصير.
+  const AR_SENSE_CAP = 3;
   async function ensureArDef() {
     if (arDefBusy || arDefDone || explainLang !== 'ar' || !isOnline()) return;
-    const m0 = entry.meanings.find((x) => x.common) || entry.meanings[0];
-    if (!m0 || !shownDef(m0) || hasArDef(m0)) return;
+    const senses = (entry.meanings || []).slice(0, AR_SENSE_CAP);
+    const needNet = senses.some((m) => shownDef(m) && !m.def_ar && !hasArDef(m));
+    const needGloss = senses.some((m) => !String(m.short_ar || '').trim() && !m.arUser && hasArDef(m));
+    if (!needNet && !needGloss) return; // الكارت كامل: مفيش نداء خالص
     arDefBusy = true; arDefTried = true;
     try {
-      // توفير البيانات بيقلل الصور والصوت، مش نص ترجمة بكايلوبايتات: شرح الكلمة بييجي حتى في وضع التوفير.
-      setForceTranslate(true);
+      if (needNet) {
+        // توفير البيانات بيقلل الصور والصوت، مش نص ترجمة بكايلوبايتات: شرح الكلمة بييجي حتى في وضع التوفير.
+        setForceTranslate(true);
+        try { await fillMore(entry, { limit: 6 }); } finally { setForceTranslate(false); }
+      }
+      // الترجمة الآلية للتعريف بتتخزن شرح (def_ar). اللي تحت الكلمة لازم يبقى معنى قصير، فبنمرّره على
+      // cleanArGloss: لو رفضه (جملة، أطول من ٣ كلمات، فيه علامات شرح) الحس بيفضل زي ما هو —
+      // ما بنحطش شرح مكان معنى. وكمان: أي حس عنده شرح عربي من زيارة قديمة بياخد معناه من غير أي نداء.
       let n = 0;
-      try { n = await fillMore(entry, { limit: 6 }); } finally { setForceTranslate(false); }
-      if (n) { await saveEntry(entry); if (root.isConnected) draw(); }
-      else console.warn('[wc] تعريف عربي فاضي', entry.term);
-    } catch (e) { console.warn('[wc] فشل ترجمة التعريف', entry.term, e && e.message); }
+      for (const m of senses) {
+        if (String(m.short_ar || '').trim() || m.arUser) continue;
+        const g = cleanArGloss(mDef(m));
+        if (!g) continue;
+        m.short_ar = g; m.arSrc = 'mt'; n++;
+      }
+      if (n || needNet) { await saveEntry(entry); if (root.isConnected) draw(); }
+      else if (needNet) console.warn('[wc] تعريف عربي فاضي', entry.term);
+    } catch (e) { console.warn('[wc] فشل شرح الحس', entry.term, e && e.message); }
     finally { arDefBusy = false; arDefDone = true; if (root.isConnected) draw(); }
   }
   const onSet = () => { if (!root.isConnected) return bus.removeEventListener('change', onSet); getSettings().then((s) => { if (s.accent !== accent) { accent = s.accent; draw(); } }); }; bus.addEventListener('change', onSet);
