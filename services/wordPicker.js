@@ -56,7 +56,8 @@ export function loadFreq({ fetchImpl, url = BIG_URL } = {}) {
   })();
 }
 // ترتيب الكلمة في قائمة التكرار (1 = الأشيع)، و0 معناها مش موجودة في القائمة
-export const rankOf = (freq, w) => { if (!freq || !w) return 0; const k = String(w).toLowerCase(); return freq.get(k) || freq.get(stem(k)) || 0; };
+// الاختصارات بتتكتب بالعلامة المستقيمة (can't) والقوايم اتخزنت من غير علامة (cant): بنجرّب الشكلين قبل الجذر.
+export const rankOf = (freq, w) => { if (!freq || !w) return 0; const k = String(w).toLowerCase(); return freq.get(k) || freq.get(k.replace(/'/g, '')) || freq.get(stem(k)) || 0; };
 
 const POS = (w) => {
   if (/ly$/.test(w)) return 'adv';
