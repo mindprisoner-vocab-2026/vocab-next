@@ -19,6 +19,14 @@ export async function sourceTerms(source, listIds) {
   if (source === 'learned') return states.filter((s) => inLists.has(s.term) && s.status === 'learned').map((s) => s.term);
   return termsOfLists(listIds);
 }
+// عدد أسئلة جلسة «٦٠ ثانية» الحقيقي، بنفس طابور الجلسة ونفس فلتر المعنى: الكارت في الرئيسية
+// كان بيقول «٥ كلمات» والجلسة بتفتح ٤ لما كلمة تتحطّ من غير معنى.
+export async function quickSessionCount(limit = 5) {
+  const st = await getSettings();
+  const { queue } = await smartDueQueue(null, 0, { model: st.smartOrder !== false });
+  const noDef = new Set(await termsWithoutMeaning(queue).catch(() => []));
+  return queue.filter((t) => !noDef.has(t)).slice(0, limit).length;
+}
 export async function startReview(host, { count, minutes, source, listIds, onExit, kinds, model = true, kind = 'review', minQuestions = 1, onEmpty, prebuilt = null }) {
   // onEmpty: لما الجلسة ما تتكوّنش، الصفحة اللي ندهت بترجّع حالتها العادية (كروتها وأوضاعها) بدل ما تفضل فاضية.
   // رسالة الفاضي حسب المصدر: «ضيف كلمات لقايمة الأول» كانت بتظهر لحد عنده ٧١ كلمة، لأنه لسه ما ذاكرش
@@ -121,4 +129,4 @@ export async function scheduleCard(lists, settings) {
       } }, tr('rv.38')), 'Notification' in window ? h('button', { class: 'btn', onclick: async () => { const r = await Notification.requestPermission(); await saveSettings({ notifications: r === 'granted' }); draw(); } }, s.notifications ? [icon('check'), tr('rv.39')] : [icon('bell'), tr('rv.40')]) : null));
   };
   await draw(); return box;
-}
+        }
