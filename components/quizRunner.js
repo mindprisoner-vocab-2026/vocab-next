@@ -140,7 +140,10 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
     if (finished) return; answered = false; release('feedback'); if (audioPoll) audioDone(); clear(host);
     const q = questions[idx]; const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' }); const next = h('div', {});
     const done = (ok, chosenText) => {
-      if (answered || finished) return; answered = true; hold('feedback'); if (ok) correct++; else wrong.push(q.term);
+      if (answered || finished) return;
+      // حرس أخير لأي نداء جاي من طريق تاني: سؤال كتابة من غير نص مكتوب مش إجابة، ما بيتسجّلش.
+      if (q.free && !String(chosenText || '').trim()) return;
+      answered = true; hold('feedback'); if (ok) correct++; else wrong.push(q.term);
       recordAnswer(q.term, ok);
       feedback.className = 'feedback ' + (ok ? 'ok' : 'bad');
       clear(feedback);
@@ -159,7 +162,15 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
     if (q.free) {
       // dir=auto: الجواب إنجليزي والواجهة عربي — لو خدنا اتجاه الصفحة النص بيلزق على اليمين.
       const input = h('input', { class: 'input', type: 'text', autocomplete: 'off', autocapitalize: 'none', dir: 'auto', 'aria-label': tr('qr.6'), placeholder: tr('qr.7') });
-      const submit = () => { if (answered) return; const ok = input.value.trim().toLowerCase() === q.answerText.toLowerCase(); input.disabled = true; done(ok, input.value); };
+      // خانة فاضية (أو مسافات بس) مش إجابة: قبل كده كانت بتتحسب غلط، تتقفل الخانة، وتضيّع تقدّم
+      // الكلمة (السلسلة بتتصفّر والكلمة بترجع للمراجعة). دلوقتي مفيش تسجيل خالص، والتركيز يرجع للخانة.
+      const submit = () => {
+        if (answered) return;
+        const val = input.value.trim();
+        if (!val) { try { input.focus(); } catch { /* مفيش */ } return; }
+        const ok = val.toLowerCase() === q.answerText.toLowerCase();
+        input.disabled = true; done(ok, val);
+      };
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.stopPropagation(); submit(); } });
       body = h('div', {}, h('p', { class: 'muted' }, tr('qr.hint', { hint: iso(q.hint) })), input, h('button', { class: 'btn primary wide', onclick: submit }, tr('qr.9')));
       setTimeout(() => input.focus(), 50);
