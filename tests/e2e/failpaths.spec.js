@@ -63,6 +63,9 @@ test('نتيجة تمرين: لو الحفظ فشل، رسالة بتظهر وا
   for (let i = 0; i < 20; i++) {
     const opt = page.locator('.q-card .option').first();
     if (await opt.count()) await opt.click().catch(() => {});
+    // سؤال الكتابة: الخانة الفاضية مابقتش إجابة (ما بتتسجّلش وما بتنقّلش)، فلازم نكتب حاجة الأول.
+    const box = page.locator('.q-card input.input').first();
+    if (await box.count()) await box.fill('x').catch(() => {});
     await page.locator('.q-card .btn.primary').last().click({ timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(350);
     const next = page.locator('#next-btn');

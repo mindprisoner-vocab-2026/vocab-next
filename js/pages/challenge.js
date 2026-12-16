@@ -54,7 +54,7 @@ export async function render(host, { params }) {
     }
     function pick(q, o, btn) {
       if (over) return; const ok = o.en === q.en; if (ok) score++; else wrong.push(q.en);
-      if (q.mine) recordAnswer(q.en, ok);
+      if (q.mine && String(o.en || '').trim()) recordAnswer(q.en, ok); // اختيار فاضي مش إجابة
       area.querySelectorAll('.option').forEach((b) => { b.disabled = true; if (b.textContent.slice(1) === q.en) b.classList.add('right'); }); if (!ok) btn.classList.add('wrongpick');
       const next = () => { i++; i >= order.length ? finish() : show(); };
       if (ok) { setTimeout(next, 1000); return; } // ثانية كاملة للتغذية الراجعة
