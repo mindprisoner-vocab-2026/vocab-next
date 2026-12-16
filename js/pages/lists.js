@@ -312,11 +312,33 @@ export async function renderDetail(host, { arg }) {
       }, h('span', { dir: 'auto' }, ol.name), h('span', { class: 'muted small' }, pl(ol.terms.length)))));
       m = openModal({ title: tr('lists.move_title', { n: pl(terms.length) }), body: picker, actions: [h('button', { class: 'btn', onclick: () => m.close() }, tr('common.cancel'))] });
     }
+    // «استبدل الملاحظة» أو «سيب القديمة»: بنعرض الملاحظتين جنب بعض قبل أي مسح.
+    function noteConflict(term, current, next) {
+      return new Promise((resolve) => {
+        let done = false; const finish = (v) => { if (!done) { done = true; resolve(v); dlg.close(); } };
+        const dlg = openModal({
+          title: tr('lists.note_conflict_title'),
+          body: h('div', {},
+            h('p', { class: 'muted small' }, tr('lists.note_conflict_body', { w: term })),
+            h('p', {}, h('b', {}, tr('lists.note_current') + ' '), h('span', { dir: 'auto' }, current)),
+            h('p', {}, h('b', {}, tr('lists.note_new') + ' '), h('span', { dir: 'auto' }, next.trim()))),
+          onClose: () => { if (!done) { done = true; resolve('keep'); } },
+          actions: [
+            h('button', { class: 'btn', onclick: () => finish('keep') }, tr('lists.note_keep_old')),
+            h('button', { class: 'btn primary', onclick: () => finish('replace') }, tr('lists.note_replace')),
+          ],
+        });
+      });
+    }
     function editWord(t, d) {
       const w = d.words.get(t); const st = d.states.get(t);
       const nameIn = h('input', { class: 'input', value: t, 'aria-label': tr('lists.word'), autocomplete: 'off', autocapitalize: 'none' });
       const noteIn = h('textarea', { class: 'input', rows: 3, placeholder: tr('lists.note_ph'), 'aria-label': tr('lists.note') });
-      noteIn.value = d.notes.get(t) || '';
+      // الملاحظة اللي كانت موجودة وقت الفتح: لو المستخدم ما غيّرهاش ما نكتبهاش تاني.
+      // الكتابة بتحصل دايمًا بنفس القيمة، و«حفظ فاضي» معناه حذف: تعديل التهجئة كان بيمسح
+      // ملاحظة الكلمة الصح اللي اتنقلت في خطوة الدمج.
+      const note0 = d.notes.get(t) || '';
+      noteIn.value = note0;
       let status = st?.status === 'learned' ? 'learned' : 'learning';
       const seg = h('div', { class: 'ap-seg' }, ['learning', 'learned'].map((v) => h('button', {
         type: 'button', class: 'ap-opt', 'aria-pressed': status === v,
@@ -336,10 +358,19 @@ export async function renderDetail(host, { arg }) {
           h('button', { class: 'btn primary', onclick: async () => {
             const to = nameIn.value.trim();
             if (!to) { toast(tr('lists.word_empty'), 'error'); return; }
+            const noteDirty = noteIn.value !== note0; // المستخدم لمس خانة الملاحظة؟
+            const renamed = to.toLowerCase() !== t;
             m.close();
-            if (to.toLowerCase() !== t) { const ok = await editTerm(arg, t, to); if (!ok) { toast(tr('lists.rename_fail'), 'error'); return; } }
-            await saveNote(normalizeTerm(to), noteIn.value);
-            if (status !== (st?.status || 'learning')) await setStatus(normalizeTerm(to), status);
+            if (renamed) { const ok = await editTerm(arg, t, to); if (!ok) { toast(tr('lists.rename_fail'), 'error'); return; } }
+            const target = normalizeTerm(to);
+            if (noteDirty) {
+              // التهجئة الجديدة عندها ملاحظة أصلًا؟ ما نمسحهاش بالغلط: نسأل قبل الاستبدال.
+              const existing = renamed ? (await getNote(target)).trim() : '';
+              if (existing && existing !== noteIn.value.trim()) {
+                if (await noteConflict(target, existing, noteIn.value) === 'replace') await saveNote(target, noteIn.value);
+              } else await saveNote(target, noteIn.value);
+            }
+            if (status !== (st?.status || 'learning')) await setStatus(target, status);
             toast(tr('st.saved'), 'success'); await draw();
           } }, tr('scan.save')),
         ]
@@ -380,4 +411,4 @@ function moreMenu(items) {
     h('div', { class: 'menu' }, items.map(([label, ic, fn, danger]) => h('button', { type: 'button', class: danger ? 'danger' : '', onclick: async () => { d.open = false; await fn(); } }, [icon(ic), label]))));
   document.addEventListener('pointerdown', (e) => { if (d.open && !d.contains(e.target)) d.open = false; });
   return d;
-                                                                   }
+           }
