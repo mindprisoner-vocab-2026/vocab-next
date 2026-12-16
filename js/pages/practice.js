@@ -34,7 +34,9 @@ export async function render(host, { params }) {
     const ready = prepareQuestions(qs);
     if (ready.length < 3) { area.append(notice(tr('pr.6'), 'warn')); return; }
     area.append(h('p', { class: 'muted' }, tr('pr.exam_head', { n: ready.length }))); const sub = h('div', {}); area.append(sub);
-    return runSession(sub, ready, { kind: 'quiz', title: tr('pr.7'), timeLimitSec: 300, listIds: [], onExit: () => { location.hash = '#/progress'; } });
+    // العنوان فوق بيقول «امتحان: N أسئلة» خلاص، فتكرار كلمة «امتحان» في سطر الحالة كان بيدخل
+    // في نفس السطر مع العدّاد والمؤقّت ويتقصّ على الموبايل («امـ...»). سطر الحالة بقى العدّاد + المؤقّت بس.
+    return runSession(sub, ready, { kind: 'quiz', title: '', timeLimitSec: 300, listIds: [], onExit: () => { location.hash = '#/progress'; } });
   }
   if (params.term) { // "Quiz this word": a few different questions about one word
     area.append(spinner(tr('pr.8')));

@@ -47,7 +47,8 @@ export async function startReview(host, { count, minutes, source, listIds, onExi
   // عدد أقل من المتوقع مش سبب لإغلاق الجلسة: بنتمرن على اللي موجود. الشاشة الميتة بس لما مفيش ولا سؤال.
   // (كانت بتظهر لما الطابور فيه كلمات بشرح عربي بس، وعدد أسئلتها أقل من الحد الأدنى.)
   const sub = h('div', {}); host.append(h('p', { class: 'muted' }, minutes ? tr('rv.count_limit', { n: qs.length, m: num(minutes) }) : tr('rv.count_only', { n: qs.length })), sub);
-  runSession(sub, qs, { kind, title: tr('rv.6'), timeLimitSec: minutes ? minutes * 60 : 0, listIds: source === 'custom' ? [] : listIds, onExit: onExit || (() => { location.hash = '#/progress'; }) });
+  // نفس السبب: سطر «N كلمة» فوق بيقول إن دي مراجعة، فسطر الحالة بيبدأ بالعدّاد على طول.
+  runSession(sub, qs, { kind, title: '', timeLimitSec: minutes ? minutes * 60 : 0, listIds: source === 'custom' ? [] : listIds, onExit: onExit || (() => { location.hash = '#/progress'; }) });
 }
 
 export async function render(host, { params }) {
