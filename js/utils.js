@@ -1,4 +1,9 @@
-export const normalizeTerm = (s) => String(s || '').toLowerCase().replace(/[“”"‘’]/g, '').replace(/\s+/g, ' ').trim();
+// علامة الاقتباس اللي جوه الكلمة جزء من الكلمة نفسها: can’t هي can't، مش cant (cant كلمة تانية خالص).
+// اللي حوالين النص (زخرفة اقتباس) بتتشال زي الأول.
+export const normalizeTerm = (s) => String(s || '').toLowerCase()
+  .replace(/([\p{L}\p{N}])[’‘](?=[\p{L}\p{N}])/gu, "$1'")
+  .replace(/[“”"‘’]/g, '')
+  .replace(/\s+/g, ' ').trim();
 export function parseTerms(input) {
   const seen = new Set();
   return String(input || '').split(/[,،;\n\r]+/).map(normalizeTerm).filter((t) => {
