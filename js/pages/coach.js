@@ -135,7 +135,7 @@ export async function render(host) {
     card.append(h('p', { class: 'muted small' }, it.kind === 'blank' ? (it.own ? tr('coach.blank_own') : tr('coach.blank')) : tr('coach.meaning_q')),
       it.kind === 'blank' ? h('p', { dir: 'ltr', style: 'font-size:1.15rem' }, it.q) : h('div', { class: 'row between' }, h('strong', { dir: 'ltr', style: 'font-size:1.4rem' }, it.q), say));
     const fb = h('div', {}); const btns = it.options.map((o) => h('button', { class: 'btn', style: 'display:block;width:100%;margin:6px 0', dir: isArabic(o) ? 'rtl' : 'ltr', onclick: async () => {
-      btns.forEach((b) => (b.disabled = true)); const ok = o === it.answer; if (ok) right++; await recordAnswer(it.term, ok);
+      btns.forEach((b) => (b.disabled = true)); const ok = o === it.answer; if (ok) right++; if (String(o || '').trim()) await recordAnswer(it.term, ok); // خيار فاضي مش إجابة
       btns.forEach((b, k) => { if (it.options[k] === it.answer) b.classList.add('primary'); });
       fb.append(h('p', { class: 'coach-fb' }, ok ? tr('coach.right') : tr('coach.wrong', { a: iso(it.answer) })), h('p', { class: 'muted small', dir: 'ltr' }, it.kind === 'blank' ? it.sentence : (it.sentence || '')), h('button', { class: 'btn primary', onclick: () => { i++; next(); } }, tr('coach.next')));
       // سطر الرد (خصوصًا «الإجابة الصحيحة») كان بيقع تحت شريط التابات في آخر الشاشة، فبيتقطع.
