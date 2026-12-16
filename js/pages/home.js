@@ -5,7 +5,7 @@ import { kvGet, kvSet, getStats, getLists, saveSettings } from '../store.js';
 import { confirmDialog } from '../../components/modal.js';
 import { toast } from '../../components/toast.js';
 import { onLongPress } from '../../components/longPress.js';
-import { todayTerms } from './review.js';
+import { todayTerms, quickSessionCount } from './review.js';
 import { parseTerms, arNum } from '../utils.js';
 import { wordOfTheDay, dailyTip } from '../../services/features.js';
 import { getWord } from '../store.js';
@@ -126,6 +126,8 @@ export async function render(host) {
   // ---- today ----
   const todayN = (await todayTerms()).length;
   const due = stats.dueToday ?? stats.due ?? 0; // مستحق + جديد، نفس رقم جلسة التمرين
+  // «٦٠ ثانية» بيفتح عدد محدود (٥) بعد فلتر المعنى، فالرقم على الزر من الجلسة نفسها مش ثابت.
+  const quickN = due ? await quickSessionCount(5) : 0;
   const tile = (href, ic, n, label, cls = '') => h('a', { class: 'tile ' + cls, href }, h('span', { class: 'tile-ico' }, icon(ic)), h('span', { class: 'tile-n' }, arNum(n)), h('span', { class: 'tile-l' }, label));
   const today = h('section', { class: 'card today-card' },
     h('div', { class: 'row between gap' }, h('h2', {}, [icon('flame'), tr('home.36')]), h('span', { class: 'muted small' }, fmtDate(new Date(), { weekday: 'long', day: 'numeric', month: 'short' }))),
@@ -136,7 +138,7 @@ export async function render(host) {
     h('div', { class: 'row gap wrap today-actions' },
       stats.learning + stats.learned ? h('a', { class: 'btn primary big grow', href: '#/quiz' }, [icon('play'), tr('home.41')]) : h('a', { class: 'btn primary big grow', href: '#/' }, [icon('search'), tr('home.42')]),
       todayN ? h('a', { class: 'btn', href: '#/quiz?mode=today' }, [icon('moon'), tr('home.43')]) : null,
-      due ? h('a', { class: 'btn', href: '#/quiz?quick=1', title: tr('home.44') }, [icon('clock'), tr('home.45')]) : null));
+      quickN ? h('a', { class: 'btn', href: '#/quiz?quick=1', title: tr('home.44', { n: quickN }) }, [icon('clock'), tr('home.45', { n: quickN })]) : null));
 
   // ---- quick actions ----
   const quick = h('nav', { class: 'quick-grid', 'aria-label': tr('home.46') },
