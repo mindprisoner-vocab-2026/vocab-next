@@ -21,12 +21,23 @@ export async function sourceTerms(source, listIds) {
 }
 export async function startReview(host, { count, minutes, source, listIds, onExit, kinds, model = true, kind = 'review', minQuestions = 1, onEmpty, prebuilt = null }) {
   // onEmpty: لما الجلسة ما تتكوّنش، الصفحة اللي ندهت بترجّع حالتها العادية (كروتها وأوضاعها) بدل ما تفضل فاضية.
-  const fail = (key, tone = 'warn') => { if (onEmpty) return onEmpty(key); clear(host); host.append(notice(tr(key), tone), h('a', { class: 'btn', href: '#/quiz' }, tr('rv.3'))); };
+  // رسالة الفاضي حسب المصدر: «ضيف كلمات لقايمة الأول» كانت بتظهر لحد عنده ٧١ كلمة، لأنه لسه ما ذاكرش
+  // النهاردة بس. كل مصدر ليه رسالته، والزرار بيودّي لحاجة مفيدة مش «رجوع».
+  const fail = (key, tone = 'warn', cta = null) => { if (onEmpty) return onEmpty(key); clear(host); host.append(notice(tr(key), tone), h('a', { class: 'btn', href: cta ? cta.href : '#/quiz' }, tr(cta ? cta.label : 'rv.3'))); };
   clear(host); host.append(spinner(tr('rv.1')));
   let pool;
   if (source === 'due') { const q = await smartDueQueue(listIds, 0, { model }); pool = q.queue; } else pool = await sourceTerms(source, listIds);
   if (source === 'due' && !pool.length) return fail('rv.2', 'info');
-  if (!pool.length) return fail('rv.4');
+  if (!pool.length) {
+    const hasWords = (await termsOfLists(null)).length > 0;
+    if (source === 'today') {
+      // عنده كلمات بس ما ذاكرش النهاردة ≠ عنده مافيش كلمات خالص.
+      return hasWords ? fail('rv.today_empty', 'info', { href: '#/quiz', label: 'qz.19' }) : fail('rv.4');
+    }
+    if (source === 'learning' && hasWords) return fail('rv.learning_empty', 'info');
+    if (source === 'learned' && hasWords) return fail('rv.learned_empty', 'info');
+    return fail('rv.4');
+  }
   // الكلمات اللي ملهاش تعريف محفوظ على الجهاز بتتشال قبل العدّ والقص، عشان عدد أسئلة الجلسة يساوي
   // الرقم اللي زر «ابدأ التمرين» بيقوله (نفس حساب practice.js).
   const noDefSet = new Set(await termsWithoutMeaning(pool).catch(() => []));

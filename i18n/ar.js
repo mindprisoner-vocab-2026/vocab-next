@@ -2343,5 +2343,8 @@ export default {
   "qe.fit_blank": "اختار الكلمة اللي تنفع في الفراغ",
   "rm.msg_too_long": "الرسالة أطول من {n} حرف. قصّرها أو ابعتها على جزئين.",
   "lists.no_meaning_yet": "لسه مفيش معنى",
-  "search.add_partial": "هيتحفظ {n} من {m}"
+  "search.add_partial": "هيتحفظ {n} من {m}",
+  "rv.today_empty": "لسه ما ذاكرتش كلمات النهاردة.",
+  "rv.learning_empty": "مفيش كلمات بتتعلمها دلوقتي — كل اللي عندك متعلّم.",
+  "rv.learned_empty": "مفيش كلمات متعلّمة لسه — لسه بتتعلم."
     }

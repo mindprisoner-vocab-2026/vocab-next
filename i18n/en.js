@@ -2337,5 +2337,8 @@ export default {
   "qe.fit_blank": "Pick the word that fits in the blank",
   "rm.msg_too_long": "The message is longer than {n} characters. Shorten it or send it in two parts.",
   "lists.no_meaning_yet": "No meaning yet",
-  "search.add_partial": "Saving {n} of {m}"
+  "search.add_partial": "Saving {n} of {m}",
+  "rv.today_empty": "You haven't studied any words today yet.",
+  "rv.learning_empty": "Nothing is in learning right now — everything you have is learned.",
+  "rv.learned_empty": "No learned words yet — you're still learning."
   }
