@@ -204,7 +204,10 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
     const nextIdx = idx + (answered ? 1 : 0);
     const remaining = Math.max(0, questions.length - nextIdx); // أسئلة لسه ما اتعرضتش
     const total = Math.min(nextIdx, questions.length); const wrongN = total - correct;
-    const acc = total ? Math.round((correct / total) * 100) : 0;
+    // الدقة والنتيجة على إجمالي أسئلة الجلسة، مش على اللي اتجاوب بس: جلسة مؤقّتة خلص وقتها بعد سؤال
+    // واحد من ٤ ما ينفعش تقول «١/١ · ١٠٠٪» — المستخدم بيقراها كأنه خلّص الجلسة كلها صح.
+    const sessionTotal = questions.length;
+    const acc = sessionTotal ? Math.round((correct / sessionTotal) * 100) : 0;
     const need = [...new Set(wrong)];
     // كل شريحة بتتحفظ لوحدها: لو المستخدم كمّل بعد ما الوقت خلص، الشريحة الجديدة بتتحفظ لوحدها
     // من غير ما نعدّ الأسئلة اللي اتجاوبت مرتين.
@@ -238,7 +241,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
     const stat = (n, l) => h('div', { class: 'stat' }, h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l));
     host.append(h('div', { class: 'card results' }, h('h2', {}, timeUp ? tr('qr.15') : (acc >= 80 ? tr('qr.16') : tr('qr.17'))),
       timeUp && remaining ? h('p', { class: 'muted' }, tr('qr.timeup_left', { n: num(remaining) })) : null,
-      h('div', { class: 'stats-grid' }, stat(`${arNum(correct)}/${arNum(total)}`, tr('qr.18')), stat(arNum(correct), tr('qr.19')), stat(arNum(wrongN), tr('qr.20')), stat(tr('qr.acc_value', { n: acc }), tr('qr.22'))),
+      h('div', { class: 'stats-grid' }, stat(`${arNum(correct)}/${arNum(sessionTotal)}`, tr('qr.18')), stat(arNum(correct), tr('qr.19')), stat(arNum(wrongN), tr('qr.20')), stat(tr('qr.acc_value', { n: acc }), tr('qr.22'))),
       h('p', { class: 'muted' }, tr('qr.study_time', { time: fmtDuration(Math.round(elapsedMs() / 1000)) })),
       need.length ? h('div', {}, h('h3', {}, tr('qr.24')), h('div', { class: 'row gap wrap' }, need.map((t) => h('a', { class: 'badge link', href: '#/word/' + encodeURIComponent(t) }, t)))) : h('p', {}, total ? tr('qr.25') : tr('qr.26')),
       h('div', { class: 'row gap wrap' },
