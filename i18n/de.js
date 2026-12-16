@@ -2273,5 +2273,8 @@ export default {
   "upd.check_off": "Ohne Verbindung kann ich nicht prüfen. Versuch es, wenn du wieder online bist.",
   "rm.msg_too_long": "Die Nachricht ist länger als {n} Zeichen. Kürze sie oder sende sie in zwei Teilen.",
   "lists.no_meaning_yet": "Noch keine Bedeutung",
-  "search.add_partial": "Es werden {n} von {m} gespeichert"
+  "search.add_partial": "Es werden {n} von {m} gespeichert",
+  "rv.today_empty": "Du hast heute noch keine Wörter gelernt.",
+  "rv.learning_empty": "Im Moment sind keine Wörter im Lernen.",
+  "rv.learned_empty": "Noch keine gelernten Wörter."
     }
