@@ -159,9 +159,9 @@ export default {
   "home.40": {"one":"word learned","other":"words learned"},
   "home.41": "Start practice",
   "home.42": "Look up your first word",
-  "home.43": "Bedtime review",
+  "home.43": "Bedtime review · up to 3 min",
   "home.44": "5 due words in 60 seconds",
-  "home.45": "60 seconds",
+  "home.45": "5 words · 60 seconds",
   "home.46": "Go to",
   "home.47": "Text",
   "home.48": "Paste a text and tap any word",
@@ -2341,4 +2341,4 @@ export default {
   "rv.today_empty": "You haven't studied any words today yet.",
   "rv.learning_empty": "Nothing is in learning right now — everything you have is learned.",
   "rv.learned_empty": "No learned words yet — you're still learning."
-  }
+    }
