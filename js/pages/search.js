@@ -107,12 +107,17 @@ export async function render(host, { arg }) {
   const onWordPage = /^#\/word\//.test(location.hash) && terms.length === 1;
   let stored = null; try { stored = localStorage.getItem(MODE_KEY); } catch { /* ignore */ }
   // A long paste goes straight to the long mode the first time; after that the chosen mode sticks.
-  const autoLong = !stored && (terms.length > 4 || raw.length > 80);
+  // القايمة المفصولة بفواصل/أسطر كلمات مش نص طويل: «nurse, pulse, ward, fever, intake» خمس كلمات
+  // وكانت بتتحوّل لترجمة مقال. النص الطويل = جزء واحد طويل، مش أجزاء قصيرة كتير.
+  const parts = String(raw).split(/[,،;\n\r]+/).map((x) => x.trim()).filter(Boolean);
+  const listLike = parts.length > 1 && parts.every((x) => (x.match(/\S+/g) || []).length <= 4);
+  const autoLong = !stored && !listLike && raw.length > 80;
   // A word or phrase search always opens in word mode; the long mode is for pasted text or an empty box.
   const mode = autoLong ? 'long' : (stored === 'long' && !raw ? 'long' : 'words');
   const setMode = (m) => { try { localStorage.setItem(MODE_KEY, m); } catch { /* ignore */ } clear(host); render(host, { arg: raw }); };
-  // مفتاح «كلمات/جمل» بيظهر في البحث الفاضي بس: وانت فاتح كلمة مش محتاجه، وبياخد مساحة فوق الكارت.
-  if (!terms.length) host.append(h('div', { class: 'tb mode-toggle', role: 'toolbar', 'aria-label': tr('search.mode_aria') },
+  // مفتاح «كلمات/جمل» بيظهر في البحث الفاضي، وكمان لما التطبيق يحوّل النص لوضع الجمل لوحده —
+  // عشان المستخدم يقدر يرجّعه لكروت الكلمات بدل ما يتحبس في شاشة ترجمة.
+  if (!terms.length || autoLong) host.append(h('div', { class: 'tb mode-toggle', role: 'toolbar', 'aria-label': tr('search.mode_aria') },
     h('div', { class: 'tb-seg', role: 'group' },
       h('button', { type: 'button', 'aria-pressed': String(mode === 'words'), onclick: () => setMode('words') }, tr('search.mode_words')),
       h('button', { type: 'button', 'aria-pressed': String(mode === 'long'), onclick: () => setMode('long') }, tr('search.mode_long')))));
@@ -235,4 +240,4 @@ export async function render(host, { arg }) {
   }
   await Promise.all(terms.map((t, i) => searchOne(t, i)));
   if (found.length) { const recent = ((await kvGet('recent')) || []).filter((r) => !found.includes(r)); await kvSet('recent', [...found, ...recent].slice(0, 20)); }
-}
+                                                                            }
