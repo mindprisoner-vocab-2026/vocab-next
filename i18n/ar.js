@@ -1050,6 +1050,7 @@ export default {
   "lists.note": "ملاحظتك",
   "lists.word_not_loaded": "الكلمة دي لسه مش محمّلة.",
   "lists.note_label": "ملاحظة",
+  "lists.save_kept": "مش قادر أحفظ على جهازك — نصك لسه هنا زي ما هو. جرّب تاني.",
   "lists.note_conflict_title": "الكلمة دي عليها ملاحظة",
   "lists.note_conflict_body": "«{w}» عليها ملاحظة أصلًا. تحب تستبدلها باللي كتبته؟",
   "lists.note_current": "الملاحظة الحالية:",

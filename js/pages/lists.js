@@ -169,12 +169,19 @@ export async function renderDetail(host, { arg }) {
     // في بعضها («zephyr, quokka» + سطر جديد + «narwhal» كانت تطلع «zephyr» و«quokkanarwhal»).
     const input = h('textarea', { class: 'input', rows: '1', placeholder: tr('lists.add_ph'), 'aria-label': tr('lists.add_to_this'), autocomplete: 'off', autocapitalize: 'none', style: 'min-height:46px;resize:vertical' });
     // Enter لوحده لسه بيضيف زي الأول (عشان كتابة كلمة واحدة بسرعة)، وShift+Enter بيسيب سطر جديد.
-    const addForm = h('form', { class: 'add-form', onsubmit: async (e) => { e.preventDefault(); const terms = parseTerms(input.value); if (!terms.length) return; input.value = ''; await add(terms); } },
+    const retryHost = h('div', {});
+    const addForm = h('form', { class: 'add-form', onsubmit: async (e) => {
+      e.preventDefault(); const terms = parseTerms(input.value); if (!terms.length) return;
+      clear(retryHost);
+      const ok = await add(terms);
+      if (ok) input.value = ''; // المسح بعد الحفظ بس
+      else retryHost.append(notice(tr('lists.save_kept'), 'error'), h('button', { class: 'btn small', type: 'button', onclick: async (ev) => { ev.preventDefault(); clear(retryHost); if (await add(terms)) input.value = ''; } }, tr('net.retry')));
+    } },
       input, h('button', { class: 'btn primary', type: 'submit' }, tr('home.63')));
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addForm.requestSubmit(); } });
     addCard.append(
       h('div', { class: 'row between gap' }, h('h2', {}, [icon('plus'), tr('lists.add_words')]), h('span', { class: 'muted small' }, tr('lists.sep_hint'))),
-      addForm,
+      addForm, retryHost,
       h('div', { class: 'row gap wrap add-tools' },
         h('button', { class: 'btn small', onclick: bulkAdd }, [icon('layers'), tr('lists.add_group')]),
         h('button', { class: 'btn small' + (selecting ? ' primary' : ''), onclick: toggleSelect }, [icon('check'), selecting ? tr('lists.sel_done') : tr('lists.pick_words')]),
@@ -188,8 +195,12 @@ export async function renderDetail(host, { arg }) {
     paintRows(data);
     updateBulk();
 
+    // بترجّع true لو الكلمات اتحفظت فعلًا. الفشل بيرجع false وبيسيب النص عند المستخدم —
+    // قبل كده الخانة كانت بتتفضّي (والنافذة بتتقفل) قبل ما الحفظ ينجح، فالفشل كان بيضيّع اللصق كله.
     async function add(terms) {
-      const added = await addTermsToList(arg, terms);
+      let added = 0;
+      try { added = await addTermsToList(arg, terms); }
+      catch { toast(tr('err.save_failed'), 'error', 6000); return false; }
       const dup = terms.length - added;
       toast(added ? tr('lists.added_toast', { n: pl(added) }) + (dup > 0 ? ` · ${tr('lists.dups_note', { n: dup })}` : '') : tr('lists.already_in'), added ? 'success' : 'info');
       await draw();
@@ -203,6 +214,7 @@ export async function renderDetail(host, { arg }) {
         }
         if (got) await draw();
       }
+      return true;
     }
     function paintRows(d = data) {
       clear(rowsHost);
@@ -385,10 +397,17 @@ export async function renderDetail(host, { arg }) {
         try { const txt = await navigator.clipboard.readText(); if (txt) { ta.value = (ta.value ? ta.value + '\n' : '') + txt; update(); } }
         catch { toast(tr('lists.paste_blocked'), 'info'); }
       } }, [icon('copy'), tr('lists.paste')]);
+      const bulkErr = h('div', {});
       const m = openModal({
-        title: tr('lists.add_many'), body: h('div', {}, ta, h('div', { class: 'row between gap' }, count, paste)),
+        title: tr('lists.add_many'), body: h('div', {}, ta, h('div', { class: 'row between gap' }, count, paste), bulkErr),
         actions: [h('button', { class: 'btn', onclick: () => m.close() }, tr('common.cancel')),
-          h('button', { class: 'btn primary', onclick: async () => { const terms = parseTerms(ta.value); if (!terms.length) { toast(tr('lists.need_one'), 'error'); return; } m.close(); await add(terms); } }, tr('lists.add_all'))]
+          // النافذة بتتقفل بعد نجاح الحفظ بس. لو فشل، النص كله بيفضل زي ما هو ورسالة واضحة بتظهر فوق.
+          h('button', { class: 'btn primary', onclick: async () => {
+            const terms = parseTerms(ta.value); if (!terms.length) { toast(tr('lists.need_one'), 'error'); return; }
+            clear(bulkErr);
+            if (await add(terms)) m.close();
+            else bulkErr.append(notice(tr('lists.save_kept'), 'error'));
+          } }, tr('lists.add_all'))]
       });
     }
   }
@@ -411,4 +430,4 @@ function moreMenu(items) {
     h('div', { class: 'menu' }, items.map(([label, ic, fn, danger]) => h('button', { type: 'button', class: danger ? 'danger' : '', onclick: async () => { d.open = false; await fn(); } }, [icon(ic), label]))));
   document.addEventListener('pointerdown', (e) => { if (d.open && !d.contains(e.target)) d.open = false; });
   return d;
-           }
+}

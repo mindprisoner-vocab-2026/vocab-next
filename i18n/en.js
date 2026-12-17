@@ -1049,6 +1049,7 @@ export default {
   "lists.note": "Your note",
   "lists.word_not_loaded": "This word is not downloaded yet.",
   "lists.note_label": "Note",
+  "lists.save_kept": "Couldn't save on your device — your text is still here. Try again.",
   "lists.note_conflict_title": "This word already has a note",
   "lists.note_conflict_body": "“{w}” already has a note. Replace it with yours?",
   "lists.note_current": "Current note:",
