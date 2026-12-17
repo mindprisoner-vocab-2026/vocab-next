@@ -6,6 +6,17 @@ const END = /\*\*\*\s*END OF (THE|THIS) PROJECT GUTENBERG/i;
 // فهرس المحتويات: سطر عنوان لوحده. الكتب بتبدأ بيه ومانشيلهوش — القارئ عايز يشوف الفصول قبل ما يقرا.
 const TOC = /^(table of )?contents\b|^contents$|^فهرس(\s+المحتويات)?$|^المحتويات$/i;
 const words = (t) => (String(t).match(/[A-Za-z'’-]+/g) || []).length;
+// علامات المصادر في المقالات: [٢٥] و[٢٥]:٩ و[بحاجة لمصدر] و[عدل] بتتسرب من صفحات الويب (ويكيبيديا قبل كل حاجة)
+// وتتلخبط مع الكلام — وخصوصًا في واجهة عربي/إنجليزي مختلطة الأرقام بتقفز مكانها. بنشيلها من الـHTML الأول
+// (عناصر المراجع نفسها) وبعدين شبكة أمان على النص نفسه لو المصدر حطّها كنص عادي.
+const REF_HTML = 'sup.reference, sup.mw-ref, .mw-ref, sup.Inline-Template, sup.noprint, .reference, .mw-editsection, .mw-cite-backlink';
+const stripRefs = (t) => String(t)
+  .replace(/\[\s*\d{1,3}\s*\](?:\s*:\s*\d{1,4})?/g, '') // [25] و[25]:9
+  .replace(/\[\s*:\s*\d{1,4}\s*\]/g, '') // [:9]
+  .replace(/\[\s*(?:بحاجة لمصدر(?: موثوق)?|بحاجة إلى مصدر|citation needed|عدل|تعديل|edit)\s*\]/gi, '')
+  .replace(/\s{2,}/g, ' ')
+  .replace(/\s+([،,.!?؛:])/g, '$1')
+  .trim();
 
 export function articleText(html) {
   const raw = String(html || '');
@@ -14,6 +25,7 @@ export function articleText(html) {
   // العناوين وسطور الجدول داخلة مع الفقرات: فهرس الكتاب في Gutenberg عنوان h2 وجدول تحته، ومش هيبان
   // لو قريت الفقرات لوحدها. في المقالات العناوين القصيرة بتتشال بعدين زي أي سطر قصير.
   // <br> معناه سطر جديد: فهرس مكتوب بسطور <br> كان بيطلع كل الفصول على سطر واحد.
+  d.querySelectorAll(REF_HTML).forEach((n) => n.remove()); // عناصر المراجع نفسها قبل ما نقرا أي نص
   d.querySelectorAll('br').forEach((b) => b.replaceWith(d.createTextNode('\n')));
   let paras = [...d.querySelectorAll('p, h1, h2, h3, h4, tr')].flatMap((p) => {
     if (p.tagName === 'TR') {
@@ -22,6 +34,7 @@ export function articleText(html) {
     }
     return p.textContent.split('\n').map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
   });
+  paras = paras.map(stripRefs).filter(Boolean); // شبكة أمان: أي علامة مرجع اتسربت كنص
   // كتاب نصّي (.txt) مالوش وسوم: الصفحة كلها بتبقى فقرة واحدة طويلة، فبنقسّمها بسطر فاضي عشان الفهرس والفصول يتشافوا.
   if (!/<(p|h[1-4]|div)[\s>]/i.test(raw) && raw.length > 2000) {
     // نص خام: السطر الفاضي بيفصل فقرات، بس الفهرس/العناوين سطورها قصيرة وورا بعضها من غير سطر فاضي.
