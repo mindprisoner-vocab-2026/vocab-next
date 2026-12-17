@@ -68,6 +68,9 @@ async function staleBuild() {
 const GERMAN_ONLY_ROUTES = new Set(['letters', 'grammar']);
 async function route() {
   const token = ++renderToken; const { name, arg, params } = parseHash(); const host = main();
+  // التمرين بيموت مع صفحته: لو المستخدم ساب الصفحة (زر الرجوع بتاع المتصفح مثلاً) الجلسة والمؤقّت
+  // بيتقفلوا هنا بدل ما يفضلوا شغالين ويسجّلوا نتيجة في الخلفية.
+  try { window.__kalimaStopSession?.(); } catch { /* مفيش جلسة شغالة */ }
   if (GERMAN_ONLY_ROUTES.has(name)) {
     let w = 'ar'; try { w = worldSettings(await getSettings()).world; } catch { /* ar */ }
     if (w !== 'de') { clear(host); host.append(notice(t('world.de_only'), 'info'), h('a', { class: 'btn', href: '#/' }, t('nav.home'))); document.title = t('app.name') + ' · ' + t(TITLES[name] || 'title.home'); return; }

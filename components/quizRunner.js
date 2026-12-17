@@ -200,7 +200,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
   }
 
   async function finish(timeUp) {
-    if (finished) return; finished = true; freeze(); cleanup(); clear(host);
+    if (finished) return; finished = true; freeze(); cleanup(); if (activeSession) activeSession = null; try { window.__kalimaStopSession = null; } catch { /* مفيش */ } clear(host);
     const nextIdx = idx + (answered ? 1 : 0);
     const remaining = Math.max(0, questions.length - nextIdx); // أسئلة لسه ما اتعرضتش
     const total = Math.min(nextIdx, questions.length); const wrongN = total - correct;
@@ -257,5 +257,13 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
         h('a', { class: 'btn', href: '#/coach' }, [icon('sparkles'), tr('ai.coach')]))));
   }
   show();
-  return { stop: () => { finished = true; cleanup(); }, count: questions.length };
+  const handle = { stop: () => { finished = true; cleanup(); if (activeSession === handle) { activeSession = null; try { window.__kalimaStopSession = null; } catch { /* مفيش */ } } }, count: questions.length };
+  activeSession = handle;
+  // ربط بسيط من غير import: الراوتر بينده الدالة دي عند أي تنقّل (من غير ما يحمّل الملف ده لو مفيش جلسة).
+  try { window.__kalimaStopSession = () => handle.stop(); } catch { /* مفيش */ }
+  return handle;
 }
+// الجلسة مربوطة بصفحتها: app.js بينده window.__kalimaStopSession عند أي تنقّل قبل ما يرسم الصفحة
+// الجديدة. قبل كده زر «خروج» كان الطريق الوحيد للإيقاف، فالرجوع بزر المتصفح كان بيسيب المؤقّت شغّال
+// وبيسجّل نتيجة في «تقدّمي» من غير ما المستخدم يشوف شاشة نتيجة.
+let activeSession = null;
