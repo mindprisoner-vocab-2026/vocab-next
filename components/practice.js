@@ -9,7 +9,7 @@ import { arNum, iso } from '../js/utils.js';
 import { kUrl } from '../services/proxy.js';
 import { t as tr } from '../js/i18n.js';
 import { shownDef } from '../js/quizSenses.js';
-import { langOf } from '../services/wordLang.js';
+import { langOf, accentOf } from '../services/wordLang.js';
 import { saveProofreadCards } from '../services/sentenceCards.js';
 import { toast } from './toast.js';
 
@@ -123,6 +123,8 @@ export function pronunciationCompare(entry, accent = 'us') {
   const out = h('div', { class: 'check-out', role: 'status', 'aria-live': 'polite' });
   const canvas = h('canvas', { width: 300, height: 56, class: 'wave', 'aria-label': 'Waveform of your recording', hidden: true });
   let mine = null; let rec = null; let stream = null; let t0 = 0; let stopTimer; let sr = null; let heard = null; let srEnd = Promise.resolve();
+  let wl = ''; // لغة الكلمة نفسها: التعرّف لازم يسمعها بلغتها (ألماني → de-DE) زي زر النطق الأساسي
+  langOf(entry.term).then((l) => { if (l) wl = l; }).catch(() => { /* fall back to the card accent */ });
   const recBtn = h('button', { class: 'btn primary', type: 'button' }, [icon('mic'), tr('pq.25')]);
   const dictBtn = h('button', { class: 'btn', type: 'button', onclick: () => speak(entry.term, accent, entry.audio || {}) }, [icon('volume'), tr('pq.26')]);
   const myBtn = h('button', { class: 'btn', type: 'button', hidden: true }, [icon('volume'), tr('pq.27')]);
@@ -143,6 +145,7 @@ export function pronunciationCompare(entry, accent = 'us') {
   recBtn.addEventListener('click', async () => {
     if (recBtn.dataset.state === 'rec') { try { rec.stop(); } catch { finish(); } return; }
     clear(out);
+    if (!wl) { try { wl = await langOf(entry.term); } catch { /* keep the card accent */ } }
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { out.append(h('p', { class: 'notice error' }, tr('pq.33'))); return; }
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
     catch { out.append(h('p', { class: 'notice error' }, tr('pq.34'))); return; }
@@ -160,7 +163,7 @@ export function pronunciationCompare(entry, accent = 'us') {
       playMine();
     };
     heard = null; sr = null; srEnd = Promise.resolve(); const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SRC) { try { sr = new SRC(); sr.lang = accent === 'uk' ? 'en-GB' : 'en-US'; sr.maxAlternatives = 5; sr.interimResults = false; srEnd = new Promise((res) => { sr.onresult = (e) => { heard = [...e.results[0]].map((x) => ({ t: x.transcript, c: x.confidence })); }; sr.onend = res; sr.onerror = res; }); sr.start(); } catch { sr = null; } }
+    if (SRC) { try { sr = new SRC(); sr.lang = wl ? accentOf(wl) : (accent === 'uk' ? 'en-GB' : 'en-US'); sr.maxAlternatives = 5; sr.interimResults = false; srEnd = new Promise((res) => { sr.onresult = (e) => { heard = [...e.results[0]].map((x) => ({ t: x.transcript, c: x.confidence })); }; sr.onend = res; sr.onerror = res; }); sr.start(); } catch { sr = null; } }
     t0 = Date.now(); rec.start(); recBtn.dataset.state = 'rec'; recBtn.classList.remove('primary'); label(tr('pq.29')); stopTimer = setTimeout(() => { try { rec.stop(); } catch { /* ignore */ } }, 6000);
   });
   return h('div', { class: 'practice-box' }, h('div', { class: 'lbl' }, tr('pq.30')), h('p', { class: 'muted small' }, tr('pq.31')),
@@ -205,4 +208,4 @@ export function listenMode(terms, getEntry, accent = 'us') {
   box.append(h('div', { class: 'lbl' }, [icon('volume'), tr('pq.41')]), title, sub, prog, h('div', { class: 'row gap wrap' }, prev, pauseBtn, next, stopBtn),
     hasAr() ? null : h('p', { class: 'muted small' }, tr('pq.42')));
   play(); return box;
-}
+      }
