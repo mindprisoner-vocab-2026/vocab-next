@@ -173,9 +173,8 @@ export async function renderDetail(host, { arg }) {
     const addForm = h('form', { class: 'add-form', onsubmit: async (e) => {
       e.preventDefault(); const terms = parseTerms(input.value); if (!terms.length) return;
       clear(retryHost);
-      const ok = await add(terms);
-      if (ok) input.value = ''; // المسح بعد الحفظ بس
-      else retryHost.append(notice(tr('lists.save_kept'), 'error'), h('button', { class: 'btn small', type: 'button', onclick: async (ev) => { ev.preventDefault(); clear(retryHost); if (await add(terms)) input.value = ''; } }, tr('net.retry')));
+      const ok = await add(terms, { onSaved: () => { input.value = ''; } }); // المسح بعد الحفظ بس
+      if (!ok) retryHost.append(notice(tr('lists.save_kept'), 'error'), h('button', { class: 'btn small', type: 'button', onclick: async (ev) => { ev.preventDefault(); clear(retryHost); await add(terms, { onSaved: () => { input.value = ''; } }); } }, tr('net.retry')));
     } },
       input, h('button', { class: 'btn primary', type: 'submit' }, tr('home.63')));
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addForm.requestSubmit(); } });
@@ -197,10 +196,12 @@ export async function renderDetail(host, { arg }) {
 
     // بترجّع true لو الكلمات اتحفظت فعلًا. الفشل بيرجع false وبيسيب النص عند المستخدم —
     // قبل كده الخانة كانت بتتفضّي (والنافذة بتتقفل) قبل ما الحفظ ينجح، فالفشل كان بيضيّع اللصق كله.
-    async function add(terms) {
+    async function add(terms, { onSaved } = {}) {
       let added = 0;
       try { added = await addTermsToList(arg, terms); }
       catch { toast(tr('err.save_failed'), 'error', 6000); return false; }
+      // الحفظ خلص: النافذة/الخانة تتقفل هنا، مش بعد البحث في القاموس (اللي ممكن ياخد ثواني لكذا كلمة).
+      try { onSaved?.(); } catch { /* الواجهة اترسمت خلاص */ }
       const dup = terms.length - added;
       toast(added ? tr('lists.added_toast', { n: pl(added) }) + (dup > 0 ? ` · ${tr('lists.dups_note', { n: dup })}` : '') : tr('lists.already_in'), added ? 'success' : 'info');
       await draw();
@@ -405,8 +406,8 @@ export async function renderDetail(host, { arg }) {
           h('button', { class: 'btn primary', onclick: async () => {
             const terms = parseTerms(ta.value); if (!terms.length) { toast(tr('lists.need_one'), 'error'); return; }
             clear(bulkErr);
-            if (await add(terms)) m.close();
-            else bulkErr.append(notice(tr('lists.save_kept'), 'error'));
+            const ok = await add(terms, { onSaved: () => m.close() });
+            if (!ok) bulkErr.append(notice(tr('lists.save_kept'), 'error'));
           } }, tr('lists.add_all'))]
       });
     }
