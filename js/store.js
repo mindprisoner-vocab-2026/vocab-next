@@ -221,11 +221,12 @@ export async function addTermsToList(id, terms) {
   for (const raw of terms) {
     const t = normalizeTerm(raw); if (!t) continue;
     if (!l.terms.includes(t)) { l.terms.push(t); added++; }
-    if (!getWL(t)) setWL(t, await detectLang(t)); // لغة الكلمة تتخزن معاها وقت الإضافة
+    try { if (!getWL(t)) setWL(t, await detectLang(t)); } catch { /* لغة الكلمة مش حرجة: بنكمّل */ } // لغة الكلمة تتخزن معاها وقت الإضافة
     await ensureState(t);
   }
   await dbPut('lists', l);
-  if (added) await logActivity(0, added);
+  // سجل النشاط مش جزء من حفظ الكلمات: لو فشل لوحده، الكلمات اتحفظت خلاص وما ينفعش نبلّغ المستخدم بفشل.
+  if (added) { try { await logActivity(0, added); } catch { /* الكلمات محفوظة */ } }
   notifyChange(); return added;
 }
 export async function removeTermFromList(id, term) {
