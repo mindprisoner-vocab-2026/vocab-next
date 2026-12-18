@@ -1,6 +1,6 @@
 // ترتيب المذاكرة فوق الـSRS — الطبقة دي مش بتغيّر أي معاد في الـSRS:
 // due و interval و ease بيفضلوا زي ما store.js بيحسبهم. اللي بيتغيّر هنا: ترتيب المستحق النهاردة، وحجم الجلسة.
-// الإشارات: عدد مرات الغلط (lapses)، قد إيه الكلمة متأخرة، صعوبتها من الـease نفسه، وهل جاية من مادة التمريض.
+// الإشارات: عدد مرات الغلط (lapses)، قد إيه الكلمة متأخرة، وصعوبتها من الـease نفسه.
 // الموديل اختياري تمامًا: لو اتأخر أو وقع، بنكمّل بالمعادلة المحلية من غير ما الجلسة تقف.
 const DAY = 864e5;
 export const MIN_SESSION = 15;
@@ -8,23 +8,21 @@ export const MAX_SESSION = 30;
 const MODEL_BUDGET_MS = 3500;
 const CACHE_DAYS = 7;
 
-// مادة التمريض: إما المستخدم علّم القايمة، أو اسمها باين منه إنها محاضرة/تمريض.
-export const nursingList = (l) => !!l && (l.nursing === true || /تمريض|nursing|nurse|medical|محاضر|lecture/i.test(String(l.name || '')));
 
 // درجة أولوية الكلمة في مذاكرة النهاردة (مش معاد الـSRS — ده ترتيب بس).
-export function dueScore(s, now = Date.now(), nursing = false) {
+export function dueScore(s, now = Date.now()) {
   const overdue = Math.max(0, (now - (s?.due || now)) / DAY);
   const lapses = s?.lapses || 0;
   const ease = typeof s?.ease === 'number' ? s.ease : 2.5;
   const hard = Math.max(0, 2.5 - ease);
   const streak = s?.streak || 0;
-  return overdue * 2.2 + lapses * 3 + hard * 4 + (nursing ? 6 : 0) - streak * 0.3;
+  return overdue * 2.2 + lapses * 3 + hard * 4 - streak * 0.3;
 }
 
 // rows: [{t, s}] — بيرجّع الترتيب النهائي (الأهم الأول). boost: Map(term -> رقم مضاف).
-export function orderDue(rows, { now = Date.now(), nursing = new Set(), boost = null } = {}) {
+export function orderDue(rows, { now = Date.now(), boost = null } = {}) {
   return rows
-    .map((r) => ({ t: r.t, s: r.s, score: dueScore(r.s, now, nursing.has(r.t)) + (boost && boost.get(r.t) ? boost.get(r.t) : 0) }))
+    .map((r) => ({ t: r.t, s: r.s, score: dueScore(r.s, now) + (boost && boost.get(r.t) ? boost.get(r.t) : 0) }))
     .sort((a, b) => b.score - a.score || (a.s?.due || 0) - (b.s?.due || 0) || String(a.t).localeCompare(String(b.t)))
     .map((r) => r.t);
 }
@@ -74,7 +72,7 @@ export async function modelBoost(terms, { timeoutMs = MODEL_BUDGET_MS } = {}) {
   const timer = setTimeout(() => { try { ac?.abort(); } catch { /* ignore */ } }, Math.max(1200, timeoutMs));
   try {
     const { askFree } = await import('./askAI.js');
-    const q = 'الكلمات دي من مراجعة متعلم مصري مستوى A2-B1 في التمريض:\n' + ask.join('\n') +
+    const q = 'الكلمات دي من مراجعة متعلم مصري مستوى A2-B1:\n' + ask.join('\n') +
       '\n\nاكتب لكل كلمة سطر واحد بالشكل: الكلمة | درجة الصعوبة من 1 لـ5 | سبب قصير بالمصري. مفيش كلام تاني.';
     const text = await askFree(q, { signal: ac?.signal, context: 'ترتيب صعوبة كلمات مراجعة' });
     const parsed = parseDifficulty(text, ask);
