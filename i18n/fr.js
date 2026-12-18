@@ -122,6 +122,7 @@ export default {
   "cm.invite_first_room": "Le salon vocal apparaîtra ici dès que tu auras un ami.",
   "err.google": "Connexion avec Google impossible. Réessaie.",
   "home.1": "Dis un mot",
+  "home.mic_lang_aria": "Langue : {a}. Touche pour passer à {b}",
   "home.2": "Langue vocale : anglais. Touche pour passer à l’arabe",
   "home.3": "Anglais",
   "home.4": "Arabe",
