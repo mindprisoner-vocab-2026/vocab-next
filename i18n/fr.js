@@ -73,6 +73,7 @@ export default {
   "nav.home": "Accueil",
   "nav.text": "Texte",
   "nav.lists": "Listes",
+  "nav.mywords": "Mes mots",
   "nav.practice": "Exercice",
   "nav.listen": "Écouter",
   "nav.progress": "Progrès",
