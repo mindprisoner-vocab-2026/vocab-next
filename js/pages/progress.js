@@ -22,7 +22,9 @@ export async function render(host) {
   const chartTitle = quizRows.length ? tr('pr.chart_quiz') : tr('pr.chart_review');
   const quizzes = st.results.slice(-12); const stat = (icon, n, l) => h('div', { class: 'card stat' }, h('div', { class: 'stat-icon', 'aria-hidden': 'true' }, icon), h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l));
   const weekAgo = Date.now() - 7 * 864e5; const states = await getAllStates(); const inLists = new Set(await termsOfLists(null));
-  const learnedCount = states.filter((x) => x.status === 'learned').length;
+  // رقم واحد للاتنين: كارت «متعلمة» وكارت المشاركة بيقروا نفس الحساب (المتعلّم اللي لسه في القوايم).
+  // قبل كده الكارت كان بيعدّ كل الحالات المحفوظة، فكلمة اتشالت من القوايم كانت بتنزّل العدّاد وتفضل محسوبة في الكارت.
+  const learnedCount = st.learned;
   const wk = st.results.filter((r) => r.ts >= weekAgo); const wkTot = wk.reduce((a, r) => a + (r.total || 0), 0), wkOk = wk.reduce((a, r) => a + (r.correct || 0), 0);
   const learnedWk = states.filter((x) => x.status === 'learned' && x.learnedAt >= weekAgo).length; const addedWk = states.filter((x) => inLists.has(x.term) && x.addedAt >= weekAgo).length;
   const daysActive = st.activity.filter((a) => a.events > 0 && new Date(a.day).getTime() >= weekAgo - 864e5).length;
