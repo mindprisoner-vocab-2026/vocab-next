@@ -134,24 +134,31 @@ export async function render(host, { params }) {
   ]);
 
   const startBtn = h('button', { class: 'btn primary big', onclick: async () => {
+    if (startBtn.disabled) return;
     startBtn.disabled = true;
     const disp = (me.display_name || me.username || '') || (C.isGuest() ? t('rm.guest_name') : null);
     // الغرفة الشخصية كودها بيتولد على الجهاز ومش موجود على السيرفر: بنعمل صفها مرة واحدة (room_ensure)
     // وبعدها نعيد المحاولة. الدالة إضافية على السيرفر، وبتعيد استخدام قيود room_create.
-    let j = null; let resolved = room;
-    try { j = await rpcT('room_join', { p_slug: room, p_display: disp }); }
-    catch (e0) {
-      const em = String((e0 && (e0.message || e0.msg)) || '');
-      if (!(em.includes('room_not_found') && isPersonalCode(room))) throw e0;
-      // الكود القصير بيتحوّل لسلَغ روم حقيقي (الدالة إضافية على السيرفر، وبتحترم حدود room_create).
-      resolved = String(await rpcT('room_ensure', { p_code: room }) || room);
-      j = await rpcT('room_join', { p_slug: resolved, p_display: disp });
-    }
-    try { curSlug = resolved; curPublic = !!(j && j.is_public); curName = String((j && j.name) || '').trim(); if (j) { serverMembers = Array.isArray(j.members) ? j.members : []; myKey = String(j.my_key || ''); hostKey = String(j.host_key || '');
+    let resolved = room;
+    const joinOnce = async () => {
+      try { return await rpcT('room_join', { p_slug: room, p_display: disp }); }
+      catch (e0) {
+        const em = String((e0 && (e0.message || e0.msg)) || '');
+        if (!(em.includes('room_not_found') && isPersonalCode(room))) throw e0;
+        // الكود القصير بيتحوّل لسلَغ روم حقيقي (الدالة إضافية على السيرفر، وبتحترم حدود room_create).
+        resolved = String(await rpcT('room_ensure', { p_code: room }) || room);
+        return await rpcT('room_join', { p_slug: resolved, p_display: disp });
+      }
+    };
+    try {
+      let j = null;
+      // محاولة تانية أوتوماتيك قبل ما نعرض أي رسالة فشل: نداء واحد بيفشل مش معناه إن الغرفة مقفولة.
+      try { j = await joinOnce(); }
+      catch (e1) { checkLine.textContent = t('rm.check_try'); await new Promise((r) => setTimeout(r, 1200)); j = await joinOnce(); }
+      curSlug = resolved; curPublic = !!(j && j.is_public); curName = String((j && j.name) || '').trim(); if (j) { serverMembers = Array.isArray(j.members) ? j.members : []; myKey = String(j.my_key || ''); hostKey = String(j.host_key || '');
         try { myRole = String(j.role || ''); ownerId = String(j.owner_id || ''); if (j.perms) myPerms = { can_mic: j.perms.can_mic !== false, can_cam: !!j.perms.can_cam, can_chat: j.perms.can_chat !== false, can_vn: j.perms.can_vn !== false }; } catch { /* سيرفر قديم */ } try { sessionStorage.removeItem('kRoom'); } catch { /* مش مشكلة */ } } if (PERMS_UI) { try { await loadPerms(); } catch { /* السيرفر لسه من غير دوال الصلاحيات */ } } }
     catch (e) {
       const m = String((e && (e.message || e.msg)) || '');
-      startBtn.disabled = false;
       // كود غلط أو روم قفل: قبل كده كنا بنكمّل وندخل روم مش موجود على السيرفر خالص
       // (روم وهمي: مفيش سقف ولا صلاحية ولا حد تاني يقدر يدخله). دلوقتي بنقول الحقيقة.
       // كود الروم الشخصية ٥ حروف من أبجدية community.js ومالوش صف في الداتابيز خالص،
@@ -173,7 +180,7 @@ export async function render(host, { params }) {
         : joinErr(e);
       return;
     }
-    startBtn.disabled = false;
+    } finally { startBtn.disabled = false; } // الزرار بيرجع شغال في كل الحالات، حتى لو النداء رمى استثناء
     enter();
     startHb(() => { serverLeave(); location.hash = '#/rooms'; }, (r) => { try { if (hbHook) hbHook(r); } catch { /* ignore */ } },
       () => { serverLeave(); try { if (active) active.leave(); } catch { /* ignore */ } toast(t('rm.kicked'), 'error', 6000); location.hash = '#/rooms'; });
@@ -374,6 +381,16 @@ export async function render(host, { params }) {
       try { micRetryBtn.hidden = !micErr; } catch { /* ignore */ }
     };
 
+    // سطر المستخدم بخصوص الميكروفون بيطلع من نفس مصدر سطر الحالة. قبل كده كان كل واحد
+    // بيتحسب لوحده، فكان ممكن سطر يقول «المتصفح ما ردّش» وسطر جنبه يقول «الميكروفون شغال».
+    const myMicLabel = () => {
+      if (micErr) return micState === 'mic-slow' ? t('rm.mic_wait_perm') : t('rm.mic_off');
+      if (micPending) return t('rm.mic_pending');
+      if (noMic) return t('rm.mic_off');
+      if (mutedMap.get(me.id)) return t('rm.mic_off');
+      return t('rm.mic_on');
+    };
+
     // ---------- أرقام المكالمة على الشاشة ----------
     // بتظهر لوحدها بعد ٦٠ ثانية، أو بالضغط على سطر الحالة. كل رقم جنبه كلامه، والألوان
     // بتقول الرقم وحش ولا كويس، عشان المستخدم يقراها من موبايله من غير كونسول.
@@ -438,7 +455,7 @@ export async function render(host, { params }) {
         avatar,
         h('div', { class: 'room-pname' }, (p.name || t('rm.friend')) + (isMe ? ' · ' + t('rm.you') : '')),
         h('div', { class: 'room-pstate muted small' }, isMe
-          ? (micPending && !noMic ? t('rm.mic_pending') : mu || noMic ? t('rm.mic_off') : sp ? t('rm.speaking_me') : t('rm.mic_on'))
+          ? (sp && !mu && !noMic && !micErr && !micPending ? t('rm.speaking_me') : myMicLabel())
           : (sp ? t('rm.speaking') : mu ? t('rm.muted_badge') : (p.state === 'connected' ? t('rm.connected') : t('rm.connecting_peer')))));
     };
 
@@ -1122,7 +1139,7 @@ export async function render(host, { params }) {
     } catch { /* مش مشكلة */ }
     // لو المتصفح ما ردّش على طلب الميكروفون في ١٠ ثواني، بنقول للمستخدم إننا مستنيين
     // وبنوريه زرار المحاولة بدل ما الشاشة تفضل «بيطلب الإذن…» للأبد.
-    setTimeout(() => { if (micPending) { micPending = false; micErr = true; micState = 'mic-slow'; paintStatus(); } }, 10000);
+    setTimeout(() => { if (micPending) { micPending = false; micErr = true; micState = 'mic-slow'; drawStage(); paintStatus(); } }, 10000);
     try {
       ctrl = joinVoiceRoom({
         room,
