@@ -85,20 +85,19 @@ export async function render(host) {
       h('div', { class: 'progress-bar' }, h('div', { style: `width:${pct}%` })),
       h('div', { class: 'row gap wrap lc-chips' },
         l.due ? h('span', { class: 'chip due' }, tr('lists.chip_due', { n: l.due })) : null,
-        l.nursing ? h('span', { class: 'chip' }, tr('lists.nursing_tag')) : null,
         l.fresh ? h('span', { class: 'chip new' }, tr('lists.chip_new', { n: l.fresh })) : null,
         h('span', { class: 'chip' }, tr('lists.chip_learning', { n: l.learning }))),
       // صف واحد: افتح (أساسي) + تمرين + قايمة الباقي. إعادة الترتيب وتغيير الاسم مكانهم الطبيعي جوه «⋯».
       h('div', { class: 'row gap wrap lc-actions' },
         h('a', { class: 'btn primary small', href: '#/list/' + l.id }, [icon('list'), tr('common.open')]),
         h('a', { class: 'btn small', href: '#/quiz?list=' + l.id }, [icon('quiz'), tr('nav.practice')]),
+        h('a', { class: 'btn small', href: '#/listen?list=' + l.id }, [icon('headphones'), tr('nav.listen')]),
         moreMenu([
           [tr('lists.rename'), 'edit', () => rename(l)],
           [tr('lists.up'), 'up', async () => { if (await moveList(l.id, -1)) draw(); }],
           [tr('lists.down'), 'down', async () => { if (await moveList(l.id, 1)) draw(); }],
           [tr('lists.share_link'), 'share', () => shareListLink(l.id)],
           [tr('lists.publish'), 'users', () => publishListById(l.id)],
-          [l.nursing ? tr('lists.nursing_off') : tr('lists.nursing_on'), 'star', async () => { await setListFlag(l.id, 'nursing', !l.nursing); await draw(); toast(tr('st.saved'), 'success'); }],
           [tr('lists.copy_list'), 'copy', async () => { await duplicateList(l.id); await draw(); toast(tr('lists.copied'), 'success'); }],
           [tr('lists.delete_list'), 'trash', async () => { if (await confirmDialog(tr('lists.delete_confirm'), tr('lists.delete_list_q', { name: l.name }), tr('home.25'), true)) { await deleteList(l.id); await draw(); } }, true],
         ])));
@@ -157,7 +156,6 @@ export async function renderDetail(host, { arg }) {
         moreMenu([
           [tr('lists.share_link'), 'share', () => shareListLink(cur.id)],
           [tr('lists.publish'), 'users', () => publishListById(cur.id)],
-          [cur.nursing ? tr('lists.nursing_off') : tr('lists.nursing_on'), 'star', async () => { await setListFlag(cur.id, 'nursing', !cur.nursing); await draw(); toast(tr('st.saved'), 'success'); }],
           [tr('lists.export_anki'), 'download', () => exportAnki([cur.id])],
           [tr('lists.copy_list'), 'copy', async () => { await duplicateList(cur.id); await draw(); toast(tr('lists.copied'), 'success'); }],
           [tr('lists.delete_list'), 'trash', async () => { if (await confirmDialog(tr('lists.delete_confirm'), tr('lists.delete_list_q', { name: cur.name }), tr('home.25'), true)) { await deleteList(cur.id); location.hash = '#/lists'; } }, true],
@@ -431,4 +429,4 @@ function moreMenu(items) {
     h('div', { class: 'menu' }, items.map(([label, ic, fn, danger]) => h('button', { type: 'button', class: danger ? 'danger' : '', onclick: async () => { d.open = false; await fn(); } }, [icon(ic), label]))));
   document.addEventListener('pointerdown', (e) => { if (d.open && !d.contains(e.target)) d.open = false; });
   return d;
-}
+                                                                                   }
