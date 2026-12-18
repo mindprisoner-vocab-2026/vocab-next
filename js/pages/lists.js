@@ -319,7 +319,16 @@ export async function renderDetail(host, { arg }) {
       if (!others.length) { toast(tr('lists.no_other_list'), 'info'); return; }
       let m;
       const picker = h('div', { class: 'list-picker' }, others.map((ol) => h('button', {
-        class: 'btn wide between', onclick: async () => { m.close(); await moveTermsToList(arg, ol.id, terms); sel.clear(); toast(tr('lists.moved_toast', { n: pl(terms.length), name: ol.name }), 'success'); await draw(); }
+        class: 'btn wide between', onclick: async () => {
+          m.close();
+          const res = await moveTermsToList(arg, ol.id, terms);
+          if (!res || !res.ok) {
+            // القايمة اتمسحت من تبويب تاني: الكلمات لسه في مكانها وبنقول للمستخدم بصراحة.
+            const msg = res && res.reason === 'missing' ? tr('lists.move_list_gone') : tr('lists.move_failed');
+            toast(msg, 'warn'); await draw(); return;
+          }
+          sel.clear(); toast(tr('lists.moved_toast', { n: pl(res.moved), name: ol.name }), 'success'); await draw();
+        }
       }, h('span', { dir: 'auto' }, ol.name), h('span', { class: 'muted small' }, pl(ol.terms.length)))));
       m = openModal({ title: tr('lists.move_title', { n: pl(terms.length) }), body: picker, actions: [h('button', { class: 'btn', onclick: () => m.close() }, tr('common.cancel'))] });
     }
@@ -429,4 +438,4 @@ function moreMenu(items) {
     h('div', { class: 'menu' }, items.map(([label, ic, fn, danger]) => h('button', { type: 'button', class: danger ? 'danger' : '', onclick: async () => { d.open = false; await fn(); } }, [icon(ic), label]))));
   document.addEventListener('pointerdown', (e) => { if (d.open && !d.contains(e.target)) d.open = false; });
   return d;
-                                                                                   }
+}

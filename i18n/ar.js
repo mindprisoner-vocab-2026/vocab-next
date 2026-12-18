@@ -985,6 +985,8 @@ export default {
   "lists.move_aria": "انقل {w} لقايمة تانية",
   "lists.remove_aria": "شيل {w} من القايمة",
   "lists.moved_toast": "اتنقل {n} لـ«{name}».",
+  "lists.move_list_gone": "القايمة دي مش موجودة خلاص، فالكلمات فضلت في مكانها.",
+  "lists.move_failed": "مقدرتش أنقل الكلمات. جرّب تاني.",
   "lists.anki_fail": "مقدرتش أعمل ملف Anki: {e}",
   "lists.search_ph": "دوّر في قوايمك…",
   "lists.search_aria": "دوّر في قوايمك",

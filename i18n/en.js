@@ -984,6 +984,8 @@ export default {
   "lists.move_aria": "Move {w} to another list",
   "lists.remove_aria": "Remove {w} from the list",
   "lists.moved_toast": "Moved {n} to «{name}».",
+  "lists.move_list_gone": "That list no longer exists, so the words stayed where they were.",
+  "lists.move_failed": "Couldn't move the words. Try again.",
   "lists.anki_fail": "I couldn't build the Anki file: {e}",
   "lists.search_ph": "Search your lists…",
   "lists.search_aria": "Search your lists",

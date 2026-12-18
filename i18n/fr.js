@@ -1151,6 +1151,8 @@ export default {
   "lists.move_aria": "Déplacer {w} vers une autre liste",
   "lists.remove_aria": "Retirer {w} de la liste",
   "lists.moved_toast": "{n} déplacés vers «{name}».",
+  "lists.move_list_gone": "Cette liste n'existe plus, les mots sont restés en place.",
+  "lists.move_failed": "Impossible de déplacer les mots. Réessaie.",
   "lists.anki_fail": "Je n'ai pas pu créer le fichier Anki : {e}",
   "lists.search_ph": "Cherche dans tes listes…",
   "lists.search_aria": "Chercher dans tes listes",

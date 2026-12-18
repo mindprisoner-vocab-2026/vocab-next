@@ -1047,6 +1047,8 @@ export default {
   "lists.move_aria": "{w} in eine andere Liste verschieben",
   "lists.remove_aria": "{w} aus der Liste entfernen",
   "lists.moved_toast": "{n} nach «{name}» verschoben.",
+  "lists.move_list_gone": "Diese Liste gibt es nicht mehr, die Wörter sind geblieben.",
+  "lists.move_failed": "Wörter konnten nicht verschoben werden. Versuch es nochmal.",
   "lists.anki_fail": "Ich konnte die Anki-Datei nicht erstellen: {e}",
   "lists.search_ph": "Deine Listen durchsuchen…",
   "lists.search_aria": "Deine Listen durchsuchen",
