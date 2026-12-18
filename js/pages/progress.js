@@ -12,8 +12,12 @@ import { t as tr, fmtDate, num } from '../i18n.js';
 export async function render(host) {
   const st = await getStats(); const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
   const labels = days.map((d) => `${num(d.getDate())}/${num(d.getMonth() + 1)}`); const keys = days.map((d) => todayKey(d));
-  let running = Object.entries(st.learnedByDay).filter(([k]) => k < keys[0]).reduce((a, [, n]) => a + n, 0);
-  const cumulative = keys.map((k) => (running += st.learnedByDay[k] || 0));
+  // كل الأرقام في الصفحة بتعدّ نفس الحاجة: الكلمات اللي لسه في قوايمك. كلمة اتشالت من القوايم بتخرج
+  // من العدّاد ومن كارت المشاركة ومن الشارت ومن رقم الأسبوع — قبل كده كانت بتفضل محسوبة في الكارت والشارت.
+  const learnedInLists = states.filter((x) => x.status === 'learned' && inLists.has(x.term));
+  const lbd = {}; for (const s of learnedInLists) if (s.learnedAt) { const k = todayKey(new Date(s.learnedAt)); lbd[k] = (lbd[k] || 0) + 1; }
+  let running = Object.entries(lbd).filter(([k]) => k < keys[0]).reduce((a, [, n]) => a + n, 0);
+  const cumulative = keys.map((k) => (running += lbd[k] || 0));
   const study = keys.map((k) => Math.round(((st.activity.find((a) => a.day === k)?.seconds) || 0) / 60));
   // The chart follows the same numbers as the counters: quizzes only, and reviews only when there is
   // no quiz yet (before, the chart drew every session while the counter said "0 quizzes").
@@ -22,16 +26,14 @@ export async function render(host) {
   const chartTitle = quizRows.length ? tr('pr.chart_quiz') : tr('pr.chart_review');
   const quizzes = st.results.slice(-12); const stat = (icon, n, l) => h('div', { class: 'card stat' }, h('div', { class: 'stat-icon', 'aria-hidden': 'true' }, icon), h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l));
   const weekAgo = Date.now() - 7 * 864e5; const states = await getAllStates(); const inLists = new Set(await termsOfLists(null));
-  // رقم واحد للاتنين: كارت «متعلمة» وكارت المشاركة بيقروا نفس الحساب (المتعلّم اللي لسه في القوايم).
-  // قبل كده الكارت كان بيعدّ كل الحالات المحفوظة، فكلمة اتشالت من القوايم كانت بتنزّل العدّاد وتفضل محسوبة في الكارت.
   const learnedCount = st.learned;
   const wk = st.results.filter((r) => r.ts >= weekAgo); const wkTot = wk.reduce((a, r) => a + (r.total || 0), 0), wkOk = wk.reduce((a, r) => a + (r.correct || 0), 0);
-  const learnedWk = states.filter((x) => x.status === 'learned' && x.learnedAt >= weekAgo).length; const addedWk = states.filter((x) => inLists.has(x.term) && x.addedAt >= weekAgo).length;
+  const learnedWk = learnedInLists.filter((x) => x.learnedAt >= weekAgo).length; const addedWk = states.filter((x) => inLists.has(x.term) && x.addedAt >= weekAgo).length;
   const daysActive = st.activity.filter((a) => a.events > 0 && new Date(a.day).getTime() >= weekAgo - 864e5).length;
   const needs = states.filter((x) => inLists.has(x.term) && (x.wrong || 0) > 0).sort((a, b) => ((b.wrong - b.right) - (a.wrong - a.right)) || b.lapses - a.lapses).slice(0, 5).map((x) => x.term);
   // تقرير الأسبوع: أفضل يوم، وكلمات مستنية بكرة
   const last7 = []; for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); last7.push(d); }
-  const best = last7.map((d) => [todayKey(d), Number(st.learnedByDay[todayKey(d)]) || 0]).sort((a, b) => b[1] - a[1])[0];
+  const best = last7.map((d) => [todayKey(d), Number(lbd[todayKey(d)]) || 0]).sort((a, b) => b[1] - a[1])[0];
   const bestDay = best && best[1] > 0 ? fmtDate(new Date(best[0]), { weekday: 'short' }) + ' ' + arNum(best[1]) : '-';
   const tomStart = new Date(); tomStart.setHours(24, 0, 0, 0); const tomEnd = new Date(tomStart); tomEnd.setHours(23, 59, 59, 999);
   const dueTomorrow = states.filter((x) => inLists.has(x.term) && x.due && x.due >= tomStart.getTime() && x.due <= tomEnd.getTime()).length;
@@ -60,7 +62,7 @@ export async function render(host) {
     if (v === 'atoms') { atomsHost.hidden = false; buildAtoms(); const c = atomsHost.querySelector('.atom-wrap'); if (c) c.dispatchEvent(new Event('atom:enter')); }
     else { const c = atomsHost.querySelector('.atom-wrap'); if (c && !atomsHost.hidden) { c.dispatchEvent(new Event('atom:exit')); setTimeout(() => { atomsHost.hidden = true; }, 430); } else atomsHost.hidden = true; }
   }
-  host.append(h('h1', {}, [icon('chart'), tr('pr.title')]), await dailyGoalCard({ learnedByDay: st.learnedByDay, practicedByDay: st.practicedByDay, learned: learnedCount }), toggle, atomsHost, numsHost);
+  host.append(h('h1', {}, [icon('chart'), tr('pr.title')]), await dailyGoalCard({ learnedByDay: lbd, practicedByDay: st.practicedByDay, learned: learnedCount }), toggle, atomsHost, numsHost);
   host.append(await streakGuardCard({ streak: st.streak }));
   numsHost.append(weekCard,
     h('div', { class: 'stats-grid big' }, stat(dot('learned'), arNum(st.learned), tr('pr.learned', { n: st.learned })), stat(dot('learning'), arNum(st.learning), tr('pr.learning', { n: st.learning })), stat(icon('quiz'), arNum(st.quizzes), tr('pr.quizzes', { n: st.quizzes })), stat(icon('check'), arNum(st.accuracy) + '%', tr('pr.accuracy')),
@@ -70,4 +72,4 @@ export async function render(host) {
     h('section', { class: 'card' }, h('h2', {}, tr('pr.study_day')), barChart({ labels, values: study, title: tr('pr.study_minutes'), color: '#f59f00' })));
   if (learnedCount >= 5) host.append(h('section', { class: 'card' }, h('h2', {}, tr('sh.title')), h('p', { class: 'muted small' }, tr('sh.page_lead')), shareCardButton({ learned: learnedCount, streak: st.streak })));
   setView(view);
-}
+    }
