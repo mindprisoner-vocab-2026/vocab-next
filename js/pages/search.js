@@ -76,7 +76,15 @@ function longBox(initial, autoRun) {
         h('div', { class: 'row gap wrap', style: 'margin-top:12px' },
           h('button', { class: 'btn', type: 'button', onclick: () => { try { navigator.clipboard.writeText(res).then(() => toast(tr('search.long_copied'), 'success', 1500), () => {}); } catch { /* ignore */ } } }, [icon('copy'), tr('search.long_copy')]),
           h('button', { class: 'btn', type: 'button', onclick: () => speak(res, 'us', {}) }, [icon('volume'), tr('search.long_listen')]),
-          h('a', { class: 'btn', href: '#/scan' }, [icon('type'), tr('search.long_pick')]))));
+          h('button', { class: 'btn', type: 'button', onclick: async () => {
+            // بنمرّر الفقرة الأصلية لصفحة «نص» زي مسار النص المثال، من غير ما نضيّع مسودة قديمة.
+            try {
+              const d = await kvGet('docDraft');
+              if (d && d.text && d.text.trim() && d.text.trim() !== String(text).trim()) { await kvSet('docDraftBackup', d); toast(tr('search.draft_kept'), 'info', 3600); }
+            } catch { /* المسودة مش حرجة */ }
+            sessionStorage.setItem('kSampleText', text);
+            location.hash = '#/scan';
+          } }, [icon('type'), tr('search.long_pick')]))));
     } finally { btn.disabled = false; }
   }
   wrap.append(h('h3', {}, tr('search.long_title')), h('p', { class: 'muted small' }, tr('search.long_lead')), ta, h('div', { class: 'row gap wrap', style: 'margin-top:10px' }, btn), status, out);
@@ -243,4 +251,4 @@ export async function render(host, { arg }) {
   }
   await Promise.all(terms.map((t, i) => searchOne(t, i)));
   if (found.length) { const recent = ((await kvGet('recent')) || []).filter((r) => !found.includes(r)); await kvSet('recent', [...found, ...recent].slice(0, 20)); }
-}
+                                                 }
