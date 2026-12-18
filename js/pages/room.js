@@ -180,7 +180,7 @@ export async function render(host, { params }) {
         : joinErr(e);
       return;
     }
-    } finally { startBtn.disabled = false; } // الزرار بيرجع شغال في كل الحالات، حتى لو النداء رمى استثناء
+    finally { startBtn.disabled = false; } // الزرار بيرجع شغال في كل الحالات، حتى لو النداء رمى استثناء
     enter();
     startHb(() => { serverLeave(); location.hash = '#/rooms'; }, (r) => { try { if (hbHook) hbHook(r); } catch { /* ignore */ } },
       () => { serverLeave(); try { if (active) active.leave(); } catch { /* ignore */ } toast(t('rm.kicked'), 'error', 6000); location.hash = '#/rooms'; });
