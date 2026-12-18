@@ -59,6 +59,16 @@ function voiceButton(input, submit, { compact = false } = {}) {
 // compact: سطر بحث واحد (حقل + مايك + زرار أيقونة) لصفحة الكلمة، بدل الفورم الكبير اللي كان بياخد نص الشاشة قبل الكارت.
 export function searchForm(initial = '', { compact = false } = {}) {
   const input = h('input', { id: 'search-input', class: 'input search-input', type: 'search', value: initial, placeholder: tr('home.13'), 'aria-label': tr('home.14'), autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' });
+  // في عالم الألماني/الفرنساوي النص بيسمّي لغة العالم بدل «إنجليزي».
+  getSettings().then((st) => {
+    const w = worldSettings(st).world;
+    if (w === 'de' || w === 'fr') {
+      const name = tr(w === 'de' ? 'accent.de' : 'accent.fr');
+      // العربي بيوصف اللغة بالنكرة: «ألمانية» مش «الألمانية».
+      const lang = (document.documentElement.lang || 'ar').indexOf('ar') === 0 ? name.replace(/^ال/, '') : name;
+      input.placeholder = tr('search.ph_world', { lang });
+    }
+  }).catch(() => { /* الافتراضي */ });
   setTimeout(() => { if (sessionStorage.getItem('kFocusAdd')) { sessionStorage.removeItem('kFocusAdd'); input.scrollIntoView({ block: 'center' }); input.focus(); } }, 300);
   const form = h('form', { class: 'search-form' + (compact ? ' compact' : ''), role: 'search', onsubmit: (e) => { e.preventDefault(); const t = parseTerms(input.value); if (!t.length) { input.focus(); return; } location.hash = '#/search/' + encodeURIComponent(t.join(', ')); } },
     input, voiceButton(input, () => form.requestSubmit(), { compact }),
@@ -232,4 +242,4 @@ export async function render(host) {
       aiTile('a', { href: '#/writing' }, 'chat', tr('ai.explain'), tr('ai.explain_d')),
       aiTile('a', { href: '#/coach' }, 'sparkles', tr('ai.coach'), tr('ai.coach_d'))));
   host.append(hero, askHost, isFresh ? freshHost : today, aiHost, tipStrip, quick, wotdHost, socialHost, migHost, isFresh ? null : tipsHost);
-                 }
+}
