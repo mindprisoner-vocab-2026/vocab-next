@@ -14,11 +14,11 @@ import { checkDe } from '../../services/deGrammar.js';
 
 const T = (k, d) => { try { const s = tr(k); return s && s !== k ? s : d; } catch { return d; } };
 const EXAMPLES = [
-  'I am nurse and I work in hospital in Cairo.',
-  'Yesterday I go to the clinic for see my patient.',
-  "She don't like take medicine in the morning.",
+  'I go to work by bus every morning.',
+  'Yesterday I go to the market for buy some fruit.',
+  "She don't like wake up early in the morning.",
   'I have 25 years old and I live in Tanta since 2019.',
-  "The doctor ask me what is the pain scale and I don't know how I answer.",
+  "My friend ask me where is the station and I don't know how I answer.",
 ];
 
 let coach = null;
