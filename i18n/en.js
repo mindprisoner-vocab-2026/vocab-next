@@ -2234,6 +2234,7 @@ export default {
   "rm.pub_need_account": "The public rooms list and creating a room need an account. But if you have a room link, you can join it as a guest without one.",
   "rm.s_mic_pending": "Asking the browser for microphone permission… choose “Allow” so your voice can be heard.",
   "rm.mic_pending": "Asking for microphone permission…",
+  "rm.mic_wait_perm": "Waiting for browser permission",
   "rm.s_mic_lost": "The microphone stopped (device unplugged or another tab took it). Tap “Try the microphone” to speak again.",
   "rm.s_mic_blocked": "Microphone permission is blocked in this site’s browser settings. Open it from the lock icon next to the address, then tap “Try the microphone”. You can stay in the room and listen only.",
   "rm.mic_need": "The microphone is off — allow it in the browser first.",

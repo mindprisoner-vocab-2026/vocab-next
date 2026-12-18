@@ -2227,6 +2227,7 @@ export default {
   "rm.pub_need_account": "La liste des salles publiques et la création d’une salle demandent un compte. Mais avec un lien de salle, vous pouvez entrer en invité.",
   "rm.s_mic_pending": "Le navigateur demande l’autorisation du micro… choisis « Autoriser » pour être entendu.",
   "rm.mic_pending": "Autorisation du micro en cours…",
+  "rm.mic_wait_perm": "En attente de l\'autorisation du navigateur",
   "rm.s_mic_lost": "Le micro s’est arrêté (appareil débranché ou pris par un autre onglet). Touche « Réessayer le micro » pour reparler.",
   "rm.s_mic_blocked": "L’autorisation du micro est bloquée dans les réglages du site. Ouvrez-la depuis le cadenas à côté de l’adresse, puis touche « Réessayer le micro ». Vous pouvez rester dans la salle en écoute seule.",
   "rm.mic_need": "Le micro est coupé — autorisez-le d’abord dans le navigateur.",

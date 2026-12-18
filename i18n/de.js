@@ -2227,6 +2227,7 @@ export default {
   "rm.pub_need_account": "Für die Liste der öffentlichen Räume und zum Erstellen eines Raums brauchst du ein Konto. Mit einem Raum-Link kannst du aber als Gast beitreten.",
   "rm.s_mic_pending": "Der Browser wird nach dem Mikrofon gefragt… wähle „Zulassen“, damit dich andere hören.",
   "rm.mic_pending": "Mikrofon-Erlaubnis wird angefragt…",
+  "rm.mic_wait_perm": "Warte auf Browser-Erlaubnis",
   "rm.s_mic_lost": "Das Mikrofon ist weg (Gerät getrennt oder ein anderer Tab hat es übernommen). Tippe auf „Mikrofon erneut versuchen“.",
   "rm.s_mic_blocked": "Die Mikrofon-Erlaubnis ist in den Website-Einstellungen des Browsers blockiert. Öffne sie über das Schloss neben der Adresse und tippe dann auf „Mikrofon erneut versuchen“. Du kannst im Raum bleiben und nur zuhören.",
   "rm.mic_need": "Das Mikrofon ist aus — erlaube es zuerst im Browser.",
