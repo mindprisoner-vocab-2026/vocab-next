@@ -122,6 +122,7 @@ export default {
   "cm.invite_first_room": "Der Sprachraum erscheint hier, sobald du einen Freund hast.",
   "err.google": "Anmeldung mit Google fehlgeschlagen. Bitte versuche es erneut.",
   "home.1": "Sag ein Wort",
+  "home.mic_lang_aria": "Sprache: {a}. Tippen für {b}",
   "home.2": "Spracheingabe: Englisch. Tippen für Arabisch",
   "home.3": "Englisch",
   "home.4": "Arabisch",
