@@ -1,7 +1,7 @@
 import { t as tr, fmtDate } from '../i18n.js';
 import { icon } from '../../components/icons.js';
 import { h } from '../dom.js';
-import { kvGet, kvSet, getStats, getLists, saveSettings } from '../store.js';
+import { kvGet, kvSet, getStats, getLists, saveSettings, getSettings, worldSettings } from '../store.js';
 import { confirmDialog } from '../../components/modal.js';
 import { toast } from '../../components/toast.js';
 import { onLongPress } from '../../components/longPress.js';
@@ -9,35 +9,52 @@ import { todayTerms, quickSessionCount } from './review.js';
 import { parseTerms, arNum } from '../utils.js';
 import { wordOfTheDay, dailyTip } from '../../services/features.js';
 import { getWord } from '../store.js';
-import { speak } from '../../services/speechService.js';
+import { speak, langFor } from '../../services/speechService.js';
 
 // Optional voice input (Web Speech API). English / Arabic toggle; always stops itself; clear message when the browser has no support.
 function voiceButton(input, submit, { compact = false } = {}) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null; let timer;
-  // اللغتين اللي المربع بيقبلهم فعلًا: الإنجليزي + لغة العالم الحالي. الليبل بيوريهم الاتنين، والضغط بيبدّل النشِط.
-  const wl = (document.documentElement.lang || 'en').slice(0, 2);
-  const alt = wl === 'de' ? ['de-DE', tr('accent.de')] : wl === 'fr' ? ['fr-FR', tr('accent.fr')] : ['ar-EG', tr('home.4')];
-  const pairs = [['en-US', tr('home.3')], alt];
-  let pick = 0; let lang = pairs[0][0];
+  // لغة المايك بتتبع عالم التعلّم مش لغة الواجهة: عالم الألماني → de-DE، الفرنساوي → fr-FR، والإنجليزي بلهجة المستخدم.
+  // العربي (ar-EG) بديل دايمًا في الزرار. الليبل بيوري اللغة النشطة، والضغط بيبدّل.
+  let pairs = [['en-US', tr('home.3')], ['ar-EG', tr('home.4')]];
+  let pick = 0; let lang = pairs[0][0]; let touched = false;
   const note = h('div', { class: 'voice-note muted small', role: 'status', 'aria-live': 'polite' });
   const mic = h('button', { class: 'btn big mic-btn', type: 'button', 'aria-label': tr('home.1') }, icon('mic'));
-  const tog = h('button', { class: 'btn big lang-toggle', type: 'button', style: 'white-space:nowrap;font-size:.85rem;padding-inline:10px' }, '');
-  const paintLang = () => { const a = pairs[pick]; const b = pairs[(pick + 1) % 2]; lang = a[0]; tog.textContent = a[1] + ' · ' + b[1]; };
-  const stop = () => { clearTimeout(timer); try { rec?.stop(); } catch { /* already stopped */ } rec = null; mic.classList.remove('listening'); mic.textContent = 'Mic'; };
+  const tog = h('button', { class: 'btn big lang-toggle' + (compact ? ' compact' : ''), type: 'button', style: 'white-space:nowrap;font-size:.85rem;padding-inline:10px' }, '');
+  const paintLang = () => {
+    const a = pairs[pick]; const b = pairs[(pick + 1) % 2]; lang = a[0];
+    // في الشريط الصغير المساحة ضيقة: كود اللغة بس (DE/FR/EN/AR)، والاسم الكامل في aria-label.
+    const short = (l) => (l.indexOf('de') === 0 ? 'DE' : l.indexOf('fr') === 0 ? 'FR' : l.indexOf('ar') === 0 ? 'AR' : 'EN');
+    tog.textContent = compact ? short(a[0]) : a[1] + ' · ' + b[1];
+    tog.setAttribute('aria-label', tr('home.mic_lang_aria', { a: a[1], b: b[1] }));
+    tog.title = tr('home.mic_lang_aria', { a: a[1], b: b[1] });
+  };
+  // الزرار بيرجع أيقونة المايك (قبل كده كان بيكتب 'Mic' بالإنجليزي جوه واجهة عربي).
+  const idle = () => { mic.classList.remove('listening'); mic.replaceChildren(icon('mic')); mic.setAttribute('aria-label', tr('home.1')); };
+  const busy = () => { mic.classList.add('listening'); mic.replaceChildren(icon('mic')); if (!compact) mic.append(tr('home.8')); };
+  const stop = () => { clearTimeout(timer); try { rec?.stop(); } catch { /* already stopped */ } rec = null; idle(); };
   paintLang();
-  tog.onclick = () => { pick = (pick + 1) % 2; paintLang(); };
-  mic.onclick = () => {
+  const worldReady = getSettings().then((st) => {
+    const ws = worldSettings(st);
+    const main = ws.world === 'de' ? ['de-DE', tr('accent.de')] : ws.world === 'fr' ? ['fr-FR', tr('accent.fr')] : [langFor(ws.accent), tr('home.3')];
+    pairs = [main, ['ar-EG', tr('home.4')]];
+    if (!touched) pick = 0;
+    paintLang();
+  }).catch(() => { /* الإنجليزي + العربي هو الافتراضي */ });
+  tog.onclick = () => { touched = true; pick = (pick + 1) % 2; paintLang(); };
+  mic.onclick = async () => {
+    await worldReady; // عشان مايبدأش إنجليزي لو الإعدادات لسه ما وصلتش
     if (!SR) { note.textContent = 'Voice input is not supported in this browser. Try Chrome on Android, or type the word.'; return; }
     if (rec) { stop(); note.textContent = ''; return; }
     rec = new SR(); rec.lang = lang; rec.interimResults = true; rec.maxAlternatives = 1; let got = '';
-    rec.onstart = () => { mic.classList.add('listening'); mic.textContent = tr('home.8'); note.textContent = lang === 'en-US' ? tr('home.9') : tr('home.10'); };
+    rec.onstart = () => { busy(); note.textContent = lang === 'en-US' ? tr('home.9') : tr('home.10'); };
     rec.onresult = (e) => { got = [...e.results].map((r) => r[0].transcript).join(' ').trim(); input.value = got; };
     rec.onerror = (e) => { stop(); note.textContent = e.error === 'not-allowed' ? tr('home.mic_blocked') : e.error === 'no-speech' ? tr('home.mic_nospeech') : tr('home.11'); };
     rec.onend = () => { const t = got; stop(); if (t) { note.textContent = ''; submit(); } };
     try { rec.start(); timer = setTimeout(stop, 12000); } catch { stop(); note.textContent = tr('home.12'); }
   };
   window.addEventListener('pagehide', stop);
-  const wrap = h('span', { class: 'voice-wrap' }, mic, compact ? null : tog, note); return wrap;
+  const wrap = h('span', { class: 'voice-wrap' }, mic, tog, note); return wrap;
 }
 // compact: سطر بحث واحد (حقل + مايك + زرار أيقونة) لصفحة الكلمة، بدل الفورم الكبير اللي كان بياخد نص الشاشة قبل الكارت.
 export function searchForm(initial = '', { compact = false } = {}) {
@@ -215,4 +232,4 @@ export async function render(host) {
       aiTile('a', { href: '#/writing' }, 'chat', tr('ai.explain'), tr('ai.explain_d')),
       aiTile('a', { href: '#/coach' }, 'sparkles', tr('ai.coach'), tr('ai.coach_d'))));
   host.append(hero, askHost, isFresh ? freshHost : today, aiHost, tipStrip, quick, wotdHost, socialHost, migHost, isFresh ? null : tipsHost);
-}
+                 }
