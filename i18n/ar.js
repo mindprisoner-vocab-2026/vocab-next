@@ -74,6 +74,7 @@ export default {
   "nav.home": "الرئيسية",
   "nav.text": "نص",
   "nav.lists": "قوايمي",
+  "nav.mywords": "كلماتي",
   "nav.practice": "تمرين",
   "nav.listen": "اسمع",
   "nav.progress": "تقدّمي",
