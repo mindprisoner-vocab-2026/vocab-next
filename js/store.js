@@ -257,9 +257,24 @@ export async function sortListTerms(id, mode) {
   } else return;
   await dbPut('lists', l); notifyChange();
 }
+// نقل كلمات بين قايمتين. بيرجع نتيجة مفصّلة بدل رقم، لأن «صفر» ممكن يعني حاجتين مختلفتين:
+// الوجهة مش موجودة (ما ينفعش نمسح من المصدر) أو الكلمات كانت موجودة فيها أصلاً (المسح تمام).
 export async function moveTermsToList(fromId, toId, terms) {
-  if (!toId || fromId === toId) return 0;
-  const added = await addTermsToList(toId, terms); await removeTermsFromList(fromId, terms); return added;
+  if (!toId || fromId === toId) return { ok: false, reason: 'same', moved: 0 };
+  const to = await dbGet('lists', toId);
+  if (!to) return { ok: false, reason: 'missing', moved: 0 }; // الوجهة اتمسحت في تبويب تاني: المصدر يفضل زي ما هو
+  const from = await dbGet('lists', fromId);
+  if (!from) return { ok: false, reason: 'no_source', moved: 0 };
+  const want = terms.map(normalizeTerm).filter(Boolean);
+  if (!want.length) return { ok: false, reason: 'empty', moved: 0 };
+  const alreadyThere = want.filter((t) => to.terms.includes(t)).length;
+  await addTermsToList(toId, want);
+  // ما نمسحش من المصدر غير لما نتأكد إن الكلمات فعلاً في الوجهة.
+  const after = await dbGet('lists', toId);
+  const landed = after ? want.filter((t) => after.terms.includes(t)) : [];
+  if (landed.length !== want.length) return { ok: false, reason: 'verify_failed', moved: 0, alreadyThere };
+  await removeTermsFromList(fromId, want);
+  return { ok: true, moved: landed.length, alreadyThere, total: want.length };
 }
 // Rename/fix the spelling of a saved word: carries its schedule, note and sentences over to the new spelling.
 export async function editTerm(listId, oldTerm, newTerm) {
@@ -515,4 +530,4 @@ export async function purgeExternalImages() {
   for (const w of await dbAll('words')) if (w.mainImage && !cur(w.mainImage.url)) { w.mainImage = null; await dbPut('words', w); n++; }
   for (const r of await dbAll('kv')) if (typeof r.key === 'string' && (r.key.startsWith('photo:') || r.key.startsWith('pq:') || r.key === 'distractorImages')) { await dbDelete('kv', r.key); n++; }
   await kvSet('extImgPurgeV', 2); return n;
-  }
+    }
