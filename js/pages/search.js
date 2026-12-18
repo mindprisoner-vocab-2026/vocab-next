@@ -234,10 +234,13 @@ export async function render(host, { arg }) {
       slot.append(h('h3', {}, isArabic(t) ? h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t) : t), notice(reason, kind));
       if (e instanceof NotFoundError) slot.append(h('p', { class: 'muted small' }, tr('search.spelling')));
       else slot.append(h('button', { class: 'btn primary', onclick: () => searchOne(t, i) }, [icon('retry'), tr('search.retry')]));
-      if (isArabic(t)) { const en = h('input', { class: 'input', type: 'text', placeholder: tr('search.type_en'), 'aria-label': tr('search.en_word'), lang: 'en', dir: 'ltr', onkeydown: (ev) => { if (ev.key === 'Enter') go(); } }); const go = () => { const v = en.value.trim(); if (v) searchOne(v, i); };
+      if (isArabic(t)) { // لغة العالم مش الإنجليزي دايمًا
+        const wd = (await getSettings().catch(() => null) || {}).world;
+        const tlang = wd === 'de' ? 'de' : wd === 'fr' ? 'fr' : 'en';
+        const en = h('input', { class: 'input', type: 'text', placeholder: tlang === 'en' ? tr('search.type_en') : tr('search.type_world', { lang: tr(tlang === 'de' ? 'accent.de' : 'accent.fr') }), 'aria-label': tlang === 'en' ? tr('search.en_word') : tr('search.word_world', { lang: tr(tlang === 'de' ? 'accent.de' : 'accent.fr') }), lang: tlang, dir: 'ltr', onkeydown: (ev) => { if (ev.key === 'Enter') go(); } }); const go = () => { const v = en.value.trim(); if (v) searchOne(v, i); };
         slot.append(h('div', { class: 'row gap', style: 'margin-top:.6rem' }, en, h('button', { class: 'btn', type: 'button', onclick: go }, [icon('search'), tr('search.go')]))); }
     }
   }
   await Promise.all(terms.map((t, i) => searchOne(t, i)));
   if (found.length) { const recent = ((await kvGet('recent')) || []).filter((r) => !found.includes(r)); await kvSet('recent', [...found, ...recent].slice(0, 20)); }
-                                                                            }
+}
