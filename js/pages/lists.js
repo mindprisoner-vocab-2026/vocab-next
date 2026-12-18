@@ -92,6 +92,7 @@ export async function render(host) {
       h('div', { class: 'row gap wrap lc-actions' },
         h('a', { class: 'btn primary small', href: '#/list/' + l.id }, [icon('list'), tr('common.open')]),
         h('a', { class: 'btn small', href: '#/quiz?list=' + l.id }, [icon('quiz'), tr('nav.practice')]),
+        h('a', { class: 'btn small', href: '#/listen?list=' + l.id }, [icon('headphones'), tr('nav.listen')]),
         moreMenu([
           [tr('lists.rename'), 'edit', () => rename(l)],
           [tr('lists.up'), 'up', async () => { if (await moveList(l.id, -1)) draw(); }],
@@ -431,4 +432,4 @@ function moreMenu(items) {
     h('div', { class: 'menu' }, items.map(([label, ic, fn, danger]) => h('button', { type: 'button', class: danger ? 'danger' : '', onclick: async () => { d.open = false; await fn(); } }, [icon(ic), label]))));
   document.addEventListener('pointerdown', (e) => { if (d.open && !d.contains(e.target)) d.open = false; });
   return d;
-}
+                                                                             }
