@@ -122,6 +122,7 @@ export default {
   "cm.invite_first_room": "The voice room will show up here once you have a friend.",
   "err.google": "Could not sign you in with Google. Please try again.",
   "home.1": "Say a word",
+  "home.mic_lang_aria": "Language: {a}. Tap to switch to {b}",
   "home.2": "Voice language: English. Tap to switch to Arabic",
   "home.3": "English",
   "home.4": "Arabic",
