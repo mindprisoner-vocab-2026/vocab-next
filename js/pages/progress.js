@@ -12,6 +12,7 @@ import { t as tr, fmtDate, num } from '../i18n.js';
 export async function render(host) {
   const st = await getStats(); const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
   const labels = days.map((d) => `${num(d.getDate())}/${num(d.getMonth() + 1)}`); const keys = days.map((d) => todayKey(d));
+  const weekAgo = Date.now() - 7 * 864e5; const states = await getAllStates(); const inLists = new Set(await termsOfLists(null));
   // كل الأرقام في الصفحة بتعدّ نفس الحاجة: الكلمات اللي لسه في قوايمك. كلمة اتشالت من القوايم بتخرج
   // من العدّاد ومن كارت المشاركة ومن الشارت ومن رقم الأسبوع — قبل كده كانت بتفضل محسوبة في الكارت والشارت.
   const learnedInLists = states.filter((x) => x.status === 'learned' && inLists.has(x.term));
@@ -25,7 +26,6 @@ export async function render(host) {
   const chartRows = quizRows.length ? quizRows : st.results.filter((r) => r.kind === 'review').slice(-12);
   const chartTitle = quizRows.length ? tr('pr.chart_quiz') : tr('pr.chart_review');
   const quizzes = st.results.slice(-12); const stat = (icon, n, l) => h('div', { class: 'card stat' }, h('div', { class: 'stat-icon', 'aria-hidden': 'true' }, icon), h('div', { class: 'stat-n' }, n), h('div', { class: 'muted' }, l));
-  const weekAgo = Date.now() - 7 * 864e5; const states = await getAllStates(); const inLists = new Set(await termsOfLists(null));
   const learnedCount = st.learned;
   const wk = st.results.filter((r) => r.ts >= weekAgo); const wkTot = wk.reduce((a, r) => a + (r.total || 0), 0), wkOk = wk.reduce((a, r) => a + (r.correct || 0), 0);
   const learnedWk = learnedInLists.filter((x) => x.learnedAt >= weekAgo).length; const addedWk = states.filter((x) => inLists.has(x.term) && x.addedAt >= weekAgo).length;
@@ -72,4 +72,4 @@ export async function render(host) {
     h('section', { class: 'card' }, h('h2', {}, tr('pr.study_day')), barChart({ labels, values: study, title: tr('pr.study_minutes'), color: '#f59f00' })));
   if (learnedCount >= 5) host.append(h('section', { class: 'card' }, h('h2', {}, tr('sh.title')), h('p', { class: 'muted small' }, tr('sh.page_lead')), shareCardButton({ learned: learnedCount, streak: st.streak })));
   setView(view);
-    }
+                                }
