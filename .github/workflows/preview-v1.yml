@@ -44,9 +44,12 @@ jobs:
           git config user.name "preview-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A preview/v1
-          if git diff --staged --quiet; then
-            echo "no change"
-          else
-            git commit -m "preview: v1 snapshot (e39143de)"
-            git push origin HEAD:main
-          fi
+          if git diff --staged --quiet; then echo "no change"; exit 0; fi
+          git commit -m "preview: v1 snapshot (e39143de)"
+          for i in 1 2 3 4; do
+            git fetch origin main || true
+            git rebase origin/main || git rebase --abort || true
+            if git push origin HEAD:main; then echo "pushed on try $i"; exit 0; fi
+            sleep 5
+          done
+          echo "push failed after retries"; exit 1
