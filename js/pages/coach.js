@@ -19,9 +19,24 @@ async function pickDaily(n) {
   const terms = rows.sort((a, b) => b.sc - a.sc).slice(0, n).map((r) => r.t);
   await kvSet('coach:day', { day, terms }); return terms;
 }
-async function sentenceFor(term, entry) {
-  const ctx = await getContexts(term); if (ctx.length) { const c = ctx[Math.floor(Math.random() * ctx.length)]; return { s: c.s, w: c.w || term, own: true }; }
-  for (const m of entry?.meanings || []) for (const e of m.examples || []) if (e.en && new RegExp('\\b' + esc(term), 'i').test(e.en)) return { s: e.en, w: (e.en.match(new RegExp('\\b' + esc(term) + '\\w*', 'i')) || [term])[0], own: false };
+// المثال لازم يبقى جملة كاملة (٤ كلمات على الأقل) وخاص بالمعنى اللي السؤال بيسأل عليه.
+// قبل كده كان بياخد أول مثال من أي معنى: desert كانت بتطلع «just deserts» (كلمتين، ومعناها مثل تاني خالص).
+export const MIN_EXAMPLE_WORDS = 4;
+const wordsIn = (s) => String(s || '').trim().split(/\s+/).filter(Boolean).length;
+export async function sentenceFor(term, entry, meaningIndex = 0) {
+  const hitRe = new RegExp('\\b' + esc(term), 'i');
+  const ctx = await getContexts(term);
+  if (ctx.length) {
+    const good = ctx.filter((c) => wordsIn(c.s) >= MIN_EXAMPLE_WORDS && hitRe.test(String(c.s || '')));
+    if (good.length) { const c = good[Math.floor(Math.random() * good.length)]; return { s: c.s, w: c.w || term, own: true }; }
+  }
+  const m = (entry?.meanings || [])[meaningIndex];
+  for (const e of (m?.examples || [])) {
+    const en = String((e && e.en) || '').trim();
+    if (!en || wordsIn(en) < MIN_EXAMPLE_WORDS) continue;
+    const hit = en.match(new RegExp('\\b' + esc(term) + '\\w*', 'i'));
+    if (hit) return { s: en, w: hit[0], own: false };
+  }
   return null;
 }
 // لو مفيش معنى عربي قصير بناخد أول جزء من الشرح الإنجليزي — بس عند آخر مسافة، عشان ما يتقطعش في نص كلمة.
@@ -75,7 +90,7 @@ async function buildOne(t, state) {
   const entry = await getWord(t); const g = await timed(meaningOf(entry), 8000);
   if (!g) return null; // ترجمة فشلت فعلاً — دي الوحيدة اللي بتخرج
   const mean = g.s || g.l; const shape = shapeOf(mean);
-  const sen = await sentenceFor(t, entry);
+  const sen = await sentenceFor(t, entry, 0); // المعنى اللي السؤال بيسأل عليه هو meanings[0] (نفس اللي meaningOf بياخده)
   await waitPool(state, 4);
   const others = shuffle(state.metaPool.filter((x) => x.t !== t));
   if (sen) { // fill the blank, options are the user's own other words
