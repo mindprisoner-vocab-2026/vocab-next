@@ -20,8 +20,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e39143de
           path: src
+          fetch-depth: 0
+      - name: pin the first version
+        run: git -C src checkout e39143de
       - uses: actions/checkout@v4
         with:
           ref: main
