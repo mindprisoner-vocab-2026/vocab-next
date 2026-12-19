@@ -144,7 +144,13 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
       // حرس أخير لأي نداء جاي من طريق تاني: سؤال كتابة من غير نص مكتوب مش إجابة، ما بيتسجّلش.
       if (q.free && !String(chosenText || '').trim()) return;
       answered = true; hold('feedback'); if (ok) correct++; else wrong.push(q.term);
-      recordAnswer(q.term, ok);
+      // حفظ الإجابة جزء من التصحيح: لو فشل بنقوله ونعرض إعادة محاولة لنفس الإجابة بدل ما نعدّي في صمت.
+      const saveBox = h('div', {});
+      const save = async () => {
+        clear(saveBox);
+        try { await recordAnswer(q.term, ok); saveBox.remove(); toast(tr('qr.save_ok'), 'success', 1800); }
+        catch { saveBox.append(notice(tr('qr.save_failed'), 'error'), h('button', { class: 'btn small', type: 'button', onclick: save }, tr('qr.save_retry'))); }
+      };
       feedback.className = 'feedback ' + (ok ? 'ok' : 'bad');
       clear(feedback);
       // الجملة اللي فيها الإجابة بتتحط في سطر لوحدها باتجاه لاتيني: لو دخلت جوه الجملة العربي
@@ -154,6 +160,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
         if (q.reveal) feedback.append(h('div', { class: 'q-example', dir: 'ltr', lang: 'en' }, `“${q.reveal}”`)); }
       // الجملة بتتعرض مرة واحدة: لو هي نفس جملة الإجابة (reveal) مش بنكرّرها تحت نفسها.
       if (q.example && q.example !== q.reveal) feedback.append(h('div', { class: 'q-example', dir: 'ltr', lang: 'en' }, q.example));
+      feedback.append(saveBox); save();
       next.append(h('button', { class: 'btn primary wide', id: 'next-btn', onclick: () => { idx++; idx >= questions.length ? finish(false) : show(); } }, idx + 1 >= questions.length ? tr('qr.4') : tr('qr.5')));
       if (!q.free) host.querySelector('#next-btn')?.focus();
       setTimeout(() => { try { next.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch { /* older browsers */ } }, 60);
