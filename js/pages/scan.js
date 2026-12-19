@@ -562,7 +562,7 @@ export async function render(host, ctx = {}) {
     textHost.append(p); drawSent();
   }
   function showWords(text) { sentMode = false; textHost.classList.remove('sent-mode'); sentBar.hidden = true; clear(sentOut); stopPlayer(); showText(text, { read: true }); }
-  function drawSent() { sentCount.textContent = arNum(sentSel.size); sentBar.hidden = true; textHost.querySelectorAll('.sent').forEach((b) => { const on = sentSel.has(+b.dataset.i); b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); }); if (!sentSel.size) clear(sentOut); }
+  function drawSent() { sentCount.textContent = arNum(sentSel.size); sentBar.hidden = !sentSel.size; textHost.querySelectorAll('.sent').forEach((b) => { const on = sentSel.has(+b.dataset.i); b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); }); if (!sentSel.size) clear(sentOut); }
   // Sentences behave like words: tap = hear it + small popover with the Arabic and an add button; long press = start selecting, then taps add or remove.
   let activeSent = null, slpTimer = null, slpFired = false, slpX = 0, slpY = 0;
   async function readSentence(btn) {
@@ -581,7 +581,7 @@ export async function render(host, ctx = {}) {
     if (ar) arEl.textContent = ar; else { arEl.textContent = tr('scan.no_translation'); arEl.removeAttribute('dir'); } placePop(btn);
   }
   textHost.addEventListener('pointerdown', (e) => { const b = e.target.closest('.sent'); if (!b || !sentMode) return; slpFired = false; slpX = e.clientX; slpY = e.clientY; clearTimeout(slpTimer);
-    });
+    slpTimer = setTimeout(() => { slpFired = true; hidePop(); stopPlayer(); setPlaying(false); const i = +b.dataset.i; const on = !sentSel.has(i); on ? sentSel.add(i) : sentSel.delete(i); drawSent(); try { navigator.vibrate?.(25); } catch { /* ignore */ } toast(on ? tr('scan.sentence_selected') : tr('scan.unselected_toast'), 'info', 1800); }, 450); });
   textHost.addEventListener('pointermove', (e) => { if (slpTimer && Math.hypot(e.clientX - slpX, e.clientY - slpY) > 10) { clearTimeout(slpTimer); slpTimer = null; } });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) textHost.addEventListener(ev, () => { clearTimeout(slpTimer); slpTimer = null; });
   textHost.addEventListener('contextmenu', (e) => { if (sentMode && e.target.closest('.sent')) e.preventDefault(); });
