@@ -336,14 +336,18 @@ export async function setStatus(term, status) {
   s.learnedAt = status === 'learned' ? Date.now() : 0;
   if (status === 'learned') { s.reps = Math.max(s.reps, 3); s.interval = Math.max(s.interval, 21); s.due = Date.now() + s.interval * DAY; s.lastReviewed = s.lastReviewed || Date.now(); }
   else { s.interval = 0; s.due = Date.now(); }
-  await dbPut('states', s); notifyChange(); return s;
+  await dbPut('states', s);
+  // سجل النشاط مش جزء من حفظ حالة الكلمة: بيتكتب بعدها، ولو فشل ما بيرجّعش الخطأ للفوق
+  // (قبل كده كان بيتكتب قبل الحفظ، وفشله كان بيمنع تحديث موعد المراجعة خالص).
+  try { await logTerm(term); } catch { /* حالة الكلمة اتحفظت خلاص */ }
+  notifyChange(); return s;
 }
 // Called after every quiz/review answer (the single place the schedule changes).
 // Right: interval 1d -> 3d -> x ease; ease +0.05. Wrong: lapse, ease -0.2, back to 10 minutes from now. A quick (same-day) repeat right answer does not stack growth.
 export async function recordAnswer(term, correct, grade) {
   const settings = await getSettings(); const s = await ensureState(term); const now = Date.now();
   const early = s.reps > 0 && s.due > endOfToday(); // answered before it was due: counts, but grows more gently
-  s.lastReviewed = now; await logTerm(term);
+  s.lastReviewed = now;
   if (correct) {
     s.right++; s.streak++; s.reps++;
     let iv = s.reps === 1 ? 1 : s.reps === 2 ? 3 : Math.round((s.interval || 1) * s.ease * (grade === 'easy' ? 1.3 : 1));
@@ -530,4 +534,4 @@ export async function purgeExternalImages() {
   for (const w of await dbAll('words')) if (w.mainImage && !cur(w.mainImage.url)) { w.mainImage = null; await dbPut('words', w); n++; }
   for (const r of await dbAll('kv')) if (typeof r.key === 'string' && (r.key.startsWith('photo:') || r.key.startsWith('pq:') || r.key === 'distractorImages')) { await dbDelete('kv', r.key); n++; }
   await kvSet('extImgPurgeV', 2); return n;
-    }
+}

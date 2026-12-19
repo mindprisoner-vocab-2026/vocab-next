@@ -1717,6 +1717,9 @@ export default {
 
   "qr.1": "Temps restant",
   "qr.2": " Juste !",
+  "qr.save_failed": "Impossible d'enregistrer ta progression sur ce mot. Réessaie.",
+  "qr.save_retry": "Enregistrer encore",
+  "qr.save_ok": "Enregistré.",
   "qr.4": "Terminer",
   "qr.5": "Suivant ›",
   "qr.6": "Ta réponse",
