@@ -130,6 +130,17 @@ export async function mountFloatMenu() {
   };
   // strict: المكان لازم يبقى فاضي من الدوس ومن الكلام. غير كده: فاضي من الدوس بس (زي الأول).
   const okSpot = (left, at, strict) => !blocked(left, at) && (!strict || !overText(left, at));
+  // الأولوية: ما يغطيش كلام. لو مفيش مكان فاضي من الاتنين (زي الجاليري: كروت قابلة للدوس
+  // وكلام في كل حتة)، بنقبل نغطي حاجة قابلة للدوس بدل ما نغطي نص المستخدم بيقراه.
+  const findTextFree = (left, want) => {
+    for (let i = 1; i <= SCAN; i++) {
+      const below = want + i * STEP;
+      if (below <= maxTop() && !overText(left, below)) return below;
+      const above = want - i * STEP;
+      if (above >= VGAP && !overText(left, above)) return above;
+    }
+    return null;
+  };
   const findSpot = (left, want, strict) => {
     if (okSpot(left, want, strict)) return want;
     for (let i = 1; i <= SCAN; i++) {
@@ -175,8 +186,10 @@ export async function mountFloatMenu() {
       if (spot === null && from !== want0) spot = findSpot(left, want0, strict);
       // مفيش مكان فاضي من الكلام خالص: نرجع لقاعدة الدوس لوحدها بدل ما نخفي الزرار
       if (spot === null && strict) {
-        spot = findSpot(left, from, false);
-        if (spot === null && from !== want0) spot = findSpot(left, want0, false);
+        // مكان من غير كلام الأول (ولو فوقه كارت بيتدوس)، وبعدها قاعدة الدوس لوحدها
+        spot = findTextFree(left, from);
+        if (spot === null && from !== want0) spot = findTextFree(left, want0);
+        if (spot === null) { spot = findSpot(left, from, false); if (spot === null && from !== want0) spot = findSpot(left, want0, false); }
       }
       hide = spot === null;
       at = hide ? want0 : spot;
