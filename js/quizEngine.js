@@ -425,17 +425,28 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
         : { prompt: tr('qe.14'), sentence: '', arabic: ar, hint, answerText: e.term, free: true };
     },
   };
-  const firstExample = (e) => {
-    let fallback = '';
-    for (const m of e.meanings || []) for (const ex of m.examples || []) { if (ex.mine) return ex.en; if (!fallback) fallback = ex.en; }
-    return fallback;
+  // سطر المثال تحت الإجابة: لازم يخص المعنى اللي السؤال بيسأل عليه، وميكونش أقل من ٤ كلمات.
+  // قبل كده كان بياخد أول مثال من أي معنى (desert كانت بتعرض «just deserts» — كلمتين، ومعنى تاني خالص).
+  const wordsIn = (s) => String(s || '').trim().split(/\s+/).filter(Boolean).length;
+  const firstExample = (e, m) => {
+    const pick = (meaning) => {
+      let fallback = '';
+      for (const ex of (meaning && meaning.examples) || []) {
+        const en = String((ex && ex.en) || '').trim();
+        if (!en || wordsIn(en) < 4) continue;
+        if (ex.mine) return en;
+        if (!fallback) fallback = en;
+      }
+      return fallback;
+    };
+    return pick(m || (e && e.meanings && e.meanings[0]));
   };
   // سؤال واحد بيرمي استثناء ما يقفلش الجلسة: بيتخطى ويكمّل بالباقي.
   const build = (e, kind, m) => {
     try {
       const mm = m || primarySense(e); const q = makers[kind]?.(e, mm);
       if (q && Array.isArray(q.options) && q.options.length < 2) return null;
-      return q ? { type: kind, term: e.term, label: kindLabel(kind), example: firstExample(e), ...q } : null;
+      return q ? { type: kind, term: e.term, label: kindLabel(kind), example: firstExample(e, mm), ...q } : null;
     } catch { return null; }
   };
   const usable = (e) => quizSenses(e);
