@@ -1613,6 +1613,9 @@ export default {
 
   "qr.1": "Restzeit",
   "qr.2": " Richtig!",
+  "qr.save_failed": "Fortschritt für dieses Wort konnte nicht gespeichert werden. Versuch es nochmal.",
+  "qr.save_retry": "Nochmal speichern",
+  "qr.save_ok": "Gespeichert.",
   "qr.4": "Beenden",
   "qr.5": "Weiter ›",
   "qr.6": "Deine Antwort",
