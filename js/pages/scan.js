@@ -1056,9 +1056,22 @@ const onPick = (input) => { const f = input.files && input.files[0]; if (!f) ret
   }
   // جاي من الرئيسية: نص المثال الجاهز، أو زر «الصق نصك» اللي بيفوكس على المساحة.
   const sampleText = sessionStorage.getItem('kSampleText'); const wantPaste = sessionStorage.getItem('kFocusPaste');
+  // زر استرجاع المسودة القديمة: بيتعرض في كل فتح لصفحة «نص» طالما فيه نسخة احتياطية مختلفة عن النص الحالي.
+  // قبل كده كان بيتعرض مرة واحدة بس لحظة وصول الفقرة (وأول تنقّل كان بيضيّعه).
+  const offerDraftRestore = (currentText) => {
+    kvGet('docDraftBackup').then((b) => {
+      if (!b || !b.text || String(b.text).trim() === String(currentText || '').trim()) return;
+      if (status.querySelector('.restore-draft')) return;
+      const back = h('button', { class: 'btn restore-draft', type: 'button' }, [icon('retry'), tr('scan.restore_draft')]);
+      back.addEventListener('click', async () => { paste.value = b.text; load(b.text); await kvSet('docDraftBackup', null); back.remove(); toast(tr('scan.draft_restored'), 'info', 2200); });
+      status.append(back);
+    }).catch(() => {});
+  };
   if (sampleText) { sessionStorage.removeItem('kSampleText'); paste.value = sampleText; load(sampleText); setTimeout(() => textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
-    // لو النص جه بدل مسودة قديمة، بندّي المستخدم طريق رجوع واضح.
-    kvGet('docDraftBackup').then((b) => { if (!b || !b.text || b.text.trim() === sampleText.trim()) return; const back = h('button', { class: 'btn', type: 'button' }, [icon('retry'), tr('scan.restore_draft')]); back.addEventListener('click', async () => { paste.value = b.text; load(b.text); await kvSet('docDraftBackup', null); back.remove(); toast(tr('scan.draft_restored'), 'info', 2200); }); status.append(back); }).catch(() => {}); }
-  else if (wantPaste) { sessionStorage.removeItem('kFocusPaste'); setTimeout(() => { paste.scrollIntoView({ block: 'center' }); paste.focus(); }, 200); }
-  else kvGet('docDraft').then((d) => { if (d?.text && !lastText && !paste.value) { paste.value = d.text; load(d.text); toast(tr('scan.last_text_back'), 'info', 1800); } });
+    // النص الجديد بيبقى هو المسودة الحالية، فأي رجوع للصفحة يرجّعه هو (مش المسودة القديمة)،
+    // والنسخة الاحتياطية تفضل معروضة كزرار استرجاع.
+    kvSet('docDraft', { text: sampleText, at: Date.now() }).catch(() => {});
+    offerDraftRestore(sampleText); }
+  else if (wantPaste) { sessionStorage.removeItem('kFocusPaste'); setTimeout(() => { paste.scrollIntoView({ block: 'center' }); paste.focus(); }, 200); offerDraftRestore(paste.value || lastText || ''); }
+  else kvGet('docDraft').then((d) => { if (d?.text && !lastText && !paste.value) { paste.value = d.text; load(d.text); toast(tr('scan.last_text_back'), 'info', 1800); } offerDraftRestore(paste.value || lastText || ''); });
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               }
