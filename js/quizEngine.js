@@ -35,9 +35,20 @@ const SENSITIVE_RE = new RegExp([
   'prostitut',
 ].join('|'), 'i');
 const sensitive = (x) => SENSITIVE_RE.test(String(x || '')) || hasSensitive(x);
+// معنى آمن: مفيش أي نص فيه (إنجليزي أو عربي) بيدخل فلتر المحتوى الحساس.
+// الحاجز بيتحسب على مستوى المعنى مش الكلمة: apple عندها ١٢ معنى وواحد منهم بس بيلمس «الجلد»،
+// وكانت بتتشال بالكامل فتستحيل تتذاكر. دلوقتي المعنى الحساس بيتشال والكلمة بتفضل بمعناها النضيف.
+// النص العربي القاموسي (def_ar/ar) بيتفحص وقت ما بيتعرض فعلًا، مش هنا: «من جنس فالكو» (جنس = genus)
+// كانت بتشيل falcon وapple، و«قشرة/جلد» في شرح تفاحة كانت بتشيل apple.
+const cleanSense = (m) => !!m && !sensitive(m.def_en) && !sensitive(m.short_ar);
 // كلمات نفسها حساسة (مش تعريفها بس): بتتشال من الأسئلة ومن بدائل الكلمات.
 const SENSITIVE_TERM_RE = /^(nigger|negro|mulatto|hymen|prostitut\w*|whore|slut|rape|rapist|nazi|hitler|jew|jews|muslim|christian|hindu|sikh|pagan|atheist|gay|lesbian|transgender|tranny|fag\w*|retard|midget|cripple|semen|penis|vagina)$/i;
 const sensitiveTerm = (w) => SENSITIVE_TERM_RE.test(String(w || '').trim());
+// فحص «صريح» بيتحسب على مستوى الكلمة كلها (مش المعنى اللي بيتسأل عنه): جنس/أعضاء/إساءة/أصل عرقي.
+// مش بنستخدم الفحص الواسع هنا: «religious hierarchy» و«fruit of the Tree of Knowledge» كانوا بيشيلوا
+// hierarchy وapple وهما كلمات عادية. الكلمة بتتشال بالكامل بس لو فيها معنى صريح فعلاً.
+const HARD_RE = /\b(sexual|intercourse|hymen|virginity|reproductive|genitals?|vagina\w*|penis|womb|uterus|puberty|nigger|negro|retard\w*|whore|slut|rape|rapist|nazi|hitler)\b|of (african|asian|european|hispanic|native) (descent|origin)|prostitut/i;
+const hardSensitive = (x) => HARD_RE.test(String(x || '')) || hasSensitive(x);
 let distractorPool;
 async function pool() { if (!distractorPool) { try { distractorPool = await (await fetch('./data/distractors.json')).json(); } catch { distractorPool = []; } } return distractorPool; }
 // سؤال احتياطي آمن لما كل المسارات العادية تطلع صفر: المعنى العربي ← اختار الكلمة (البدائل من بول القاموس).
@@ -54,6 +65,7 @@ async function emergencyQuestions(terms, count = 10) {
       const m = primarySense(e) || {};
       const ar = String(m.def_ar || m.short_ar || m.ar || '').trim();
       if (!/[\u0600-\u06FF]/.test(ar)) continue;
+      if (sensitive(ar) || sensitive(m.def_en)) continue;
       const wrongs = sample(words.filter((w) => w !== e.term && !w.includes(e.term) && !e.term.includes(w)), 3).map((w) => ({ text: w }));
       if (wrongs.length < 2) continue;
       out.push({ type: 'translation', term: e.term, label: kindLabel('translation'), prompt: tr('qe.pick_word_ar'), sentence: ar,
@@ -132,13 +144,18 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   const dp = await pool();
   const imgMap = new Map(); for (const e of entries) { const u = await getMainImageUrl(e); if (u) imgMap.set(e.term, u); }
   const distImgs = imgMap.size && imgMap.size < 3 ? await getDistractorImages(3 - imgMap.size + 1, entries.map((e) => e.term)) : [];
-  const allDefs = entries.flatMap((e) => (e.meanings || []).filter(realDef).map((m) => ({ term: e.term, text: m.def_en, pos: m.pos }))).concat(dp.map((d) => ({ term: d.w, text: d.def, pos: d.pos || d.p })));
+  const allDefs = entries.flatMap((e) => (e.meanings || []).filter((m) => realDef(m) && cleanSense(m)).map((m) => ({ term: e.term, text: m.def_en, pos: m.pos }))).concat(dp.map((d) => ({ term: d.w, text: d.def, pos: d.pos || d.p })));
   // أي كلمة تعريفها نفسه حساس بتتشال من الجلسة ومن بدائل الكلمات (مش بس تعريفها).
   // الحاجز بيتحسب من كل تعريفات الكلمة (مش بس اللي بتصلح كسؤال): كلمة تعريفها حساس بتتشال بالكامل.
-  const everyDef = entries.flatMap((e) => (e.meanings || []).flatMap((m) => [{ term: e.term, text: m.def_en }, { term: e.term, text: m.short_ar }, { term: e.term, text: m.def_ar }]));
-  const badTerms = new Set(everyDef.filter((d) => sensitive(d.text) || sensitiveTerm(d.term)).map((d) => d.term));
+  // الكلمة بتتشال بس لو اسمها حساس أو لو مفيش ولا معنى نضيف من اللي الكويز مسموح يسأل عنها.
+  // قبل كده كانت بتتشال لو أي معنى من ١٢–١٨ معنى فيه كلمة حساسة، فكلمات شائعة زي apple وgrape
+  // وumbrella وnurse ما كانتش بتطلّع أي سؤال خالص.
+  // وكلمة فيها معنى حساس بالإنجليزي (cherry: virginity، arse: buttocks/anus) بتتشال بالكامل زي الأول.
+  const sensitiveEnglishSense = (e) => (e.meanings || []).some((m) => hardSensitive(m.def_en));
+  const badTerms = new Set(entries.filter((e) => sensitive(e.term) || sensitiveEnglishSense(e) || !quizSenses(e).some(cleanSense)).map((e) => e.term));
   for (let i = entries.length - 1; i >= 0; i--) if (badTerms.has(entries[i].term)) entries.splice(i, 1);
-  const allWords = [...new Set(entries.map((e) => e.term).concat(dp.map((d) => d.w)))].filter((w) => !sensitiveTerm(w) && !badTerms.has(w));
+  // البدائل كمان بتتفلتر بقايمة المحتوى الحساس الكاملة: كانت «areola» بتظهر كخيار غلط في أسئلة تانية.
+  const allWords = [...new Set(entries.map((e) => e.term).concat(dp.map((d) => d.w)))].filter((w) => !sensitive(w) && !badTerms.has(w));
   const mkOptions = (correct, wrongs) => shuffle([{ ...correct, correct: true }, ...wrongs.map((w) => ({ ...w, correct: false }))]);
   // خيارات التمرين: نص كامل ومفهوم — ممنوع تعريف مقطوع بـ«…»، وممنوع ملاحظات قاموس زي «(archaic)» أو «See also»،
   // وممنوع أي محتوى فيه وصف عرقي/إثني/بشرة/دين/جنس أو إساءة. القايمة دي حاجز أول، مش بديل عن مراجعة عيّنة.
@@ -219,7 +236,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
   // الأساس: معاني كلمات المستخدم نفسه (short_ar) — دي معاني حقيقية لكلمات بيدرسها.
   const arGlosses = [];
   for (const e of entries) {
-    const sm = primarySense(e);
+    const sm = quizSenses(e).find(cleanSense);
+    if (!sm) continue;
     const g = cleanArGloss(sm && sm.short_ar);
     if (g) arGlosses.push({ text: g, field: fieldOf((sm && sm.def_en) || '') || fieldOf(g) });
   }
@@ -350,7 +368,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     // مفيش ٣ معاني نضيفة = مفيش سؤال.
     meaning: (e, m) => {
       const correct = cleanArGloss(m.short_ar);
-      if (!correct) return null;
+      if (!correct || sensitive(correct)) return null;
       const wr = arOptions(e, correct, 3);
       if (wr.length < 3) return null;
       return { prompt: tr('qe.what_is', { term: iso(e.term) }), speak: e.term, options: mkOptions({ text: correct, ar: true }, wr.map((t) => ({ text: t, ar: true }))), answerText: correct };
@@ -375,6 +393,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       // كلمة عندها شرح عربي بس (من غير gloss): السؤال بيبقى بالشرح العربي كمقدمة والخيارات كلمات —
       // بدل ما الكلمة تتحسب «مفيهاش سؤال» وتقفل الجلسة. (الشرح هنا نص السؤال مش خيار، فطوله مش مشكلة.)
       const arDef = String((m && (m.def_ar || m.ar)) || '').trim();
+      if (sensitive(arDef)) return null;
       if (!correct && /[\u0600-\u06FF]/.test(arDef)) {
         // البدائل بتتضمن بول القاموس (allWords)، فالطابور الصغير كفاية عشان السؤال يتعمل.
         const wrongs = wrongWords(e);
@@ -419,6 +438,8 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
     recall: (e, m) => {
       const ar = recallArOnly ? arText(m) : '';
       if (!realDef(m) && !ar) return null;
+      // دفاع إضافي: نص السؤال (التعريف أو الشرح العربي) ما يوصلش لو فيه محتوى حساس.
+      if (sensitive(m.def_en) || sensitive(ar)) return null;
       const hint = e.term[0] + ' ' + '_ '.repeat(Math.max(0, e.term.length - 1)).trim();
       // نص السؤال هو نفس التعريف النضيف اللي سؤال «اختار الكلمة» بيستخدمه (cleanDef)، مش النص الخام.
       // QA 70: التعريف الخام بيوصل بفاصلة منقوطة وبقايا زي «accountableness; responsible for; answerable for».
@@ -453,7 +474,7 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       return q ? { type: kind, term: e.term, label: kindLabel(kind), example: firstExample(e, mm), ...q } : null;
     } catch { return null; }
   };
-  const usable = (e) => quizSenses(e);
+  const usable = (e) => quizSenses(e).filter(cleanSense);
   const kindsFor = (e) => ((e && e.sentenceCard) ? ['cloze'] : kinds); // كارت الجملة: سؤال واحد بس، كمّل الجملة
 
   if (oneEach) { // review: exactly one question per word, varied types, never two identical in a row
