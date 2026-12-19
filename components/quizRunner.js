@@ -5,7 +5,7 @@ import { speak, speechSupported } from '../services/speechService.js';
 import { remoteLang } from '../services/ttsAudio.js';
 import { audible, estimateMs } from '../services/audioBus.js';
 import { recordAnswer, saveResult } from '../js/store.js';
-import { fmtDuration, arNum, iso } from '../js/utils.js';
+import { fmtDuration, arNum, iso, normalizeTerm } from '../js/utils.js';
 import { t as tr, num } from '../js/i18n.js';
 
 // نص الجملة/السؤال بعد التطبيع: بيهمنا نمنع تكرار نفس الجملة في نفس الجلسة ولا في الجلسات القريبة.
@@ -168,7 +168,8 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
         if (answered) return;
         const val = input.value.trim();
         if (!val) { try { input.focus(); } catch { /* مفيش */ } return; }
-        const ok = val.toLowerCase() === q.answerText.toLowerCase();
+        // علامة الاقتباس جوه الكلمة جزء من الكلمة: can’t (من الموبايل) هي can't، لكن cant إجابة تانية خالص.
+        const ok = normalizeTerm(val) === normalizeTerm(q.answerText);
         input.disabled = true; done(ok, val);
       };
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.stopPropagation(); submit(); } });
