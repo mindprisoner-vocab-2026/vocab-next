@@ -420,8 +420,12 @@ export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, on
       const ar = recallArOnly ? arText(m) : '';
       if (!realDef(m) && !ar) return null;
       const hint = e.term[0] + ' ' + '_ '.repeat(Math.max(0, e.term.length - 1)).trim();
+      // نص السؤال هو نفس التعريف النضيف اللي سؤال «اختار الكلمة» بيستخدمه (cleanDef)، مش النص الخام.
+      // QA 70: التعريف الخام بيوصل بفاصلة منقوطة وبقايا زي «accountableness; responsible for; answerable for».
+      // لو التنضيف رجّع فاضي (تعريف كلمة واحدة زي «Bare.») بنسيب الخام بدل ما السؤال يختفي.
+      const clean = realDef(m) ? cleanDef(m.def_en, e.term) : '';
       return realDef(m)
-        ? { prompt: tr('qe.14'), sentence: m.def_en, arabic: m.short_ar, hint, answerText: e.term, free: true }
+        ? { prompt: tr('qe.14'), sentence: clean || m.def_en, arabic: m.short_ar, hint, answerText: e.term, free: true }
         : { prompt: tr('qe.14'), sentence: '', arabic: ar, hint, answerText: e.term, free: true };
     },
   };
