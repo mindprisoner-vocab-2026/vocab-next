@@ -36,7 +36,9 @@ export function filterQuestions(questions, recent = []) {
   const seen = new Set(); const kept = []; const recentSet = new Set(recent);
   for (const q of (questions || [])) {
     if (!q) continue;
-    const key = normQ(q.sentence || q.prompt || '');
+    // المفتاح لازم يميّز السؤال نفسه: أسئلة «اسمع واختار الكلمة» كلها نفس نص السؤال ومفيش فيها جملة،
+    // فكانت كلها بتتحسب سؤال واحد ويتشال منها كل حاجة إلا واحد — والجلسة تطلع أصغر من المعلن.
+    const key = normQ((q.sentence || q.prompt || '') + '|' + (q.answerText || ''));
     if (key && (seen.has(key) || recentSet.has(key))) continue;
     if (Array.isArray(q.options) && q.options.length && q.answerText) {
       const want = String(q.answerText).trim().toLowerCase();
@@ -56,7 +58,7 @@ export function prepareQuestions(questions) {
   const solvable = filterQuestions(incoming, []);   // تكرار جوه الجلسة + إجابة مش بين الخيارات
   const recentSet = new Set(readRecent());
   const stamp = new Map(readRecentStamped().map((x) => [x.k, x.t || 0]));
-  const keyOf = (q) => normQ(q.sentence || q.prompt || '');
+  const keyOf = (q) => normQ((q.sentence || q.prompt || '') + '|' + (q.answerText || ''));
   const fresh = solvable.filter((q) => !recentSet.has(keyOf(q)));
   const seenBefore = solvable.filter((q) => recentSet.has(keyOf(q)))
     .sort((a, b) => (stamp.get(keyOf(a)) || 0) - (stamp.get(keyOf(b)) || 0));
