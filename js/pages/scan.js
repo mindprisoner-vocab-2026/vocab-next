@@ -395,7 +395,10 @@ export async function render(host, ctx = {}) {
   }
 
   // ---- Sentence mode: tap whole sentences (several at once) to listen, translate or save them ----
-  let view = 'words', lastText = '', docKey = '', sentMode = false, player = null; // docKey: هوية المستند المفتوح (لينك/ملف) عشان «نصوصي» مايعملش سجل جديد كل مرة const sentSel = new Set(); let sentences = [];
+  let view = 'words', lastText = '', docKey = '', sentMode = false, player = null; // docKey: هوية المستند المفتوح (لينك/ملف) عشان «نصوصي» مايعملش سجل جديد كل مرة
+  // التعريفين دول لازم يكونوا في سطر مستقل: قبل كده كانوا ملزوقين بعد تعليق // فما كانوش متعرّفين أصلاً،
+  // وزر «جمل» كان بيقف عند sentSel.clear() من غير أي رسالة.
+  const sentSel = new Set(); let sentences = [];
   const raBtn = h('button', { type: 'button', class: 'tb-btn tb-accent', id: 'read-aloud', onclick: () => { if (ra?.active) raStop(true); else raStart(); } }, [icon('mic'), tr('scan.read_aloud')]);
   // لهجات اللغة اللي في العالم الحالي: الإنجليزي (us/uk/au)، والألماني de-DE بس دلوقتي.
   const ACC_EN = [['us', tr('accent.us')], ['uk', tr('accent.uk')], ['au', tr('accent.au')]];
