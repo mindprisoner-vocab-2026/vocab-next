@@ -4,6 +4,7 @@ import { getLists, termsOfLists, getAllStates, getSettings, saveSettings, dueQue
 import { buildQuestions, pickReviewTerms, REVIEW_KINDS, termsWithoutMeaning } from '../quizEngine.js';
 import { runSession, prepareQuestions } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
+import { shuffle } from '../utils.js';
 import { uid, todayKey, arNum, arWords } from '../utils.js';
 import { t as tr, num } from '../i18n.js';
 
@@ -56,7 +57,19 @@ export async function startReview(host, { count, minutes, source, listIds, onExi
   const terms = source === 'due' ? pool : await pickReviewTerms(pool, Math.max(1, count));
   // لو الصفحة بنت الأسئلة بالفعل عشان تعدّها للزر، بنستخدم نفسها: البناء عشوائي في اختيار نوع السؤال،
   // فإعادة البناء بتطلّع رقم مختلف والزر بيوعد بحاجة والجلسة بتسلّم حاجة تانية.
-  const all = (prebuilt && prebuilt.length) ? prebuilt : await buildQuestions({ terms, kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
+  let all = (prebuilt && prebuilt.length) ? prebuilt : await buildQuestions({ terms, kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
+  // كلمة مستحيل تطلّع سؤال (معناها حساس/مستبعد/من غير تعريف) كانت بتاخد مكان في العدد،
+  // فالجلسة توعد بعشرين وتسلّم سبعتاشر. بنكمّل العدد من باقي الطابور بدل ما نقصّ.
+  // الكلمة نفسها ما بتتشالش من أي قايمة — الاستبعاد من طابور التمرين بس.
+  if (!prebuilt && count > 0 && all.length < count) {
+    const used = new Set(all.map((q) => q.term));
+    const rest = shuffle(pool.filter((t) => !used.has(t)));
+    for (const t of rest) {
+      if (all.length >= count) break;
+      const more = await buildQuestions({ terms: [t], kinds: kinds || REVIEW_KINDS, oneEach: true, hasAudio: speechSupported() });
+      if (more.length) all = all.concat(more);
+    }
+  }
   // الرقم اللي بيتعرض للمستخدم لازم يساوي اللي هيتسلّم فعلًا: نفس فلتر الجلسة بيتطبّق قبل العدّ
   // (كان العنوان يقول «N كلمة» والعداد جوه يقول «السؤال ١ من M» لما الجلسة تشيل سؤال).
   const qs = prepareQuestions(count > 0 ? all.slice(0, count) : all); // count = 0 (من لينك الإشعار) معناها: كل المستحق
