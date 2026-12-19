@@ -1562,6 +1562,9 @@ export default {
 
   "qr.1": "Time left",
   "qr.2": " Right!",
+  "qr.save_failed": "Couldn't save your progress on this word. Try again.",
+  "qr.save_retry": "Save again",
+  "qr.save_ok": "Saved.",
   "qr.4": "Finish",
   "qr.5": "Next ›",
   "qr.6": "Your answer",
