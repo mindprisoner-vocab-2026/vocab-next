@@ -66,7 +66,8 @@ async function staleBuild() {
 }
 // الحروف والقواعد والكتابة محتواها ألماني: بتشتغل في عالم الألماني بس، وأي عالم تاني بياخد رسالة قصيرة بدل درس ألماني.
 // «صحّح جملتك» مش قسم ألماني: الصفحة نفسها بتعرض مصحّح إنجليزي في باقي العوالم، والألماني بس اللي بيتغيّر جواها.
-const GERMAN_ONLY_ROUTES = new Set(['letters', 'grammar']);
+// صفحات الألماني مقفولة مؤقتًا (قرار ٢٠ ديسمبر): الحروف والقواعد مش بتفتح في أي عالم.
+const CLOSED_ROUTES = new Set(['letters', 'grammar']);
 async function route() {
   const token = ++renderToken; const { name, arg, params } = parseHash(); const host = main();
   // المسارات القديمة بتفضل شغالة وبتودّي على «كلماتي». الاستثناءات: #/quiz?terms= و#/quiz?list= لسه بيفتحوا
@@ -80,10 +81,7 @@ async function route() {
   // التمرين بيموت مع صفحته: لو المستخدم ساب الصفحة (زر الرجوع بتاع المتصفح مثلاً) الجلسة والمؤقّت
   // بيتقفلوا هنا بدل ما يفضلوا شغالين ويسجّلوا نتيجة في الخلفية.
   try { window.__kalimaStopSession?.(); } catch { /* مفيش جلسة شغالة */ }
-  if (GERMAN_ONLY_ROUTES.has(name)) {
-    let w = 'ar'; try { w = worldSettings(await getSettings()).world; } catch { /* ar */ }
-    if (w !== 'de') { clear(host); host.append(notice(t('world.de_only'), 'info'), h('a', { class: 'btn', href: '#/' }, t('nav.home'))); document.title = t('app.name') + ' · ' + t(TITLES[name] || 'title.home'); return; }
-  }
+  if (CLOSED_ROUTES.has(name)) { location.replace('#/'); return; }
   // تاب «كلماتي» بينوّر على كل صفحاتها: القوايم، قايمة واحدة، التمرين، والاستماع.
   const tabOf = (n) => (n === 'list' || n === 'lists' || n === 'mywords' || n === 'quiz' || n === 'practice' || n === 'review' || n === 'listen' ? 'mywords' : n === 'word' ? '' : n);
   document.querySelectorAll('nav.tabs a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href').slice(2).split('/')[0] === tabOf(name)));
