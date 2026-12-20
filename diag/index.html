@@ -19,8 +19,9 @@
 </head>
 <body>
 <h1>فحص بيانات كلمة</h1>
-<p class="muted">الصفحة دي بتقرا بس: بتعدّ الصفوف اللي على الجهاز، وبتشوف هل فيه نسخة في الحساب. مفيش أي كتابة ومفيش أي مسح.</p>
+<p class="muted">الصفحة دي بتقرا بياناتك وتعرضها. الحاجة الوحيدة اللي بتكتب هي زرار «نسخة احتياطية دلوقتي» وزرار «رجّع النسخة دي» — وكلاهما بيسألك قبل ما يعمل حاجة.</p>
 <pre id="out">بيفحص…</pre>
+<div id="backuprow" style="margin:10px 0"><button id="backup" type="button">نسخة احتياطية دلوقتي</button></div>
 <div id="versions"></div>
 <button id="copy" type="button">انسخ النتيجة</button>
 <script>
@@ -127,6 +128,19 @@
   })().catch(function (e) { add('\nالنسخ المتعددة: مش متاحة (' + (e && e.message) + ')'); });
 
 
+
+  document.getElementById('backup').addEventListener('click', async function () {
+    var b = this; b.disabled = true;
+    try {
+      var app = await import('../services/cloudBackup.js');
+      var r = await app.backupNow();
+      out.textContent = 'اتعملت نسخة: ' + r.lists + ' قايمة و' + r.words + ' كلمة. بنعيد التحميل…';
+      setTimeout(function () { location.reload(); }, 900);
+    } catch (e) {
+      b.disabled = false;
+      out.textContent = 'النسخة ما اتعملتش: ' + (e && e.message === 'empty_snapshot' ? 'مفيش كلمات على الجهاز تتحفظ.' : (e && e.message));
+    }
+  });
 
   document.getElementById('copy').addEventListener('click', function () {
     var t = out.textContent || '';
