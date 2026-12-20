@@ -11,6 +11,8 @@
   .muted{color:#5c6a86;font-size:.85rem;margin:0 0 14px;line-height:1.6}
   pre{background:#fff;border:1px solid #dde3ee;border-radius:14px;padding:14px;white-space:pre-wrap;word-break:break-word;font-size:.85rem;line-height:1.8;min-height:120px}
   button{margin-top:12px;padding:10px 16px;border-radius:12px;border:1px solid #dde3ee;background:#4f7cff;color:#fff;font-size:.9rem;font-weight:700}
+  .ver{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff;border:1px solid #dde3ee;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:.85rem}
+  .ver button{padding:6px 12px;border-radius:10px;border:1px solid #dde3ee;background:#fff;color:#16233a;font-weight:700;font-size:.8rem}
   .ok{color:#0a7a4a}
   .bad{color:#b3261e}
 </style>
@@ -19,6 +21,7 @@
 <h1>فحص بيانات كلمة</h1>
 <p class="muted">الصفحة دي بتقرا بس: بتعدّ الصفوف اللي على الجهاز، وبتشوف هل فيه نسخة في الحساب. مفيش أي كتابة ومفيش أي مسح.</p>
 <pre id="out">بيفحص…</pre>
+<div id="versions"></div>
 <button id="copy" type="button">انسخ النتيجة</button>
 <script>
 (function () {
@@ -94,6 +97,29 @@
       add('  قوايم: ' + ((s.lists || []).length) + ' — كلمات: ' + ((s.states || []).length) + ' — ملاحظات: ' + ((s.notes || []).length));
     } catch (e) { add('النسخة السحابية: مش قادر أقراها (' + (e && e.message) + ')'); }
   }
+
+
+    // النسخ المتعددة في السحابة + زرار رجوع (ده الجزء الوحيد اللي بيكتب، وبيمر على نفس دالة الاسترجاع المتحقَّقة)
+    try {
+      var app = await import('../services/cloudBackup.js');
+      var vs = await app.listVersions(10);
+      var box = document.getElementById('versions'); box.innerHTML = '';
+      if (!vs.length) { var e0 = document.createElement('p'); e0.className = 'muted'; e0.textContent = 'مفيش نسخ متعددة محفوظة لسه.'; box.append(e0); return; }
+      var hh = document.createElement('h2'); hh.textContent = 'النسخ المحفوظة في الحساب'; box.append(hh);
+      vs.forEach(function (v) {
+        var row = document.createElement('div'); row.className = 'ver';
+        var t = document.createElement('span');
+        t.textContent = new Date(v.created_at).toLocaleString('ar-EG') + ' — ' + v.lists + ' قايمة / ' + v.words + ' كلمة';
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = 'رجّع النسخة دي';
+        b.addEventListener('click', async function () {
+          if (!confirm('هيتم استبدال اللي على الجهاز بالنسخة دي. تكمل؟')) return;
+          b.disabled = true;
+          try { var full = await app.fetchVersion(v.id); await app.restoreFrom(full.data); out.textContent = 'اترجعت النسخة. بنعيد التحميل…'; setTimeout(function () { location.reload(); }, 900); }
+          catch (e) { b.disabled = false; out.textContent = 'الاسترجاع اتمنع: ' + (e && e.message); }
+        });
+        row.append(t, b); box.append(row);
+      });
+    } catch (e) { add('\nالنسخ المتعددة: مش متاحة (' + (e && e.message) + ')'); }
 
   main().catch(function (e) { add('حصل خطأ: ' + (e && e.message)); });
 
