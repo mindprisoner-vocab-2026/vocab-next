@@ -1,12 +1,11 @@
 # Ops notes (internal, keeps state across sandbox resets)
 
 Live: https://mindprisoner-vocab-2026.github.io/vocab-next/  ·  current VERSION: next-22141176
-Repo: mindprisoner-vocab-2026/vocab-next (public). Supabase project `ihuspujnudlrtiafxbyd`.
+Repo: mindprisoner-vocab-2026/vocab-next (public). Supabase: المشروع مربوط في `services/config.js`.
 
 ## Deploy
-`cd /downloads/vocab-next && for f in <files>; do mkdir -p dist/$(dirname $f); cp $f dist/$f; done; python3 -u deploy.py <token-file> <files>`
-Token: vault entry "GitHub token (vocab-next)" (password) -> write to a file with `tools vault write-file`.
-Always bump `const VERSION` in sw.js in the same push. Verify live bytes on raw.githubusercontent.com; github.io lags 1-4 min.
+النشر عبر GitHub Pages من فرع main (merge/PR). دايماً ارفع `const VERSION` في sw.js في نفس الدفعة.
+اتأكد من البايتات المنشورة، وصفحة github.io بتتأخر دقيقة لأربع.
 
 ## Supabase
 - Edge functions (deployed from the dashboard, NOT from the repo): `kproxy`, `push`, `push-send`.
