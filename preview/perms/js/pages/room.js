@@ -156,7 +156,7 @@ export async function render(host, { params }) {
       try { j = await joinOnce(); }
       catch (e1) { checkLine.textContent = t('rm.check_try'); await new Promise((r) => setTimeout(r, 1200)); j = await joinOnce(); }
       curSlug = resolved; curPublic = !!(j && j.is_public); curName = String((j && j.name) || '').trim(); if (j) { serverMembers = Array.isArray(j.members) ? j.members : []; myKey = String(j.my_key || ''); hostKey = String(j.host_key || '');
-        try { myRole = String(j.role || ''); ownerId = String(j.owner_id || ''); if (j.perms) myPerms = { can_mic: j.perms.can_mic !== false, can_cam: !!j.perms.can_cam, can_chat: j.perms.can_chat !== false, can_vn: j.perms.can_vn !== false }; } catch { /* سيرفر قديم */ } try { sessionStorage.removeItem('kRoom'); } catch { /* مش مشكلة */ } } if (PERMS_UI) { try { await loadPerms(); } catch { /* السيرفر لسه من غير دوال الصلاحيات */ } } }
+        try { sessionStorage.removeItem('kRoom'); } catch { /* مش مشكلة */ } } }
     catch (e) {
       const m = String((e && (e.message || e.msg)) || '');
       // كود غلط أو روم قفل: قبل كده كنا بنكمّل وندخل روم مش موجود على السيرفر خالص
@@ -513,6 +513,9 @@ export async function render(host, { params }) {
     if (tabPerms) tabPerms.addEventListener('click', () => showTab('perms'));
     tabsReady = true;
     try { syncPermsTab(); } catch { /* ignore */ }
+    // الصلاحيات بتيجي من السيرفر بعد الانضمام: النداء هنا في نطاق enter اللي فيه myRole وloadPerms
+    // (قبل كده كان النداء في هاندلر الانضمام برّه النطاق، فكان بيرمي ReferenceError ويتخفي في catch).
+    if (PERMS_UI) { loadPerms().catch(() => { /* السيرفر لسه من غير دوال الصلاحيات */ }); }
 
     // ---------- الشات ----------
     const chatList = h('div', { class: 'room-chat', role: 'log', 'aria-live': 'polite' });
