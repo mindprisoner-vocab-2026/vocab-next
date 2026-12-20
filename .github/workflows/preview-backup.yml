@@ -1,0 +1,56 @@
+name: preview-backup
+
+# معاينة معزولة لفرع backup-manual (إزالة الألماني/الفرنساوي): بتنسخ الفرع لمجلد /preview/backup/ على main.
+# مش مربوطة بالتطبيق، وبتستخدم قاعدة بيانات محلية مختلفة.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/preview-backup.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: preview-backup
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: backup-manual
+          path: src
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: dst
+      - name: isolate local storage
+        run: |
+          sed -i "s/const DB_NAME = 'kalima-app';/const DB_NAME = 'kalima-app-backup';/" src/js/db.js
+          grep -n "DB_NAME = " src/js/db.js
+      - name: copy preview
+        run: |
+          rm -rf dst/preview/backup
+          mkdir -p dst/preview/backup
+          cp -a src/. dst/preview/backup/
+          rm -rf dst/preview/backup/.git dst/preview/backup/.github
+      - name: commit
+        run: |
+          cd dst
+          git config user.name "preview-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A preview
+          if git diff --staged --quiet; then
+            echo "no change"
+          else
+            git commit -m "preview: backup snapshot"
+            git push origin HEAD:main
+          fi
+
+# trigger: rebuild preview after settings update
+
+# trigger: rebuild preview after precache fix
