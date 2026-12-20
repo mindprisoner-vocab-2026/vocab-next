@@ -1,0 +1,17 @@
+{
+  "name": "vocab-next",
+  "version": "1.0.0",
+  "private": true,
+  "description": "كلمة — تطبيق مفردات عربي. الاختبارات الآلية في tests/.",
+  "scripts": {
+    "test": "playwright test",
+    "test:e2e": "playwright test",
+    "test:live": "LIVE_ONLY=1 playwright test"
+  },
+  "dependencies": {
+    "playwright-core": "^1.65.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.47.0"
+  }
+}
