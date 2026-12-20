@@ -24,7 +24,7 @@ if (typeof window !== 'undefined' && !window.__kRoomNonav) {
 const VN_MAX_BYTES = 150000;
 // الصلاحيات (شاشة/طابور إيد/طرد/سطور نظام) مش منشورة في النسخة دي: كل حاجة فيها متقفلة
 // على المفتاح ده. بيتحوّل لـtrue بعد ما المستخدم يوافق على تنفيذ sql/2026-12-11-room-perms.sql.
-const PERMS_UI = false;
+const PERMS_UI = true;
 
 
 const WARNINGS = () => ['rm.w1', 'rm.w2', 'rm.w3', 'rm.w4', 'rm.w5'].map((k) => t(k));
@@ -278,7 +278,7 @@ export async function render(host, { params }) {
       ownerId = hk;
       try { enforceMine(); } catch { /* لسه ما اتبناش */ }
       try { applyAudioPerms(); } catch { /* ignore */ }
-      try { drawPeople(); drawPerms(); } catch { /* ignore */ }
+      try { syncPermsTab(); drawPeople(); drawPerms(); } catch { /* ignore */ }
       return pg;
     };
 
@@ -493,9 +493,10 @@ export async function render(host, { params }) {
     const peoplePanel = h('div', { class: 'card room-panel', hidden: true });
     // تاب الصلاحيات لصاحب الروم/المشرف بس، وبيظهر فقط لو السيرفر فيه دوال الصلاحيات.
     const permsPanel = h('div', { class: 'card room-panel', hidden: true });
-    const tabPerms = permsOn() && canManage()
-      ? h('button', { class: 'room-tab', type: 'button', role: 'tab', 'aria-selected': 'false' }, t('rm.perms'))
-      : null;
+    // التاب بتتبني قبل الدخول، ووقتها myRole لسه فاضي — فشرط الظهور بيتحسب بعد الدخول مش وقت البناء.
+    // (قبل كده التاب ما كانتش بتظهر أبدًا لأن permsOn() كانت false وقت البناء.)
+    const tabPerms = PERMS_UI ? h('button', { class: 'room-tab', type: 'button', role: 'tab', 'aria-selected': 'false', hidden: true }, t('rm.perms')) : null;
+    const syncPermsTab = () => { if (!tabPerms) return; const show = permsOn() && canManage(); tabPerms.hidden = !show; if (!show) showTab('chat'); };
     const showTab = (which) => {
       const isChat = which === 'chat'; const isPeople = which === 'people'; const isPerms = which === 'perms';
       tabChat.classList.toggle('active', isChat); tabPeople.classList.toggle('active', isPeople);
@@ -666,6 +667,7 @@ export async function render(host, { params }) {
         }
       }
       applyAudioPerms();
+      try { syncPermsTab(); drawPerms(); } catch { /* ignore */ }
     };
     // Enter وقت تركيب النص (IME) مش إرسال: المستخدم لسه بيركّب كلمة بلوحة المفاتيح.
     chatIn.addEventListener('keydown', (e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
