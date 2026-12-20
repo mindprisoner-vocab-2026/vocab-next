@@ -19,9 +19,14 @@ export async function buildSnapshot() {
 }
 export const summary = (d) => ({ lists: (d.stores?.lists || []).length, words: (d.stores?.states || []).length, at: d.at });
 
+// عدد الصفوف اللي بتفرق: القوايم + حالة الكلمات. صفر = مفيش بيانات مستخدم تتحفظ.
+const rowsOf = (d) => ((d && d.stores && d.stores.lists) || []).length + ((d && d.stores && d.stores.states) || []).length;
+
 export async function backupNow() {
   const c = await C(); if (!c.signedIn()) throw new Error('not_signed_in');
   const data = await buildSnapshot();
+  // ممنوع نرفع نسخة فاضية فوق نسخة فيها بيانات: النسخة الفاضية بتتبدّل مكان القديمة (upsert).
+  if (!rowsOf(data)) throw new Error('empty_snapshot');
   await c.rest('POST', 'cloud_backups', { user_id: c.session().user_id, data, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates,return=minimal');
   await kvSet('cloudBackupAt', Date.now());
   return summary(data);
@@ -38,6 +43,10 @@ export async function backupTime() {
 }
 export async function restoreFrom(data) {
   if (!data || data.v !== 1 || !data.stores) throw new Error('bad_backup');
+  // نسخة فاضية مش بتمسح حاجة: لو مفيش قوايم ولا كلمات، بنرفض قبل أي dbClear.
+  if (!rowsOf(data)) throw new Error('empty_backup');
+  // نسخة محلية مؤقتة قبل أي مسح، عشان نقدر نرجّع لو حصلت مشكلة.
+  try { await kvSet('restore:pre', { at: Date.now(), data: await buildSnapshot() }); } catch { /* المساحة */ }
   for (const s of STORES) { await dbClear(s); for (const r of data.stores[s] || []) await dbPut(s, r); }
   for (const r of data.kv || []) await dbPut('kv', r);
 }
@@ -45,6 +54,8 @@ export async function restoreFrom(data) {
 export async function autoBackupIfDue() {
   try {
     if (!(await cloudAvailable())) return;
+    // مفيش بيانات على الجهاز = مفيش رفع خالص (بعد مسح محلي، «آخر نسخة = ٠» مش سبب للرفع).
+    if (!rowsOf(await buildSnapshot())) return;
     const last = (await kvGet('cloudBackupAt')) || 0;
     if (Date.now() - last < 12 * 3600e3) return;
     await backupNow();
