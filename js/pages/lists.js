@@ -241,7 +241,19 @@ export async function renderDetail(host, { arg }) {
             // dir=auto: الكارت ممكن يكون جملة إنجليزي (من المصحّح) — من غيرها النقطة بتقفز لأول السطر في واجهة عربي.
             h('a', { class: 'word-link', dir: 'auto', style: 'text-align:start', href: '#/word/' + encodeURIComponent(t) }, t),
             (() => { const sh = w?.meanings?.[0]?.short_ar; if (!sh) return null; const isAr = /[\u0600-\u06FF]/.test(sh); return isAr ? h('span', { class: 'wed-ar' }, ar(sh)) : h('span', { class: 'wed-ar', dir: 'ltr', style: 'text-align:start' }, sh); })(),
-            h('button', { type: 'button', class: 'pill pill-btn ' + (isLearned ? 'learned' : 'learning'), 'aria-pressed': String(isLearned), 'aria-label': tr('lists.tap_status_aria', { w: t }), title: tr('lists.tap_status_title'), onclick: async (e) => { e.preventDefault(); e.stopPropagation(); const b = e.currentTarget; const next = isLearned ? 'learning' : 'learned'; b.disabled = true; try { await setStatus(t, next); } catch { b.disabled = false; return; } const now = next === 'learned'; b.className = 'pill pill-btn ' + (now ? 'learned' : 'learning'); b.setAttribute('aria-pressed', String(now)); b.textContent = now ? tr('counter.learned') : tr('counter.learning'); b.disabled = false; await draw({ headOnly: true }); } }, isLearned ? tr('counter.learned') : tr('counter.learning'))),
+            h('button', { type: 'button', class: 'pill pill-btn ' + (isLearned ? 'learned' : 'learning'), 'aria-pressed': String(isLearned), 'aria-label': tr('lists.tap_status_aria', { w: t }), title: tr('lists.tap_status_title'), onclick: async (e) => {
+            e.preventDefault(); e.stopPropagation(); const b = e.currentTarget;
+            // الحالة بتتقري من الخريطة الحالية مش من وقت رسم الصف: كانت متجمّدة على قيمة الرسم،
+            // فالضغطة التانية كانت بتحسب نفس القيمة وتحفظ «متعلمة» تاني، فما كانش فيه طريق للرجوع.
+            const nowLearned = states.get(t)?.status === 'learned';
+            const next = nowLearned ? 'learning' : 'learned';
+            b.disabled = true;
+            let saved = null;
+            try { saved = await setStatus(t, next); } catch { b.disabled = false; return; }
+            if (saved) states.set(t, saved); else states.set(t, { ...(states.get(t) || {}), term: t, status: next });
+            const now = next === 'learned';
+            b.className = 'pill pill-btn ' + (now ? 'learned' : 'learning'); b.setAttribute('aria-pressed', String(now)); b.textContent = now ? tr('counter.learned') : tr('counter.learning'); b.disabled = false;
+            await draw({ headOnly: true }); } }, isLearned ? tr('counter.learned') : tr('counter.learning'))),
           // معنى عربي محفوظ؟ لو لأ، بنقول «لسه مفيش معنى» + «ترجم». ممنوع نعرض تعريف قاموس بلغة تانية
           // مكان الترجمة (كان بيطلع «Alternative form of shul» لكلمة ألمانية).
           (() => {
