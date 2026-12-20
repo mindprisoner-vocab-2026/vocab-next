@@ -358,7 +358,7 @@ export async function render(host) {
     h('details', { class: 'card' }, h('summary', {}, t('st.advanced')), h('label', {}, t('st.thr_label'), thr), busyRow()),
     h('section', { class: 'card' }, h('h2', {}, [icon('image'), t('st.gallery_title')]), h('p', { class: 'muted small' }, t('st.gallery_lead')), h('a', { class: 'btn primary', href: '#/gallery' }, t('st.open_gallery'))),
     imageSources(),
-    h('section', { class: 'card' }, h('h2', {}, t('settings.language')), h('div', { class: 'row gap wrap', role: 'radiogroup', 'aria-label': t('settings.language') }, LANGS.map((l) => h('button', { class: 'btn' + (l.id === getLang() ? ' primary' : ''), type: 'button', role: 'radio', 'aria-checked': String(l.id === getLang()), lang: l.id, dir: l.dir, onclick: () => setLang(l.id) }, l.name))), h('p', { class: 'muted small' }, t('settings.language.note'))),
+    // كارت «لغة الواجهة» اتشال: هو تكرار لمبدّل العالم فوق (قرار ٢٠ ديسمبر).
     meaningLangCard(s),
     buildLine(),
     offlineCard(),
