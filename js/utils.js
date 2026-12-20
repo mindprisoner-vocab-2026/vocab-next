@@ -51,6 +51,8 @@ export function downloadText(filename, text, type = 'application/json') {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a'); a.href = url; a.download = filename; document.body.append(a); a.click();
   setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 500);
+  // تأكيد مرئي: قبل كده كان التنزيل صامت تمامًا فالمستخدم ما كانش يعرف حصل إيه.
+  try { import('../components/toast.js').then((m) => m.toast('نزّلنا الملف: ' + filename, 'success', 4000)).catch(() => {}); } catch { /* مش مشكلة */ }
 }
 export const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
