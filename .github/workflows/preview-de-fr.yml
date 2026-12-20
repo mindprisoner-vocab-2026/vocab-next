@@ -52,3 +52,5 @@ jobs:
           fi
 
 # trigger: rebuild preview after settings update
+
+# trigger: rebuild preview after precache fix
