@@ -16,7 +16,8 @@ const routes = {
   home: () => import('./pages/home.js').then((m) => m.render),
   search: () => import('./pages/search.js').then((m) => m.render),
   word: () => import('./pages/search.js').then((m) => m.render),
-  lists: () => import('./pages/lists.js').then((m) => m.render),
+  mywords: () => import('./pages/mywords.js').then((m) => m.render),
+  lists: () => import('./pages/lists.js').then((m) => m.render), // مسار قديم: بيتحوّل لـ«كلماتي»
   list: () => import('./pages/lists.js').then((m) => m.renderDetail),
   scan: () => import('./pages/scan.js').then((m) => m.render),
   document: () => import('./pages/scan.js').then((m) => m.render),
@@ -68,6 +69,11 @@ async function staleBuild() {
 const GERMAN_ONLY_ROUTES = new Set(['letters', 'grammar']);
 async function route() {
   const token = ++renderToken; const { name, arg, params } = parseHash(); const host = main();
+  // المسارات القديمة بتفضل شغالة وبتودّي على «كلماتي». الاستثناءات: #/quiz?terms= و#/quiz?list= لسه بيفتحوا
+  // التمرين مباشرة (زي زرار «تمرين الكلمات دي» في تقدّمي)، و#/listen?list= بيفتح مشغّل الاستماع.
+  if (name === 'lists') { location.replace('#/mywords'); return; }
+  if (name === 'quiz' && !params.terms && !params.list) { location.replace('#/mywords?ex=1'); return; }
+  if (name === 'listen' && !params.list) { location.replace('#/mywords'); return; }
   // التمرين بيموت مع صفحته: لو المستخدم ساب الصفحة (زر الرجوع بتاع المتصفح مثلاً) الجلسة والمؤقّت
   // بيتقفلوا هنا بدل ما يفضلوا شغالين ويسجّلوا نتيجة في الخلفية.
   try { window.__kalimaStopSession?.(); } catch { /* مفيش جلسة شغالة */ }
@@ -75,7 +81,9 @@ async function route() {
     let w = 'ar'; try { w = worldSettings(await getSettings()).world; } catch { /* ar */ }
     if (w !== 'de') { clear(host); host.append(notice(t('world.de_only'), 'info'), h('a', { class: 'btn', href: '#/' }, t('nav.home'))); document.title = t('app.name') + ' · ' + t(TITLES[name] || 'title.home'); return; }
   }
-  document.querySelectorAll('nav.tabs a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href').slice(2).split('/')[0] === (name === 'list' ? 'lists' : name === 'word' ? '' : name === 'review' ? 'quiz' : name)));
+  // تاب «كلماتي» بينوّر على كل صفحاتها: القوايم، قايمة واحدة، التمرين، والاستماع.
+  const tabOf = (n) => (n === 'list' || n === 'lists' || n === 'mywords' || n === 'quiz' || n === 'practice' || n === 'review' || n === 'listen' ? 'mywords' : n === 'word' ? '' : n);
+  document.querySelectorAll('nav.tabs a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href').slice(2).split('/')[0] === tabOf(name)));
   document.body.classList.remove('k-chat-open');
   clear(host); const loader = routes[name]; if (!loader) { host.append(notice(t('err.page_missing'), 'error'), h('a', { class: 'btn', href: '#/' }, t('nav.home'))); return; }
   // الصفحة بتتقفل وهي لسه بتفتح: هيكل بيملأ المكان بدل السبينر الفاضي، عشان ميبانش كأنه معلّق.
