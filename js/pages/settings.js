@@ -487,7 +487,7 @@ function cloudCard() {
     if (!(await B.cloudAvailable())) { line.textContent = t('st.cloud_need_login'); act.append(h('a', { class: 'btn primary', href: '#/account' }, t('st.signin'))); return; }
     const when = async () => { let ts = null; try { ts = await B.backupTime(); } catch { ts = await kvGet('cloudBackupAt'); } line.textContent = ts ? t('st.cloud_last', { d: new Date(ts).toLocaleString(getLang() === 'ar' ? 'ar-EG' : getLang()) }) : t('st.cloud_none'); };
     await when();
-    const b1 = h('button', { class: 'btn primary', type: 'button', onclick: async () => { b1.disabled = true; try { const r = await B.backupNow(); await when(); toast(t('st.cloud_saved', { l: t('u.list', { n: r.lists }), w: t('u.word', { n: r.words }) }), 'success', 4000); } catch { toast(t('st.cloud_save_fail'), 'error'); } b1.disabled = false; } }, t('st.cloud_save_now'));
+    const b1 = h('button', { class: 'btn primary', type: 'button', onclick: async () => { b1.disabled = true; try { const r = await B.backupNow(); await when(); toast(t('st.cloud_saved', { l: t('u.list', { n: r.lists }), w: t('u.word', { n: r.words }) }), 'success', 4000); } catch (e) { toast(e && e.message === 'empty_snapshot' ? 'مفيش كلمات على الجهاز ده تتحفظ في النسخة.' : t('st.cloud_save_fail'), 'error', 5000); } b1.disabled = false; } }, t('st.cloud_save_now'));
     const b2 = h('button', { class: 'btn', type: 'button', onclick: async () => {
       b2.disabled = true;
       try {
@@ -495,7 +495,7 @@ function cloudCard() {
         const sm = B.summary(r.data);
         const ok = await confirmDialog(t('st.cloud_restore_title'), t('st.cloud_restore_body', { l: arNum(sm.lists), w: arNum(sm.words), d: new Date(r.updated_at).toLocaleString(getLang() === 'ar' ? 'ar-EG' : getLang()) }), t('st.cloud_restore_btn'), true);
         if (ok) { await B.restoreFrom(r.data); toast(t('st.restored'), 'success', 2000); setTimeout(() => location.reload(), 900); }
-      } catch { toast(t('st.cloud_restore_fail'), 'error'); }
+      } catch (e) { toast(e && e.message === 'empty_backup' ? 'النسخة السحابية فاضية — مش هنمسح أي حاجة على جهازك.' : t('st.cloud_restore_fail'), 'error', 6000); }
       b2.disabled = false;
     } }, t('st.cloud_restore_mine'));
     act.append(b1, b2);
