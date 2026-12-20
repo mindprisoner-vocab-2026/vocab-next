@@ -64,6 +64,11 @@ export async function render(host) {
   }
   host.append(h('h1', {}, [icon('chart'), tr('pr.title')]), await dailyGoalCard({ learnedByDay: lbd, practicedByDay: st.practicedByDay, learned: learnedCount }), toggle, atomsHost, numsHost);
   host.append(await streakGuardCard({ streak: st.streak }));
+  // تحذير صريح: الستريك والتقدم على الجهاز بس.
+  host.append(h('section', { class: 'card', style: 'border-color:#e8a13a;background:#fff8ec' },
+    h('h2', { style: 'margin-top:0;font-size:1rem' }, '⚠️ تقدمك محفوظ على الجهاز ده بس'),
+    h('p', { class: 'small', style: 'margin:.3rem 0 .6rem' }, 'الستريك والكلمات اللي اتعلمتها والنتايج كلها متخزنة في متصفحك. لو مسحت بيانات المتصفح، أو دخلت من جهاز تاني، أو المتصفح شال التخزين لوحده، ممكن يضيعوا كلهم ومش هينفع نرجّعهم.'),
+    h('a', { class: 'btn primary', href: '#/settings' }, 'اعمل نسخة احتياطية دلوقتي')));
   numsHost.append(weekCard,
     h('div', { class: 'stats-grid big' }, stat(dot('learned'), arNum(st.learned), tr('pr.learned', { n: st.learned })), stat(dot('learning'), arNum(st.learning), tr('pr.learning', { n: st.learning })), stat(icon('quiz'), arNum(st.quizzes), tr('pr.quizzes', { n: st.quizzes })), stat(icon('check'), arNum(st.accuracy) + '%', tr('pr.accuracy')),
       stat(icon('flame'), arNum(st.streak), tr('pr.streak', { n: st.streak })), stat(icon('refresh'), arNum(st.reviews), tr('pr.reviews', { n: st.reviews })), stat(icon('clock'), fmtDuration(st.studySeconds), tr('pr.study_total'))),
@@ -72,4 +77,4 @@ export async function render(host) {
     h('section', { class: 'card' }, h('h2', {}, tr('pr.study_day')), barChart({ labels, values: study, title: tr('pr.study_minutes'), color: '#f59f00' })));
   if (learnedCount >= 5) host.append(h('section', { class: 'card' }, h('h2', {}, tr('sh.title')), h('p', { class: 'muted small' }, tr('sh.page_lead')), shareCardButton({ learned: learnedCount, streak: st.streak })));
   setView(view);
-                                }
+}
