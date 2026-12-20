@@ -24,7 +24,7 @@ if (typeof window !== 'undefined' && !window.__kRoomNonav) {
 const VN_MAX_BYTES = 150000;
 // الصلاحيات (شاشة/طابور إيد/طرد/سطور نظام) مش منشورة في النسخة دي: كل حاجة فيها متقفلة
 // على المفتاح ده. بيتحوّل لـtrue بعد ما المستخدم يوافق على تنفيذ sql/2026-12-11-room-perms.sql.
-const PERMS_UI = true;
+const PERMS_UI = false;
 
 
 const WARNINGS = () => ['rm.w1', 'rm.w2', 'rm.w3', 'rm.w4', 'rm.w5'].map((k) => t(k));
@@ -259,7 +259,7 @@ export async function render(host, { params }) {
 
     // قراءة الصلاحيات من السيرفر (room_perms_get): بتملا permMap وتحدد دوري (owner/mod/member).
     // مفيش أي تعديل على room_join؛ النداء ده إضافي وبيتقفل مع PERMS_UI.
-    const loadPerms = async () => {
+    async function loadPerms() {
       if (!curSlug) return null;
       const pg = await C.rpc('room_perms_get', { p_slug: curSlug });
       if (!pg || !Array.isArray(pg.perms)) return null;
@@ -280,7 +280,7 @@ export async function render(host, { params }) {
       try { applyAudioPerms(); } catch { /* ignore */ }
       try { syncPermsTab(); drawPeople(); drawPerms(); } catch { /* ignore */ }
       return pg;
-    };
+    }
 
     // ---------- تحليل الصوت: الإطار بيتحرك مع الكلام ----------
     let AC = null;
@@ -496,7 +496,9 @@ export async function render(host, { params }) {
     // التاب بتتبني قبل الدخول، ووقتها myRole لسه فاضي — فشرط الظهور بيتحسب بعد الدخول مش وقت البناء.
     // (قبل كده التاب ما كانتش بتظهر أبدًا لأن permsOn() كانت false وقت البناء.)
     const tabPerms = PERMS_UI ? h('button', { class: 'room-tab', type: 'button', role: 'tab', 'aria-selected': 'false', hidden: true }, t('rm.perms')) : null;
-    const syncPermsTab = () => { if (!tabPerms) return; const show = permsOn() && canManage(); tabPerms.hidden = !show; if (!show) showTab('chat'); };
+    // التابات نفسها لسه بتتبني لما الصلاحيات توصل في الدخول التلقائي، فبنستنى جاهزيتها قبل ما نغيّر التاب النشطة.
+    let tabsReady = false;
+    function syncPermsTab() { if (!tabPerms) return; const show = permsOn() && canManage(); tabPerms.hidden = !show; if (!show && tabsReady) showTab('chat'); }
     const showTab = (which) => {
       const isChat = which === 'chat'; const isPeople = which === 'people'; const isPerms = which === 'perms';
       tabChat.classList.toggle('active', isChat); tabPeople.classList.toggle('active', isPeople);
@@ -509,6 +511,8 @@ export async function render(host, { params }) {
     tabChat.addEventListener('click', () => showTab('chat'));
     tabPeople.addEventListener('click', () => showTab('people'));
     if (tabPerms) tabPerms.addEventListener('click', () => showTab('perms'));
+    tabsReady = true;
+    try { syncPermsTab(); } catch { /* ignore */ }
 
     // ---------- الشات ----------
     const chatList = h('div', { class: 'room-chat', role: 'log', 'aria-live': 'polite' });
