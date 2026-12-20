@@ -2,8 +2,6 @@
 export const LANGS = [
   { id: 'ar', name: 'العربية', dir: 'rtl', locale: 'ar-EG' },
   { id: 'en', name: 'English', dir: 'ltr', locale: 'en-GB' },
-  { id: 'de', name: 'Deutsch', dir: 'ltr', locale: 'de-DE' },
-  { id: 'fr', name: 'Français', dir: 'ltr', locale: 'fr-FR' },
 ];
 const KEY = 'kalima-ui-lang';
 let lang = 'ar'; let dict = {}; let base = {}; let plural = new Intl.PluralRules('ar');
