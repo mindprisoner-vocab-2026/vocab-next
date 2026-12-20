@@ -29,7 +29,28 @@ export async function backupNow() {
   if (!rowsOf(data)) throw new Error('empty_snapshot');
   await c.rest('POST', 'cloud_backups', { user_id: c.session().user_id, data, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates,return=minimal');
   await kvSet('cloudBackupAt', Date.now());
+  // نسخة بتاريخها في جدول النسخ المتعددة (آخر ١٠ بتتحفظ). لو الجدول لسه مش موجود، النسخة الأساسية شغالة زي ما هي.
+  try {
+    const uid = c.session().user_id;
+    await c.rest('POST', 'cloud_backup_versions', { user_id: uid, lists: (data.stores.lists || []).length, words: (data.stores.states || []).length, data }, 'return=minimal');
+    const rows = await c.rest('GET', `cloud_backup_versions?user_id=eq.${uid}&select=id&order=created_at.desc`);
+    for (const r of (rows || []).slice(10)) await c.rest('DELETE', `cloud_backup_versions?id=eq.${r.id}`, null, 'return=minimal');
+  } catch { /* النسخ المتعددة مش متاحة */ }
   return summary(data);
+}
+
+// قايمة النسخ المحفوظة (آخر ١٠) — للعرض في صفحة التشخيص.
+export async function listVersions(limit = 10) {
+  const c = await C(); if (!c.signedIn()) return [];
+  const rows = await c.rest('GET', `cloud_backup_versions?user_id=eq.${c.session().user_id}&select=id,created_at,lists,words&order=created_at.desc&limit=${limit}`);
+  return rows || [];
+}
+
+export async function fetchVersion(id) {
+  const c = await C(); if (!c.signedIn()) return null;
+  const rows = await c.rest('GET', `cloud_backup_versions?id=eq.${encodeURIComponent(String(id))}&select=id,created_at,lists,words,data&limit=1`);
+  const r = rows && rows[0];
+  return r ? { id: r.id, updated_at: r.created_at, lists: r.lists, words: r.words, data: r.data } : null;
 }
 export async function fetchBackup() {
   const c = await C(); if (!c.signedIn()) throw new Error('not_signed_in');
