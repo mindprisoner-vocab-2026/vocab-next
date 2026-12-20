@@ -46,17 +46,13 @@
     "data/ai-config.json",
     "data/changelog.js",
     "data/distractors.json",
-    "data/grammar-de.js",
-    "data/letters-de.js",
     "data/offline-manifest.json",
     "data/photoMap.js",
     "data/phrases.json",
     "data/sensitive.js",
     "fonts/theme/k-ruqaa.ttf",
     "i18n/ar.js",
-    "i18n/de.js",
     "i18n/en.js",
-    "i18n/fr.js",
     "icons/icon-192.png",
     "icons/icon-512.png",
     "icons/icon.svg",
@@ -158,9 +154,12 @@
     "services/worldDefs.js",
     "vendor/pdf/pdf.min.mjs",
     "i18n/core-ar.js",
-    "i18n/core-de.js",
     "i18n/core-en.js",
-    "i18n/core-fr.js"
+    "js/pages/mywords.js",
+    "js/pages/admin.js",
+    "services/autoMeaning.js",
+    "services/iceServers.js",
+    "services/listShare.js"
    ],
    "bytes": 2921722,
    "def": true
@@ -579,28 +578,6 @@
    ],
    "bytes": 23617860,
    "def": true
-  },
-  {
-   "id": "de",
-   "name": "قاموس",
-   "cache": "packs",
-   "files": [
-    "data/packs/core-de.json"
-   ],
-   "bytes": 91583,
-   "def": true,
-   "lang": "de"
-  },
-  {
-   "id": "bigde",
-   "name": "موثّق (٥٢١٦ كلمة)",
-   "cache": "packs",
-   "bytes": 294007,
-   "def": true,
-   "files": [
-    "data/packs/big-de.json"
-   ],
-   "lang": "de"
   },
   {
    "id": "pack2000",
