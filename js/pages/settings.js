@@ -485,7 +485,22 @@ function cloudCard() {
   (async () => {
     const B = await import('../../services/cloudBackup.js');
     if (!(await B.cloudAvailable())) { line.textContent = t('st.cloud_need_login'); act.append(h('a', { class: 'btn primary', href: '#/account' }, t('st.signin'))); return; }
-    const when = async () => { let ts = null; try { ts = await B.backupTime(); } catch { ts = await kvGet('cloudBackupAt'); } line.textContent = ts ? t('st.cloud_last', { d: new Date(ts).toLocaleString(getLang() === 'ar' ? 'ar-EG' : getLang()) }) : t('st.cloud_none'); };
+    // آخر نسخة + عدّادها، وتحذير واضح لو النسخة فاضية أو أقدم من أسبوع أو مفيش نسخة خالص.
+    const when = async () => {
+      let ts = null; let sm = null;
+      try { const r = await B.fetchBackup(); if (r) { ts = r.updated_at; sm = B.summary(r.data); } } catch { /* مش متاح */ }
+      if (!ts) { try { ts = await kvGet('cloudBackupAt'); } catch { /* مفيش */ } }
+      const old = ts ? (Date.now() - new Date(ts).getTime() > 7 * 864e5) : false;
+      const empty = sm ? (!sm.lists && !sm.words) : false;
+      let txt = ts ? t('st.cloud_last', { d: new Date(ts).toLocaleString(getLang() === 'ar' ? 'ar-EG' : getLang()) }) : t('st.cloud_none');
+      if (sm) txt += ' · ' + arNum(sm.lists) + ' قايمة / ' + arNum(sm.words) + ' كلمة';
+      if (empty) txt += ' — النسخة فاضية، محتاج تعمل نسخة جديدة';
+      else if (old) txt += ' — أقدم من أسبوع';
+      else if (!ts) txt += ' — محتاج تعمل نسخة';
+      line.textContent = txt;
+      line.style.color = (empty || old || !ts) ? '#b3261e' : '';
+      box.style.borderColor = (empty || old || !ts) ? '#e8a13a' : '';
+    };
     await when();
     const b1 = h('button', { class: 'btn primary', type: 'button', onclick: async () => { b1.disabled = true; try { const r = await B.backupNow(); await when(); toast(t('st.cloud_saved', { l: t('u.list', { n: r.lists }), w: t('u.word', { n: r.words }) }), 'success', 4000); } catch (e) { toast(e && e.message === 'empty_snapshot' ? 'مفيش كلمات على الجهاز ده تتحفظ في النسخة.' : t('st.cloud_save_fail'), 'error', 5000); } b1.disabled = false; } }, t('st.cloud_save_now'));
     const b2 = h('button', { class: 'btn', type: 'button', onclick: async () => {
