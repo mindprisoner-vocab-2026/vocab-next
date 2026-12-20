@@ -735,7 +735,7 @@ export default {
   "st.cloud_lead": "Your lists, word states and notes are saved in your account (free), so you can restore them on a new phone. Word meanings download again by themselves.",
   "st.cloud_need_login": "Sign in first.",
   "st.signin": "Sign in",
-  "st.cloud_last": "Last backup in your account: {d}. It renews itself every 12 hours.",
+  "st.cloud_last": "Last backup in your account: {d}.",
   "st.cloud_none": "No backup in your account yet.",
   "st.cloud_saved": "Saved: {l} and {w}.",
   "st.cloud_save_fail": "I could not save. Check your connection and try again.",
