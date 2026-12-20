@@ -24,7 +24,7 @@ if (typeof window !== 'undefined' && !window.__kRoomNonav) {
 const VN_MAX_BYTES = 150000;
 // الصلاحيات (شاشة/طابور إيد/طرد/سطور نظام) مش منشورة في النسخة دي: كل حاجة فيها متقفلة
 // على المفتاح ده. بيتحوّل لـtrue بعد ما المستخدم يوافق على تنفيذ sql/2026-12-11-room-perms.sql.
-const PERMS_UI = false;
+const PERMS_UI = true;
 
 
 const WARNINGS = () => ['rm.w1', 'rm.w2', 'rm.w3', 'rm.w4', 'rm.w5'].map((k) => t(k));
