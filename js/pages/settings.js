@@ -307,7 +307,7 @@ export async function render(host) {
   const worldCard = h('section', { class: 'card' }, h('h2', {}, [icon('grid'), t('st.world')]),
     h('p', { class: 'muted small' }, t('st.world_lead')),
     h('div', { class: 'row gap wrap', role: 'radiogroup', 'aria-label': t('st.world') },
-      [['ar', 'العربية', 'rtl'], ['en', 'English', 'ltr'], ['de', 'Deutsch', 'ltr'], ['fr', 'Français', 'ltr']].map(([id, name, dir]) => h('button', {
+      [['ar', 'العربية', 'rtl'], ['en', 'English', 'ltr']].map(([id, name, dir]) => h('button', {
         class: 'btn' + (s.world === id ? ' primary' : ''), type: 'button', role: 'radio', 'aria-checked': String(s.world === id), lang: id, dir,
         onclick: async () => { await saveSettings({ world: id }); setLang(id); },
       }, name))),
@@ -364,7 +364,7 @@ export async function render(host) {
     offlineCard(),
     installCard(),
     updateCard(),
-    h('section', { class: 'card' }, h('h2', {}, t('st.legal')), h('p', { class: 'small' }, h('a', { href: './privacy.html', target: '_blank', rel: 'noopener' }, t('st.privacy')), ' · ', h('a', { href: './terms.html', target: '_blank', rel: 'noopener' }, t('st.terms')), h('span', { class: 'muted' }, ' (عربي · English · Deutsch · Français)'))),
+    h('section', { class: 'card' }, h('h2', {}, t('st.legal')), h('p', { class: 'small' }, h('a', { href: './privacy.html', target: '_blank', rel: 'noopener' }, t('st.privacy')), ' · ', h('a', { href: './terms.html', target: '_blank', rel: 'noopener' }, t('st.terms')), h('span', { class: 'muted' }, ' (عربي · English)'))),
     h('section', { class: 'card' }, h('h2', {}, t('st.danger')), h('button', { class: 'btn danger-outline', onclick: async () => { if (await confirmDialog(t('st.wipe_title'), t('st.wipe_body'), t('st.wipe_btn'), true)) { await resetAll(); toast(t('st.wiped')); } } }, [icon('trash'), t('st.wipe_all_btn')])));
 }
 
@@ -413,7 +413,7 @@ function voiceCard() {
     clear(sel);
     if (p.src === 'google') {
       sel.append(h('option', { value: '', selected: !p.voice }, t('st.voice_auto')));
-      for (const [code, key] of [['en-US', 'st.voice_g_us'], ['en-GB', 'st.voice_g_uk'], ['en-AU', 'st.voice_g_au'], ['en-IN', 'st.voice_g_in'], ['ar', 'st.voice_g_ar'], ['de', 'st.voice_g_de']]) sel.append(h('option', { value: code, selected: p.voice === code }, t(key)));
+      for (const [code, key] of [['en-US', 'st.voice_g_us'], ['en-GB', 'st.voice_g_uk'], ['en-AU', 'st.voice_g_au'], ['en-IN', 'st.voice_g_in'], ['ar', 'st.voice_g_ar']]) sel.append(h('option', { value: code, selected: p.voice === code }, t(key)));
     } else {
       const vs = deviceVoices();
       sel.append(h('option', { value: '', selected: !p.voice }, t('st.voice_auto')));
