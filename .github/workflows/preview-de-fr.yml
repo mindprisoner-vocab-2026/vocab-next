@@ -1,0 +1,52 @@
+name: preview-de-fr
+
+# معاينة معزولة لفرع remove-de-fr (إزالة الألماني/الفرنساوي): بتنسخ الفرع لمجلد /preview/de-fr-off/ على main.
+# مش مربوطة بالتطبيق، وبتستخدم قاعدة بيانات محلية مختلفة.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/preview-de-fr.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: preview-de-fr
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: remove-de-fr
+          path: src
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: dst
+      - name: isolate local storage
+        run: |
+          sed -i "s/const DB_NAME = 'kalima-app';/const DB_NAME = 'kalima-app-defr';/" src/js/db.js
+          grep -n "DB_NAME = " src/js/db.js
+      - name: copy preview
+        run: |
+          rm -rf dst/preview/de-fr-off
+          mkdir -p dst/preview/de-fr-off
+          cp -a src/. dst/preview/de-fr-off/
+          rm -rf dst/preview/de-fr-off/.git dst/preview/de-fr-off/.github
+      - name: commit
+        run: |
+          cd dst
+          git config user.name "preview-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A preview
+          if git diff --staged --quiet; then
+            echo "no change"
+          else
+            git commit -m "preview: de-fr-off snapshot"
+            git push origin HEAD:main
+          fi
