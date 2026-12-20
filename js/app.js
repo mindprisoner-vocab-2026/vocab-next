@@ -309,7 +309,7 @@ async function boot() {
   if (/[?&](code|error)=/.test(location.search)) { try { const C = await import('../services/community.js'); const r = await C.googleFinish(); if (r === 'ok') location.hash = '#/friends'; else if (r === 'error') { const { toast } = await import('../components/toast.js'); toast(t('err.google'), 'error'); } } catch { /* ignore */ } }
   window.addEventListener('hashchange', route); route();
   // قاموس الترجمة الكامل بيتحمّل بعد أول رسم (مش في المسار الحرج)، وأول ما يوصل النصوص الثابتة بتتظبط.
-  setTimeout(() => import('./i18n.js').then((m) => m.loadFullTranslations()).catch(() => {}), 1500); setTimeout(() => import('./navBadge.js').then((m) => m.startNavBadge()).catch(() => {}), 1200); setTimeout(() => import('../components/whatsNew.js').then((m) => m.maybeShowWhatsNew()).catch(() => {}), 1600); setTimeout(() => import('../services/cloudBackup.js').then((m) => m.autoBackupIfDue()).catch(() => {}), 8000);
+  setTimeout(() => import('./i18n.js').then((m) => m.loadFullTranslations()).catch(() => {}), 1500); setTimeout(() => import('./navBadge.js').then((m) => m.startNavBadge()).catch(() => {}), 1200); setTimeout(() => import('../components/whatsNew.js').then((m) => m.maybeShowWhatsNew()).catch(() => {}), 1600);
   // الإشعار اليومي مبني على «المستحق» اللي بيتحسب على الجهاز: بنرفع الرقم بعد الإقلاع، وبعد أي تغيير في الحفظ (بهدوء).
   setTimeout(() => import('../services/push.js').then((m) => m.syncReviewMeta()).catch(() => {}), 7000);
   import('./store.js').then(({ bus }) => { let armed = false; bus.addEventListener('change', () => { if (armed) return; armed = true; setTimeout(() => { armed = false; import('../services/push.js').then((m) => m.syncReviewMeta()).catch(() => {}); }, 25000); }); }).catch(() => {});
