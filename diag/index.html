@@ -99,6 +99,9 @@
   }
 
 
+  main().catch(function (e) { add('حصل خطأ: ' + (e && e.message)); });
+
+  (async function () {
     // النسخ المتعددة في السحابة + زرار رجوع (ده الجزء الوحيد اللي بيكتب، وبيمر على نفس دالة الاسترجاع المتحقَّقة)
     try {
       var app = await import('../services/cloudBackup.js');
@@ -121,7 +124,9 @@
       });
     } catch (e) { add('\nالنسخ المتعددة: مش متاحة (' + (e && e.message) + ')'); }
 
-  main().catch(function (e) { add('حصل خطأ: ' + (e && e.message)); });
+  })().catch(function (e) { add('\nالنسخ المتعددة: مش متاحة (' + (e && e.message) + ')'); });
+
+
 
   document.getElementById('copy').addEventListener('click', function () {
     var t = out.textContent || '';
