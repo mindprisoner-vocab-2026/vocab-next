@@ -121,20 +121,16 @@ export async function render(host) {
   if (!terms.length) { box.append(h('p', { class: 'muted' }, tr('coach.empty')), h('a', { class: 'btn primary', href: '#/' }, tr('coach.search_cta'))); return; }
   box.append(h('p', { class: 'muted' }, tr('coach.lead')));
   const stage = h('div', {}); box.append(stage);
-  // الأسئلة الخمسة بتتبني على التوازي، وكل سؤال بيترسم أول ما يبقى جاهز — السؤال الأول مش مستني الباقي.
+  // كل الأسئلة بتتجهّز الأول (على التوازي) وبعدها بنعرض. العدّاد لازم يقسم على الأسئلة القابلة للبناء فعلًا:
+  // قبل كده كان بيقسم على العدد المخطط (٥) والملخص بيقسم على اللي ظهر (٤)، فالرقم كان بيقفز.
   const state = startPool(await termsOfLists(null));
-  const itemsP = terms.map((t) => buildOne(t, state).catch(() => null));
+  // مفيش صفحة فاضية أبدًا: بنقول بنجهّز، ولو مفيش أسئلة بنقول ليه وبإيه.
+  stage.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), tr('coach.loading')));
+  const items = (await Promise.all(terms.map((t) => buildOne(t, state).catch(() => null)))).filter(Boolean);
   let i = 0, right = 0, shown = 0;
   const next = async () => {
     clear(stage);
-    // مفيش صفحة فاضية أبدًا: بنقول بنجهّز، ولو مفيش أسئلة بنقول ليه وبإيه.
-    stage.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), tr('coach.loading')));
-    while (i < itemsP.length) {
-      const it = await itemsP[i];
-      if (!it) { i++; continue; }
-      clear(stage); drawItem(it); return;
-    }
-    clear(stage);
+    if (i < items.length) { drawItem(items[i]); return; }
     if (!shown) {
       stage.append(h('div', { class: 'card' }, h('p', {}, tr('coach.none_lang')),
         h('div', { class: 'row gap wrap' }, h('a', { class: 'btn primary', href: '#/lists' }, tr('coach.add_words')), h('a', { class: 'btn', href: '#/search' }, tr('coach.search_cta')))));
@@ -144,7 +140,7 @@ export async function render(host) {
   };
   function drawItem(it) {
     shown++;
-    const card = h('div', { class: 'card' }); stage.append(h('p', { class: 'muted small' }, `${num(shown)} / ${num(itemsP.length)}`), card);
+    const card = h('div', { class: 'card' }); stage.append(h('p', { class: 'muted small' }, `${num(shown)} / ${num(items.length)}`), card);
     const say = h('button', { class: 'icon-btn', 'aria-label': tr('wc.listen'), onclick: () => speak(it.term, 'us', {}) }, icon('volume'));
     if (it.kind === 'show') { card.append(h('div', { class: 'row between' }, h('strong', { dir: 'ltr' }, it.term), say), h('p', { class: isArabic(it.mean) ? 'ar' : '', dir: isArabic(it.mean) ? 'rtl' : 'ltr', lang: isArabic(it.mean) ? 'ar' : 'en' }, it.mean || ''), it.sentence ? h('p', { dir: 'ltr' }, it.sentence) : null, h('button', { class: 'btn primary', onclick: () => { i++; next(); } }, tr('coach.next'))); return; }
     card.append(h('p', { class: 'muted small' }, it.kind === 'blank' ? (it.own ? tr('coach.blank_own') : tr('coach.blank')) : tr('coach.meaning_q')),
