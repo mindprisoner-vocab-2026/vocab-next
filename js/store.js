@@ -36,7 +36,7 @@ export async function saveSettings(patch) {
   settingsCache = s; if (patch.accent) setAccent(patch.accent); if (patch.accentDe) setAccentDe(patch.accentDe); await dbPut('kv', { key: 'settings', value: s }); try { SC && SC.postMessage('settings'); } catch { /* ignore */ } notifyChange(); return s;
 }
 // إعدادات العالم الحالي: الألماني ليه مفاتيحه، والباقي زي ما هو.
-export const worldOf = (s) => (s && (s.world === 'de' || s.world === 'fr') ? s.world : (s && s.world) || 'ar');
+export const worldOf = (s) => (s && s.world === 'en' ? 'en' : 'ar'); // العالم دلوقتي: عربي (الواجهة) أو إنجليزي (عالم التعلّم)
 export function worldSettings(s) {
   if (worldOf(s) === 'de') return { world: 'de', accent: s.accentDe || 'de-DE', docTheme: s.docThemeDe || 'default', meaningLang: s.meaningLangDe || 'ui', worldTheme: s.worldThemeDe || '' };
   if (worldOf(s) === 'fr') return { world: 'fr', accent: s.accentFr || 'fr-FR', docTheme: s.docThemeFr || 'default', meaningLang: s.meaningLangFr || 'ui', worldTheme: s.worldThemeFr || '' };
