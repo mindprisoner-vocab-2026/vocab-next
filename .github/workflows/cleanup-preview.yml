@@ -1,0 +1,31 @@
+name: cleanup-preview
+
+# تنضيف لمرة واحدة: بيشيل مجلدات المعاينة القديمة من main + الـworkflows اللي بتعيد بناءها.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: remove preview copies
+        run: |
+          git rm -r --ignore-unmatch -q preview || true
+      - name: remove preview workflows
+        run: |
+          for f in preview.yml preview-v1.yml preview-perms.yml preview-de-fr.yml preview-backup.yml; do
+            git rm --ignore-unmatch -q ".github/workflows/$f" || true
+          done
+      - name: commit and push
+        run: |
+          git config user.name "cleanup-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --staged --quiet && echo "nothing to do" || git commit -m "chore: remove preview copies and preview workflows"
+          git push origin HEAD:main
