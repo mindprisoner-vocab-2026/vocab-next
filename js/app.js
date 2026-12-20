@@ -71,9 +71,12 @@ async function route() {
   const token = ++renderToken; const { name, arg, params } = parseHash(); const host = main();
   // المسارات القديمة بتفضل شغالة وبتودّي على «كلماتي». الاستثناءات: #/quiz?terms= و#/quiz?list= لسه بيفتحوا
   // التمرين مباشرة (زي زرار «تمرين الكلمات دي» في تقدّمي)، و#/listen?list= بيفتح مشغّل الاستماع.
-  if (name === 'lists') { location.replace('#/mywords'); return; }
-  if (name === 'quiz' && !params.terms && !params.list) { location.replace('#/mywords?ex=1'); return; }
-  if (name === 'listen' && !params.list) { location.replace('#/mywords'); return; }
+  // التحويل للرابط العريان بس (#/lists و#/quiz من غير أي باراميتر). أي رابط فيه خيارات يعدي زي ما هو:
+  // #/quiz?mode=today و?quick=1 و?mode=type و?mode=exam و?term=... كلها اختصارات شغالة ومش جزء من «كلماتي».
+  const noParams = Object.keys(params || {}).length === 0;
+  if (name === 'lists' && noParams) { location.replace('#/mywords'); return; }
+  if (name === 'quiz' && noParams) { location.replace('#/mywords?ex=1'); return; }
+  // #/listen مالهاش تحويل: الشريط المصغّر بيرجّع للمشغّل بالرابط العريان ده.
   // التمرين بيموت مع صفحته: لو المستخدم ساب الصفحة (زر الرجوع بتاع المتصفح مثلاً) الجلسة والمؤقّت
   // بيتقفلوا هنا بدل ما يفضلوا شغالين ويسجّلوا نتيجة في الخلفية.
   try { window.__kalimaStopSession?.(); } catch { /* مفيش جلسة شغالة */ }
