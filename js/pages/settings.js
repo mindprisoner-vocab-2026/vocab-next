@@ -481,7 +481,7 @@ async function wordsCsv() {
 function cloudCard() {
   const box = h('section', { class: 'card' }, h('h2', {}, [icon('upload'), t('st.cloud_title')]));
   const line = h('p', { class: 'muted small', role: 'status' }); const act = h('div', { class: 'row gap wrap' });
-  box.append(h('p', { class: 'muted small' }, t('st.cloud_lead')), line, act);
+  box.append(h('p', { class: 'muted small' }, 'النسخة بتتعمل لما تدوس الزرار — مفيش رفع تلقائي للسحابة، عشان مايحصلش إن نسخة فاضية تمسح اللي قبلها.'), line, act);
   (async () => {
     const B = await import('../../services/cloudBackup.js');
     if (!(await B.cloudAvailable())) { line.textContent = t('st.cloud_need_login'); act.append(h('a', { class: 'btn primary', href: '#/account' }, t('st.signin'))); return; }
