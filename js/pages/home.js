@@ -1,6 +1,6 @@
 import { t as tr, fmtDate } from '../i18n.js';
 import { icon } from '../../components/icons.js';
-import { h } from '../dom.js';
+import { h, clear } from '../dom.js';
 import { kvGet, kvSet, getStats, getLists, saveSettings, getSettings, worldSettings } from '../store.js';
 import { confirmDialog } from '../../components/modal.js';
 import { toast } from '../../components/toast.js';
@@ -113,6 +113,7 @@ const greeting = () => {
 const FRESH_SAMPLE = 'Every spring the town holds a small fair by the bank of the river. Lanterns hang above the stalls, and the air smells of bread and rain. My sister buys a paper kite; I buy nothing and watch the water.';
 
 export async function render(host) {
+  clear(host); // الصفحة بتترسم مرتين لو اتندت مرتين: نمسح اللي قبلها الأول
   let recent = (await kvGet('recent')) || []; const stats = await getStats(); const isFresh = !(stats.learning + stats.learned);
   const recentBlock = () => {
     const box = h('div', { class: 'home-recent' });
