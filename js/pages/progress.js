@@ -1,5 +1,5 @@
 import { icon, dot } from '../../components/icons.js';
-import { h } from '../dom.js';
+import { h, clear } from '../dom.js';
 import { getStats, getAllStates, termsOfLists, getLists, kvGet, kvSet } from '../store.js';
 import { fmtDuration, todayKey, arNum } from '../utils.js';
 import { barChart } from '../../components/charts.js';
@@ -10,6 +10,7 @@ import { streakGuardCard } from '../../components/streakGuard.js';
 import { t as tr, fmtDate, num } from '../i18n.js';
 
 export async function render(host) {
+  clear(host); // الصفحة بتترسم مرتين لو اتندت مرتين: نمسح اللي قبلها الأول
   const st = await getStats(); const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
   const labels = days.map((d) => `${num(d.getDate())}/${num(d.getMonth() + 1)}`); const keys = days.map((d) => todayKey(d));
   const weekAgo = Date.now() - 7 * 864e5; const states = await getAllStates(); const inLists = new Set(await termsOfLists(null));
