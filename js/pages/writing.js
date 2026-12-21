@@ -99,7 +99,7 @@ function renderEn(host, ctx) {
   let modelOn = false;
   try { const s2 = JSON.parse(localStorage.getItem('kalima-offline-items') || 'null'); modelOn = !!(s2 && s2.onnx); } catch { /* ignore */ }
   if (!modelOn) {
-    status.textContent = isOnline() ? 'التصحيح شغال أونلاين. لو عايزه من غير نت، فعّل تنزيل الموديل من «تنزيل أوفلاين» في الإعدادات.' : 'التصحيح الذكي محتاج نت أو تفعيل تنزيل الموديل من الإعدادات.';
+    status.textContent = isOnline() ? T('wr.online_note', 'التصحيح شغال أونلاين. لو عايزه من غير نت، فعّل تنزيل الموديل من «تنزيل أوفلاين» في الإعدادات.') : T('wr.need_net', 'التصحيح الذكي محتاج نت أو تفعيل تنزيل الموديل من الإعدادات.');
     loadLine.hidden = true;
   } else if (!coach) coach = createGrammarCoach({
     onProgress: (pct) => {
@@ -119,7 +119,7 @@ function renderEn(host, ctx) {
   go.onclick = async () => {
     const text = input.value.trim();
     if (!text) return;
-    if (!coach && !isOnline()) { toast('التصحيح الأونلاين محتاج نت، أو فعّل تنزيل الموديل من الإعدادات'); return; }
+    if (!coach && !isOnline()) { toast(T('wr.need_net', 'التصحيح الذكي محتاج نت أو تفعيل تنزيل الموديل من الإعدادات.')); return; }
     if (coach && !ready) { toast(T('wr.not_ready', 'المصحّح لسه بينزّل، ثانية واحدة…')); return; }
     go.disabled = true;
     go.setAttribute('aria-busy', 'true');
