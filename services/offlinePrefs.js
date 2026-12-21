@@ -144,7 +144,7 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
       if (!bytes && !got) stateEl.textContent = t('of.not_dl');
       else if (complete) stateEl.textContent = t('of.dled', { b: fmtBytes(bytes) });
       else stateEl.textContent = t('of.missing', { n: num(Math.max(0, total - got)), t: num(total) });
-      // «ناقص ١ من ٢ ملف» لوحدها مش بتقول إيه اللي ناقص، ولا فيه طريقة تحاول تاني — بنسمّي الملفات الناقصة.
+      // أسماء الملفات الداخلية مش بتتعرض للمستخدم — العدد بس، ومعاه زرار «إعادة المحاولة».
       const haveSet = new Set((Array.isArray(haveList) ? haveList : []).map(baseName));
       const missing = (it.files || []).filter((f) => !haveSet.has(baseName(f))).map(baseName);
       const showMiss = false; // أسماء الملفات الداخلية مش بتتعرض للمستخدم
