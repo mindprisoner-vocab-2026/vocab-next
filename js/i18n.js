@@ -81,13 +81,20 @@ export async function setLang(id) {
   if (!LANGS.some((l) => l.id === id)) return;
   try { localStorage.setItem(KEY, id); } catch { /* ignore */ }
   if (switching) return; // دوسة تانية أثناء التبديل ما تعملش reload تاني
-  // المستخدم غيّر اللغة: بنحمّل حزمة اللغة الجديدة الأول والصفحة الحالية زي ما هي (مفيش شاشة تحضير)،
-  // وبعدها الـreload بيلاقي الملفات على الجهاز بدل ما المستخدم يدفع تمن تنزيلها.
-  // (وقت الإقلاع مش بنعمل ده: الـreload بيحصل لوحده من غير ما حد يستنى.)
-  if (loaded) {
-    switching = true;
-    try { await Promise.race([Promise.allSettled([loadCore(id), load(id)]), new Promise((r) => setTimeout(r, 3000))]); } catch { /* ignore */ }
-  }
+  switching = true;
+  // حالة ظاهرة على الشاشة قبل الـreload: من غيرها الصفحة تبان معلّقة لحد ما الصفحة الجديدة تفتح.
+  // النص بلغة الواجهة الحالية، والتحميل الفعلي بيعمله الـreload نفسه (مفيش تحميل مسبق ولا سقف زمني).
+  try {
+    const box = document.createElement('div');
+    box.id = 'lang-switching';
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-live', 'polite');
+    box.textContent = lang === 'ar' ? 'بنغيّر اللغة…' : 'Switching language…';
+    box.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.94);font:600 16px/1.4 system-ui,sans-serif;color:#111;' + (lang === 'ar' ? 'direction:rtl' : 'direction:ltr');
+    document.body.appendChild(box);
+  } catch { /* ignore */ }
+  // فريم واحد عشان الحالة تترسم فعلًا قبل ما الصفحة تتغيّر.
+  await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 60)));
   location.reload(); // أبسط وأضمن: كل الصفحات بتتبني من الأول باللغة الجديدة
 }
 const fmtParams = (s, p) => s.replace(/\{(\w+)\}/g, (m, k) => (p && p[k] !== undefined ? String(p[k]) : m));
