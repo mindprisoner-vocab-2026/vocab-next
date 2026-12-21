@@ -2369,4 +2369,10 @@ export default {
   "wc.misspell_note": "Tap the correct word to open it.",
   "wm.20": "accuracy",
   "wm.21": "speed",
+  "pr.local_title": "Your progress is saved on this device only",
+  "pr.local_body": "Your streak, learned words and results are all stored in this browser. If you clear browsing data, sign in on another device, or the browser clears storage by itself, you could lose all of it.",
+  "pr.local_cta": "Back up now",
+  "st.legal_langs": " (Arabic · English)",
+  "wr.online_note": "Correction runs online. To use it without a connection, turn on the model download in Settings → Offline download.",
+  "wr.need_net": "Smart correction needs a connection, or the model download turned on in Settings.",
 }
