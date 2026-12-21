@@ -2,7 +2,7 @@
 import { getLists, getWord, getState, kvGet, kvSet, getSettings, termsOfLists } from '../js/store.js';
 import { todayKey } from '../js/utils.js';
 import { CHANGELOG } from '../data/changelog.js';
-import { getLang, t as tr, i18nLoaded, onI18nReady } from '../js/i18n.js';
+import { getLang, t as tr, fullTranslationsReady } from '../js/i18n.js';
 
 const clean = (s) => String(s || '').replace(/[\t\r\n]+/g, ' ').trim();
 const esc = (s) => clean(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -78,7 +78,7 @@ export const TIPS = { get length() { return tips().length; }, at(i) { return tip
 export async function dailyTip() {
   const s = await getSettings(); if (s.tips === false) return null;
   // النصيحة بتتكتب بالقاموس، فبنستنى القاموس الكامل يوصل قبل ما نبنيها (بس مش أكتر من ١.٥ ثانية).
-  if (!i18nLoaded()) await new Promise((res) => { let done = false; const fin = () => { if (!done) { done = true; res(); } }; try { onI18nReady(fin); } catch { fin(); } setTimeout(fin, 1500); });
+  await fullTranslationsReady(1500);
   const list = tips();
   const day = todayKey(); const saved = await kvGet('tip');
   if (saved?.day === day && Number.isInteger(saved.idx)) return list[saved.idx] ? { ...list[saved.idx], idx: saved.idx } : null;
