@@ -194,11 +194,9 @@ export async function lookupWord(rawTerm, { force = false, light = false } = {})
     const cached = await getWord(term).catch(() => null);
     const userEdited = (cached?.meanings || []).some((m) => m && m.arUser);
     if (!userEdited) {
-      if (!cached || cached.curV !== (ov.v || 1)) {
-        const e = { ...ov, term, type: ov.type || classifyTerm(term), cachedAt: Date.now(), curV: ov.v || 1 };
-        try { await saveWord(e); } catch { /* ignore */ }
-        return { entry: e, fromCache: false, enrich: Promise.resolve(e) };
-      }
+      const e = { ...ov, term, type: ov.type || classifyTerm(term), cachedAt: Date.now(), curV: ov.v || 1 };
+      if (!cached || cached.curV !== (ov.v || 1)) { try { await saveWord(e); } catch { /* ignore */ } }
+      return { entry: e, fromCache: false, enrich: Promise.resolve(e) };
     }
   }
   if (!force) { const cached = await getWord(term); if (cached) {
