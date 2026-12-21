@@ -2,7 +2,7 @@
 import { getLists, getWord, getState, kvGet, kvSet, getSettings, termsOfLists } from '../js/store.js';
 import { todayKey } from '../js/utils.js';
 import { CHANGELOG } from '../data/changelog.js';
-import { getLang, t as tr } from '../js/i18n.js';
+import { getLang, t as tr, i18nLoaded, onI18nReady } from '../js/i18n.js';
 
 const clean = (s) => String(s || '').replace(/[\t\r\n]+/g, ' ').trim();
 const esc = (s) => clean(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -58,19 +58,31 @@ export const WHATS_NEW = CHANGELOG.flatMap((c) => ((c.items[getLang()] || c.item
 
 /* ---------- نصيحة واحدة في اليوم ---------- */
 // نصيحة واحدة بس في اليوم، وبتختفي لوحدها لبكرة. لو مش عايزها، زر الإيقاف بيطفيها للأبد.
-export const TIPS = [
-  { i: 'scan', text: tr('ft.1') },
-  { i: 'word', text: tr('ft.2') },
-  { i: 'lists', text: tr('ft.3') },
-  { i: 'review', text: tr('ft.4') },
-  { i: 'progress', text: tr('ft.5') },
-  { i: 'scan', text: tr('ft.6') },
-];
+// النصايح بتتبني وقت الطلب مش وقت تحميل الملف: قبل كده كانت بتتبني قبل ما القاموس يوصل،
+// فالمستخدم كان بيشوف مفتاح خام زي ft.4 بدل النصيحة. وبتتبني تاني لو اللغة اتغيّرت.
+let tipsCache = null;
+export function tips() {
+  const lg = getLang();
+  if (tipsCache && tipsCache.lang === lg) return tipsCache.list;
+  tipsCache = { lang: lg, list: [
+    { i: 'scan', text: tr('ft.1') },
+    { i: 'word', text: tr('ft.2') },
+    { i: 'lists', text: tr('ft.3') },
+    { i: 'review', text: tr('ft.4') },
+    { i: 'progress', text: tr('ft.5') },
+    { i: 'scan', text: tr('ft.6') },
+  ] };
+  return tipsCache.list;
+}
+export const TIPS = { get length() { return tips().length; }, at(i) { return tips()[i]; } };
 export async function dailyTip() {
   const s = await getSettings(); if (s.tips === false) return null;
+  // النصيحة بتتكتب بالقاموس، فبنستنى القاموس الكامل يوصل قبل ما نبنيها (بس مش أكتر من ١.٥ ثانية).
+  if (!i18nLoaded()) await new Promise((res) => { let done = false; const fin = () => { if (!done) { done = true; res(); } }; try { onI18nReady(fin); } catch { fin(); } setTimeout(fin, 1500); });
+  const list = tips();
   const day = todayKey(); const saved = await kvGet('tip');
-  if (saved?.day === day && Number.isInteger(saved.idx)) return TIPS[saved.idx] ? { ...TIPS[saved.idx], idx: saved.idx } : null;
+  if (saved?.day === day && Number.isInteger(saved.idx)) return list[saved.idx] ? { ...list[saved.idx], idx: saved.idx } : null;
   let n = 0; for (const c of day) n = (n * 31 + c.charCodeAt(0)) >>> 0;
-  const idx = n % TIPS.length; await kvSet('tip', { day, idx });
-  return { ...TIPS[idx], idx };
+  const idx = n % list.length; await kvSet('tip', { day, idx });
+  return { ...list[idx], idx };
 }
