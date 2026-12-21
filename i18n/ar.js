@@ -1381,7 +1381,7 @@ export default {
   'pos.auxiliary_verb': "فعل مساعد",
   'pos.modal_verb': "فعل ناقص",
   'pos.proper_noun': "اسم علم",
-  'pos.article': "أداة",
+  'pos.article': "أداة تنكير",
   'search.not_found': "مفيش نتايج للكلمة دي.",
   'wc.ar_failed': "معرفتش أجيب المعنى العربي دلوقتي.",
   'wc.retry': "جرب تاني",
