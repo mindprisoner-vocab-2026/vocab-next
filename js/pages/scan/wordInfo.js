@@ -61,4 +61,4 @@ function deParts(dict, w) {
   return null;
 }
 
-export { shortDef, deDict, deDictAllowed, deLemma, deParts, sentenceFor };
+export { shortDef, deDict, deLemma, deParts, sentenceFor };
