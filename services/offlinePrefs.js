@@ -23,6 +23,16 @@ export function setSelection(sel) {
   try { localStorage.setItem(SEL, JSON.stringify(sel)); localStorage.setItem(KEY, Object.values(sel).some(Boolean) ? 'yes' : 'no'); } catch { /* ignore */ }
 }
 export function wasAsked() { return selection() !== null; }
+const SEEN = 'kalima-offline-prompt-seen';
+// الشاشة بتفتح مرة واحدة بس في عمر الجهاز، ومش في نص تمرين أو مكالمة.
+export function promptSeen() { try { return localStorage.getItem(SEEN) === '1'; } catch { return true; } }
+export function markPromptSeen() { try { localStorage.setItem(SEEN, '1'); } catch { /* ignore */ } }
+const SESSION_PAGES = ['room', 'coach', 'quiz', 'practice', 'review', 'challenge', 'listen'];
+export function shouldAutoPrompt() {
+  if (wasAsked() || promptSeen()) return false;
+  try { const h = String(location.hash || '').replace(/^#\/?/, '').split(/[/?]/)[0]; if (SESSION_PAGES.includes(h)) return false; } catch { /* ignore */ }
+  return true;
+}
 export function wantsItem(id) { const s = selection(); return !!(s && s[id]); }
 export function wantsOffline() { const s = selection(); return !!(s && Object.values(s).some(Boolean)); }
 export const fmtBytes = (b) => {
@@ -137,7 +147,7 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
       // «ناقص ١ من ٢ ملف» لوحدها مش بتقول إيه اللي ناقص، ولا فيه طريقة تحاول تاني — بنسمّي الملفات الناقصة.
       const haveSet = new Set((Array.isArray(haveList) ? haveList : []).map(baseName));
       const missing = (it.files || []).filter((f) => !haveSet.has(baseName(f))).map(baseName);
-      const showMiss = !complete && (got > 0 || bytes > 0) && missing.length > 0;
+      const showMiss = false; // أسماء الملفات الداخلية مش بتتعرض للمستخدم
       missEl.hidden = !showMiss;
       if (showMiss) missText.textContent = t('of.missing_which', { f: missing.join('، ') });
       clearBtn.hidden = !(bytes || got);
@@ -197,6 +207,7 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
 // سؤال واحد بس أول مرة. الافتراضي: الواجهة بس.
 export async function askOnce() {
   if (wasAsked()) return wantsOffline();
+  markPromptSeen();
   const [{ openModal }, { h }] = await Promise.all([import('../components/modal.js'), import('../js/dom.js')]);
   const panel = await buildPanel({ buttonLabel: t('of.dl_sel') });
   return new Promise((resolve) => {
