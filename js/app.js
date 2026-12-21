@@ -68,7 +68,7 @@ async function staleBuild() {
 // «صحّح جملتك» مش قسم ألماني: الصفحة نفسها بتعرض مصحّح إنجليزي في باقي العوالم، والألماني بس اللي بيتغيّر جواها.
 // صفحات الألماني مقفولة مؤقتًا (قرار ٢٠ ديسمبر): الحروف والقواعد مش بتفتح في أي عالم.
 const CLOSED_ROUTES = new Set(['letters', 'grammar']);
-async function route() {
+async function renderRoute() {
   const token = ++renderToken; const { name, arg, params } = parseHash(); const host = main();
   // المسارات القديمة بتفضل شغالة وبتودّي على «كلماتي». الاستثناءات: #/quiz?terms= و#/quiz?list= لسه بيفتحوا
   // التمرين مباشرة (زي زرار «تمرين الكلمات دي» في تقدّمي)، و#/listen?list= بيفتح مشغّل الاستماع.
@@ -100,6 +100,9 @@ async function route() {
     if (!window.__listenActive) staleBuild().then((st) => { if (st) import('../services/updater.js').then((m) => m.checkForUpdate()).catch(() => {}); }).catch(() => {}); // بدل الـreload الغصبي: بنعرض شريط «فيه نسخة جديدة»
   } catch (e) { console.error(e); if (token === renderToken) { clear(host); host.append(notice(t('err.page_load'), 'error')); } }
 }
+// الرسم بيتنفّذ واحد ورا التاني: نداءين متزامنين لـroute() كانوا بيرسموا الصفحة مرتين فوق بعض.
+let routeChain = Promise.resolve();
+function route() { routeChain = routeChain.then(renderRoute).catch(() => {}); return routeChain; }
 const APP_FONTS = { system: '', serif: 'Georgia,"Times New Roman","Noto Naskh Arabic",serif', rounded: 'ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif', naskh: '"Traditional Arabic","Noto Naskh Arabic","Amiri",serif', mono: 'ui-monospace,"SF Mono",Menlo,Consolas,monospace' };
 const AR_FONTS = { system: '', naskh: '"Noto Naskh Arabic","Traditional Arabic",serif', classic: '"Traditional Arabic","Amiri","Noto Naskh Arabic",serif', sans: '"Noto Sans Arabic","Segoe UI",Tahoma,sans-serif' };
 const RADII = { square: 4, soft: 12, balanced: 18, round: 26 };
