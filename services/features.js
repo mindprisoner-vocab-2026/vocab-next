@@ -84,5 +84,7 @@ export async function dailyTip() {
   if (saved?.day === day && Number.isInteger(saved.idx)) return list[saved.idx] ? { ...list[saved.idx], idx: saved.idx } : null;
   let n = 0; for (const c of day) n = (n * 31 + c.charCodeAt(0)) >>> 0;
   const idx = n % list.length; await kvSet('tip', { day, idx });
+  // القاموس لسه ما وصلش؟ منعرضش مفتاح خام زي ft.4 في الشاشة: النصيحة بتظهر بعد ما القاموس يوصل.
+  if (!list[idx] || /^ft\.\d+$/.test(String(list[idx].text || ''))) return null;
   return { ...list[idx], idx };
 }
