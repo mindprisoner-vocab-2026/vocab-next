@@ -1,0 +1,423 @@
+import { icon } from '../../components/icons.js';
+import { h, clear, spinner, notice } from '../dom.js';
+import { recognizeImage } from '../../services/ocrService.js';
+import { lookupWord } from '../../services/dictionaryService.js';
+import { openAddToList } from '../../components/addToList.js';
+import { toast } from '../../components/toast.js';
+import { isOnline } from '../../services/network.js';
+import { normalizeTerm } from '../utils.js';
+import { translateToArabic } from '../../services/translationService.js';
+import { lemmaCandidates } from '../../services/lemma.js';
+import { speak, speakSequence, stopSpeaking } from '../../services/speechService.js';
+import { getSettings, addContext, kvGet, kvSet, getAllStates, termsOfLists } from '../store.js';
+
+const STOP = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'is', 'it', 'on', 'at', 'for', 'be', 'as', 'by']);
+export async function render(host, ctx = {}) {
+  const selected = new Set(); const textHost = h('div', { class: 'ocr-text', 'aria-label': 'Recognised text. Tap words to select them.' }); const status = h('div', {});
+  const counter = h('strong', {}, '0'); let hideShort = false;
+  const camera = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'visually-hidden', id: 'cam-input' });
+  const gallery = h('input', { type: 'file', accept: 'image/*', class: 'visually-hidden', id: 'file-input' });
+  const paste = h('textarea', { class: 'input', rows: 8, placeholder: 'Paste or type your text here…', 'aria-label': 'Paste text to pick words from' });
+  const preview = h('img', { class: 'scan-preview', alt: 'Selected page', hidden: true });
+  const chips = h('div', { class: 'sel-chips', 'aria-label': 'Selected words' });
+  const drawChips = () => { clear(chips); const acc = accentNow; for (const w of selected) chips.append(h('span', { class: 'sel-chip' }, h('span', {}, w), h('button', { type: 'button', class: 'icon-btn small', 'aria-label': 'Listen to ' + w, onclick: () => { if (!speak(w, acc, {})) toast('Pronunciation is not available on this device.', 'info'); } }, icon('volume')), h('button', { type: 'button', class: 'icon-btn small', 'aria-label': 'Remove ' + w, onclick: () => { const t = textHost.querySelector(`.tok[data-w="${CSS.escape(w)}"]`); if (t) toggle(t, false); else { selected.delete(w); update(); } } }, icon('x')))); };
+  let accentNow = 'us'; getSettings().then((st) => { accentNow = st.accent || 'us'; });
+  const hint = h('p', { class: 'muted small', hidden: true }, 'Tap a word to hear and translate it. Press and hold to select words, then add them to a list. Underlined words are already in your lists.');
+  const pickCount = h('strong', {}, '0');
+  const clearSel = () => { selected.clear(); textHost.querySelectorAll('.tok.sel').forEach((t) => { t.classList.remove('sel'); t.setAttribute('aria-pressed', 'false'); }); update(); };
+  async function copyText(t) { try { await navigator.clipboard.writeText(t); } catch { const ta = h('textarea', { style: 'position:fixed;opacity:0' }); ta.value = t; document.body.append(ta); ta.select(); try { document.execCommand('copy'); } catch { /* ignore */ } ta.remove(); } toast('Copied.', 'success', 1500); }
+  const pickBar = h('div', { class: 'pick-bar', hidden: true, role: 'region', 'aria-label': 'Selected words' },
+    h('span', { class: 'pick-count' }, pickCount, ' selected'),
+    h('button', { class: 'btn', type: 'button', onclick: async () => { for (const w of [...selected]) { if (!selected.size) break; speak(w, accentNow, {}); await new Promise((r) => setTimeout(r, 1800)); } } }, [icon('volume'), 'Listen']),
+    h('button', { class: 'btn primary', type: 'button', onclick: () => { const terms = [...selected]; if (!terms.length) return; openAddToList(terms, { onDone: () => { clearSel(); markKnown(); if (isOnline()) { toast('Downloading word details in the background…'); terms.reduce((pr, t) => pr.then(() => lookupWord(t).catch(() => {})), Promise.resolve()); } else toast('You are offline: details will download when you reconnect.', 'info'); } }); } }, [icon('star'), 'Add to list']),
+    h('button', { class: 'btn', type: 'button', onclick: () => copyText([...selected].join(', ')) }, 'Copy'),
+    h('button', { class: 'btn', type: 'button', 'aria-label': 'Clear selection', onclick: () => clearSel() }, [icon('x'), 'Clear']));
+  const update = () => { counter.textContent = selected.size; pickCount.textContent = selected.size; pickBar.hidden = !(readMode && selected.size); addBtn.disabled = !selected.size; drawChips(); };
+  const addBtn = h('button', { class: 'btn primary', disabled: true, onclick: async () => {
+    const terms = [...selected]; openAddToList(terms, { onDone: () => { if (isOnline()) { toast('Downloading word details in the background…'); terms.reduce((p, t) => p.then(() => lookupWord(t).catch(() => {})), Promise.resolve()); } else toast('You are offline: details will download when you reconnect.', 'info'); } });
+  } }, 'Add Selected Words');
+
+  let dragMode = null, dragTok = null, dragMoved = false, readMode = false, activeTok = null;
+  const toggle = (tok, force) => { const w = tok.dataset.w; const on = force ?? !selected.has(w);
+      textHost.querySelectorAll(`.tok[data-w="${CSS.escape(w)}"]`).forEach((t) => { t.classList.toggle('sel', on); t.setAttribute('aria-pressed', on); }); on ? selected.add(w) : selected.delete(w); update(); };
+    // Long press a word to start selecting; then a normal tap adds or removes other words.
+    let lpTimer = null, lpFired = false, lpX = 0, lpY = 0;
+    textHost.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tok'); if (!t || !readMode) return; lpFired = false; lpX = e.clientX; lpY = e.clientY; clearTimeout(lpTimer);
+      lpTimer = setTimeout(() => { lpFired = true; hidePop(); const on = !selected.has(t.dataset.w); toggle(t, on); closeSheet(); try { navigator.vibrate?.(25); } catch { /* ignore */ } toast(on ? 'Selected. Press and hold other words to add more.' : 'Removed from the selection.', 'info', 1800); }, 450); });
+    textHost.addEventListener('pointermove', (e) => { if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 10) { clearTimeout(lpTimer); lpTimer = null; } });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) textHost.addEventListener(ev, () => { clearTimeout(lpTimer); lpTimer = null; });
+    textHost.addEventListener('contextmenu', (e) => { if (readMode && e.target.closest('.tok')) e.preventDefault(); });
+    textHost.addEventListener('click', (e) => { const t = e.target.closest('.tok'); if (t && readMode && lpFired) { lpFired = false; return; } if (t && readMode) { readWord(t); return; } if (t && dragMode === null) { toggle(t); openSheet(t.dataset.w, toggle, t); } });
+    textHost.addEventListener('pointerdown', (e) => { const t = e.target.closest('.tok'); if (t && !readMode && e.pointerType === 'mouse') { dragMode = !selected.has(t.dataset.w); dragTok = t; dragMoved = false; toggle(t, dragMode); e.preventDefault(); } });
+    textHost.addEventListener('pointerover', (e) => { const t = e.target.closest('.tok'); if (t && dragMode !== null) { if (t !== dragTok) dragMoved = true; toggle(t, dragMode); } });
+    window.addEventListener('pointerup', () => { if (dragTok && !dragMoved && textHost.isConnected) openSheet(dragTok.dataset.w, toggle, dragTok); dragTok = null; setTimeout(() => (dragMode = null), 0); });
+  // The sentence a tapped word sits in (paragraph = consecutive non-empty lines).
+  function sentenceFor(tok) {
+    const line = tok.parentElement; const lines = [...textHost.children]; let a = lines.indexOf(line); if (a < 0) return '';
+    let b = a; while (a > 0 && lines[a - 1].textContent.trim()) a--; while (b < lines.length - 1 && lines[b + 1].textContent.trim()) b++;
+    let text = '', pos = 0;
+    for (let i = a; i <= b; i++) { if (i === lines.indexOf(line)) { let off = 0; for (const n of line.childNodes) { if (n === tok) break; off += n.textContent.length; } pos = text.length + off; } text += lines[i].textContent + ' '; }
+    const re = /[^.!?\u061f\u2026]+(?:[.!?\u061f\u2026]+["'\u201d\u2019)\]]*|$)/g; let m;
+    while ((m = re.exec(text))) { if (pos >= m.index && pos < m.index + m[0].length) return m[0].replace(/\s+/g, ' ').trim(); if (m[0].length === 0) re.lastIndex++; }
+    return '';
+  }
+  // Read mode (pasted text): tapping a word only pronounces it and shows its translation. Nothing is selected.
+  // A small popover right above the tapped word: Arabic, one short English meaning, listen and add.
+  const pop = h('div', { class: 'word-pop', role: 'status', hidden: true }); document.body.append(pop);
+  const hidePop = () => { pop.hidden = true; clear(pop); activeTok?.classList.remove('active'); activeTok = null; };
+  function placePop(tok) {
+    if (pop.hidden || !tok.isConnected) return; const r = tok.getBoundingClientRect(); const sx = window.scrollX, sy = window.scrollY;
+    pop.style.left = '0px'; pop.style.top = '0px'; const w = pop.offsetWidth, hgt = pop.offsetHeight; const vw = document.documentElement.clientWidth;
+    let left = r.left + r.width / 2 - w / 2; left = Math.max(6, Math.min(left, vw - w - 6));
+    const above = r.top > hgt + 70; pop.classList.toggle('below', !above);
+    pop.style.left = (left + sx) + 'px'; pop.style.top = ((above ? r.top - hgt - 8 : r.bottom + 8) + sy) + 'px';
+    pop.style.setProperty('--ax', Math.max(12, Math.min(w - 12, r.left + r.width / 2 - left)) + 'px');
+  }
+  document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest?.('.tok')) hidePop(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hidePop(); });
+  window.addEventListener('hashchange', () => { pop.remove(); if (ra) raStop(false); }, { once: true });
+  const shortDef = (d) => { let t = String(d || '').trim(); const m = t.match(/^\([^)]*\)\s*(.+)$/); if (m && m[1].length > 8) t = m[1]; return t.length > 64 ? t.slice(0, 61).replace(/\s+\S*$/, '') + '…' : t; };
+  async function readWord(tok) {
+    const w = tok.dataset.w; const sentence = sentenceFor(tok); let baseTerm = w; activeTok?.classList.remove('active'); activeTok = tok; tok.classList.add('active'); closeSheet();
+    if (!ra?.active && !speak(w, accentNow, {})) toast('Pronunciation is not available on this device.', 'info');
+    const arEl = h('span', { class: 'wp-ar ar', dir: 'rtl', lang: 'ar' }, '…'); const enEl = h('div', { class: 'wp-en' });
+    const addBtnP = h('button', { class: 'wp-btn', type: 'button', 'aria-label': 'Add ' + w + ' to a list', onclick: () => openAddToList([baseTerm], { onDone: async () => { if (sentence) { await addContext(baseTerm, sentence, w); toast('Saved with its sentence.', 'success'); } markKnown(); if (isOnline()) lookupWord(baseTerm).catch(() => {}); } }) }, icon('plus'));
+    clear(pop); pop.hidden = false;
+    pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word' }, w), arEl, h('button', { class: 'wp-btn', type: 'button', 'aria-label': 'Listen again to ' + w, onclick: () => speak(w, accentNow, {}) }, icon('volume')), addBtnP), enEl);
+    placePop(tok);
+    if (!isOnline()) { arEl.textContent = ''; enEl.textContent = 'Translation needs internet.'; placePop(tok); return; }
+    let r = null; for (const c of [...lemmaCandidates(w), w]) { try { r = await lookupWord(c); if (r) break; } catch { /* try next */ } }
+    if (activeTok !== tok) return;
+    const e = r && (r.entry || r); const ms = e?.meanings || []; if (e?.term) baseTerm = e.term;
+    if (!ms.length) { arEl.textContent = ''; enEl.textContent = 'No translation found.'; placePop(tok); return; }
+    let ar = ms.find((m) => m.short_ar)?.short_ar || ''; if (!ar) { try { ar = await translateToArabic(e.term || w); } catch { /* none */ } if (activeTok !== tok) return; }
+    arEl.textContent = /[\u0600-\u06FF]/.test(ar) ? ar : ''; const m0 = ms[0];
+    enEl.textContent = (m0.pos ? m0.pos + ' · ' : '') + shortDef(m0.def_en) + (e.term && e.term !== w ? `  (${e.term})` : '');
+    placePop(tok);
+  }
+  // Small action sheet for the last tapped word. It does not block more taps, so multi-select works as before.
+  const sheet = h('div', { class: 'tok-sheet', hidden: true, role: 'region', 'aria-label': 'Word actions' });
+  function closeSheet() { sheet.hidden = true; clear(sheet); }
+  async function openSheet(w, toggle, tok) {
+    clear(sheet); sheet.hidden = false; const on = selected.has(w); const info = h('div', { class: 'sheet-info muted small' });
+    const accent = (await getSettings()).accent;
+    sheet.append(h('div', { class: 'row between' }, h('strong', { class: 'sheet-word' }, w), h('button', { class: 'icon-btn', 'aria-label': 'Close word actions', onclick: closeSheet }, 'Close')),
+      h('div', { class: 'row gap wrap' },
+        h('button', { class: 'btn', onclick: () => { if (!speak(w, accent, {})) toast('Pronunciation is not available on this device.', 'info'); } }, 'Listen'),
+        h('button', { class: 'btn', onclick: async () => {
+          if (!isOnline()) { info.textContent = 'Look-up needs an internet connection.'; return; }
+          info.textContent = 'Looking up…';
+          try { const r = await lookupWord(w); const e = r.entry || r; const m = e.meanings?.[0]; info.textContent = ''; info.append(h('div', {}, (m?.pos ? m.pos + ': ' : '') + (m?.def_en || 'No definition found.')));
+            if (m?.short_ar) info.append(h('div', { class: 'short-ar', dir: 'rtl', lang: 'ar' }, m.short_ar));
+            info.append(h('a', { href: '#/word/' + encodeURIComponent(w) }, 'Open full word card')); } catch { info.textContent = 'Could not find this word.'; }
+        } }, 'Look up'),
+        h('button', { class: 'btn', onclick: () => { const ts = selected.size ? [...selected] : [w]; openAddToList(ts, { onDone: () => { if (isOnline()) ts.reduce((pr, t) => pr.then(() => lookupWord(t).catch(() => {})), Promise.resolve()); } }); } }, selected.size > 1 ? `Add ${selected.size} selected to list` : 'Add to list'),
+        h('button', { class: 'btn' + (on ? ' primary' : ''), onclick: () => { toggle(tok); closeSheet(); } }, on ? 'Deselect' : 'Select')), info);
+  }
+  // Words already in his lists are underlined (dotted = learning, solid green = learned).
+  async function markKnown() {
+    try {
+      const terms = new Set(await termsOfLists(null)); if (!terms.size) return; const st = new Map((await getAllStates()).map((s) => [s.term, s.status]));
+      textHost.querySelectorAll('.tok').forEach((t) => { const w = t.dataset.w; const hit = [w, ...lemmaCandidates(w)].find((c) => terms.has(c)); t.classList.toggle('known', !!hit); t.classList.toggle('known-learned', !!hit && st.get(hit) === 'learned'); });
+    } catch { /* marking is optional */ }
+  }
+  function showText(text, opts = {}) {
+    if (ra) raStop(false);
+    sentMode = false;
+    readMode = !!opts.read; activeTok = null; textHost.classList.toggle('read-mode', readMode); textHost.setAttribute('aria-label', readMode ? 'Your text. Tap a word to hear it and see its translation.' : 'Recognised text. Tap words to select them.');
+    clear(textHost); selected.clear(); update(); clear(status); closeSheet(); hidePop();
+    const lines = text.split(/\r?\n/); let any = false;
+    for (const line of lines) {
+      const p = h('p', { class: 'ocr-line' });
+      for (const part of line.split(/(\s+)/)) {
+        if (!part) continue;
+        const clean = normalizeTerm(part.replace(/^[^\p{L}]+|[^\p{L}'-]+$/gu, ''));
+        if (/^\s+$/.test(part) || !clean || !/\p{L}/u.test(clean)) { p.append(part); continue; }
+        any = true;
+        const tok = h('button', { type: 'button', class: 'tok', 'aria-pressed': 'false', 'data-w': clean, 'data-short': clean.length < 3 || STOP.has(clean) ? '1' : '' }, part);
+        p.append(tok);
+      }
+      textHost.append(p);
+    }
+    markKnown(); tools.hidden = readMode || !any; hint.hidden = !(readMode && any); if (!any) status.append(notice('No words found in that text.'));
+    update();
+  }
+
+  // ---- Sentence mode: tap whole sentences (several at once) to listen, translate or save them ----
+  let view = 'words', lastText = '', sentMode = false, player = null; const sentSel = new Set(); let sentences = [];
+  const raBtn = h('button', { type: 'button', class: 'btn pill', id: 'read-aloud', onclick: () => { if (ra?.active) raStop(true); else raStart(); } }, [icon('mic'), 'اقرأ بصوتك']);
+  const modeBar = h('div', { class: 'row gap bar mode-bar', hidden: true, role: 'group', 'aria-label': 'Tap mode' },
+    h('button', { type: 'button', class: 'btn pill', id: 'mode-words', 'aria-pressed': 'true', onclick: () => setView('words') }, 'Words'),
+    h('button', { type: 'button', class: 'btn pill', id: 'mode-sent', 'aria-pressed': 'false', onclick: () => setView('sentences') }, 'Sentences'),
+    h('button', { type: 'button', class: 'btn pill', id: 'copy-all', onclick: () => copyText(lastText) }, 'Copy text'),
+    raBtn,
+    h('button', { type: 'button', class: 'btn pill', id: 'mute-all', title: 'اكتم أي صوت شغال', onclick: () => { stopPlayer(); setPlaying(false); try { stopSpeaking(); } catch { /* ignore */ } toast('الصوت اتسكّت.', 'info', 1200); } }, [icon('x'), 'اكتم الصوت']));
+  // ---- Read-aloud practice: the learner reads the text out loud; the browser's speech recognition follows along and marks each word. ----
+  const raOut = h('div', { class: 'ra-out', dir: 'rtl', hidden: true });
+  let ra = null; // { rec, toks, slots, slotState, ptr, resIdx, active }
+  const RA_CONTR = { "don't": ['do', 'not'], "doesn't": ['does', 'not'], "didn't": ['did', 'not'], "can't": ['can', 'not'], cannot: ['can', 'not'], "won't": ['will', 'not'], "isn't": ['is', 'not'], "aren't": ['are', 'not'], "wasn't": ['was', 'not'], "weren't": ['were', 'not'], "haven't": ['have', 'not'], "hasn't": ['has', 'not'], "hadn't": ['had', 'not'], "couldn't": ['could', 'not'], "shouldn't": ['should', 'not'], "wouldn't": ['would', 'not'], "mustn't": ['must', 'not'], "i'm": ['i', 'am'], "you're": ['you', 'are'], "we're": ['we', 'are'], "they're": ['they', 'are'], "he's": ['he', 'is'], "she's": ['she', 'is'], "it's": ['it', 'is'], "that's": ['that', 'is'], "there's": ['there', 'is'], "what's": ['what', 'is'], "who's": ['who', 'is'], "i've": ['i', 'have'], "we've": ['we', 'have'], "they've": ['they', 'have'], "you've": ['you', 'have'], "i'll": ['i', 'will'], "you'll": ['you', 'will'], "he'll": ['he', 'will'], "she'll": ['she', 'will'], "we'll": ['we', 'will'], "they'll": ['they', 'will'], "i'd": ['i', 'would'], "you'd": ['you', 'would'], "he'd": ['he', 'would'], "she'd": ['she', 'would'], "we'd": ['we', 'would'], "they'd": ['they', 'would'], "let's": ['let', 'us'], gonna: ['going', 'to'], wanna: ['want', 'to'], gotta: ['got', 'to'] };
+  const RA_NUM = { zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, thousand: 1000 };
+  const RA_HOM_GROUPS = [['right', 'write', 'rite', 'wright'], ['their', 'there'], ['to', 'too', 'two'], ['hear', 'here'], ['no', 'know'], ['one', 'won'], ['for', 'four', 'fore'], ['see', 'sea'], ['son', 'sun'], ['week', 'weak'], ['peace', 'piece'], ['flour', 'flower'], ['hour', 'our'], ['buy', 'by', 'bye'], ['cell', 'sell'], ['wear', 'where'], ['wood', 'would'], ['blue', 'blew'], ['threw', 'through'], ['meat', 'meet'], ['whole', 'hole'], ['bare', 'bear'], ['brake', 'break'], ['ate', 'eight'], ['eye', 'i'], ['red', 'read'], ['be', 'bee'], ['way', 'weigh'], ['wait', 'weight'], ['sent', 'cent', 'scent'], ['pair', 'pear'], ['plain', 'plane'], ['rain', 'rein', 'reign'], ['road', 'rode'], ['sale', 'sail'], ['scene', 'seen'], ['so', 'sew'], ['some', 'sum'], ['tail', 'tale'], ['which', 'witch'], ['whether', 'weather'], ['knew', 'new'], ['night', 'knight'], ['not', 'knot'], ['heal', 'heel'], ['hi', 'high'], ['made', 'maid'], ['male', 'mail'], ['morning', 'mourning'], ['pail', 'pale'], ['pain', 'pane'], ['been', 'bin'], ['you', 'ewe'], ['you', 'u'], ['are', 'r'], ['why', 'y'], ['be', 'b'], ['see', 'c']];
+  const RA_HOM = new Map(); RA_HOM_GROUPS.forEach((g, i) => g.forEach((w) => { if (!RA_HOM.has(w)) RA_HOM.set(w, i); }));
+  function raNorm(w) { return String(w || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9']/g, ''); }
+  function raNumVal(w) { if (/^\d+$/.test(w)) return String(parseInt(w, 10)); if (w in RA_NUM) return String(RA_NUM[w]); return null; }
+  function raLev(a, b) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let prev = Array.from({ length: n + 1 }, (_, i) => i); for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[n]; }
+  // Core word equality: exact, simple plurals/stems, one-letter difference on longer words, known homophones.
+  function raWordEq(a, b) {
+    if (!a || !b) return false; if (a === b) return true;
+    if (a + 's' === b || a === b + 's' || a + 'es' === b || a === b + 'es' || a + "'s" === b || a === b + "'s") return true;
+    if (a.length > 3 && b.length > 3 && (a.startsWith(b) || b.startsWith(a))) return true;
+    if (Math.min(a.length, b.length) >= 4 && raLev(a, b) <= 1) return true;
+    const ha = RA_HOM.get(a), hb = RA_HOM.get(b); if (ha !== undefined && ha === hb) return true;
+    return false;
+  }
+  function raEntryEq(slotWord, hw) { return raWordEq(slotWord, hw.raw) || (hw.num !== null && (slotWord === hw.num || raWordEq(slotWord, hw.num) || raNumVal(slotWord) === hw.num)); }
+  // Heard words: normalize, expand contractions, merge number runs ("twenty five" -> 25).
+  function raHeardStream(transcript) {
+    const words = String(transcript || '').split(/\s+/).map(raNorm).filter(Boolean);
+    const out = [];
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i]; const ex = RA_CONTR[w];
+      if (ex) { for (const x of ex) out.push({ raw: x, num: raNumVal(x) }); continue; }
+      if (w in RA_NUM) {
+        // Merge only valid compound numbers ("twenty five" -> 25, "two hundred thirty" -> 230). A list like "one two three" stays separate.
+        let j = i, cur = 0, lastScale = false;
+        while (j < words.length && words[j] in RA_NUM) {
+          const v = RA_NUM[words[j]];
+          if (j === i) { cur = v; lastScale = v === 100 || v === 1000; j++; continue; }
+          if ((v === 100 || v === 1000) && cur > 0 && cur < 100 && !lastScale) { cur *= v; lastScale = true; j++; continue; }
+          if (lastScale && v < 100) { cur += v; lastScale = false; j++; continue; }
+          if (cur >= 20 && cur < 100 && cur % 10 === 0 && v > 0 && v < 10) { cur += v; j++; continue; }
+          break;
+        }
+        out.push({ raw: w, num: String(cur) }); i = j - 1; continue;
+      }
+      out.push({ raw: w, num: /^\d+$/.test(w) ? String(parseInt(w, 10)) : null });
+    }
+    return out;
+  }
+  // Target slots: one per word; a contraction token expands to its parts so both "don't" and "do not" are accepted.
+  function raSlots(toks) { const out = []; toks.forEach((tok, ti) => { const w = raNorm(tok.dataset.w); const ex = RA_CONTR[w]; if (ex) ex.forEach((x) => out.push({ ti, word: x })); else out.push({ ti, word: w }); }); return out; }
+  // Feed heard entries through the matcher. Mutates st { ptr, slotState }.
+  function raFeed(st, entries) {
+    for (const hw of entries) {
+      if (st.ptr >= st.slots.length) break;
+      // 1) real progress: the word appears just ahead
+      let hit = -1;
+      for (let k = st.ptr; k < Math.min(st.ptr + 5, st.slots.length); k++) if (st.slotState[k] === null && raEntryEq(st.slots[k].word, hw)) { hit = k; break; }
+      if (hit >= 0) {
+        for (let k = st.ptr; k < hit; k++) if (st.slotState[k] === null) st.slotState[k] = 'bad';
+        st.slotState[hit] = 'ok'; st.ptr = hit + 1; continue;
+      }
+      // 2) went back and read a missed word correctly: flip it to green
+      let retry = -1;
+      for (let k = Math.max(0, st.ptr - 4); k < st.ptr; k++) if (st.slotState[k] === 'bad' && raEntryEq(st.slots[k].word, hw)) { retry = k; break; }
+      if (retry >= 0) { st.slotState[retry] = 'ok'; continue; }
+      // 3) re-read an already-correct word (stutter/self-correction): ignore
+      // 4) a wrong word that matches nothing: ignore and wait for a clearer one
+    }
+  }
+  function raPaint(st) {
+    for (let ti = 0; ti < st.toks.length; ti++) {
+      let hasBad = false, hasNull = false, hasOk = false;
+      for (let i = 0; i < st.slots.length; i++) if (st.slots[i].ti === ti) { const x = st.slotState[i]; if (x === 'bad') hasBad = true; else if (x === 'ok') hasOk = true; else hasNull = true; }
+      raMark(st.toks[ti], hasBad ? 'ra-bad' : (hasOk && !hasNull ? 'ra-ok' : null));
+    }
+    if (st.ptr < st.slots.length) st.toks[st.slots[st.ptr].ti].classList.add('ra-cur');
+  }
+  function raScore(st) {
+    const n = st.toks.length; let ok = 0, bad = 0;
+    for (let ti = 0; ti < n; ti++) {
+      const sl = []; for (let i = 0; i < st.slots.length; i++) if (st.slots[i].ti === ti) sl.push(st.slotState[i]);
+      if (!sl.length || sl.every((x) => x === null)) continue;
+      if (sl.every((x) => x === 'ok')) ok++; else if (sl.some((x) => x === 'bad')) bad++;
+    }
+    return { ok, bad };
+  }
+  function raDrawBtn() { clear(raBtn); raBtn.append(icon(ra?.active ? 'x' : 'mic'), ra?.active ? 'وقّف التسجيل' : 'اقرأ بصوتك'); raBtn.classList.toggle('primary', !!ra?.active); }
+  function raMark(tok, cls) { tok.classList.remove('ra-ok', 'ra-bad', 'ra-cur'); if (cls) tok.classList.add(cls); }
+  function raStop(finish) {
+    if (!ra) return; const st = ra; ra = null; st.active = false; try { st.rec.onresult = st.rec.onend = st.rec.onerror = null; st.rec.stop(); } catch { /* ignore */ }
+    raDrawBtn();
+    if (!finish) { st.toks.forEach((t) => raMark(t, null)); raOut.hidden = true; return; }
+    st.toks.forEach((t) => t.classList.remove('ra-cur'));
+    const { ok, bad } = raScore(st); const done = ok + bad;
+    clear(raOut);
+    if (!done) { raOut.hidden = false; raOut.append(notice('مسمعتش كلام واضح. اتكلم أعلى شوية وجرب تاني.', 'warn')); return; }
+    const pct = Math.round((ok / done) * 100);
+    const reachedEnd = st.ptr >= st.slots.length;
+    raOut.hidden = false;
+    raOut.append(h('div', { class: 'card ra-result' },
+      h('strong', {}, `نسبة الصحة: ${pct}%`),
+      h('span', { class: 'muted small' }, ` (${ok} صح من ${done}${reachedEnd ? '' : '، وقفت قبل آخر النص'})`),
+      h('p', { class: 'muted small' }, 'دوس على أي كلمة حمرا تسمعها صح، ومن النافذة الصغيرة تقدر تحفظها في قايمتك. لو قريت كلمة غلط ورجعت قلتها صح، بتتحسب صح.')));
+  }
+  function raStart() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { raOut.hidden = false; clear(raOut); raOut.append(notice('الخاصية دي محتاجة متصفح فيه تعرف على الكلام (زي Chrome على أندرويد). المتصفح ده مش بيدعمها.', 'warn')); return; }
+    if (view !== 'words') setView('words');
+    // silence anything that is talking: the word taps, the sentence player, any TTS
+    try { stopSpeaking(); } catch { /* ignore */ }
+    stopPlayer(); setPlaying(false); hidePop();
+    const toks = [...textHost.querySelectorAll('.tok')];
+    if (!toks.length) { toast('حمّل نص الأول.', 'info'); return; }
+    toks.forEach((t) => raMark(t, null)); clear(raOut); raOut.hidden = true;
+    const rec = new SR(); rec.lang = accentNow === 'uk' ? 'en-GB' : 'en-US'; rec.continuous = true; rec.interimResults = false; rec.maxAlternatives = 3;
+    ra = { rec, toks, slots: raSlots(toks), slotState: null, ptr: 0, resIdx: 0, active: true };
+    ra.slotState = new Array(ra.slots.length).fill(null);
+    raDrawBtn(); raPaint(ra);
+    rec.onresult = (e) => {
+      const st = ra; if (!st) return;
+      for (let i = st.resIdx; i < e.results.length; i++) {
+        const res = e.results[i]; if (!res.isFinal) continue; st.resIdx = i + 1;
+        // Pick the recognition alternative that fits the text best around the current position.
+        let best = null;
+        const alts = Math.min(res.length || 1, 3);
+        for (let a = 0; a < alts; a++) {
+          const alt = res[a]; if (!alt) continue;
+          const sim = { ptr: st.ptr, slotState: st.slotState.slice(), slots: st.slots };
+          raFeed(sim, raHeardStream(alt.transcript));
+          let okD = 0, badD = 0; for (let k = 0; k < sim.slotState.length; k++) if (sim.slotState[k] !== st.slotState[k]) (sim.slotState[k] === 'ok' ? okD++ : badD++);
+          const score = okD * 2 - badD + (typeof alt.confidence === 'number' ? alt.confidence : 0.8) * 0.01;
+          if (!best || score > best.score) best = { score, entries: raHeardStream(alt.transcript) };
+        }
+        if (best) raFeed(st, best.entries);
+        raPaint(st);
+        if (st.ptr >= st.slots.length) { raStop(true); toast('خلصت النص كله!', 'success'); return; }
+      }
+    };
+    rec.onerror = (ev) => {
+      if (!ra) return;
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { raStop(false); raOut.hidden = false; clear(raOut); raOut.append(notice('لازم تسمح للميكروفون من إعدادات المتصفح وبعدين جرب تاني.', 'error')); }
+    };
+    rec.onend = () => { const st = ra; if (st?.active) { try { st.resIdx = 0; st.rec.start(); } catch { /* retry on next end */ } } };
+    try { rec.start(); toast('اقرأ النص بصوت عالي. الكلمات هتلّوّن وهي بتتقرأ.', 'info', 2500); }
+    catch { ra = null; raDrawBtn(); toast('مقدرتش أشغّل الميكروفون.', 'error'); }
+  }
+  const sentCount = h('strong', {}, '0'); const sentOut = h('div', { class: 'sent-out' });
+  let autoRead = true; kvGet('sentAutoRead').then((v) => { if (v === false) { autoRead = false; autoChk.checked = false; } });
+  const autoChk = h('input', { type: 'checkbox', checked: true, onchange: (e) => { autoRead = e.target.checked; kvSet('sentAutoRead', autoRead); } });
+  const listenBtn = h('button', { class: 'btn primary', type: 'button', onclick: () => { if (ra?.active) { toast('وقّف التسجيل الأول، وبعدين تقدر تسمع.', 'info', 2200); return; } if (playing) { stopPlayer(); setPlaying(false); } else listenSent(); } }, [icon('volume'), 'Read aloud']);
+  let playing = false; const setPlaying = (on) => { playing = on; clear(listenBtn); listenBtn.append(icon(on ? 'x' : 'volume'), on ? 'Stop' : 'Read aloud'); };
+  const sentBar = h('div', { class: 'sent-bar', hidden: true },
+    h('div', { class: 'row between' }, h('span', {}, sentCount, ' selected'), h('label', { class: 'check-inline' }, autoChk, ' Read on tap'), h('button', { class: 'btn small', onclick: () => { sentSel.clear(); drawSent(); } }, 'Clear')),
+    h('div', { class: 'sent-actions' },
+      listenBtn,
+      h('button', { class: 'btn', onclick: () => translateSent() }, [icon('refresh'), 'Translate']),
+      h('button', { class: 'btn', onclick: () => copyText([...sentSel].sort((a, b) => a - b).map((i) => sentences[i]).join(' ')) }, 'Copy'),
+      h('button', { class: 'btn primary', onclick: () => { const ts = [...sentSel].sort((a, b) => a - b).map((i) => sentences[i]); if (ts.length) openAddToList(ts); } }, [icon('plus'), 'Add to list'])));
+  function load(text) { lastText = text; kvSet('docDraft', { text, at: Date.now() }); modeBar.hidden = false; if (view === 'sentences') showSentences(text); else showWords(text); }
+  function setView(v) { view = v; stopPlayer(); if (ra) raStop(false); modeBar.querySelector('#mode-words').setAttribute('aria-pressed', v === 'words'); modeBar.querySelector('#mode-sent').setAttribute('aria-pressed', v === 'sentences'); if (lastText) load(lastText); }
+  function stopPlayer() { player?.stop(); player = null; }
+  const splitSentences = (text) => { const out = []; for (const para of text.split(/\r?\n+/)) { const t = para.replace(/\s+/g, ' ').trim(); if (!t) continue; const m = t.match(/[^.!?؟…]+(?:[.!?؟…]+["'”’)\]]*|$)/g) || [t]; for (const x of m) { const y = x.trim(); if (/\p{L}/u.test(y)) out.push(y); } } return out; };
+  function showSentences(text) {
+    sentMode = true; readMode = false; activeTok = null; selected.clear(); update(); closeSheet(); hidePop(); hint.hidden = true; clear(status); clear(textHost); clear(sentOut); sentSel.clear();
+    textHost.classList.remove('read-mode'); textHost.classList.add('sent-mode'); textHost.setAttribute('aria-label', 'Your text. Tap a sentence to hear it. Press and hold to select.');
+    sentences = splitSentences(text); tools.hidden = true;
+    if (!sentences.length) { status.append(notice('No sentences found in that text.')); sentBar.hidden = true; return; }
+    const p = h('div', { class: 'sent-list' });
+    sentences.forEach((t, i) => p.append(h('button', { type: 'button', class: 'sent', 'aria-pressed': 'false', 'data-i': i }, t), ' '));
+    textHost.append(p); drawSent();
+  }
+  function showWords(text) { sentMode = false; textHost.classList.remove('sent-mode'); sentBar.hidden = true; clear(sentOut); stopPlayer(); showText(text, { read: true }); }
+  function drawSent() { sentCount.textContent = sentSel.size; sentBar.hidden = !sentMode || !sentSel.size; textHost.querySelectorAll('.sent').forEach((b) => { const on = sentSel.has(+b.dataset.i); b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); }); if (!sentSel.size) clear(sentOut); }
+  // Sentences behave like words: tap = hear it + small popover with the Arabic and an add button; long press = start selecting, then taps add or remove.
+  let activeSent = null, slpTimer = null, slpFired = false, slpX = 0, slpY = 0;
+  async function readSentence(btn) {
+    const i = +btn.dataset.i; const text = sentences[i]; activeSent = btn; activeTok?.classList.remove('active'); activeTok = null; stopPlayer(); setPlaying(false);
+    textHost.querySelectorAll('.sent.speaking').forEach((x) => x.classList.remove('speaking'));
+    if (!ra?.active) { player = speakSequence([text], accentNow, (k) => textHost.querySelectorAll('.sent').forEach((x) => x.classList.toggle('speaking', k >= 0 && +x.dataset.i === i))); if (!player.supported) toast('Pronunciation is not available on this device.', 'info'); }
+    const arEl = h('div', { class: 'wp-en ar', dir: 'rtl', lang: 'ar' }, '…');
+    clear(pop); pop.hidden = false;
+    pop.append(h('div', { class: 'wp-row' }, h('strong', { class: 'wp-word' }, 'Sentence'), h('span', { style: 'flex:1' }),
+      h('button', { class: 'wp-btn', type: 'button', 'aria-label': 'Listen again', onclick: () => { stopPlayer(); player = speakSequence([text], accentNow, () => {}); } }, icon('volume')),
+      h('button', { class: 'wp-btn', type: 'button', 'aria-label': 'Add sentence to a list', onclick: () => openAddToList([text]) }, icon('plus'))), arEl);
+    placePop(btn);
+    if (!isOnline()) { arEl.textContent = 'Translation needs internet.'; arEl.removeAttribute('dir'); placePop(btn); return; }
+    let ar = ''; try { ar = await translateToArabic(text); } catch { /* none */ }
+    if (activeSent !== btn) return;
+    if (ar) arEl.textContent = ar; else { arEl.textContent = 'No translation found.'; arEl.removeAttribute('dir'); } placePop(btn);
+  }
+  textHost.addEventListener('pointerdown', (e) => { const b = e.target.closest('.sent'); if (!b || !sentMode) return; slpFired = false; slpX = e.clientX; slpY = e.clientY; clearTimeout(slpTimer);
+    slpTimer = setTimeout(() => { slpFired = true; hidePop(); stopPlayer(); setPlaying(false); const i = +b.dataset.i; const on = !sentSel.has(i); on ? sentSel.add(i) : sentSel.delete(i); drawSent(); try { navigator.vibrate?.(25); } catch { /* ignore */ } toast(on ? 'Selected. Press and hold other sentences to add more.' : 'Removed from the selection.', 'info', 1800); }, 450); });
+  textHost.addEventListener('pointermove', (e) => { if (slpTimer && Math.hypot(e.clientX - slpX, e.clientY - slpY) > 10) { clearTimeout(slpTimer); slpTimer = null; } });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) textHost.addEventListener(ev, () => { clearTimeout(slpTimer); slpTimer = null; });
+  textHost.addEventListener('contextmenu', (e) => { if (sentMode && e.target.closest('.sent')) e.preventDefault(); });
+  textHost.addEventListener('click', (e) => { const b = e.target.closest('.sent'); if (!b || !sentMode) return; if (slpFired) { slpFired = false; return; }
+    const i = +b.dataset.i;
+    readSentence(b); });
+  const picked = () => [...sentSel].sort((a, b) => a - b);
+  function listenSent() { const idx = picked(); if (!idx.length) return; stopPlayer(); player = speakSequence(idx.map((i) => sentences[i]), accentNow, (k) => { setPlaying(k >= 0); textHost.querySelectorAll('.sent').forEach((b) => b.classList.toggle('speaking', k >= 0 && +b.dataset.i === idx[k])); }); setPlaying(true); if (!player.supported) toast('Pronunciation is not available on this device.', 'info'); }
+  async function translateSent() {
+    const idx = picked(); if (!idx.length) return; if (!isOnline()) { toast('Translation needs an internet connection.', 'error'); return; }
+    clear(sentOut); sentOut.append(spinner('Translating…')); const rows = [];
+    for (const i of idx) { let ar = ''; try { ar = await translateToArabic(sentences[i]); } catch { /* none */ } rows.push(h('div', { class: 'sent-row' }, h('div', {}, sentences[i]), ar ? h('div', { class: 'ar', dir: 'rtl', lang: 'ar' }, ar) : h('div', { class: 'muted small' }, 'No translation available.'))); }
+    clear(sentOut); sentOut.append(...rows);
+  }
+  const selectAll = () => textHost.querySelectorAll('.tok').forEach((t) => { if (!(hideShort && t.dataset.short)) { if (!selected.has(t.dataset.w)) { selected.add(t.dataset.w); } t.classList.add('sel'); t.setAttribute('aria-pressed', 'true'); } });
+  const tools = h('div', { class: 'row gap wrap bar', hidden: true },
+    h('button', { class: 'btn', onclick: () => { selectAll(); update(); } }, 'Select all'),
+    h('button', { class: 'btn', onclick: () => { selected.clear(); textHost.querySelectorAll('.tok').forEach((t) => { t.classList.remove('sel'); t.setAttribute('aria-pressed', 'false'); }); update(); } }, 'Clear'),
+    h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', onchange: (e) => { hideShort = e.target.checked; textHost.classList.toggle('hide-short', hideShort); } }), 'Hide short / common words'),
+    h('span', { class: 'muted' }, 'Selected: ', counter), h('button', { class: 'btn', onclick: async () => { for (const w of [...selected]) { speak(w, accentNow, {}); await new Promise((r) => setTimeout(r, 1800)); } } }, [icon('volume'), 'Listen to selected']), addBtn);
+
+  async function handleFile(file) {
+    if (!file) return; preview.src = URL.createObjectURL(file); preview.hidden = false; clear(status);
+    const msg = h('span', {}, 'Reading text from the image...'); status.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), msg));
+    try { const text = await recognizeImage(file, (s, p) => { msg.textContent = `Reading text… ${Math.round(p * 100)}%`; }); clear(status); if (!text.trim()) status.append(notice('No text was found. Try a sharper, well-lit photo.', 'warn')); else load(text); }
+    catch (e) { clear(status); status.append(notice(e.message, 'error')); }
+  }
+  camera.addEventListener('change', () => handleFile(camera.files[0])); gallery.addEventListener('change', () => handleFile(gallery.files[0]));
+  const pasteCard = h('section', { class: 'card paste-card' }, h('h2', {}, [icon('keyboard'), 'Paste or type your own text']), h('p', { class: 'muted small' }, 'Paste a whole article, however long. Tap any word to hear it and see its Arabic translation.'), paste,
+      h('div', { class: 'row gap wrap bar' }, h('button', { class: 'btn primary', onclick: () => runPaste() }, [icon('search'), 'Show words']), h('button', { class: 'btn', onclick: () => { paste.value = ''; kvSet('docDraft', null); paste.focus(); } }, 'Clear text')));
+  // Article by link: read the page text through a free reader service, then optionally pick the hard words.
+  const linkIn = h('input', { class: 'input', type: 'url', placeholder: 'https://… link to an article', 'aria-label': 'Article link', inputmode: 'url' }); const linkOut = h('div', {});
+  const stripMd = (t) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/[*_`>|]+/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  async function fetchArticle(url) {
+    const tries = [() => fetch('https://r.jina.ai/' + url).then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => stripMd(t.replace(/^Title:.*\n|^URL Source:.*\n|^Markdown Content:\n/gm, ''))),
+      () => fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(url)).then((r) => (r.ok ? r.text() : Promise.reject())).then((html) => { const d = new DOMParser().parseFromString(html, 'text/html'); d.querySelectorAll('script,style,nav,footer,header,aside,form').forEach((n) => n.remove()); return [...d.querySelectorAll('article p, main p, p')].map((p) => p.textContent.trim()).filter((x) => x.length > 40).join('\n\n'); })];
+    for (const t of tries) { try { const txt = await t(); if (txt && txt.length > 200) return txt.slice(0, 20000); } catch { /* try next */ } } return '';
+  }
+  const loadLink = async () => {
+    const u = linkIn.value.trim(); clear(linkOut);
+    if (!/^https?:\/\//i.test(u)) { linkOut.append(notice('Paste a full link that starts with http.', 'warn')); return; }
+    if (!isOnline()) { linkOut.append(notice('You are offline. Connect to the internet to read a link.', 'warn')); return; }
+    linkOut.append(h('div', { class: 'loading', role: 'status' }, h('span', { class: 'spin' }), 'Reading the article…')); const text = await fetchArticle(u); clear(linkOut);
+    if (!text) { linkOut.append(notice('I could not read that page. Some sites block this. Copy the text and paste it above instead.', 'warn')); return; }
+    paste.value = text; load(text); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const hardBtn = h('button', { class: 'btn', type: 'button', onclick: async (e) => {
+    if (!lastText) { toast('Load a text first.', 'info'); return; } if (view !== 'words') setView('words'); const b = e.currentTarget; b.disabled = true; clear(linkOut);
+    try {
+      const toks = [...textHost.querySelectorAll('.tok:not(.known)')]; const seen = new Map(); for (const t of toks) { const w = t.dataset.w; if (/^[a-z]{6,}$/.test(w) && !seen.has(w)) seen.set(w, t); }
+      let cands = [...seen.keys()].sort((a, c) => c.length - a.length).slice(0, 36); const freq = new Map();
+      let idx = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (idx < cands.length) { const w = cands[idx++]; try { const r = await (await fetch('https://api.datamuse.com/words?sp=' + encodeURIComponent(w) + '&md=f&max=1')).json(); const f = (r[0]?.tags || []).find((x) => x.startsWith('f:')); if (r[0]?.word === w && f) freq.set(w, parseFloat(f.slice(2))); } catch { /* skip */ } } }));
+      const ranked = freq.size ? cands.filter((w) => freq.has(w)).sort((a, c) => freq.get(a) - freq.get(c)) : cands; const pick = ranked.slice(0, 15);
+      clearSel(); for (const w of pick) toggle(seen.get(w), true);
+      linkOut.append(notice(pick.length ? `I picked ${pick.length} hard words. Remove any you know, then tap Add to list.` : 'I did not find hard words in this text.', 'info'));
+    } catch { linkOut.append(notice('Could not pick hard words right now.', 'warn')); } b.disabled = false;
+  } }, [icon('sparkles'), 'Pick hard words']);
+  const shareBtn = h('button', { class: 'btn', type: 'button', onclick: async () => { const { shareText } = await import('./community.js'); shareText(lastText || paste.value); } }, [icon('users'), 'شارك النص']);
+  const linkCard = h('section', { class: 'card' }, h('h2', {}, [icon('share'), 'From a link']), h('div', { class: 'row gap bar' }, linkIn, h('button', { class: 'btn primary', type: 'button', onclick: loadLink }, 'Load')), hardBtn, shareBtn, linkOut);
+  host.append(h('h1', {}, [icon('doc'), 'Document']), h('p', { class: 'muted' }, 'Take a photo of a page, choose an image, or paste text. Then tap any word to hear it and see its translation.'),
+    h('div', { class: 'row gap wrap' }, h('label', { class: 'btn primary', for: 'cam-input', tabindex: 0, role: 'button' }, [icon('camera'), 'Open Camera']), h('label', { class: 'btn', for: 'file-input', tabindex: 0, role: 'button' }, [icon('image'), 'Choose Image']), camera, gallery),
+    pasteCard, linkCard,
+    !isOnline() ? notice('Text recognition needs to download its engine once. Connect to the internet first, or paste text below.', 'warn') : null, status, preview, modeBar, raOut, tools, chips, hint, textHost, pickBar, sentOut, sentBar, sheet);
+  const runPaste = () => { if (!paste.value.trim()) { clear(status); status.append(notice('Paste or type some text first.', 'warn')); paste.focus(); return; } load(paste.value); textHost.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  paste.addEventListener('paste', () => setTimeout(() => { if (paste.value.trim()) load(paste.value); }, 50));
+  let draftTimer; paste.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(() => kvSet('docDraft', { text: paste.value, at: Date.now() }), 500); });
+  if (ctx.doc) {
+    pasteCard.hidden = true; linkCard.hidden = true; host.querySelector('h1+p').hidden = true; host.querySelector('.row.gap.wrap').hidden = true; host.prepend(h('div', { class: 'card', dir: 'rtl' }, h('strong', {}, 'نص مشترك'), h('p', { class: 'muted small' }, 'اضغط على أي كلمة تسمعها وتترجمها. اضغط مطولا علشان تختار كلمات وتضيفها لقايمتك.')));
+    status.append(h('div', { class: 'loading' }, h('span', { class: 'spin' }), 'بفتح النص…'));
+    import('../../services/community.js').then(async (C) => { if (!C.signedIn()) { clear(status); status.append(notice('لازم تدخل بحسابك علشان تفتح النص ده.', 'warn'), h('a', { class: 'btn primary', href: '#/friends' }, 'دخول')); sessionStorage.setItem('kDoc', ctx.doc); return; }
+      try { const d = await C.openDoc(ctx.doc); clear(status); if (!d) { status.append(notice('النص ده مش موجود أو اتشال.', 'error')); return; } host.querySelector('h1').textContent = d.title; load(d.body);
+        const mine = d.owner === C.myId(); let canEdit = mine || d.allow_edit; const bar = h('div', { class: 'row gap wrap', dir: 'rtl' }); host.querySelector('h1').after(bar);
+        const draw = () => { clear(bar);
+          if (mine) { const t = h('button', { class: 'btn', type: 'button' }, d.allow_edit ? 'التعديل مسموح لصاحبك (اضغط تقفله)' : 'التعديل مقفول (اضغط تسمح لصاحبك)'); t.addEventListener('click', async () => { try { await C.setDocEdit(d.id, !d.allow_edit); d.allow_edit = !d.allow_edit; toast(d.allow_edit ? 'صاحبك يقدر يعدّل دلوقتي' : 'التعديل اتقفل، صاحبك يقرأ بس', 'info', 2200); draw(); } catch { toast('معرفتش أغيّر. جرب تاني.', 'error'); } }); bar.append(t); }
+          else if (!d.allow_edit) bar.append(h('p', { class: 'muted small' }, 'صاحب النص مش مسمح بالتعديل. تقدر تقرأ وتحفظ كلمات بس.'));
+          if (mine || d.allow_edit) { const e = h('button', { class: 'btn primary', type: 'button' }, 'عدّل النص'); e.addEventListener('click', () => { const ta = h('textarea', { rows: 10, dir: 'auto', style: 'width:100%' }); ta.value = d.body; const sv = h('button', { class: 'btn primary', type: 'button' }, 'احفظ'); const cn = h('button', { class: 'btn', type: 'button' }, 'إلغاء'); const box = h('div', { class: 'card' }, [ta, h('div', { class: 'row gap' }, [sv, cn])]); bar.after(box); cn.addEventListener('click', () => box.remove()); sv.addEventListener('click', async () => { try { const r = await C.saveDocBody(d.id, ta.value); d.body = ta.value; box.remove(); load(d.body); toast('اتحفظ', 'info', 1500); } catch { toast('مش مسموح لك تعدّل دلوقتي.', 'error'); } }); }); bar.append(e); } };
+        draw(); } catch (e) { clear(status); status.append(notice('معرفتش أفتح النص. جرب تاني.', 'error')); } });
+    return;
+  }
+  kvGet('docDraft').then((d) => { if (d?.text && !lastText && !paste.value) { paste.value = d.text; load(d.text); toast('Your last text is back.', 'info', 1800); } });
+    }
