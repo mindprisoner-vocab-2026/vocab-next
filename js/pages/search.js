@@ -98,7 +98,7 @@ let frMap = null;
 async function frDict() {
   try { if (localStorage.getItem('kalima-offline-consent') !== 'yes') return null; } catch { return null; }
   if (frMap) return frMap;
-  try { const r = await fetch('data/packs/core-fr.json', { cache: 'force-cache' }); if (!r || !r.ok) return null; const d = await r.json(); frMap = new Map(); for (const e of (d && d.words) || []) if (e && e.ar) frMap.set(String(e.w).toLowerCase(), { ar: e.ar }); return frMap; } catch { return null; }
+  return null; // باكدج الفرنساوي (core-fr) اتشال من الموقع: مفيش طلب لملف مش موجود
 }
 async function frSearch(term) {
   const w = String(term || '').trim().toLowerCase();
