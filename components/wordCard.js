@@ -25,7 +25,7 @@ import { iso, dedupeGloss } from '../js/utils.js';
 import { tidyArDef, tidyShortGloss } from '../js/gloss.js';
 
 // Parts of speech come from the dictionary data in English.
-const POS_KEY = { noun: 'pos.noun', verb: 'pos.verb', adjective: 'pos.adjective', adverb: 'pos.adverb', pronoun: 'pos.pronoun', preposition: 'pos.preposition', conjunction: 'pos.conjunction', interjection: 'pos.interjection', determiner: 'pos.determiner', numeral: 'pos.numeral', phrase: 'pos.phrase', idiom: 'pos.idiom', 'phrasal verb': 'pos.phrasal_verb', 'auxiliary verb': 'pos.auxiliary_verb' };
+const POS_KEY = { noun: 'pos.noun', verb: 'pos.verb', adjective: 'pos.adjective', adverb: 'pos.adverb', pronoun: 'pos.pronoun', preposition: 'pos.preposition', conjunction: 'pos.conjunction', interjection: 'pos.interjection', determiner: 'pos.determiner', article: 'pos.article', numeral: 'pos.numeral', phrase: 'pos.phrase', idiom: 'pos.idiom', 'phrasal verb': 'pos.phrasal_verb', 'auxiliary verb': 'pos.auxiliary_verb' };
 const posAr = (p) => { const k = POS_KEY[String(p || '').toLowerCase().trim()]; return k ? tr(k) : (p || ''); };
 
 // مدخل «إملاء غلط» في القاموس (recieve ← receive) مش كلمة لوحدها: بنقرا التعريف اللي القاموس نفسه بيقول فيه
