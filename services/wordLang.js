@@ -1,29 +1,13 @@
 // لغة الكلمة نفسها للنطق: المخزّنة مع الكلمة الأول، وبعدين مطابقة القاموس للكلمات القديمة.
-// القاعدة: في القاموس الألماني (core-de + big-de) بس → de، في core-fr بس → fr، في الاتنين → en (مش هنخمّن)، غير كده en.
-// big-de لازم تتحسب: كلمات كتير من عالم الألماني موجودة فيها بس، وكانت بتتوسم إنجليزي.
+// القاعدة دلوقتي: عربي → ar، وغير كده إنجليزي (مفيش قاموس ألماني/فرنساوي على الموقع خلاص).
 import { getWL, setWL, isManualWL, allWL, markManualWL } from '../js/wlang.js';
 
-let deSet = null, frSet = null, deP = null, frP = null;
-async function packAt(path) {
-  try {
-    const r = await fetch(path, { cache: 'force-cache' });
-    if (!r || !r.ok) return new Set();
-    const d = await r.json(); const s = new Set();
-    for (const e of (d && d.words) || []) { const w = Array.isArray(e) ? e[0] : (e && (e.w || e.word)); if (w) s.add(String(w).toLowerCase()); }
-    return s;
-  } catch { return new Set(); }
-}
-const pack = (id) => packAt('data/packs/core-' + id + '.json');
-// القاموس الألماني الكبير: بيتحمّل بس لو الكلمة مش في core-de (يعني الحالة اللي كانت بتتوسم غلط).
-let bigDeSet = null, bigDeP = null;
-async function bigDeHas(k) {
-  if (!bigDeSet) { bigDeP = bigDeP || packAt('data/packs/big-de.json'); bigDeSet = await bigDeP; }
-  return bigDeSet.has(k);
-}
-const setOf = async (id) => {
-  if (id === 'de') { deP = deP || pack('de'); deSet = deSet || await deP; return deSet; }
-  frP = frP || pack('fr'); frSet = frSet || await frP; return frSet;
-};
+// قاموس الألماني والفرنساوي اتشالوا من الموقع (مفيش core-de ولا core-fr ولا big-de)، فمفيش أي طلب
+// لملفات مش موجودة. النتيجة نفس اللي كانت بتحصل والملفات ناقصة: مجموعة فاضية، فالكلمة اللي مش عربي
+// بتتوسم إنجليزي. باكدجات الإنجليزي (core-2000 و big-20k) زي ما هي.
+const EMPTY = new Set();
+const setOf = async () => EMPTY;
+const bigDeHas = async () => false;
 
 // عالم التطبيق الحالي: بنقراه بشكل مؤجل عشان مايحصلش استيراد دائري مع store.
 async function worldNow() { try { const { getSettings, worldSettings } = await import('../js/store.js'); return worldSettings(await getSettings()).world || 'ar'; } catch { return 'ar'; } }
