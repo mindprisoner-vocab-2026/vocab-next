@@ -2375,4 +2375,7 @@ export default {
   "st.legal_langs": " (Arabic · English)",
   "wr.online_note": "Correction runs online. To use it without a connection, turn on the model download in Settings → Offline download.",
   "wr.need_net": "Smart correction needs a connection, or the model download turned on in Settings.",
+  "st.admin_title": "Admin",
+  "st.admin_lead": "Manage users, content and reports.",
+  "st.admin_open": "Open the admin panel",
 }
