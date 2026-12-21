@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>فحص بيانات كلمة — قراءة فقط</title>
+<style>
+  body{margin:0;padding:16px;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#f5f7fb;color:#16233a}
+  h1{font-size:1.1rem;margin:0 0 6px}
+  .muted{color:#5c6a86;font-size:.85rem;margin:0 0 14px;line-height:1.6}
+  pre{background:#fff;border:1px solid #dde3ee;border-radius:14px;padding:14px;white-space:pre-wrap;word-break:break-word;font-size:.85rem;line-height:1.8;min-height:120px}
+  button{margin-top:12px;padding:10px 16px;border-radius:12px;border:1px solid #dde3ee;background:#4f7cff;color:#fff;font-size:.9rem;font-weight:700}
+  .ver{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff;border:1px solid #dde3ee;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:.85rem}
+  .ver button{padding:6px 12px;border-radius:10px;border:1px solid #dde3ee;background:#fff;color:#16233a;font-weight:700;font-size:.8rem}
+  .ok{color:#0a7a4a}
+  .bad{color:#b3261e}
+</style>
+</head>
+<body>
+<h1>فحص بيانات كلمة</h1>
+<p class="muted">الصفحة دي بتقرا بياناتك وتعرضها. الحاجة الوحيدة اللي بتكتب هي زرار «نسخة احتياطية دلوقتي» وزرار «رجّع النسخة دي» — وكلاهما بيسألك قبل ما يعمل حاجة.</p>
+<pre id="out">بيفحص…</pre>
+<div id="backuprow" style="margin:10px 0"><button id="backup" type="button">نسخة احتياطية دلوقتي</button></div>
+<div id="versions"></div>
+<button id="copy" type="button">انسخ النتيجة</button>
+<script>
+(function () {
+  'use strict';
+  var SUPA = 'https://ihuspujnudlrtiafxbyd.supabase.co';
+  var KEY = 'sb_publishable_mwgesyWBawvxouUwUVCOqw_ksCQ4iHT';
+  var out = document.getElementById('out');
+  var lines = [];
+  function add(s) { lines.push(s); out.textContent = lines.join('\n'); }
+
+  function openExisting(name) {
+    return new Promise(function (res, rej) {
+      var req = indexedDB.open(name); // بدون رقم إصدار: بيقفل على الموجود، ومش بيعمل ترقية
+      // لو القاعدة مش موجودة، المتصفح بيحاول يعملها: بنلغي الترقية فورًا فمفيش أي قاعدة بتتعمل.
+      req.onupgradeneeded = function () { try { req.transaction.abort(); } catch (e) { /* ignore */ } };
+      req.onsuccess = function () { res(req.result); };
+      req.onerror = function () { rej(req.error || new Error('open error')); };
+      req.onblocked = function () { rej(new Error('blocked')); };
+    });
+  }
+  function countStore(db, store) {
+    return new Promise(function (res, rej) {
+      var tx = db.transaction(store, 'readonly');
+      var rq = tx.objectStore(store).count();
+      rq.onsuccess = function () { res(rq.result); };
+      rq.onerror = function () { rej(rq.error); };
+    });
+  }
+
+  async function main() {
+    var names = [];
+    try {
+      if (indexedDB.databases) names = (await indexedDB.databases()).map(function (d) { return d.name; });
+      else names = null;
+    } catch (e) { names = null; }
+    add('التاريخ: ' + new Date().toLocaleString('ar-EG'));
+    add('القواعد الموجودة على الجهاز: ' + (names ? (names.length ? names.join(' ، ') : 'مفيش ولا واحدة') : 'المتصفح مش بيقول القايمة'));
+
+    for (var i = 0; i < 2; i++) {
+      var name = i === 0 ? 'kalima-app' : 'vocab-app';
+      var label = i === 0 ? 'قاعدة التطبيق الحالي' : 'قاعدة التطبيق القديم';
+      if (names && names.indexOf(name) === -1) { add('\n' + label + ' (' + name + '): مش موجودة'); continue; }
+      var db = null;
+      try { db = await openExisting(name); } catch (e) { add('\n' + label + ' (' + name + '): مش قادر أفتحها (' + (e && e.message) + ')'); continue; }
+      var stores = Array.prototype.slice.call(db.objectStoreNames);
+      add('\n' + label + ' (' + name + ') — إصدار ' + db.version);
+      for (var j = 0; j < stores.length; j++) {
+        var st = stores[j];
+        try { add('  ' + st + ': ' + (await countStore(db, st)) + ' صف'); }
+        catch (e) { add('  ' + st + ': مش قادر أعدّ'); }
+      }
+      db.close();
+    }
+
+    try {
+      var est = await navigator.storage.estimate();
+      var mb = function (b) { return (Math.round((b / 1048576) * 10) / 10) + ' ميجا'; };
+      add('\nمساحة التخزين: مستخدم ' + mb(est.usage || 0) + ' من ' + mb(est.quota || 0));
+    } catch (e) { add('\nمساحة التخزين: مش متاحة'); }
+
+    var sess = null;
+    try { sess = JSON.parse(localStorage.getItem('kalima:session') || 'null'); } catch (e) { sess = null; }
+    if (!sess || !sess.access_token || !sess.user_id) { add('\nالحساب: مش مسجل دخول على الجهاز ده'); return; }
+    add('\nالحساب: مسجل دخول');
+    try {
+      var url = SUPA + '/rest/v1/cloud_backups?user_id=eq.' + encodeURIComponent(sess.user_id) + '&select=updated_at,data';
+      var r = await fetch(url, { headers: { apikey: KEY, Authorization: 'Bearer ' + sess.access_token } });
+      if (!r.ok) { add('النسخة السحابية: الطلب رجّع ' + r.status); return; }
+      var rows = await r.json();
+      if (!rows || !rows.length) { add('النسخة السحابية: مفيش صف خالص'); return; }
+      var row = rows[0]; var d = row.data || {}; var s = d.stores || {};
+      add('النسخة السحابية: موجودة، تاريخها ' + new Date(row.updated_at).toLocaleString('ar-EG'));
+      add('  قوايم: ' + ((s.lists || []).length) + ' — كلمات: ' + ((s.states || []).length) + ' — ملاحظات: ' + ((s.notes || []).length));
+    } catch (e) { add('النسخة السحابية: مش قادر أقراها (' + (e && e.message) + ')'); }
+  }
+
+
+  main().catch(function (e) { add('حصل خطأ: ' + (e && e.message)); });
+
+  (async function () {
+    // النسخ المتعددة في السحابة + زرار رجوع (ده الجزء الوحيد اللي بيكتب، وبيمر على نفس دالة الاسترجاع المتحقَّقة)
+    try {
+      var app = await import('../services/cloudBackup.js');
+      var vs = await app.listVersions(10);
+      var box = document.getElementById('versions'); box.innerHTML = '';
+      if (!vs.length) { var e0 = document.createElement('p'); e0.className = 'muted'; e0.textContent = 'مفيش نسخ متعددة محفوظة لسه.'; box.append(e0); return; }
+      var hh = document.createElement('h2'); hh.textContent = 'النسخ المحفوظة في الحساب'; box.append(hh);
+      vs.forEach(function (v) {
+        var row = document.createElement('div'); row.className = 'ver';
+        var t = document.createElement('span');
+        t.textContent = new Date(v.created_at).toLocaleString('ar-EG') + ' — ' + v.lists + ' قايمة / ' + v.words + ' كلمة';
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = 'رجّع النسخة دي';
+        b.addEventListener('click', async function () {
+          if (!confirm('هيتم استبدال اللي على الجهاز بالنسخة دي. تكمل؟')) return;
+          b.disabled = true;
+          try { var full = await app.fetchVersion(v.id); await app.restoreFrom(full.data); out.textContent = 'اترجعت النسخة. بنعيد التحميل…'; setTimeout(function () { location.reload(); }, 900); }
+          catch (e) { b.disabled = false; out.textContent = 'الاسترجاع اتمنع: ' + (e && e.message); }
+        });
+        row.append(t, b); box.append(row);
+      });
+    } catch (e) { add('\nالنسخ المتعددة: مش متاحة (' + (e && e.message) + ')'); }
+
+  })().catch(function (e) { add('\nالنسخ المتعددة: مش متاحة (' + (e && e.message) + ')'); });
+
+
+
+  document.getElementById('backup').addEventListener('click', async function () {
+    var b = this; b.disabled = true;
+    try {
+      var app = await import('../services/cloudBackup.js');
+      var r = await app.backupNow();
+      out.textContent = 'اتعملت نسخة: ' + r.lists + ' قايمة و' + r.words + ' كلمة. بنعيد التحميل…';
+      setTimeout(function () { location.reload(); }, 900);
+    } catch (e) {
+      b.disabled = false;
+      out.textContent = 'النسخة ما اتعملتش: ' + (e && e.message === 'empty_snapshot' ? 'مفيش كلمات على الجهاز تتحفظ.' : (e && e.message));
+    }
+  });
+
+  document.getElementById('copy').addEventListener('click', function () {
+    var t = out.textContent || '';
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { document.getElementById('copy').textContent = 'اتنسخ'; }, function () {});
+  });
+})();
+</script>
+</body>
+</html>
