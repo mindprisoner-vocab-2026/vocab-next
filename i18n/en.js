@@ -2358,5 +2358,15 @@ export default {
   "search.add_partial": "Saving {n} of {m}",
   "rv.today_empty": "You haven't studied any words today yet.",
   "rv.learning_empty": "Nothing is in learning right now — everything you have is learned.",
-  "rv.learned_empty": "No learned words yet — you're still learning."
-    }
+  "rv.learned_empty": "No learned words yet — you're still learning.",
+  "qe.pick_word_ar": "Pick the matching word",
+  "qr.back": "Back",
+  "qr.none": "Nothing to practise here yet",
+  "qz.open_word": "Open the word",
+  "rm.send_failed": "Message not sent",
+  "st.notif_events_lead": "Choose which notifications reach you.",
+  "wc.misspell_title": "Did you mean",
+  "wc.misspell_note": "Tap the correct word to open it.",
+  "wm.20": "accuracy",
+  "wm.21": "speed",
+}
