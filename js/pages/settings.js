@@ -352,7 +352,7 @@ export async function render(host) {
       h('p', { class: 'muted small', id: 'last-backup' }, lastLine()), h('div', { class: 'row gap wrap' }, h('button', { class: 'btn primary', onclick: async () => { downloadText(`vocab-backup-${todayKey()}.json`, await exportAll()); await kvSet('lastBackup', Date.now()); lastAt = Date.now(); const el = document.getElementById('last-backup'); if (el) el.textContent = lastLine(); toast(t('st.backup_kept_safe'), 'success', 5000); } }, [icon('download'), t('st.download_json')]), shareBtn,
         h('button', { class: 'btn', onclick: async () => { try { downloadText(`kalima-words-${todayKey()}.csv`, await wordsCsv()); toast(t('st.csv_done'), 'success'); } catch (e) { toast(t('st.csv_fail') + (e.message || ''), 'error'); } } }, [icon('download'), t('st.download_csv')]),
         h('label', { class: 'btn', for: 'restore-input', role: 'button', tabindex: 0 }, [icon('upload'), t('st.restore_file')]), file), msg),
-    reminders, cloudCard(),
+    reminders, cloudCard(), adminCard(),
     h('section', { class: 'card' }, h('h2', {}, [icon('sparkles'), t('st.tips_title')]), h('p', { class: 'muted small' }, t('st.tips_lead')), h('label', { class: 'row gap' }, tipsOn, ' ' + t('st.tips_aria'))),
     whatsNew(),
     h('details', { class: 'card' }, h('summary', {}, t('st.advanced')), h('label', {}, t('st.thr_label'), thr), busyRow()),
@@ -475,6 +475,24 @@ async function wordsCsv() {
     rows.push([t, m?.short_ar || '', m?.def_en || '', (m?.examples && m.examples[0] && m.examples[0].en) || '', (byTerm.get(t) || []).join(' · ')].map(cell).join(','));
   }
   return '\uFEFF' + rows.join('\n');
+}
+
+// لينك لوحة الإدارة: بيظهر للأدمن بس، ومبيبانش خالص لأي مستخدم عادي.
+// القرار من السيرفر (admin_whoami → is_admin في الداتابيز)، نفس اللي صفحة /admin بتستخدمه — مش من الواجهة.
+function adminCard() {
+  const box = h('section', { class: 'card', id: 'admin-link-card', hidden: true },
+    h('h2', {}, [icon('sliders'), t('st.admin_link_title')]),
+    h('p', { class: 'muted small' }, t('st.admin_link_lead')),
+    h('a', { class: 'btn primary', href: '#/admin' }, t('st.admin_link_open')));
+  (async () => {
+    const C = await import('../../services/community.js');
+    if (!C.signedIn()) return; // مش مسجّل دخول: مفيش لينك خالص
+    let who = null;
+    try { who = await C.rpc('admin_whoami'); } catch { return; } // الدالة مش على السيرفر أو الشبكة وقعت: نخفيه
+    if (!who || who.is_admin !== true) return; // مستخدم عادي: الكارت بيفضل مخفي
+    box.hidden = false;
+  })();
+  return box;
 }
 
 // نسخة في الحساب: بتتعمل لوحدها كل ١٢ ساعة لو مسجّل دخول، وتقدر تعملها أو ترجّعها بإيدك.
