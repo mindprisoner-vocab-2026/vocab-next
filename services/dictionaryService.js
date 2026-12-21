@@ -180,9 +180,27 @@ async function builtInEntry(term) {
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 
 /* Returns { entry, fromCache, enrich }. `enrich` resolves to the same entry once Arabic + extra examples are filled (and saved). */
+let overrides = null;
+async function curatedEntry(term) {
+  if (!overrides) { try { const m = await import('../data/wordOverrides.js'); overrides = m.WORD_OVERRIDES || {}; } catch { overrides = {}; } }
+  return overrides[term] || null;
+}
 export async function lookupWord(rawTerm, { force = false, light = false } = {}) {
   const term = normalizeTerm(rawTerm);
   if (!term) throw new NotFoundError('Please type a word or phrase.');
+  // تصحيح المحتوى اليدوي بيتقدّم على القاموس والترجمة الآلية. تعديل المستخدم بنفسه بيحترم ومش بيتلمس.
+  const ov = await curatedEntry(term);
+  if (ov) {
+    const cached = await getWord(term).catch(() => null);
+    const userEdited = (cached?.meanings || []).some((m) => m && m.arUser);
+    if (!userEdited) {
+      if (!cached || cached.curV !== (ov.v || 1)) {
+        const e = { ...ov, term, type: ov.type || classifyTerm(term), cachedAt: Date.now(), curV: ov.v || 1 };
+        try { await saveWord(e); } catch { /* ignore */ }
+        return { entry: e, fromCache: false, enrich: Promise.resolve(e) };
+      }
+    }
+  }
   if (!force) { const cached = await getWord(term); if (cached) {
     // مدخلات اتخزنت أيام ما فلتر الكلمات الحساسة كان بيشيل التعريف الإنجليزي كله: بنجيبها تاني بدل ما تفضل فاضية.
     if (isOnline() && !(cached.meanings || []).some((m) => String(m.def_en || '').trim())) return lookupWord(term, { force: true });
