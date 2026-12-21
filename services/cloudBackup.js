@@ -34,7 +34,8 @@ export async function backupNow() {
     const uid = c.session().user_id;
     await c.rest('POST', 'cloud_backup_versions', { user_id: uid, lists: (data.stores.lists || []).length, words: (data.stores.states || []).length, data }, 'return=minimal');
     const rows = await c.rest('GET', `cloud_backup_versions?user_id=eq.${uid}&select=id&order=created_at.desc`);
-    for (const r of (rows || []).slice(10)) await c.rest('DELETE', `cloud_backup_versions?id=eq.${r.id}`, null, 'return=minimal');
+    // الحذف بالـid وبصاحب الصف مع بعض: مستخدم تاني ما يقدرش يمسح نسخة مش بتاعته حتى لو عرف الـid.
+    for (const r of (rows || []).slice(10)) await c.rest('DELETE', `cloud_backup_versions?id=eq.${r.id}&user_id=eq.${uid}`, null, 'return=minimal');
   } catch { /* النسخ المتعددة مش متاحة */ }
   return summary(data);
 }
@@ -48,7 +49,8 @@ export async function listVersions(limit = 10) {
 
 export async function fetchVersion(id) {
   const c = await C(); if (!c.signedIn()) return null;
-  const rows = await c.rest('GET', `cloud_backup_versions?id=eq.${encodeURIComponent(String(id))}&select=id,created_at,lists,words,data&limit=1`);
+  // القراءة مقصورة على نسخ صاحب الجلسة: الـid لوحده مش كفاية.
+  const rows = await c.rest('GET', `cloud_backup_versions?id=eq.${encodeURIComponent(String(id))}&user_id=eq.${c.session().user_id}&select=id,created_at,lists,words,data&limit=1`);
   const r = rows && rows[0];
   return r ? { id: r.id, updated_at: r.created_at, lists: r.lists, words: r.words, data: r.data } : null;
 }
