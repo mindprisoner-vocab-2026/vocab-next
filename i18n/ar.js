@@ -2364,5 +2364,10 @@ export default {
   "search.add_partial": "هيتحفظ {n} من {m}",
   "rv.today_empty": "لسه ما ذاكرتش كلمات النهاردة.",
   "rv.learning_empty": "مفيش كلمات بتتعلمها دلوقتي — كل اللي عندك متعلّم.",
-  "rv.learned_empty": "مفيش كلمات متعلّمة لسه — لسه بتتعلم."
-    }
+  "rv.learned_empty": "مفيش كلمات متعلّمة لسه — لسه بتتعلم.",
+  "st.notif_events_lead": "اختار إشعارات إيه اللي توصلك.",
+  "wc.misspell_title": "يمكن تقصد",
+  "wc.misspell_note": "دوس على الكلمة الصح تفتحها.",
+  "wm.20": "دقة",
+  "wm.21": "سرعة",
+}
