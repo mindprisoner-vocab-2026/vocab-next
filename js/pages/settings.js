@@ -161,6 +161,17 @@ function updateCard() {
   return box;
 }
 
+// لينك لوحة الإدارة: بيظهر للأدمن بس، والصلاحية نفسها بتتأكد على السيرفر في admin_whoami.
+function adminCard() {
+  const box = h('section', { class: 'card', hidden: true }, h('h2', {}, t('st.admin_title')),
+    h('p', { class: 'muted small' }, t('st.admin_lead')),
+    h('a', { class: 'btn', href: '#/admin' }, t('st.admin_open')));
+  import('../../services/community.js').then(async (C) => {
+    try { if (!C.signedIn()) return; const w = await C.rpc('admin_whoami'); if (w && w.is_admin) box.hidden = false; } catch { /* مش أدمن أو مفيش اتصال */ }
+  }).catch(() => {});
+  return box;
+}
+
 function offlineCard() {
   const box = h('section', { class: 'card', id: 'offline-card' }, h('h2', {}, t('of.title')));
   const host = h('div', {}, h('p', { class: 'muted small' }, t('of.calc')));
@@ -362,6 +373,7 @@ export async function render(host) {
     meaningLangCard(s),
     buildLine(),
     offlineCard(),
+    adminCard(),
     installCard(),
     updateCard(),
     h('section', { class: 'card' }, h('h2', {}, t('st.legal')), h('p', { class: 'small' }, h('a', { href: './privacy.html', target: '_blank', rel: 'noopener' }, t('st.privacy')), ' · ', h('a', { href: './terms.html', target: '_blank', rel: 'noopener' }, t('st.terms')), h('span', { class: 'muted' }, t('st.legal_langs')))),
