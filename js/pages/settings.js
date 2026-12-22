@@ -499,7 +499,7 @@ function adminCard() {
 function cloudCard() {
   const box = h('section', { class: 'card' }, h('h2', {}, [icon('upload'), t('st.cloud_title')]));
   const line = h('p', { class: 'muted small', role: 'status' }); const act = h('div', { class: 'row gap wrap' });
-  box.append(h('p', { class: 'muted small' }, 'النسخة بتتعمل لما تدوس الزرار — مفيش رفع تلقائي للسحابة، عشان مايحصلش إن نسخة فاضية تمسح اللي قبلها.'), line, act);
+  box.append(h('p', { class: 'muted small' }, t('st.cloud_manual_note')), line, act);
   (async () => {
     const B = await import('../../services/cloudBackup.js');
     if (!(await B.cloudAvailable())) { line.textContent = t('st.cloud_need_login'); act.append(h('a', { class: 'btn primary', href: '#/account' }, t('st.signin'))); return; }
@@ -520,7 +520,7 @@ function cloudCard() {
       box.style.borderColor = (empty || old || !ts) ? '#e8a13a' : '';
     };
     await when();
-    const b1 = h('button', { class: 'btn primary', type: 'button', onclick: async () => { b1.disabled = true; try { const r = await B.backupNow(); await when(); toast(t('st.cloud_saved', { l: t('u.list', { n: r.lists }), w: t('u.word', { n: r.words }) }), 'success', 4000); } catch (e) { toast(e && e.message === 'empty_snapshot' ? 'مفيش كلمات على الجهاز ده تتحفظ في النسخة.' : t('st.cloud_save_fail'), 'error', 5000); } b1.disabled = false; } }, t('st.cloud_save_now'));
+    const b1 = h('button', { class: 'btn primary', type: 'button', onclick: async () => { b1.disabled = true; try { const r = await B.backupNow(); await when(); toast(t('st.cloud_saved', { l: t('u.list', { n: r.lists }), w: t('u.word', { n: r.words }) }), 'success', 4000); } catch (e) { toast(e && e.message === 'empty_snapshot' ? t('st.cloud_empty_local') : t('st.cloud_save_fail'), 'error', 5000); } b1.disabled = false; } }, t('st.cloud_save_now'));
     const b2 = h('button', { class: 'btn', type: 'button', onclick: async () => {
       b2.disabled = true;
       try {
