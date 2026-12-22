@@ -66,7 +66,9 @@ function creditText(raw) {
     .replace(/^[\s·,]+|[\s·,]+$/g, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
-  return s || tr('wc.public_domain');
+  // فاضي أو كله «public domain»؟ نعرض «ملك عام» بلغة الواجهة بدل قوسين فاضيين وتكرار.
+  if (!s || /^[(\s·,]*public domain[)\s·,]*(·\s*public domain)?$/i.test(s)) return tr('wc.public_domain');
+  return s;
 }
 export function renderWordCard(entry, { compact = false, enrich = null, page = false } = {}) {
   const root = h('article', { class: 'card word-card', 'aria-label': tr('wc.card_aria', { w: entry.term }) });
