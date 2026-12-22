@@ -2,7 +2,7 @@
 import { icon } from '../../components/icons.js';
 import { h, clear, notice, spinner } from '../dom.js';
 import { sample, arNum, arWords } from '../utils.js';
-import { getLists, dueCounts, termsOfLists, dueQueue, getSettings, saveSettings, smartDueQueue } from '../store.js';
+import { dueCounts, termsOfLists, dueQueue, getSettings, saveSettings, smartDueQueue } from '../store.js';
 import { buildQuestions, REVIEW_KINDS, QUIZ_KINDS, termsWithoutMeaning } from '../quizEngine.js';
 import { runSession, filterQuestions, prepareQuestions } from '../../components/quizRunner.js';
 import { speechSupported } from '../../services/speechService.js';
@@ -10,7 +10,7 @@ import { startReview, sourceTerms } from './review.js';
 import { t as tr, num } from '../i18n.js';
 
 export async function render(host, { params }) {
-  const lists = await getLists(); const area = h('div', {});
+  const area = h('div', {});
   host.append(h('div', { class: 'page-head' }, h('div', { class: 'grow' }, h('h1', {}, [icon('quiz'), tr('pr.1')]), h('p', { class: 'muted' }, tr('pr.2')))), area);
   if (params.auto) {
     const { getSettings } = await import('../store.js'); const sc = (await getSettings()).reviewSchedules.find((s) => s.id === params.auto);
@@ -57,9 +57,10 @@ export async function render(host, { params }) {
   const defSource = dc.due + dc.fresh > 0 ? 'due' : (learning ? 'learning' : 'all');
   const avail = defSource === 'due' ? dc.due + dc.fresh : defSource === 'learning' ? learning : all.length;
   const sourceSel = h('select', { class: 'input', 'aria-label': tr('pr.14') },
-    h('option', { value: 'due' }, tr('pr.src_due', { n: dc.due + dc.fresh })), h('option', { value: 'learning' }, tr('pr.src_learning', { n: learning })), h('option', { value: 'all' }, tr('pr.src_all', { n: all.length })), h('option', { value: 'learned' }, tr('pr.15')), h('option', { value: 'lists' }, tr('pr.16')));
-  const listChecks = h('div', { class: 'checks', hidden: true }, h('p', { class: 'muted small' }, tr('pr.17')), lists.map((l) => h('label', { class: 'check-inline' }, h('input', { type: 'checkbox', value: l.id }), `${l.name} (${num(l.terms.length)})`)));
-  sourceSel.value = defSource; sourceSel.addEventListener('change', () => (listChecks.hidden = sourceSel.value !== 'lists'));
+    h('option', { value: 'due' }, tr('pr.src_due', { n: dc.due + dc.fresh })), h('option', { value: 'learning' }, tr('pr.src_learning', { n: learning })), h('option', { value: 'all' }, tr('pr.src_all', { n: all.length })), h('option', { value: 'learned' }, tr('pr.15')));
+  // «قوايمي» اتشالت من هنا بقرار حسام: مكانها الوحيد تبويب «كلماتي»،
+  // والتمرين على قايمة معينة بيبدأ من كارت القايمة هناك (زرار «تمرين»).
+  sourceSel.value = defSource;
   const countSel = h('select', { class: 'input', 'aria-label': tr('pr.18') }, [5, 10, 15, 20, 30].map((n) => h('option', { value: n }, tr('pr.count_n', { n }))));
   countSel.value = avail && avail < 10 ? '5' : '10';
   const timeSel = h('select', { class: 'input', 'aria-label': tr('pr.19') }, h('option', { value: 0 }, tr('pr.20')), [5, 10, 15].map((m) => h('option', { value: m }, tr('pr.minutes', { n: m }))));
@@ -69,13 +70,12 @@ export async function render(host, { params }) {
   const smartChk = h('input', { type: 'checkbox', checked: settings.smartOrder !== false, 'aria-label': tr('rv.smart_order'), onchange: (e) => saveSettings({ smartOrder: !!e.target.checked }) });
   const restorePage = (key) => { clear(host); render(host, { params: {} }).then(() => { if (key) host.prepend(notice(tr(key), 'warn')); }); };
   const go = (over = {}) => {
-    clear(err); const source = over.source || sourceSel.value; const chosen = [...listChecks.querySelectorAll('input:checked')].map((i) => i.value);
-    if (source === 'lists' && !chosen.length) { err.append(notice(tr('pr.22'), 'warn')); return; }
+    clear(err); const source = over.source || sourceSel.value;
     // الزر الأساسي في صفحة «تمرين» بيتحسب «تمرين» في «تقدّمي»، مش «مراجعة»: قبل كده كان بيدخل تحت
     // المراجعة فـ«تمارين خلصتها» كان بيفضل صفر. جلسات المستحق/اليوم/المؤقّت (من الإشعار أو الأوضاع) بتفضل «مراجعة».
     // لو الجلسة ما اتكوّنتش (مفيش ولا سؤال)، الصفحة بترجع لكروتها وأوضاعها زي ما كانت + سبب واضح،
     // بدل ما تفضل شاشة فاضية والمستخدم مش قادر يدخل أي وضع تاني.
-    startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: source === 'lists' ? chosen : (over.listIds || null), model: smartChk.checked, kind: 'quiz', minQuestions: 2, onEmpty: restorePage, prebuilt: (!cfgTouched && source === defSource && !over.listIds && source !== 'lists') ? prebuilt : null });
+    startReview(area, { count: over.count || +countSel.value, minutes: +timeSel.value, source, listIds: over.listIds || null, model: smartChk.checked, kind: 'quiz', minQuestions: 2, onEmpty: restorePage, prebuilt: (!cfgTouched && source === defSource && !over.listIds) ? prebuilt : null });
   };
   // حجم الجلسة = مستحق + جديد لحد ٣٠، عشان رقم «مستحقة النهاردة» والزر والجلسة يقولوا نفس الحاجة
   // (قبل كده كان بياخد المستحق بس لما يكون فيه مستحق).
@@ -114,7 +114,6 @@ export async function render(host, { params }) {
   sourceSel.addEventListener('change', markTouched);
   countSel.addEventListener('change', markTouched);
   timeSel.addEventListener('change', markTouched);
-  listChecks.addEventListener('change', markTouched);
   const waiting = dc.due + dc.fresh;
   const modeTile = (href, ic, title, sub) => h('a', { class: 'mode-tile', href }, h('span', { class: 'q-ico' }, icon(ic)), h('span', { class: 'mt-t' }, title), h('small', { class: 'muted' }, sub));
 
@@ -135,8 +134,10 @@ export async function render(host, { params }) {
       modeTile('#/quiz?mode=exam', 'clock', tr('pr.7'), tr('pr.29')),
       modeTile('#/quiz?mode=today', 'moon', tr('pr.30'), tr('pr.31'))),
     h('details', { class: 'card' }, h('summary', {}, [icon('sliders'), tr('pr.32')]),
-      h('label', {}, tr('pr.14'), sourceSel), listChecks, h('label', {}, tr('pr.18'), countSel), h('label', {}, tr('pr.19'), timeSel),
+      h('label', {}, tr('pr.14'), sourceSel), h('label', {}, tr('pr.18'), countSel), h('label', {}, tr('pr.19'), timeSel),
       h('button', { class: 'btn wide', onclick: () => go() }, tr('pr.33'))),
     h('p', { class: 'muted small center' }, tr('pr.34')));
-  if (params.list) { sourceSel.value = 'lists'; listChecks.hidden = false; listChecks.querySelectorAll('input').forEach((i) => (i.checked = i.value === params.list)); go(); }
+  // زرار «تمرين» على كارت القايمة في «كلماتي» بيفتح #/quiz?list=<id>: بندخل الجلسة على طول
+  // بالـlistIds، من غير ما نعتمد على أي اختيار قوايم جوه الصفحة.
+  if (params.list) startReview(area, { count: +countSel.value, minutes: 0, source: 'lists', listIds: [params.list], model: smartChk.checked, kind: 'quiz', minQuestions: 2, onEmpty: restorePage });
 }
