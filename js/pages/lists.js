@@ -96,7 +96,7 @@ export async function render(host) {
           [tr('lists.rename'), 'edit', () => rename(l)],
           [tr('lists.up'), 'up', async () => { if (await moveList(l.id, -1)) draw(); }],
           [tr('lists.down'), 'down', async () => { if (await moveList(l.id, 1)) draw(); }],
-          [tr('lists.share_link'), 'share', () => shareListLink(l.id)],
+          [tr('lists.share_link'), 'share', () => shareListLink(l)],
           [tr('lists.publish'), 'users', () => publishListById(l.id)],
           [tr('lists.copy_list'), 'copy', async () => { await duplicateList(l.id); await draw(); toast(tr('lists.copied'), 'success'); }],
           [tr('lists.delete_list'), 'trash', async () => { if (await confirmDialog(tr('lists.delete_confirm'), tr('lists.delete_list_q', { name: l.name }), tr('home.25'), true)) { await deleteList(l.id); await draw(); } }, true],
@@ -154,7 +154,7 @@ export async function renderDetail(host, { arg }) {
         h('a', { class: 'btn primary', href: '#/quiz?list=' + cur.id }, [icon('play'), tr('nav.practice')]),
         h('button', { class: 'btn', onclick: () => { if (!cur.terms.length) return toast(tr('lists.list_empty'), 'error'); const box = listenMode(cur.terms, (t) => words.get(t), 'us'); box.classList.add('docked'); listenHost.replaceChildren(box); } }, [icon('volume'), tr('lists.listen_mode')]),
         moreMenu([
-          [tr('lists.share_link'), 'share', () => shareListLink(cur.id)],
+          [tr('lists.share_link'), 'share', () => shareListLink(cur)],
           [tr('lists.publish'), 'users', () => publishListById(cur.id)],
           [tr('lists.export_anki'), 'download', () => exportAnki([cur.id])],
           [tr('lists.copy_list'), 'copy', async () => { await duplicateList(cur.id); await draw(); toast(tr('lists.copied'), 'success'); }],

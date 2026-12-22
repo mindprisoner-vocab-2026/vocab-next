@@ -29,8 +29,10 @@ function chunkTerms(terms = []) {
   return chunks;
 }
 
-export async function shareListLink(id) {
-  const l = (await getLists()).find((x) => x.id === id); if (!l) return;
+// لينك المشاركة: القايمة بتيجي جاهزة من اللي بينادي (lists.js)، ومفيش أي await قبل navigator.share.
+// iOS بيفقد صلاحية الدوس بعد أي await، فالنداء لازم يكون في نفس دوسة المستخدم وإلا بترمي NotAllowedError.
+export function shareListLink(l) {
+  if (!l || !Array.isArray(l.terms)) { toast(tr('imp.share_failed'), 'error', 5000); return; }
   if (!l.terms.length) { toast(tr('imp.empty_list'), 'info'); return; }
   const base = location.origin + location.pathname + '#/import?d=';
   const chunks = chunkTerms(l.terms);
@@ -40,9 +42,32 @@ export async function shareListLink(id) {
   const text = parts === 1 ? head + '\n' + links[0]
     : head + '\n' + links.map((u, i) => tr('imp.share_part', { i: num(i + 1), o: num(parts) }) + '\n' + u).join('\n');
   if (parts > 1) toast(tr('imp.split_note', { o: num(parts) }), 'info', 3000);
-  try { if (navigator.share) { await navigator.share(parts === 1 ? { title: l.name, text: head, url: links[0] } : { title: l.name, text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(text); toast(tr('imp.copied'), 'success'); } catch { prompt(tr('imp.copy_prompt'), text); }
+  // ١) المشاركة الأصلية على طول، قبل أي عمل تاني.
+  if (navigator.share) {
+    try {
+      const p = navigator.share(parts === 1 ? { title: l.name, text: head, url: links[0] } : { title: l.name, text });
+      if (p && p.then) p.then(() => {}, (e) => {
+        if (e && e.name === 'AbortError') { toast(tr('imp.share_canceled'), 'info'); return; } // المستخدم قفل شيت المشاركة بنفسه
+        copyFallback(text);
+      });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') { toast(tr('imp.share_canceled'), 'info'); return; }
+    }
+  }
+  copyFallback(text);
 }
+
+// النسخ كمان محتاج صلاحية دوس، فبنجربه على طول وبعدين بنقول النتيجة بصراحة — مفيش رجوع صامت.
+function copyFallback(text) {
+  const ok = () => toast(tr('imp.copied'), 'success');
+  const fail = () => { toast(tr('imp.copy_failed'), 'error', 6000); try { prompt(tr('imp.copy_prompt'), text); } catch { /* ignore */ } };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fail);
+    else fail();
+  } catch { fail(); }
+}
+
 export async function render(host, { params }) {
   const d = dec(params.d || ''); host.append(h('h1', {}, [icon('share'), tr('imp.title')]));
   const name = d && typeof d.n === 'string' ? d.n.replace(/[<>]/g, '').trim().slice(0, 60) : '';
