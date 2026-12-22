@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>كلمة — نسخة تجريبية: حدود الاستخدام</title>
+<style>
+  :root { --bg:#f6f7fb; --card:#fff; --ink:#16202e; --muted:#5b6675; --line:#e2e6ee; --ok:#1d7a4d; --no:#b0341f; --brand:#2f5bd8; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family: system-ui, "Segoe UI", Tahoma, sans-serif; line-height:1.7; }
+  main { max-width: 720px; margin: 0 auto; padding: 18px 14px 40px; }
+  h1 { font-size: 1.25rem; margin: 6px 0 4px; }
+  .lead { color: var(--muted); font-size: .95rem; margin: 0 0 14px; }
+  .note { background:#fff8e6; border:1px solid #f0dfae; border-radius:12px; padding:10px 12px; font-size:.88rem; color:#6b5320; margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin:0 0 12px; }
+  .card h2 { font-size:1rem; margin:0 0 4px; }
+  .why { color:var(--muted); font-size:.85rem; margin:0 0 10px; }
+  .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  button { font: inherit; border-radius:10px; border:1px solid var(--brand); background:var(--brand); color:#fff; padding:8px 14px; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--brand); }
+  button:disabled { opacity:.45; cursor:default; }
+  .count { font-variant-numeric: tabular-nums; font-weight:700; }
+  .state { margin-top:8px; font-size:.9rem; min-height:1.6em; }
+  .ok { color:var(--ok); }
+  .no { color:var(--no); font-weight:700; }
+  .bar { height:8px; background:#eef1f7; border-radius:99px; overflow:hidden; margin-top:8px; }
+  .bar > i { display:block; height:100%; background:var(--brand); width:0; }
+  .bar.full > i { background:var(--no); }
+  footer { color:var(--muted); font-size:.82rem; margin-top:18px; border-top:1px solid var(--line); padding-top:12px; }
+  a { color: var(--brand); }
+</style>
+</head>
+<body>
+<main>
+  <h1>نسخة تجريبية: حدود الاستخدام</h1>
+  <p class="lead">دي صفحة تجربة منفصلة عن الموقع. بتوريك بالظبط إيه اللي هيحصل لما حد يعدّي الحد، من غير ما تلمس أي حاجة حقيقية.</p>
+
+  <p class="note">الصفحة دي <b>محاكاة</b> بنفس الأرقام اللي اتطبّقت على قاعدة البيانات. مفيش أي اتصال بالموقع ولا بالداتابيز، والأرقام اللي بتعدّ هنا مش بتتسجل عند حد.</p>
+
+  <section class="card" data-limit="messages">
+    <h2>الرسايل: ٢٠ في الدقيقة</h2>
+    <p class="why">عشان محدش يغرق حد برسايل. الاستخدام العادي أقل من كده بكتير.</p>
+    <div class="row"><button type="button" data-send>ابعت رسالة</button><span>اتبعت: <span class="count" data-count>٠</span></span><button type="button" class="ghost" data-reset>صفّر</button></div>
+    <div class="bar"><i></i></div>
+    <p class="state" role="status"></p>
+  </section>
+
+  <section class="card" data-limit="posts">
+    <h2>المنشورات: ٦ في الدقيقة</h2>
+    <p class="why">المنشور بيظهر لكل الناس، فحده أضيق من الرسايل.</p>
+    <div class="row"><button type="button" data-send>انشر</button><span>اتنشر: <span class="count" data-count>٠</span></span><button type="button" class="ghost" data-reset>صفّر</button></div>
+    <div class="bar"><i></i></div>
+    <p class="state" role="status"></p>
+  </section>
+
+  <section class="card" data-limit="joins">
+    <h2>محاولات دخول الغرف: ١٢٠ في الدقيقة</h2>
+    <p class="why">واسع جدًا عن قصد: التطبيق نفسه بيسأل عن أعضاء الغرفة كل ١٠ ثواني، يعني ٦ مرات في الدقيقة.</p>
+    <div class="row"><button type="button" data-send>حاول تدخل</button><span>محاولات: <span class="count" data-count>٠</span></span><button type="button" class="ghost" data-reset>صفّر</button></div>
+    <div class="bar"><i></i></div>
+    <p class="state" role="status"></p>
+  </section>
+
+  <section class="card" data-limit="uploads">
+    <h2>رفع الملفات: ٢٠ في الدقيقة، و٦٠٠ ملف لكل شخص</h2>
+    <p class="why">عشان مساحة المشروع ما تتمليش. الصور والرسايل الصوتية الاتنين محسوبين.</p>
+    <div class="row"><button type="button" data-send>ارفع صورة</button><span>مرفوع: <span class="count" data-count>٠</span></span><button type="button" class="ghost" data-reset>صفّر</button></div>
+    <div class="bar"><i></i></div>
+    <p class="state" role="status"></p>
+  </section>
+
+  <section class="card">
+    <h2>الرسالة اللي بتظهر للمستخدم</h2>
+    <p class="why">دي نفس الجملة اللي اتكتبت في التطبيق:</p>
+    <p><b>«محاولات كتير في وقت قصير. استنى دقيقة وجرّب تاني.»</b></p>
+  </section>
+
+  <footer>
+    <p>الحدود الحقيقية اتطبّقت على قاعدة البيانات ومتحقَّق منها: ١٥٠ محاولة دخول ورا بعض في نفس الدقيقة، ١٤٤ منهم اتمنعوا، وبعد ما الدقيقة خلصت الغرفة اشتغلت عادي.</p>
+    <p>الصفحة دي مش مربوطة بالتطبيق ومش بتظهر في أي قايمة. <a href="../">الرجوع</a></p>
+  </footer>
+</main>
+<script>
+  // محاكاة بحتة: عدّادات في الذاكرة، مفيش أي نداء شبكة.
+  const AR = (n) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]);
+  const LIMITS = { messages: 20, posts: 6, joins: 120, uploads: 20 };
+  const WORDS = { messages: 'رسالة', posts: 'منشور', joins: 'محاولة', uploads: 'صورة' };
+  document.querySelectorAll('[data-limit]').forEach((card) => {
+    const kind = card.dataset.limit;
+    const max = LIMITS[kind];
+    let n = 0;
+    const countEl = card.querySelector('[data-count]');
+    const stateEl = card.querySelector('.state');
+    const bar = card.querySelector('.bar');
+    const sendBtn = card.querySelector('[data-send]');
+    const paint = () => {
+      countEl.textContent = AR(n);
+      bar.firstElementChild.style.width = Math.min(100, (n / max) * 100) + '%';
+      bar.classList.toggle('full', n >= max);
+    };
+    sendBtn.addEventListener('click', () => {
+      n += 1;
+      if (n > max) {
+        stateEl.className = 'state no';
+        stateEl.textContent = 'محاولات كتير في وقت قصير. استنى دقيقة وجرّب تاني.';
+      } else {
+        stateEl.className = 'state ok';
+        stateEl.textContent = 'تمام — ' + WORDS[kind] + ' رقم ' + AR(n) + ' من ' + AR(max) + '.';
+      }
+      paint();
+    });
+    card.querySelector('[data-reset]').addEventListener('click', () => {
+      n = 0; stateEl.textContent = ''; stateEl.className = 'state'; paint();
+    });
+    paint();
+  });
+</script>
+</body>
+</html>
