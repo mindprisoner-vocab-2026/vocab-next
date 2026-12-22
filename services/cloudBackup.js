@@ -19,8 +19,16 @@ export async function buildSnapshot() {
 }
 export const summary = (d) => ({ lists: (d.stores?.lists || []).length, words: (d.stores?.states || []).length, at: d.at });
 
-// عدد الصفوف اللي بتفرق: القوايم + حالة الكلمات. صفر = مفيش بيانات مستخدم تتحفظ.
-const rowsOf = (d) => ((d && d.stores && d.stores.lists) || []).length + ((d && d.stores && d.stores.states) || []).length;
+// عدد الصفوف اللي بتفرق: كل حاجة النسخة بتحملها فعلًا — القوايم وحالة الكلمات والملاحظات والنشاط
+// ومفاتيح المستخدم المحفوظة. صفر = مفيش بيانات مستخدم تتحفظ.
+// كان بيعد القوايم والحالات بس، فنسخة فيها ملاحظات أو نشاط من غير قوايم كانت بتتحسب فاضية وتترفض.
+// 'settings' مستثنى: بيتكتب لوحده أول ما التطبيق يفتح، فلو اتعد كل جهاز يبقى «مش فاضي» والنسخة الفاضية هتعدي.
+const rowsOf = (d) => {
+  const s = (d && d.stores) || {};
+  const rows = ((s.lists) || []).length + ((s.states) || []).length + ((s.notes) || []).length + ((s.activity) || []).length;
+  const kv = ((d && d.kv) || []).filter((r) => r && r.key !== 'settings').length;
+  return rows + kv;
+};
 
 export async function backupNow() {
   const c = await C(); if (!c.signedIn()) throw new Error('not_signed_in');
