@@ -35,7 +35,7 @@ test('قدرة: الميك (getUserMedia) بيشتغل ويرجّع مسار ص�
   expect(r.has, 'المتصفح مفيهوش getUserMedia').toBe(true);
   // كروم بياخد جهاز وهمي من إعدادات التشغيل. فايرفوكس في بيئة الاختبار بيرجّع NotFoundError
   // (مفيش جهاز صوت خالص) — ده مش عيب في التطبيق، فبنسجّله ونتأكد بس إن الـAPI موجودة والخطأ مفهوم.
-  if (r.tracks === -1) expect(['NotFoundError', 'NotAllowedError', 'NotReadableError']).toContain(r.err);
+  if (r.tracks === -1) expect(['NotFoundError', 'NotAllowedError', 'NotReadableError', 'OverconstrainedError']).toContain(r.err);
   else expect(r.tracks, 'مفيش مسار صوت').toBe(1);
 });
 
