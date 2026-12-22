@@ -1,0 +1,101 @@
+// Builds quiz / review questions from cached word entries. Pure logic, no DOM.
+import { getWord, getState, getContexts } from './store.js';
+import { getMainImageUrl, getDistractorImages } from '../services/imageService.js';
+import { shuffle, sample, escapeRegExp } from './utils.js';
+
+export const QUIZ_KINDS = ['meaning', 'cloze', 'picture', 'word', 'listen', 'translation', 'context'];
+export const REVIEW_KINDS = ['word', 'meaning', 'cloze', 'picture', 'listen', 'context', 'recall'];
+export const KIND_LABELS = { meaning: 'Choose the correct meaning', cloze: 'Complete the sentence', picture: 'Choose the correct picture', word: 'Choose the correct word',
+  listen: 'Listen and choose', translation: 'Translation', context: 'Meaning in context', recall: 'Recall: type the word' };
+let distractorPool;
+async function pool() { if (!distractorPool) { try { distractorPool = await (await fetch('./data/distractors.json')).json(); } catch { distractorPool = []; } } return distractorPool; }
+const cut = (s, n = 95) => (s.length > n ? s.slice(0, n - 1).trim() + '…' : s);
+const stemRe = (term) => {
+  const words = term.split(' '); const w = words[0];
+  const stem = words.length === 1 ? (w.length > 4 ? w.slice(0, w.length - 2) : w) : (w.length > 4 ? w.slice(0, w.length - 2) : w);
+  return new RegExp('\\b' + escapeRegExp(stem) + '\\w*' + (words.length > 1 ? '(\\s+\\w+){0,' + (words.length - 1) + '}' : ''), 'i');
+};
+
+export async function buildQuestions({ terms, count = 10, kinds = QUIZ_KINDS, oneEach = false, hasAudio = true }) {
+  const entries = (await Promise.all(terms.map(async (t) => {
+    const e = await getWord(t); if (!e) return e; const ctx = await getContexts(e.term); if (!ctx.length) return e;
+    const mine = ctx.map((c) => ({ en: c.s, ar: '', mine: true, hit: c.w })); // the user's own sentences, used for fill-in-the-blank
+    return { ...e, meanings: e.meanings.map((m) => ({ ...m, examples: [...mine, ...(m.examples || [])] })) };
+  }))).filter(Boolean);
+  if (!entries.length) return [];
+  const dp = await pool();
+  const imgMap = new Map(); for (const e of entries) { const u = await getMainImageUrl(e); if (u) imgMap.set(e.term, u); }
+  const distImgs = imgMap.size && imgMap.size < 3 ? await getDistractorImages(3 - imgMap.size + 1, entries.map((e) => e.term)) : [];
+  const allDefs = entries.flatMap((e) => e.meanings.map((m) => ({ term: e.term, text: m.def_en }))).concat(dp.map((d) => ({ term: d.w, text: d.def })));
+  const allWords = [...new Set(entries.map((e) => e.term).concat(dp.map((d) => d.w)))];
+  const mkOptions = (correct, wrongs) => shuffle([{ ...correct, correct: true }, ...wrongs.map((w) => ({ ...w, correct: false }))]);
+  const wrongDefs = (entry, correctText) => sample(allDefs.filter((d) => d.term !== entry.term && d.text !== correctText), 3).map((d) => ({ text: cut(d.text) }));
+  const wrongWords = (entry) => sample(allWords.filter((w) => w !== entry.term), 3).map((w) => ({ text: w }));
+  const arPool = dp.map((d) => d.ar).concat(entries.map((e) => e.translation_ar).filter(Boolean));
+
+  const makers = {
+    meaning: (e, m) => ({ prompt: `What does “${e.term}” mean?`, speak: e.term, options: mkOptions({ text: cut(m.def_en) }, wrongDefs(e, m.def_en)), answerText: m.def_en }),
+    word: (e, m) => ({ prompt: 'Which word or phrase matches this meaning?', sentence: m.def_en, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term }),
+    cloze: (e, m) => {
+      const re0 = stemRe(e.term); const ex = m.examples.find((x) => x.mine || re0.test(x.en)); if (!ex) return null;
+      const re = ex.mine ? new RegExp('\\b' + escapeRegExp(ex.hit) + '\\b', 'i') : re0; if (ex.mine && !re.test(ex.en)) return null;
+      return { prompt: ex.mine ? 'Complete the sentence (from your own text):' : 'Complete the sentence:', sentence: ex.en.replace(re, '_____'), options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term, reveal: ex.en };
+    },
+    translation: (e, m) => {
+      if (!m.short_ar) return null;
+      if (Math.random() < 0.5) return { prompt: 'Choose the English word for:', arabic: m.short_ar, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term };
+      const wr = sample(arPool.filter((a) => a !== m.short_ar), 3); if (wr.length < 3) return null;
+      return { prompt: `Choose the Arabic meaning of “${e.term}”:`, speak: e.term, options: mkOptions({ text: m.short_ar, ar: true }, wr.map((t) => ({ text: t, ar: true }))), answerText: m.short_ar };
+    },
+    listen: (e) => (hasAudio ? { prompt: 'Listen and choose the word you hear:', audio: e.term, options: mkOptions({ text: e.term }, wrongWords(e)), answerText: e.term } : null),
+    context: (e, m) => {
+      const ex = m.examples.find((x) => !x.mine); if (!ex) return null; const re = stemRe(e.term);
+      return { prompt: `What does “${e.term}” mean in this sentence?`, sentence: ex.en.replace(re, (x) => `«${x}»`), options: mkOptions({ text: cut(m.def_en) }, [...e.meanings.filter((o) => o !== m).slice(0, 2).map((o) => ({ text: cut(o.def_en) })), ...wrongDefs(e, m.def_en)].slice(0, 3)), answerText: m.def_en };
+    },
+    picture: (e) => {
+      if (!imgMap.has(e.term)) return null;
+      const others = [...imgMap.entries()].filter(([t]) => t !== e.term).map(([t, url]) => ({ img: url, text: t })).concat(distImgs.map((d) => ({ img: d.url, text: d.term })));
+      if (others.length < 2) return null;
+      return { prompt: `Which picture matches “${e.term}”?`, speak: e.term, options: mkOptions({ img: imgMap.get(e.term), text: e.term }, sample(others, 2)), answerText: e.term };
+    },
+    recall: (e, m) => ({ prompt: 'Type the word or phrase for this meaning:', sentence: m.def_en, arabic: m.short_ar, hint: e.term[0] + ' ' + '_ '.repeat(Math.max(0, e.term.length - 1)).trim(), answerText: e.term, free: true }),
+  };
+  const build = (e, kind, m) => { const q = makers[kind]?.(e, m || e.meanings[0]); return q ? { type: kind, term: e.term, label: KIND_LABELS[kind], ...q } : null; };
+  const usable = (e) => e.meanings.filter((m) => m.common).slice(0, 4).concat(e.meanings.filter((m) => !m.common).slice(0, 0));
+
+  if (oneEach) { // review: exactly one question per word, varied types, never two identical in a row
+    const out = []; let last = '';
+    for (const e of entries) {
+      const ms = usable(e); const order = shuffle(kinds).sort((a, b) => (a === last) - (b === last)); let q = null;
+      for (const k of order) { q = build(e, k, ms[Math.floor(Math.random() * ms.length)]); if (q) break; }
+      if (q) { out.push(q); last = q.type; }
+    }
+    return out;
+  }
+  const perWord = entries.map((e) => {
+    const cands = []; usable(e).forEach((m) => kinds.forEach((k) => cands.push([k, m])));
+    const qs = shuffle(cands).map(([k, m]) => build(e, k, m)).filter(Boolean);
+    const seen = new Set(); const uniq = qs.filter((q) => (seen.has(q.type + q.sentence + q.answerText) ? false : seen.add(q.type + q.sentence + q.answerText)));
+    // prefer variety: first one of each kind, then the rest
+    const firstOfKind = new Set(); const a = [], b = [];
+    for (const q of uniq) (firstOfKind.has(q.type) ? b : (firstOfKind.add(q.type), a)).push(q);
+    return [...a, ...b];
+  });
+  const out = []; let i = 0;
+  const limit = entries.length === 1 ? Math.min(count, 8) : count;
+  while (out.length < limit && perWord.some((l) => l.length)) { const l = perWord[i++ % perWord.length]; if (l.length) out.push(l.shift()); }
+  return shuffle(out);
+}
+
+// Smart focus for review: words you miss more often are more likely to be picked.
+export async function pickReviewTerms(terms, n) {
+  const rows = await Promise.all(terms.map(async (t) => ({ t, s: await getState(t) })));
+  const now = Date.now(); const items = rows.map(({ t, s }) => ({ t, w: 1 + (s?.wrong || 0) * 2 + (s && s.streak === 0 && s.wrong ? 2 : 0) + (s?.lastReviewed ? Math.min(5, (now - s.lastReviewed) / 864e5) * 0.5 : 2) }));
+  const out = [];
+  while (out.length < n && items.length) {
+    const total = items.reduce((a, x) => a + x.w, 0); let r = Math.random() * total; let idx = 0;
+    for (; idx < items.length - 1; idx++) { r -= items[idx].w; if (r <= 0) break; }
+    out.push(items.splice(idx, 1)[0].t);
+  }
+  return out;
+}
