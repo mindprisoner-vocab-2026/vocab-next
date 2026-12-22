@@ -35,7 +35,7 @@ export async function dailyGoalCard({ learnedByDay, practicedByDay, learned }) {
 
   function paint() {
     const done = Number(practicedByDay?.[todayKey()]) || 0;
-    const goalWord = Number(goal) === 1 ? 'كلمة واحدة' : arWords(goal); // ١ كلمة واحدة، ٢ كلمتين، ٣-١٠ كلمات، ١١+ كلمة
+    const goalWord = Number(goal) === 1 ? tr('pr.goal_one_word') : arWords(goal); // ١ كلمة واحدة، ٢ كلمتين، ٣-١٠ كلمات، ١١+ كلمة
     // لو عدّى الهدف: مفيش «١٢ من ١٠». بنقول العدد وهدفه، والشريط بيفضل زي ما هو.
     // فوق الهدف: العنوان بيتشال خالص، والجملة لوحدها بتقول الرقم والهدف من غير تكرار.
     title.hidden = done > goal;
