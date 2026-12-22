@@ -21,15 +21,21 @@ async function waitUntil(fn, timeout = 45000) {
 // فايرفوكس بيرفض page.reload وهو أوفلاين (NS_ERROR_OFFLINE) وبيروح للسيرفر على طول بدل الـservice worker.
 // الحل اللي بيشتغل في التلاتة: نفتح تاب جديد في نفس الـcontext — الـservice worker مسجّل على الأصل،
 // فأول ما التاب يطلب الصفحة الـSW بيخدمها من الكاش.
-async function reopenOffline(context, page) {
+// طريقة قطع الشبكة بتختلف بين المحركات:
+// • كروم/ويب كيت: context.setOffline + إعادة تحميل عادية، والـservice worker بيخدم من الكاش.
+// • فايرفوكس: setOffline بيمنع التنقل نفسه (NS_ERROR_OFFLINE) قبل ما يوصل للـSW.
+//   فبنستخدم قطع الطلبات (route) بتاب جديد — وده شغال في فايرفوكس.
+async function reopenOffline(context, page, engine) {
   const origin = new URL(page.url()).origin;
-  const p2 = await context.newPage();
-  // بنقطع كل الطلبات على مستوى المتصفح (مش context.setOffline): فايرفوكس بيمنع التنقل نفسه
-  // لما offline، فالصفحة ما بتوصلش للـservice worker أصلًا. بكده أي حاجة مش في الكاش بتفشل،
-  // واللي في الكاش بيوصل عادي — وده بالظبط اللي بيحصل للمستخدم من غير نت.
-  await p2.route('**/*', (r) => r.abort());
-  await p2.goto(origin + '/', { waitUntil: 'domcontentloaded' });
-  return p2;
+  if (engine === 'firefox') {
+    const p2 = await context.newPage();
+    await p2.route('**/*', (r) => r.abort());
+    await p2.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+    return p2;
+  }
+  await context.setOffline(true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  return page;
 }
 
 // بنستنى الـservice worker يبقى متحكم في الصفحة، وبعدين نتأكد إن الأب شل اتخزن فعلًا.
@@ -61,7 +67,7 @@ test('أوفلاين: الرئيسية وكلماتي وتقدّمي وكارت 
 
   // ✂️ قطع الشبكة خلاص (التاب الجديد بيتفتح بكل الطلبات مقطوعة)
   // ١) فتح كامل من غير شبكة: لازم الـservice worker يخدم الصفحة
-  page = await reopenOffline(context, page);
+  page = await reopenOffline(context, page, test.info().project.name);
   await page.waitForSelector('#app', { state: 'attached', timeout: 30000 });
   // البوت من الكاش بياخد لحظة، فبنستنى المحتوى بدل ما نقراه مرة واحدة.
   const homeOk = await waitUntil(() => page.evaluate(() => ((document.querySelector('#app') || {}).innerText || '').trim().length > 20), 30000);
@@ -94,7 +100,7 @@ test('أوفلاين: التمرين بيفتح ويطلع سؤال من غير 
   await page.evaluate(() => { location.hash = '#/'; });
   await page.waitForTimeout(600);
 
-  page = await reopenOffline(context, page);
+  page = await reopenOffline(context, page, test.info().project.name);
   await page.waitForSelector('#app', { state: 'attached', timeout: 30000 });
 
   await page.evaluate(() => { location.hash = '#/quiz'; });
