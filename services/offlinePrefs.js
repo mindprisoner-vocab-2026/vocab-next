@@ -63,10 +63,23 @@ async function warmModel(onPct) {
 async function modelHave() {
   try { const c = await caches.open('kalima-ai-1'); const ks = await c.keys(); return ks.length ? { have: ['model'], bytes: 322 * 1048576 } : { have: [], bytes: 0 }; } catch { return { have: [], bytes: 0 }; }
 }
+// محاولة تنزيل حقيقية اتجرّبت ولا لأ: «إعادة المحاولة» مش بتظهر غير لما محاولة تفشل فعلًا.
+const attempts = new Map(); // id → { tried, ok, added, total }
 export async function warmItem(item, onPct) {
   if (!item) return null;
-  if (item.kind === 'model' || item.id === 'onnx') return warmModel(onPct);
-  return swRequest({ type: 'WARM_ITEM', id: item.id, files: item.files }, 120000);
+  const isModel = item.kind === 'model' || item.id === 'onnx';
+  const res = isModel ? await warmModel(onPct) : await swRequest({ type: 'WARM_ITEM', id: item.id, files: item.files }, 120000);
+  try { attempts.set(item.id, { tried: true, ok: !!(res && (res.ok || typeof res.added === 'number')), added: res && res.added, total: res && res.total }); } catch { /* ignore */ }
+  return res;
+}
+// الاستعلام عن الكاش قبل ما السيرفس وركر يخلص تركيب بيرجّع صفر، فالصف كان بيبان فاشل من أول لحظة.
+async function swReady(timeoutMs = 12000) {
+  try {
+    const nav = navigator.serviceWorker; if (!nav) return true;
+    if (nav.controller) return true;
+    await Promise.race([nav.ready, new Promise((r) => setTimeout(r, timeoutMs))]);
+    return !!nav.controller;
+  } catch { return true; }
 }
 export async function itemHave(item) { if (!item) return null; if (item.kind === 'model' || item.id === 'onnx') return modelHave(); return swRequest({ type: 'ITEM_HAVE', id: item.id, files: item.files }); }
 export async function clearItem(item) { if (!item) return null; if (item.kind === 'model' || item.id === 'onnx') { try { await caches.delete('kalima-ai-1'); } catch { /* ignore */ } return { ok: true }; } return swRequest({ type: 'CLEAR_ITEM', id: item.id, files: item.files }); }
@@ -153,9 +166,23 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
       clearBtn.hidden = !(bytes || got);
       // «تنزيل» بيبان بس لما العنصر ناقص: كامل = مفيش زرار، وناقص = «نزّل الناقص».
       dlBtn.hidden = complete;
-      dlBtn.textContent = got ? t('of.retry') : t('of.dl_one');
+      // «إعادة المحاولة» بس لما محاولة حقيقية تفشل، ومعاها سبب الفشل بدل الزرار لوحده.
+      const at = attempts.get(it.id);
+      const failed = !complete && at && at.tried && !at.ok;
+      dlBtn.textContent = failed ? t('of.retry') : t('of.dl_one');
+      if (failed) {
+        const left = Math.max(0, (at.total || total) - (at.added || 0));
+        stateEl.textContent = t('of.fail_what', { n: num(left), t: num(at.total || total) });
+      }
     };
     const refresh = async () => {
+      if (!(await swReady())) {
+        // السيرفس وركر لسه بيركّب: منعرضش فشل ولا زرار، بنقول بنجهّز وبنعيد المحاولة لوحدنا.
+        stateEl.textContent = t('of.preparing'); dlBtn.hidden = true; missEl.hidden = true;
+        if ((refresh.tries = (refresh.tries || 0) + 1) <= 12) setTimeout(refresh, 1500);
+        return;
+      }
+      refresh.tries = 0;
       const have = await itemHave(it);
       let bytes = 0;
       if (have && Array.isArray(have.have)) for (const u of have.have) bytes += (it.sizes && it.sizes[u]) || 0;

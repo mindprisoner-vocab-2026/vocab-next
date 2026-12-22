@@ -2387,4 +2387,6 @@ export default {
   "wc.public_domain": "Public domain",
   "wc.left_to_learn": "{n} correct answers to go",
   "qr.left_to_learn": "{n} correct answers to go",
+  "of.preparing": "Preparing the app for offline…",
+  "of.fail_what": "Download failed — {n} of {t} files missing",
 }
