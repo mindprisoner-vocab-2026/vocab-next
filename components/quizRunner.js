@@ -200,7 +200,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
         title ? h('span', { style: 'min-width:0;overflow:hidden;text-overflow:ellipsis' }, title + ' ·') : null,
         h('span', { style: 'flex:none' }, tr('qr.progress', { n: idx + 1, total: num(questions.length) }))), timeLimitSec ? timerEl : null),
       h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': questions.length, 'aria-valuenow': idx }, h('div', { style: `width:${(idx / questions.length) * 100}%` })),
-      h('div', { class: 'card q-card' }, h('span', { class: 'badge' }, q.label), h('span', { class: 'muted small learn-hint', id: 'q-learn-hint', hidden: true }), h('h2', { class: 'q-prompt' }, q.prompt),
+      h('div', { class: 'card q-card' }, h('div', { class: 'q-head-badges', style: 'display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 4px' }, h('span', { class: 'badge' }, q.label), h('span', { class: 'muted small learn-hint', id: 'q-learn-hint', hidden: true })), h('h2', { class: 'q-prompt' }, q.prompt),
         q.arabic ? h('div', { class: 'short-ar big' }, ar(q.arabic)) : null, q.sentence ? h('p', { class: 'q-sentence' }, q.sentence) : null,
         q.audio || q.speak ? h('button', { class: 'btn', 'aria-label': tr('qr.12'), onclick: () => { const t = q.audio || q.speak; listenPause(t); speak(t, 'us', {}); } }, [icon('volume'), ' ' + (speechSupported() || !!remoteLang('en') ? tr('qr.13') : tr('qr.14'))]) : null,
         body, feedback, next));
