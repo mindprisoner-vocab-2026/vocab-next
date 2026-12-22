@@ -173,6 +173,9 @@ test('استعادة على جهاز نضيف: الإعدادات والمسود
     const B = await import('/services/cloudBackup.js');
     await s.kvSet('dailyGoal', 30);
     await s.kvSet('docDraft', { text: 'مسودة نص الاختبار' });
+    // النسخة اللي مفيهاش ولا كلمة ولا قايمة بترفض عن قصد (حماية من مسح البيانات عند الاستعادة)،
+    // فبنحط كلمة واحدة عشان النسخة تبقى نسخة حقيقية — الاختبار أصلًا عن الإعدادات والمسودة.
+    await s.ensureState('harbor');
     return JSON.stringify(await B.buildSnapshot());
   });
   await first.close();

@@ -10,6 +10,9 @@ import { t as tr, num } from '../js/i18n.js';
 
 // نص الجملة/السؤال بعد التطبيع: بيهمنا نمنع تكرار نفس الجملة في نفس الجلسة ولا في الجلسات القريبة.
 const normQ = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/[.!?؟!"«»\u201c\u201d]/g, '').trim();
+// مفتاح «اتعرض قريب»: نص الجملة لو السؤال ليه جملة، وإلا نص السؤال + الإجابة.
+// المخزَّن على الجهاز لازم يكون بنفس المفتاح ده بالظبط، وإلا الفلتر بين الجلسات ما بيلاقيش حاجة أبدًا.
+const recentKey = (q) => normQ(q && q.sentence ? q.sentence : ((q && q.prompt) || '') + '|' + ((q && q.answerText) || ''));
 const RECENT_SENTENCES = 'kalima:recentSentences';
 const RECENT_MAX = 400;              // آخر ٤٠٠ سؤال شوفها المستخدم
 const RECENT_DAYS = 30;              // ولسه بتتحسب «قريبة» لمدة ٣٠ يوم
@@ -39,7 +42,8 @@ export function filterQuestions(questions, recent = []) {
     // المفتاح لازم يميّز السؤال نفسه: أسئلة «اسمع واختار الكلمة» كلها نفس نص السؤال ومفيش فيها جملة،
     // فكانت كلها بتتحسب سؤال واحد ويتشال منها كل حاجة إلا واحد — والجلسة تطلع أصغر من المعلن.
     const key = normQ((q.sentence || q.prompt || '') + '|' + (q.answerText || ''));
-    if (key && (seen.has(key) || recentSet.has(key))) continue;
+    const rk = recentKey(q);
+    if (key && (seen.has(key) || (rk && recentSet.has(rk)))) continue;
     if (Array.isArray(q.options) && q.options.length && q.answerText) {
       const want = String(q.answerText).trim().toLowerCase();
       const has = q.options.some((o) => String((o && o.text) || '').trim().toLowerCase() === want);
@@ -59,9 +63,9 @@ export function prepareQuestions(questions) {
   const recentSet = new Set(readRecent());
   const stamp = new Map(readRecentStamped().map((x) => [x.k, x.t || 0]));
   const keyOf = (q) => normQ((q.sentence || q.prompt || '') + '|' + (q.answerText || ''));
-  const fresh = solvable.filter((q) => !recentSet.has(keyOf(q)));
-  const seenBefore = solvable.filter((q) => recentSet.has(keyOf(q)))
-    .sort((a, b) => (stamp.get(keyOf(a)) || 0) - (stamp.get(keyOf(b)) || 0));
+  const fresh = solvable.filter((q) => !recentSet.has(recentKey(q)));
+  const seenBefore = solvable.filter((q) => recentSet.has(recentKey(q)))
+    .sort((a, b) => (stamp.get(recentKey(a)) || 0) - (stamp.get(recentKey(b)) || 0));
   return fresh.concat(seenBefore).slice(0, Math.max(1, incoming.length));
 }
 
@@ -79,7 +83,7 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
     host.append(notice(tr('qr.none'), 'warn'), h('a', { class: 'btn', href: '#/' }, tr('qr.back')));
     return;
   }
-  const shownNow = questions.map((q) => normQ(q.sentence || q.prompt || '')).filter(Boolean);
+  const shownNow = questions.map(recentKey).filter(Boolean); // نفس مفتاح الفلتر بالظبط
   let idx = 0, correct = 0; const wrong = []; let finished = false, answered = false, timer;
   let saving = null; // حفظ الشريحة اللي شغال دلوقتي (نداء واحد بس في نفس الوقت)
   let base = { total: 0, correct: 0, ms: 0 }; // بداية الشريحة الحالية (بعد «كمّل») عشان كل شريحة تتحفظ مرة

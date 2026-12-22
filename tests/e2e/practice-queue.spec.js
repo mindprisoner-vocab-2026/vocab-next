@@ -211,8 +211,10 @@ test('٣ كلمات معناها عربي بس → ٣ أسئلة مختلفة، 
   const r = await page.evaluate(async () => {
     const s = await import('/js/store.js');
     const q = await import('/js/quizEngine.js');
-    for (const [term, def_ar] of [['areola', 'هَالَة'], ['zephyr', 'نسيم عليل'], ['penumbra', 'ظل جزئي']]) await s.saveWord({ term, meanings: [{ pos: 'noun', def_en: '', def_ar }] });
-    const qs = await q.buildQuestions({ terms: ['areola', 'zephyr', 'penumbra'], kinds: ['translation'], hasAudio: false });
+    // «areola» بقت في قايمة الكلمات الحساسة (data/sensitive.js) فبتتشال من الكويز عمدًا،
+    // فبنستخدم كلمة محايدة بنفس الحالة (شرح عربي بس، من غير تعريف إنجليزي).
+    for (const [term, def_ar] of [['gossamer', 'خيط رفيع'], ['zephyr', 'نسيم عليل'], ['penumbra', 'ظل جزئي']]) await s.saveWord({ term, meanings: [{ pos: 'noun', def_en: '', def_ar }] });
+    const qs = await q.buildQuestions({ terms: ['gossamer', 'zephyr', 'penumbra'], kinds: ['translation'], hasAudio: false });
     return { n: qs.length, keys: qs.map((x) => String(x.sentence || x.prompt)) };
   });
   expect(r.n, 'الأسئلة اتلخبطت في فلتر التكرار').toBe(3);
