@@ -2379,4 +2379,6 @@ export default {
   "wr.online_note": "Correction runs online. To use it without a connection, turn on the model download in Settings → Offline download.",
   "wr.need_net": "Smart correction needs a connection, or the model download turned on in Settings.",
   "wc.public_domain": "Public domain",
+  "wc.left_to_learn": "{n} correct answers to go",
+  "qr.left_to_learn": "{n} correct answers to go",
 }
