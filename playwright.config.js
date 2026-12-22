@@ -47,6 +47,14 @@ module.exports = defineConfig({
         firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true },
       },
     },
+    {
+      name: 'webkit',
+      use: {
+        ...devices['Desktop Safari'],
+        viewport: { width: 390, height: 844 },
+        locale: 'ar-EG',
+      },
+    },
   ],
   webServer: LIVE
     ? undefined
