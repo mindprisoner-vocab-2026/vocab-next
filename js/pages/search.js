@@ -108,6 +108,20 @@ async function frSearch(term) {
   return null;
 }
 
+// اقتراحات «مش الكلمة اللي تقصدها؟»: بنستثني الكلمة الإنجليزية اللي اتصلّح عليها، والنص العربي اللي المستخدم كتبه،
+// وبنشيل التكرار (نفس الكلمة بحروف كبيرة/صغيرة أو متكررة من المترجم).
+function altWords(list, primary, typed) {
+  const seen = new Set();
+  const skip = (v) => String(v || '').trim().toLowerCase();
+  seen.add(skip(primary)); seen.add(skip(typed));
+  const out = [];
+  for (const w of list || []) {
+    const k = skip(w);
+    if (!k || seen.has(k)) continue;
+    seen.add(k); out.push(String(w).trim());
+  }
+  return out;
+}
 export async function render(host, { arg }) {
   const raw = decodeURIComponent(arg || '').trim();
   const terms = parseTerms(raw);
@@ -195,7 +209,7 @@ export async function render(host, { arg }) {
         label.textContent = tr('search.looking_en');
         const en = await translateToEnglish(t, { force: true }); word = pick || en.words[0];
         banner = h('div', { class: 'ar-banner', role: 'status' }, h('div', {}, h('span', { class: 'ar', dir: 'rtl', lang: 'ar' }, t), ' \u2192 ', h('strong', {}, word)),
-          en.words.length > 1 ? h('div', { class: 'row gap wrap' }, h('span', { class: 'muted small' }, tr('search.did_you_mean')), en.words.filter((w) => w !== word).slice(0, 4).map((w) => h('button', { class: 'badge link', type: 'button', onclick: () => searchOne(t, i, w) }, w))) : null);
+          en.words.length > 1 ? (() => { const alts = altWords(en.words, word, t); return alts.length ? h('div', { class: 'row gap wrap' }, h('span', { class: 'muted small' }, tr('search.did_you_mean')), alts.slice(0, 4).map((w) => h('button', { class: 'badge link', type: 'button', onclick: () => searchOne(t, i, w) }, w))) : null; })() : null);
       }
       let normalised = null; let looked = null;
       if (!isArabic(t) && !pick && !/\s/.test(word)) { // inflected form: show the base word (searches -> search), with a way back
@@ -207,7 +221,7 @@ export async function render(host, { arg }) {
         try { res = await lookupWord(word); }
         catch (err) {
           if (!(err instanceof NotFoundError) || !isArabic(t)) throw err;
-          const alts = (banner && !pick) ? (await translateToEnglish(t, { force: true })).words.filter((w) => w !== word).slice(0, 3) : [];
+          const alts = (banner && !pick) ? altWords((await translateToEnglish(t, { force: true })).words, word, t).slice(0, 3) : [];
           for (const w of alts) { try { res = await lookupWord(w); word = w; break; } catch { /* next */ } }
           if (!res) { res = await entryFromTranslation(word, t); arabicSrc = true; }
         }
