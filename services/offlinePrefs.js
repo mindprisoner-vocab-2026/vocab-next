@@ -176,7 +176,13 @@ export async function buildPanel({ buttonLabel = t('of.dl_sel'), onDone = null }
       }
     };
     const refresh = async () => {
-      if (!(await swReady())) { stateEl.textContent = t('of.preparing'); dlBtn.hidden = true; missEl.hidden = true; return; }
+      if (!(await swReady())) {
+        // السيرفس وركر لسه بيركّب: منعرضش فشل ولا زرار، بنقول بنجهّز وبنعيد المحاولة لوحدنا.
+        stateEl.textContent = t('of.preparing'); dlBtn.hidden = true; missEl.hidden = true;
+        if ((refresh.tries = (refresh.tries || 0) + 1) <= 12) setTimeout(refresh, 1500);
+        return;
+      }
+      refresh.tries = 0;
       const have = await itemHave(it);
       let bytes = 0;
       if (have && Array.isArray(have.have)) for (const u of have.have) bytes += (it.sizes && it.sizes[u]) || 0;
