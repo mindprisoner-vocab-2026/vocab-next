@@ -57,6 +57,19 @@ async function repairClipped(entry) {
     return changed;
   } catch { return false; }
 }
+// كريدت الصورة: لو المؤلف مجهول منعرضش كلمة «Unknown» للمستخدم — ملك عام بس.
+function creditText(raw) {
+  const s = String(raw || '')
+    .replace(/\bunknown\b/gi, '')
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s*·\s*·/g, ' · ')
+    .replace(/^[\s·,]+|[\s·,]+$/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  // فاضي أو كله «public domain»؟ نعرض «ملك عام» بلغة الواجهة بدل قوسين فاضيين وتكرار.
+  if (!s || /^[(\s·,]*public domain[)\s·,]*(·\s*public domain)?$/i.test(s)) return tr('wc.public_domain');
+  return s;
+}
 export function renderWordCard(entry, { compact = false, enrich = null, page = false } = {}) {
   const root = h('article', { class: 'card word-card', 'aria-label': tr('wc.card_aria', { w: entry.term }) });
   let showAll = false; let accent = 'us'; let world = 'ar';
@@ -306,7 +319,7 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
       listenButtons(),
       // مفيش صورة = مفيش صندوق خالص (الصندوق الرمادي الفاضي كان بيبان كأنه صورة مكسورة).
       blockedImg ? h('p', { class: 'muted small no-img' }, tr('wc.no_image')) : imgUrl ? h('figure', { class: 'hero-img' }, h('img', { src: imgUrl, alt: tr('wc.image_alt', { w: entry.term }), class: 'zoomable', title: tr('wc.zoom_hint'), onclick: () => openLightbox(imgUrl, entry.term, credit) }),
-        h('figcaption', { class: 'muted small img-credit', title: credit }, tr('wc.image_credit', { c: credit }))) : null,
+        h('figcaption', { class: 'muted small img-credit', title: creditText(credit) }, tr('wc.image_credit', { c: creditText(credit) }))) : null,
       first ? h('div', { class: 'summary' },
         (showEnDef(first)) ? h('div', { class: 'def-pair' }, h('p', { class: 'en-def', dir: 'ltr', lang: 'en' }, h('span', { class: 'lbl' }, tr('wc.def_en')), shownDef(first)), (mDef(first) && mDef(first) !== mShort(first) && String(mDef(first)).trim() !== String(first.def_en || '').trim()) ? h('p', { class: 'ar-def def-tr', dir: isArabicText(mDef(first)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, tr('wc.def_tr')), defText(mDef(first), first.pos)) : null) : null,
         (explainLang === 'ar' && hasArDef(first)) ? h('p', { class: 'ar-def def-tr', dir: isArabicText(mDef(first)) ? 'rtl' : 'ltr' }, h('span', { class: 'lbl' }, tr('wc.def_ar')), defText(mDef(first), first.pos)) : null,
