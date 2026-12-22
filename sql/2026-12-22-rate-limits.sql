@@ -17,8 +17,9 @@ end $function$;
 
 grant execute on function public.app_rate_limit(text, int, int) to authenticated;
 
--- room_join: ٢٠ محاولة في الدقيقة للمستخدم. الاستخدام الطبيعي محاولة أو اتنين
--- (والتطبيق بيعيد المحاولة مرة واحدة أوتوماتيك بعد ١.٢ ثانية).
+-- room_join: ١٢٠ في الدقيقة. التطبيق نفسه بينادي room_join كل ١٠ ثواني لتحديث
+-- قايمة الأعضاء (٦ في الدقيقة) + محاولة دخول، فالحد لازم يبقى واسع (×٢٠ فوق الطبيعي)
+-- وإلا كان هيقطع روم شغالة بعد ٣ دقايق. اتقاس فعليًا على اللايف: ٦ نداءات/دقيقة.
 create or replace function public.room_join(p_slug text, p_display text default null::text)
 returns json
 language plpgsql
@@ -28,7 +29,7 @@ as $function$
 declare uid uuid := auth.uid(); r public.rooms; k text; live int; m public.room_members; mem json;
 begin
   if uid is null then raise exception 'signin_required' using errcode = '42501'; end if;
-  perform public.app_rate_limit('room_join', 20, 60);
+  perform public.app_rate_limit('room_join', 120, 60);
   select * into r from rooms where slug = lower(btrim(p_slug));
   if r.id is null then raise exception 'room_not_found' using errcode = 'P0002'; end if;
   if r.closed_at is not null then raise exception 'room_closed' using errcode = 'P0003'; end if;
@@ -55,8 +56,8 @@ begin
     'expires_at', r.expires_at, 'host_key', room_key(r.id, r.host_id), 'my_key', k, 'members', mem);
 end $function$;
 
--- room_heartbeat: كل ١٥ ثانية = ٤ في الدقيقة. الحد ٩٠ في الدقيقة واسع جدًا
--- وبيقطع بس اللي بيضرب الدالة في لوب.
+-- room_heartbeat: كل ٢٠ ثانية = ٣-٤ في الدقيقة (اتقاس على اللايف). الحد ١٢٠ في الدقيقة
+-- واسع جدًا وبيقطع بس اللي بيضرب الدالة في لوب.
 create or replace function public.room_heartbeat(p_slug text)
 returns json
 language plpgsql
@@ -66,7 +67,7 @@ as $function$
 declare uid uuid := auth.uid(); r public.rooms; k text; mem json;
 begin
   if uid is null then raise exception 'signin_required' using errcode = '42501'; end if;
-  perform public.app_rate_limit('room_hb', 90, 60);
+  perform public.app_rate_limit('room_hb', 120, 60);
   select * into r from rooms where slug = lower(btrim(p_slug));
   if r.id is null then raise exception 'room_not_found' using errcode = 'P0002'; end if;
   if r.closed_at is not null or (not r.permanent and r.expires_at <= now()) then
