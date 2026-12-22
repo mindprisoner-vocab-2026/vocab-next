@@ -7,6 +7,11 @@ const { prepare, openApp, seedWords } = require('./helpers');
 
 test.use({ serviceWorkers: 'allow' });
 
+// ويب كيت في Playwright ما بيعرفش يعمل reload/تنقل والشبكة مقطوعة («WebKit encountered an internal error»)،
+// وفايرفوكس بيرفض التنقل أصلًا (NS_ERROR_OFFLINE) — الاتنين مشاكل في محاكاة الأوفلاين مش في التطبيق.
+// الاختبارين بيشتغلوا على كروم (وفايرفوكس بطريقة route). الـbidi شغال على التلاتة.
+test.skip(({ browserName }) => browserName === 'webkit', 'webkit: مفيش محاكاة أوفلاين للتنقل في Playwright');
+
 // صفحة التطبيق عليها CSP بيمنع eval، فـwaitForFunction مش شغال هنا (بيسلسل الدالة كنص).
 // بنعمل الاستنى من بره: بنسأل الصفحة بـevaluate كل ربع ثانية.
 async function waitUntil(fn, timeout = 45000) {
