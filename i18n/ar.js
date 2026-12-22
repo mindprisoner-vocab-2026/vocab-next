@@ -2382,4 +2382,6 @@ export default {
   "wc.public_domain": "ملك عام",
   "wc.left_to_learn": "باقي {n} إجابة صح",
   "qr.left_to_learn": "باقي {n} إجابة صح",
+  "of.preparing": "بنجهّز التطبيق أوفلاين…",
+  "of.fail_what": "التنزيل فشل — ناقص {n} من {t} ملف",
 }
