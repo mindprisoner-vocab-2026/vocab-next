@@ -1,0 +1,61 @@
+name: tests
+# الاختبارات الآلية على كل push وكل pull request.
+# بتشتغل على سيرفر ستاتيك محلي (مفيش شبكة، مفيش حساب، مفيش داتابيز).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: install deps
+        run: npm ci --no-audit --no-fund
+      - name: install browsers
+        run: npx playwright install --with-deps chromium firefox
+      # نفس الاختبارات على كروم وفايرفوكس: أي حاجة بتختلف بين المحركين بتظهر هنا.
+      # webkit ليه job لوحده تحت (محتاج مكتبات نظام مش موجودة على صورة الـrunner).
+      - name: run tests (chromium + firefox)
+        run: npx playwright test --project=chromium --project=firefox
+        env:
+          CI: true
+      - name: upload report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
+  # webkit: رَنَّر جيت هاب (ubuntu 26.04) ناقصه libicu/libvpx/libx264/libxml2 و--with-deps بيفشل.
+  # صورة Playwright الرسمية فيها كل المكتبات + المتصفحات، فبنشغّل webkit جوّاها.
+  # (النسخة لازم تطابق @playwright/test في package-lock).
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container:
+      image: mcr.microsoft.com/playwright:v1.47.0-jammy
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: install deps
+        run: npm ci --no-audit --no-fund
+      - name: run tests (webkit)
+        run: npx playwright test --project=webkit
+        env:
+          CI: true
+      - name: upload report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-webkit
+          path: playwright-report
+          retention-days: 7

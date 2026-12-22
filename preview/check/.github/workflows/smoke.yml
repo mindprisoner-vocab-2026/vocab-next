@@ -1,0 +1,29 @@
+name: smoke
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  live-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: install deps
+        run: npm ci --no-audit --no-fund
+      # webkit مستبعد: رَنَّر جيت هاب بقى ubuntu 26.04 ومفيهوش libicu74 ولا libvpx9
+      # ولا libx264-164 ولا libxml2، فـ--with-deps بيفشل. كروم وفايرفوكس شغالين.
+      - name: install browsers
+        run: npx playwright install --with-deps chromium firefox
+      - name: wait for pages to publish
+        run: sleep 90
+      - name: smoke against the live site
+        run: npx playwright test --project=chromium --project=firefox --reporter=line
+        env:
+          CI: true
+          # LIVE_ONLY=1 يشغّل اختبار الموقع الحي بس (tests/smoke.spec.js) مش اختبارات tests/e2e المحلية.
+          LIVE_ONLY: '1'
+          BASE_URL: https://mindprisoner-vocab-2026.github.io/vocab-next/
