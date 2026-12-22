@@ -60,6 +60,7 @@ function joinErr(e) {
   const m = String((e && (e.message || e.msg)) || '');
   if (m.includes('room_not_found')) return t('rm.no_such');
   if (m.includes('room_full')) return t('rm.err_full');
+  if (m.includes('rate_limited')) return t('rm.err_busy');
   if (m.includes('banned')) return t('rm.err_banned');
   if (m.includes('expired') || m.includes('room_closed')) return t('rm.err_expired');
   if (m.includes('signin_required')) return t('rm.need_account');

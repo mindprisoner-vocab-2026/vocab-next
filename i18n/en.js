@@ -1880,6 +1880,7 @@ export default {
   "rm.creating": "Opening the room…",
   "rm.err_name": "Give the room a name.",
   "rm.err_rate": "You can open one room every 10 minutes. Try again shortly.",
+  "rm.err_busy": "Too many attempts in a short time. Wait a minute and try again.",
   "rm.err_two": "You have two open rooms - close one first.",
   "rm.err_full": "The room is full (6 people).",
   "rm.err_banned": "You are not allowed in this room.",
