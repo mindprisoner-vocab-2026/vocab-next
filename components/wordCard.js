@@ -347,7 +347,11 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
     const st = inLists.length ? await getState(entry.term) : null;
     if (my !== statusSeq) return; // a newer refresh is in flight: only the latest one may draw (concurrent calls used to append duplicates)
     clear(statusHost); if (!inLists.length) return; const learned = st?.status === 'learned';
-    statusHost.append(h('span', { class: 'badge due-badge', id: 'due-badge' }, fmtDue(st)), h('button', { class: 'btn pill status ' + (learned ? 'learned' : 'learning'), 'aria-label': tr('wc.status_aria', { s: learned ? tr('counter.learned') : tr('counter.learning') }),
+    let threshold = 3; try { threshold = (await getSettings()).learnThreshold ?? 3; } catch { /* الافتراضي */ }
+    statusHost.append(h('span', { class: 'badge due-badge', id: 'due-badge' }, fmtDue(st)),
+      // ليه الكلمة لسه «بتتعلم»؟ عدّاد صغير بيقول باقي كام إجابة صح، بدل ما الحالة تبان كأنها مش محسوبة.
+      (!learned && st && (st.streak || 0) >= 0 && threshold > 0) ? h('span', { class: 'muted small learn-hint', id: 'learn-hint' }, tr('wc.left_to_learn', { n: num(Math.max(0, threshold - (st.streak || 0))) })) : null,
+      h('button', { class: 'btn pill status ' + (learned ? 'learned' : 'learning'), 'aria-label': tr('wc.status_aria', { s: learned ? tr('counter.learned') : tr('counter.learning') }),
       onclick: async () => { await setStatus(entry.term, learned ? 'learning' : 'learned'); } }, learned ? [dot('learned'), tr('counter.learned')] : [dot('learning'), tr('counter.learning')]));
   }
   const onBus = () => { if (root.isConnected) refreshStatus(); else bus.removeEventListener('change', onBus); };

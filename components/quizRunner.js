@@ -200,11 +200,22 @@ export function runSession(host, questions, { kind = 'quiz', title = '', timeLim
         title ? h('span', { style: 'min-width:0;overflow:hidden;text-overflow:ellipsis' }, title + ' ·') : null,
         h('span', { style: 'flex:none' }, tr('qr.progress', { n: idx + 1, total: num(questions.length) }))), timeLimitSec ? timerEl : null),
       h('div', { class: 'progress-bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': questions.length, 'aria-valuenow': idx }, h('div', { style: `width:${(idx / questions.length) * 100}%` })),
-      h('div', { class: 'card q-card' }, h('span', { class: 'badge' }, q.label), h('h2', { class: 'q-prompt' }, q.prompt),
+      h('div', { class: 'card q-card' }, h('span', { class: 'badge' }, q.label), h('span', { class: 'muted small learn-hint', id: 'q-learn-hint', hidden: true }), h('h2', { class: 'q-prompt' }, q.prompt),
         q.arabic ? h('div', { class: 'short-ar big' }, ar(q.arabic)) : null, q.sentence ? h('p', { class: 'q-sentence' }, q.sentence) : null,
         q.audio || q.speak ? h('button', { class: 'btn', 'aria-label': tr('qr.12'), onclick: () => { const t = q.audio || q.speak; listenPause(t); speak(t, 'us', {}); } }, [icon('volume'), ' ' + (speechSupported() || !!remoteLang('en') ? tr('qr.13') : tr('qr.14'))]) : null,
         body, feedback, next));
     if (q.audio) setTimeout(() => { listenPause(q.audio); speak(q.audio, 'us', {}); }, 250);
+    // عدّاد صغير جنب السؤال: باقي كام إجابة صح عشان الكلمة تتحوّل «متعلمة».
+    if (q.term) import('../js/store.js').then(async (S) => {
+      try {
+        const el = host.querySelector('#q-learn-hint'); if (!el) return;
+        const st = await S.getState(q.term); if (!st || st.status === 'learned') return;
+        const th = (await S.getSettings()).learnThreshold ?? 3;
+        const left = Math.max(0, th - (st.streak || 0));
+        if (!left) return;
+        el.textContent = tr('qr.left_to_learn', { n: num(left) }); el.hidden = false;
+      } catch { /* ignore */ }
+    });
     // أول رسم: آخر اختيار يتظبط في الشاشة فوق شريط التابات، عشان ما يتخبطش وهو مش شايفه
     if (!q.free) setTimeout(() => { const os = host.querySelectorAll('.option'); const last = os[os.length - 1]; if (last && last.getBoundingClientRect().bottom > window.innerHeight - 96) last.scrollIntoView({ block: 'nearest' }); }, 80);
   }
