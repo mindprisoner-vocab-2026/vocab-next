@@ -1009,6 +1009,7 @@ export default {
   "lists.my_dict": "My dictionary",
   "lists.anki_file": "Anki file",
   "lists.no_lists": "No lists yet",
+  "lists.data_note": "Your words and lists are saved in this browser. They do not sync on their own when you sign in; only the backup you make with the backup button goes to your account.",
   "lists.empty_lead": "A list is where words live. Make one for a book, a film, or anything you read.",
   "lists.first_list": "Make your first list",
   "lists.no_results": "No results",

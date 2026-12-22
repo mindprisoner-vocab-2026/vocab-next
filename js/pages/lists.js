@@ -28,11 +28,13 @@ import { publishListById } from './community.js';
 const pl = (n) => tr('counter.words', { n });
 const pctOf = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const ring = (pct, small = false) => h('div', { class: 'lc-ring' + (small ? ' small' : ''), style: `--pct:${pct}` }, h('span', {}, tr('lists.pct', { n: pct })));
-function emptyState(iconName, title, text, action) {
+function emptyState(iconName, title, text, action, note) {
   return h('div', { class: 'card empty-state' },
     h('div', { class: 'empty-ico' }, icon(iconName)),
     h('h3', {}, title),
     h('p', { class: 'muted' }, text),
+    // سطر واحد صغير (بقرار حسام: خفيف ومش منتشر) — بيظهر بس في الشاشة الفاضية لما مفيش ولا قايمة.
+    note ? h('p', { class: 'muted small data-note' }, note) : null,
     action || null);
 }
 
@@ -68,7 +70,8 @@ export async function render(host) {
     const shown = q ? rows.filter((l) => l.name.toLowerCase().includes(q)) : rows;
     if (!rows.length) {
       grid.append(emptyState('star', tr('lists.no_lists'), tr('lists.empty_lead'),
-        h('button', { class: 'btn primary', onclick: newList }, [icon('plus'), tr('lists.first_list')])));
+        h('button', { class: 'btn primary', onclick: newList }, [icon('plus'), tr('lists.first_list')]),
+        tr('lists.data_note')));
       return;
     }
     if (!shown.length) { grid.append(emptyState('search', tr('lists.no_results'), tr('lists.no_list_name'))); return; }
