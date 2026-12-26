@@ -392,6 +392,7 @@ export default {
   "wc.listen_example": "Hear the example",
   "wc.no_example": "No example for this meaning.",
   "wc.synonyms": "Close to: {list}",
+  "wc.antonyms": "Opposite: {list}",
   "wc.list_sep": ", ",
   "wc.word": "word",
   "wc.phonetic_aria": "Phonetic spelling",

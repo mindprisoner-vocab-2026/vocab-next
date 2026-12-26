@@ -261,7 +261,12 @@ const selfRef = (def, short) => { const sh = stemAr(short); if (!def || !short |
         // كل كلمة في عزل اتجاه لوحدها والفاصلة بره العزل، عشان الفاصلة ما تطلعش قبل الكلمة في سطر عربي.
         const parts = [];
         syn.forEach((x, i) => { if (i) parts.push(h('span', { dir: 'rtl' }, tr('wc.list_sep'))); parts.push(h('span', { dir: 'ltr', lang: 'en' }, x)); });
-        return h('p', { class: 'muted small' }, [tr('wc.synonyms', { list: '' }).replace('{list}', '').trim() + ' ', ...parts]); })());
+        return h('p', { class: 'muted small' }, [tr('wc.synonyms', { list: '' }).replace('{list}', '').trim() + ' ', ...parts]); })(),
+      (() => { const ant = (m.antonyms || []).filter((x) => !CRUDE.test(x)); if (!ant.length) return null;
+        // نفس معالجة المرادفات: كل كلمة معزولة لوحدها والفاصلة بينهم بره العزل.
+        const parts = [];
+        ant.forEach((x, i) => { if (i) parts.push(h('span', { dir: 'rtl' }, tr('wc.list_sep'))); parts.push(h('span', { dir: 'ltr', lang: 'en' }, x)); });
+        return h('p', { class: 'muted small' }, [tr('wc.antonyms', { list: '' }).replace('{list}', '').trim() + ' ', ...parts]); })());
   }
 
   let repaired = false;

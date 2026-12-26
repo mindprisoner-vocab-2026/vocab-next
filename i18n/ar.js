@@ -393,6 +393,7 @@ export default {
   "wc.listen_example": "اسمع المثال",
   "wc.no_example": "مفيش مثال للمعنى ده.",
   "wc.synonyms": "قريب منها: {list}",
+  "wc.antonyms": "عكسها: {list}",
   "wc.list_sep": "، ",
   "wc.word": "كلمة",
   "wc.phonetic_aria": "النطق الصوتي",

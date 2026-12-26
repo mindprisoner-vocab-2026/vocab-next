@@ -42,7 +42,14 @@ providers.set('freeDictionary', {
         if (!w || seenSyn.has(k)) continue; seenSyn.add(k); syn.push(w);
         if (syn.length === 4) break;
       }
-      meanings.push({ pos: m.partOfSpeech, def_en: def.definition, synonyms: syn, examples: def.example ? [{ en: def.example }] : [] });
+      // المتضادات بنفس الطريقة (وبتيجي مكررة على التعريف وعلى المعنى زي المرادفات).
+      const ant = []; const seenAnt = new Set();
+      for (const raw of [...(def.antonyms || []), ...(m.antonyms || [])]) {
+        const w = String(raw || '').trim(); const k = w.toLowerCase();
+        if (!w || seenAnt.has(k) || seenSyn.has(k)) continue; seenAnt.add(k); ant.push(w);
+        if (ant.length === 4) break;
+      }
+      meanings.push({ pos: m.partOfSpeech, def_en: def.definition, synonyms: syn, antonyms: ant, examples: def.example ? [{ en: def.example }] : [] });
     }
     return { source: 'dictionaryapi.dev', phonetic: data.find((d) => d.phonetic)?.phonetic || phonetics.find((p) => p.text)?.text || '',
       audio: { us: audioFor(/-us\.mp3/) || audioFor(/-au\.mp3/), uk: audioFor(/-uk\.mp3/) }, meanings };
@@ -59,7 +66,7 @@ providers.set('wiktionary', {
     for (const g of json.en || []) for (const d of g.definitions || []) {
       const def = strip(d.definition); if (!def) continue;
       const ex = (d.parsedExamples || []).map((x) => strip(x.example)).concat((d.examples || []).map(strip)).filter(Boolean).slice(0, 2);
-      meanings.push({ pos: g.partOfSpeech ? String(g.partOfSpeech).toLowerCase() : '', def_en: def, synonyms: [], examples: ex.map((en) => ({ en })) });
+      meanings.push({ pos: g.partOfSpeech ? String(g.partOfSpeech).toLowerCase() : '', def_en: def, synonyms: [], antonyms: [], examples: ex.map((en) => ({ en })) });
     }
     return meanings.length ? { source: 'Wiktionary', phonetic: '', audio: { us: '', uk: '' }, meanings } : null;
   },
@@ -165,7 +172,7 @@ function buildEntry(term, raw, posOrder) {
   const seen = {}; const fp = FUNCTION_POS[String(term).toLowerCase()];
   const posRank = (pos) => { const p = String(pos).toLowerCase(); if (fp) return p === fp || (fp === 'determiner' && p === 'article') ? 0 : 5; const k = posOrder.indexOf(p); return k < 0 ? 5 : k; };
   const all = raw.meanings.map((m, i) => { seen[m.pos] = (seen[m.pos] || 0) + 1; return { m, i, n: seen[m.pos] }; });
-  const ranked = all.map(({ m, i, n }) => ({ m: { pos: m.pos, def_en: m.def_en, def_ar: '', short_ar: '', synonyms: m.synonyms || [], labels: m.labels || [], examples: (m.examples || []).map((e) => ({ en: e.en, ar: '' })) },
+  const ranked = all.map(({ m, i, n }) => ({ m: { pos: m.pos, def_en: m.def_en, def_ar: '', short_ar: '', synonyms: m.synonyms || [], antonyms: m.antonyms || [], labels: m.labels || [], examples: (m.examples || []).map((e) => ({ en: e.en, ar: '' })) },
     score: (n - 1) * 10 + posRank(m.pos) * 3 + i * 0.01 + (m.examples?.length ? 0 : 1) + (isDated(m) ? 40 : 0) })).sort((a, b) => a.score - b.score).map((x) => x.m);
   ranked.forEach((m, i) => { m.common = i < 4; });
   for (const m of ranked.slice(0, 4)) if (!m.examples.length) { const donor = ranked.slice(4).find((o) => o.pos === m.pos && o.examples.length); if (donor) m.examples.push({ ...donor.examples[0], donor: true }); }
